@@ -1,0 +1,72 @@
+{
+ "name": "spectrum_clean",
+ "version": "0.1.0",
+ "summary": "Preprocesses an MS2 fragment peak list: m/z windowing, optional precursor-region removal, centroid merging within tolerance, relative noise cutoff, top-N filtering, and base-peak normalization.",
+ "command": [
+  "{dir}/bin/bench-spectrum-clean"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-spectrum-clean"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "peaks": {
+    "type": "array",
+    "description": "Measured MS2 peaks as [[mz, intensity], ...]."
+   },
+   "min_mz": { "type": "number", "unit": "1", "default": 0.0 },
+   "max_mz": { "type": "number", "unit": "1", "default": 2000.0 },
+   "min_rel_intensity": { "type": "number", "unit": "1", "default": 0.01 },
+   "merge_tol_da": { "type": "number", "unit": "Da", "default": 0.01 },
+   "max_peaks": { "type": "integer", "default": 200 },
+   "precursor_mz": { "type": "number", "unit": "1" },
+   "precursor_window_da": { "type": "number", "unit": "Da", "default": 1.5 }
+  },
+  "required": ["peaks"]
+ },
+ "outputs": {
+  "input_peak_count": { "unit": "1" },
+  "peak_count": { "unit": "1" },
+  "removed_count": { "unit": "1" },
+  "base_peak_mz": { "unit": "1" },
+  "total_intensity": { "unit": "1" },
+  "peaks": {},
+  "cleaned_spectrum.tsv": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "merges split peak, drops noise and precursor ion",
+   "inputs": {
+    "peaks": [
+     [93.034, 400.0],
+     [137.023, 500.0],
+     [137.025, 500.0],
+     [150.000, 5.0],
+     [179.035, 900.0]
+    ],
+    "min_rel_intensity": 0.01,
+    "merge_tol_da": 0.01,
+    "precursor_mz": 179.035,
+    "precursor_window_da": 1.0
+   },
+   "expect": {
+    "peak_count": { "equals": 2 },
+    "base_peak_mz": { "value": 137.024, "abs_tol": 1e-6 },
+    "total_intensity": { "value": 1400.0, "abs_tol": 1e-6 }
+   }
+  }
+ ],
+ "present": {
+  "title": "MS2 spectrum preprocessing",
+  "key": [
+   { "key": "peak_count", "label": "Cleaned peaks", "digits": 4 },
+   { "key": "removed_count", "label": "Removed/merged", "digits": 4 },
+   { "key": "base_peak_mz", "label": "Base peak m/z", "digits": 5 }
+  ],
+  "inputs": ["min_rel_intensity", "merge_tol_da", "precursor_mz", "max_peaks"]
+ }
+}

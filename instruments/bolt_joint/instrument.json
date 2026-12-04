@@ -1,0 +1,208 @@
+{
+ "name": "bolt_joint",
+ "version": "0.1.1",
+ "summary": "Preloaded bolted joint in tension: bolt stiffness (shank and thread in series), member stiffness by the pressure-cone (frustum) method over a stack of plates, joint constant $C = k_b/(k_b + k_m)$, preload from tightening torque ($T = K F d$), bolt and clamp loads $F_i + C P$ and $F_i - (1 - C) P$, separation load $F_i/(1 - C)$, and safety factors against proof (yield), separation and fatigue (Goodman).",
+ "command": ["{dir}/bin/bench-bolt-joint"],
+ "hash_files": ["{dir}/bin/bench-bolt-joint"],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "d_mm": { "type": "number", "default": 12, "minimum": 1, "maximum": 200, "unit": "mm", "description": "Nominal bolt diameter (shank)." },
+   "pitch_mm": { "type": "number", "default": 1.75, "minimum": 0.1, "maximum": 10, "unit": "mm", "description": "Thread pitch; gives the ISO tensile stress area $\\pi/4\\, (d - 0.9382\\, p)^2$ unless tensile_area_mm2 is given." },
+   "tensile_area_mm2": { "type": "number", "minimum": 0.01, "unit": "mm^2", "description": "Tensile stress area of the thread; leave out to compute it from pitch_mm." },
+   "bolt_modulus_GPa": { "type": "number", "default": 207, "minimum": 1, "maximum": 1000, "unit": "GPa", "description": "Young's modulus of the bolt." },
+   "shank_length_mm": { "type": "number", "default": 15, "minimum": 0, "unit": "mm", "description": "Unthreaded shank length inside the grip; the rest of the grip is threaded." },
+   "member_thickness_mm": { "type": "array", "default": [15, 15], "items": { "type": "number", "unit": "mm" }, "unit": "mm", "description": "Thickness of each clamped plate, head side first (1 to 50 plates). Their sum is the grip." },
+   "member_modulus_GPa": { "type": "array", "default": [207, 207], "items": { "type": "number", "unit": "GPa" }, "unit": "GPa", "description": "Young's modulus of each clamped plate, same order as member_thickness_mm." },
+   "hole_diameter_mm": { "type": "number", "minimum": 0.01, "unit": "mm", "description": "Clearance hole diameter; defaults to d_mm." },
+   "bearing_diameter_mm": { "type": "number", "minimum": 0.01, "unit": "mm", "description": "Outer diameter of the bearing face under head and nut (washer face); defaults to 1.5 d_mm." },
+   "cone_half_angle_deg": { "type": "number", "default": 30, "minimum": 0, "maximum": 60, "unit": "deg", "description": "Half-angle of the pressure cone; 30 is the usual value, 0 a straight sleeve." },
+   "bolt_stiffness_kN_per_mm": { "type": "number", "minimum": 0, "unit": "kN/mm", "description": "Bolt stiffness given directly (replaces the computed one)." },
+   "member_stiffness_kN_per_mm": { "type": "number", "minimum": 0, "unit": "kN/mm", "description": "Member stiffness given directly (replaces the frustum result)." },
+   "proof_strength_MPa": { "type": "number", "default": 580, "minimum": 1, "maximum": 3000, "unit": "MPa", "description": "Proof strength of the bolt material (580 MPa: ISO 898-1 class 8.8, $d$ up to 16 mm)." },
+   "ultimate_MPa": { "type": "number", "default": 800, "minimum": 1, "maximum": 4000, "unit": "MPa", "description": "Tensile strength of the bolt material (800 MPa: ISO 898-1 class 8.8, $d$ up to 16 mm)." },
+   "endurance_MPa": { "type": "number", "minimum": 0.01, "maximum": 2000, "unit": "MPa", "description": "Fully corrected endurance strength of the threaded bolt (alternating amplitude). Leave out to skip the fatigue check." },
+   "nut_factor": { "type": "number", "default": 0.2, "minimum": 0.01, "maximum": 1, "unit": "1", "description": "Torque coefficient $K$ in $T = K F d$ (about 0.2 for plain steel, dry)." },
+   "preload_kN": { "type": "number", "minimum": 0, "unit": "kN", "description": "Preload given directly. Give at most one of preload_kN and torque_Nm." },
+   "torque_Nm": { "type": "number", "minimum": 0, "unit": "N m", "description": "Tightening torque; the preload follows from $T = K F d$." },
+   "preload_fraction_of_proof": { "type": "number", "default": 0.75, "minimum": 0, "maximum": 1, "unit": "1", "description": "Preload as a fraction of the proof load, used when neither preload_kN nor torque_Nm is given." },
+   "external_load_kN": { "type": "number", "default": 10, "minimum": 0, "unit": "kN", "description": "Largest external tension per bolt." },
+   "external_load_min_kN": { "type": "number", "default": 0, "minimum": 0, "unit": "kN", "description": "Smallest external tension per bolt over the load cycle (fatigue)." },
+   "required_factor": { "type": "number", "default": 1.0, "minimum": 0.01, "maximum": 100, "unit": "1", "description": "Each safety factor must reach this value for the joint to pass." }
+  },
+  "required": []
+ },
+ "outputs": {
+  "tensile_area_mm2": { "unit": "mm^2" },
+  "shank_area_mm2": { "unit": "mm^2" },
+  "grip_mm": { "unit": "mm" },
+  "threaded_length_mm": { "unit": "mm" },
+  "cone_max_diameter_mm": { "unit": "mm" },
+  "bolt_stiffness_kN_per_mm": { "unit": "kN/mm" },
+  "member_stiffness_kN_per_mm": { "unit": "kN/mm" },
+  "joint_constant": { "unit": "1", "description": "$C = k_b/(k_b + k_m)$" },
+  "proof_load_kN": { "unit": "kN" },
+  "preload_kN": { "unit": "kN" },
+  "preload_of_proof": { "unit": "1" },
+  "torque_Nm": { "unit": "N m" },
+  "external_load_kN": { "unit": "kN" },
+  "bolt_load_kN": { "unit": "kN" },
+  "clamp_load_kN": { "unit": "kN" },
+  "separation_load_kN": { "unit": "kN" },
+  "separated": { "unit": "1" },
+  "preload_stress_MPa": { "unit": "MPa" },
+  "bolt_stress_MPa": { "unit": "MPa" },
+  "alternating_stress_MPa": { "unit": "MPa" },
+  "mean_stress_MPa": { "unit": "MPa" },
+  "yield_factor": { "unit": "1", "description": "$S_p A_t / (F_i + C P)$" },
+  "load_factor": { "unit": "1", "description": "Multiple of $P$ that brings the bolt to its proof load" },
+  "load_factor_rule": { "unit": "1" },
+  "separation_factor": { "unit": "1", "description": "$F_i / ((1 - C) P)$" },
+  "fatigue_factor": { "unit": "1", "description": "Goodman, preload held: $S_e (S_{ut} - \\sigma_i) / (S_{ut} \\sigma_a + S_e (\\sigma_m - \\sigma_i))$" },
+  "goodman_factor_proportional": { "unit": "1", "description": "Goodman, mean and alternating scaled together" },
+  "governing_factor": { "unit": "1" },
+  "governing": { "unit": "1" },
+  "required_factor": { "unit": "1" },
+  "all_ok": { "unit": "1" },
+  "warnings": { "unit": "1" },
+  "notes": { "unit": "1" },
+  "frusta": { "unit": "1", "units": { "*.modulus_GPa": "GPa", "*.thickness_mm": "mm", "*.small_diameter_mm": "mm", "*.large_diameter_mm": "mm", "*.stiffness_kN_per_mm": "kN/mm" } }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "Rod $k = A E/L$ (full shank) and straight sleeves $k = E \\pi (D^2 - d_h^2)/(4 t)$ at cone angle 0, three pieces of two moduli in series: $C = 5/17$ exactly; bolt $F_i + C P$, clamp $F_i - (1 - C) P$, separation $F_i/(1 - C)$, $T = K F d$, proof load reached after opening at $S_p A_t / P$ (closed forms, rel $10^{-9}$)",
+   "inputs": {
+    "d_mm": 10, "bolt_modulus_GPa": 200, "tensile_area_mm2": 50, "shank_length_mm": 40,
+    "member_thickness_mm": [10, 30], "member_modulus_GPa": [100, 200],
+    "hole_diameter_mm": 10, "bearing_diameter_mm": 20, "cone_half_angle_deg": 0,
+    "proof_strength_MPa": 600, "ultimate_MPa": 800, "nut_factor": 0.2,
+    "preload_kN": 20, "external_load_kN": 8, "external_load_min_kN": 0, "required_factor": 1
+   },
+   "expect": {
+    "bolt_stiffness_kN_per_mm": { "value": 392.69908169872417, "rel_tol": 1e-9 },
+    "member_stiffness_kN_per_mm": { "value": 942.4777960769379, "rel_tol": 1e-9 },
+    "joint_constant": { "value": 0.29411764705882354, "rel_tol": 1e-9 },
+    "bolt_load_kN": { "value": 22.352941176470587, "rel_tol": 1e-9 },
+    "clamp_load_kN": { "value": 14.352941176470589, "rel_tol": 1e-9 },
+    "separation_load_kN": { "value": 28.333333333333336, "rel_tol": 1e-9 },
+    "torque_Nm": { "value": 40.0, "rel_tol": 1e-9 },
+    "yield_factor": { "value": 1.3421052631578947, "rel_tol": 1e-9 },
+    "load_factor": { "value": 3.75, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Frustum, two equal steel plates, $D = 1.5 d$, $30^\\circ$: Shigley eq. 8-22 $k_m = \\pi E d \\tan\\alpha / (2 \\ln(5 (l \\tan\\alpha + 0.5 d)/(l \\tan\\alpha + 2.5 d)))$; bolt shank and thread in series $1/k_b = l_d/(A_d E) + l_t/(A_t E)$; ISO stress area $\\pi/4\\, (d - 13 \\sqrt{3}/24\\, p)^2$ (84.3 $\\mathrm{mm^2}$ in ISO 898-1 for M12); $F_i = T/(K d)$ (closed forms, rel $10^{-9}$)",
+   "inputs": {
+    "d_mm": 12, "pitch_mm": 1.75, "bolt_modulus_GPa": 207, "shank_length_mm": 18,
+    "member_thickness_mm": [15, 15], "member_modulus_GPa": [207, 207], "cone_half_angle_deg": 30,
+    "proof_strength_MPa": 580, "ultimate_MPa": 800, "nut_factor": 0.2,
+    "torque_Nm": 100, "external_load_kN": 10, "external_load_min_kN": 0, "required_factor": 1
+   },
+   "expect": {
+    "tensile_area_mm2": { "value": 84.26653302773306, "rel_tol": 1e-9 },
+    "member_stiffness_kN_per_mm": { "value": 2497.971450322126, "rel_tol": 1e-9 },
+    "bolt_stiffness_kN_per_mm": { "value": 686.4300324786556, "rel_tol": 1e-9 },
+    "joint_constant": { "value": 0.21556014095148537, "rel_tol": 1e-9 },
+    "preload_kN": { "value": 41.66666666666666, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Uneven stack [10, 12, 8] mm of one steel at $30^\\circ$ is one continuous cone: $k_m$ equals Shigley eq. 8-22 for $l = 30\\,\\mathrm{mm}$ (compliances along one cone add; closed form, rel $10^{-9}$)",
+   "inputs": {
+    "d_mm": 12, "pitch_mm": 1.75, "bolt_modulus_GPa": 207, "shank_length_mm": 18,
+    "member_thickness_mm": [10, 12, 8], "member_modulus_GPa": [207, 207, 207], "cone_half_angle_deg": 30,
+    "proof_strength_MPa": 580, "ultimate_MPa": 800, "nut_factor": 0.2,
+    "torque_Nm": 100, "external_load_kN": 10, "external_load_min_kN": 0, "required_factor": 1
+   },
+   "expect": {
+    "member_stiffness_kN_per_mm": { "value": 2497.971450322126, "rel_tol": 1e-9 },
+    "bolt_stiffness_kN_per_mm": { "value": 686.4300324786556, "rel_tol": 1e-9 },
+    "joint_constant": { "value": 0.21556014095148537, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Joint opened: $k_b = 1$, $k_m = 3\\,\\mathrm{kN/mm}$ ($C = 0.25$), $F_i = 24\\,\\mathrm{kN}$, $P = 50\\,\\mathrm{kN} > F_i/(1 - C) = 32\\,\\mathrm{kN}$: bolt carries all of $P$, clamp 0, separation factor 0.64; proof reached while closed at $(S_p A_t - F_i)/(C P) = 0.48$ (closed forms, rel $10^{-9}$)",
+   "inputs": {
+    "d_mm": 10, "tensile_area_mm2": 50, "shank_length_mm": 0,
+    "member_thickness_mm": [15, 15], "member_modulus_GPa": [207, 207],
+    "bolt_stiffness_kN_per_mm": 1, "member_stiffness_kN_per_mm": 3,
+    "proof_strength_MPa": 600, "ultimate_MPa": 800,
+    "preload_kN": 24, "external_load_kN": 50, "external_load_min_kN": 0, "required_factor": 1
+   },
+   "expect": {
+    "joint_constant": { "value": 0.25, "rel_tol": 1e-12 },
+    "separated": { "equals": true },
+    "separation_load_kN": { "value": 32.0, "rel_tol": 1e-9 },
+    "bolt_load_kN": { "value": 50.0, "rel_tol": 1e-9 },
+    "clamp_load_kN": { "value": 0.0, "abs_tol": 1e-9 },
+    "separation_factor": { "value": 0.64, "rel_tol": 1e-9 },
+    "load_factor": { "value": 0.48, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Goodman fatigue, Shigley eq. 8-38 $n_f = S_e (S_{ut} - \\sigma_i)/(S_{ut} \\sigma_a + S_e (\\sigma_m - \\sigma_i)) = 16/9$, proportional $1/(\\sigma_a/S_e + \\sigma_m/S_{ut}) = 40/33$, yield $S_p A_t/(F_i + C P) = 15/13$, load factor $(S_p A_t - F_i)/(C P) = 3$: $C = 0.25$, $A_t = 50\\,\\mathrm{mm^2}$, $F_i = 24\\,\\mathrm{kN}$, $P$ 0..8 kN, $S_e$ 100, $S_{ut}$ 800 MPa (closed forms, rel $10^{-9}$)",
+   "inputs": {
+    "d_mm": 10, "tensile_area_mm2": 50, "shank_length_mm": 0,
+    "member_thickness_mm": [15, 15], "member_modulus_GPa": [207, 207],
+    "bolt_stiffness_kN_per_mm": 1, "member_stiffness_kN_per_mm": 3,
+    "proof_strength_MPa": 600, "ultimate_MPa": 800, "endurance_MPa": 100,
+    "preload_kN": 24, "external_load_kN": 8, "external_load_min_kN": 0, "required_factor": 1
+   },
+   "expect": {
+    "alternating_stress_MPa": { "value": 20.0, "rel_tol": 1e-9 },
+    "mean_stress_MPa": { "value": 500.0, "rel_tol": 1e-9 },
+    "fatigue_factor": { "value": 1.7777777777777777, "rel_tol": 1e-9 },
+    "goodman_factor_proportional": { "value": 1.2121212121212122, "rel_tol": 1e-9 },
+    "yield_factor": { "value": 1.1538461538461537, "rel_tol": 1e-9 },
+    "load_factor": { "value": 3.0, "rel_tol": 1e-9 },
+    "separation_factor": { "value": 4.0, "rel_tol": 1e-9 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Preloaded bolted joint",
+  "verdict": {
+   "ok": "all_ok",
+   "warnings": "warnings",
+   "pass": "Every safety factor reaches the required value",
+   "fail": "Fails {n} of its checks",
+   "detail": { "key": "governing_factor", "label": "lowest safety factor", "digits": 3 }
+  },
+  "key": [
+   { "key": "joint_constant", "label": "Joint constant C", "digits": 4 },
+   { "key": "preload_kN", "label": "Preload", "unit": "kN", "digits": 4 },
+   { "key": "torque_Nm", "label": "Tightening torque", "unit": "N m", "digits": 4 },
+   { "key": "bolt_load_kN", "label": "Bolt load at max P", "unit": "kN", "digits": 4 },
+   { "key": "clamp_load_kN", "label": "Clamp load at max P", "unit": "kN", "digits": 4 },
+   { "key": "separation_load_kN", "label": "Separation load", "unit": "kN", "digits": 4 },
+   { "key": "yield_factor", "label": "Yield (proof) factor", "digits": 3 },
+   { "key": "separation_factor", "label": "Separation factor", "digits": 3 },
+   { "key": "fatigue_factor", "label": "Fatigue factor (Goodman)", "digits": 3 },
+   { "key": "bolt_stiffness_kN_per_mm", "label": "Bolt stiffness", "unit": "kN/mm", "digits": 4 },
+   { "key": "member_stiffness_kN_per_mm", "label": "Member stiffness", "unit": "kN/mm", "digits": 4 }
+  ],
+  "tables": [
+   {
+    "key": "frusta", "title": "Pressure-cone pieces (in series)", "row": "Piece",
+    "columns": [
+     { "key": "modulus_GPa", "label": "E", "unit": "GPa", "digits": 4 },
+     { "key": "thickness_mm", "label": "Thickness", "unit": "mm", "digits": 4 },
+     { "key": "small_diameter_mm", "label": "Small dia.", "unit": "mm", "digits": 4 },
+     { "key": "large_diameter_mm", "label": "Large dia.", "unit": "mm", "digits": 4 },
+     { "key": "stiffness_kN_per_mm", "label": "Stiffness", "unit": "kN/mm", "digits": 4 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "external_load_kN", "label": "Max external load", "unit": "kN" },
+   { "key": "preload_fraction_of_proof", "label": "Preload / proof", "unit": "1" },
+   { "key": "d_mm", "label": "Bolt diameter", "unit": "mm" },
+   { "key": "nut_factor", "label": "Nut factor K", "unit": "1" },
+   { "key": "endurance_MPa", "label": "Endurance strength", "unit": "MPa" }
+  ],
+  "notes": ["Endurance strength and material strengths are inputs: take them from the bolt grade's standard.", "The frustum method assumes the plates are wide enough to hold the whole pressure cone (see notes in the result)."]
+ }
+}

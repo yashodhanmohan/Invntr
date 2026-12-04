@@ -1,0 +1,320 @@
+{
+ "about": "Hand-written cloning cases for dump.py (clone section). A part is a window of its input's top strand: start is 0-based, len is the footprint length (both ends' single-stranded bases included) and may run across the origin of a circle; overhang is how many bases the join before it drops from its front; close is how many the closing join drops from the back of the last part. Sequences written out here are designed, not corpus data.",
+ "cases": [
+  {
+   "name": "pbr322_tet_into_puc19",
+   "kind": "ligate",
+   "comment": "pBR322 cut with HindIII (top cut 29) and NdeI (top cut 2296): the 2269 bp footprint 29..2298 holds the whole tet gene (85..1276) and the promoter P1 regulatory feature trimmed at the HindIII cut. pUC19 cut with the same pair gives the 2425 bp vector footprint 447..186 across the origin, used turned round so its NdeI end meets the insert's. EcoRI+HindIII is the textbook pair but its pBR322 fragment is 35 bp and holds no gene, so it cannot carry a feature over (ruling S3-R3).",
+   "enzymes": [
+    "HindIII",
+    "NdeI"
+   ],
+   "inputs": [
+    {
+     "file": "J01749.gb"
+    },
+    {
+     "file": "L09137.gb"
+    }
+   ],
+   "parts": [
+    {
+     "input": 0,
+     "start": 29,
+     "len": 2269,
+     "overhang": 0,
+     "reversed": false
+    },
+    {
+     "input": 1,
+     "start": 447,
+     "len": 2425,
+     "overhang": 2,
+     "reversed": true
+    }
+   ],
+   "circular": true,
+   "close": 4
+  },
+  {
+   "name": "puc19_smai_selfligation",
+   "kind": "ligate",
+   "comment": "pUC19 cut once with the blunt cutter SmaI (cut 414) and closed again on itself: the construct is pUC19 rotated to start at the cut.",
+   "enzymes": [
+    "SmaI"
+   ],
+   "inputs": [
+    {
+     "file": "L09137.gb"
+    }
+   ],
+   "parts": [
+    {
+     "input": 0,
+     "start": 414,
+     "len": 2686,
+     "overhang": 0,
+     "reversed": false
+    }
+   ],
+   "circular": true,
+   "close": 0
+  },
+  {
+   "name": "gibson_puc19_three_pieces",
+   "kind": "gibson",
+   "comment": "pUC19 as three pieces with 20 bp overlaps (0..920, 900..1820, 1800..2706 across the origin). Gibson must give pUC19 back.",
+   "inputs": [
+    {
+     "file": "L09137.gb"
+    }
+   ],
+   "parts": [
+    {
+     "input": 0,
+     "start": 0,
+     "len": 920,
+     "overhang": 0,
+     "reversed": false
+    },
+    {
+     "input": 0,
+     "start": 900,
+     "len": 920,
+     "overhang": 20,
+     "reversed": false
+    },
+    {
+     "input": 0,
+     "start": 1800,
+     "len": 906,
+     "overhang": 20,
+     "reversed": false
+    }
+   ],
+   "circular": true,
+   "close": 20,
+   "rotation_of": "L09137.gb"
+  },
+  {
+   "name": "gibson_puc19_flipped_piece",
+   "kind": "gibson",
+   "comment": "the same three pieces with the middle one handed over turned round: Gibson must still give pUC19 back.",
+   "inputs": [
+    {
+     "file": "L09137.gb"
+    }
+   ],
+   "parts": [
+    {
+     "input": 0,
+     "start": 0,
+     "len": 920,
+     "overhang": 0,
+     "reversed": false
+    },
+    {
+     "input": 0,
+     "start": 900,
+     "len": 920,
+     "overhang": 20,
+     "reversed": false
+    },
+    {
+     "input": 0,
+     "start": 1800,
+     "len": 906,
+     "overhang": 20,
+     "reversed": false
+    }
+   ],
+   "flip_pieces": [
+    1
+   ],
+   "circular": true,
+   "close": 20,
+   "rotation_of": "L09137.gb"
+  },
+  {
+   "name": "gibson_overlap_twice",
+   "kind": "error",
+   "expect": "OverlapNotUnique",
+   "bases": "AGGCCGCGACTTGTAACTCG",
+   "comment": "two pieces end with the same 20 bp overlap and a third begins with it, so the overlap occurs three times across the input and no arrangement is the only one.",
+   "inputs": [
+    {
+     "name": "twiceA",
+     "seq": "CCGGGTAACACTCTGTCCGGTTGCTTGTACAGGCCGCGACTTGTAACTCG",
+     "topology": "linear"
+    },
+    {
+     "name": "twiceB",
+     "seq": "AATCCACTATACGGGAGGTCAAATGCGTATATGAGGCCGCGACTTGTAACTCG",
+     "topology": "linear"
+    },
+    {
+     "name": "twiceC",
+     "seq": "AGGCCGCGACTTGTAACTCGGTCCAGGGTTTCCAGGACAAAACGATTGCCGCTAAT",
+     "topology": "linear"
+    }
+   ],
+   "method": "gibson"
+  },
+  {
+   "name": "goldengate_three_parts",
+   "kind": "goldengate",
+   "comment": "three linear BsaI parts with the designed non-palindromic overhangs AATG, GCTT and TACC. Each part also leaves two pad pieces that keep their GGTCTC, which must be dropped.",
+   "enzymes": [
+    "BsaI"
+   ],
+   "inputs": [
+    {
+     "name": "part1",
+     "seq": "TCTGACTCGAAGGGTCTCAAATGGCTGGCGCGTCGTTCCTCCCCGAAGTAACTCTCACTTACAAGGCTTTGAGACCCGGGCATTTATG",
+     "topology": "linear"
+    },
+    {
+     "name": "part2",
+     "seq": "TCTGACTCGAAGGGTCTCAGCTTGCCTGCACAGAGATCCTTCTCTAGAGGTCGAAATACATAACCTATTACCTGAGACCCGGGCATTTATG",
+     "topology": "linear"
+    },
+    {
+     "name": "part3",
+     "seq": "TCTGACTCGAAGGGTCTCATACCCCCGTATAAATCCGAATCTACCATCCTACTACAGAGGTTAATGTGAGACCCGGGCATTTATG",
+     "topology": "linear"
+    }
+   ],
+   "parts": [
+    {
+     "input": 0,
+     "start": 19,
+     "len": 50,
+     "overhang": 0,
+     "reversed": false
+    },
+    {
+     "input": 1,
+     "start": 19,
+     "len": 53,
+     "overhang": 4,
+     "reversed": false
+    },
+    {
+     "input": 2,
+     "start": 19,
+     "len": 47,
+     "overhang": 4,
+     "reversed": false
+    }
+   ],
+   "circular": true,
+   "close": 4
+  },
+  {
+   "name": "goldengate_backbone_keeps_its_site",
+   "kind": "goldengate",
+   "comment": "the same three parts as circular part plasmids. Each backbone piece keeps an intact GGTCTC whose cut would land outside it, so an enzyme that cannot cut it again still has a site in it and it must be dropped (spec 3.4).",
+   "enzymes": [
+    "BsaI"
+   ],
+   "inputs": [
+    {
+     "name": "plasmid1",
+     "seq": "GGTCTCAAATGGCTGGCGCGTCGTTCCTCCCCGAAGTAACTCTCACTTACAAGGCTTTGAGACCTAAATTCGATTCATCCCTCAGCTTC",
+     "topology": "circular"
+    },
+    {
+     "name": "plasmid2",
+     "seq": "GGTCTCAGCTTGCCTGCACAGAGATCCTTCTCTAGAGGTCGAAATACATAACCTATTACCTGAGACCACCTTTGAGAATTGCACCAAAGTCATTT",
+     "topology": "circular"
+    },
+    {
+     "name": "plasmid3",
+     "seq": "GGTCTCATACCCCCGTATAAATCCGAATCTACCATCCTACTACAGAGGTTAATGTGAGACCGTCGTATCTCCCGCGAACTGAA",
+     "topology": "circular"
+    }
+   ],
+   "parts": [
+    {
+     "input": 0,
+     "start": 7,
+     "len": 50,
+     "overhang": 0,
+     "reversed": false
+    },
+    {
+     "input": 1,
+     "start": 7,
+     "len": 53,
+     "overhang": 4,
+     "reversed": false
+    },
+    {
+     "input": 2,
+     "start": 7,
+     "len": 47,
+     "overhang": 4,
+     "reversed": false
+    }
+   ],
+   "circular": true,
+   "close": 4
+  },
+  {
+   "name": "goldengate_same_overhang",
+   "kind": "error",
+   "expect": "OverhangNotUnique",
+   "bases": "AATG",
+   "comment": "part2 reuses part1's AATG overhang, so AATG is on three ends of the kept fragments and a part could go in either place.",
+   "enzymes": [
+    "BsaI"
+   ],
+   "inputs": [
+    {
+     "name": "part1",
+     "seq": "TCTGACTCGAAGGGTCTCAAATGGCTGGCGCGTCGTTCCTCCCCGAAGTAACTCTCACTTACAAGGCTTTGAGACCCGGGCATTTATG",
+     "topology": "linear"
+    },
+    {
+     "name": "part2b",
+     "seq": "TCTGACTCGAAGGGTCTCAAATGGCCTGCACAGAGATCCTTCTCTAGAGGTCGAAATACATAACCTATTACCTGAGACCCGGGCATTTATG",
+     "topology": "linear"
+    },
+    {
+     "name": "part3",
+     "seq": "TCTGACTCGAAGGGTCTCATACCCCCGTATAAATCCGAATCTACCATCCTACTACAGAGGTTAATGTGAGACCCGGGCATTTATG",
+     "topology": "linear"
+    }
+   ],
+   "method": "goldengate"
+  },
+  {
+   "name": "goldengate_palindromic_overhang",
+   "kind": "error",
+   "expect": "PalindromicOverhang",
+   "bases": "AATT",
+   "comment": "AATT reads the same on both strands, so part1p can go in backwards. The three parts do close into one circle, which is why this is an error and not a search that finds nothing.",
+   "enzymes": [
+    "BsaI"
+   ],
+   "inputs": [
+    {
+     "name": "part1p",
+     "seq": "TCTGACTCGAAGGGTCTCAAATTGCTGGCGCGTCGTTCCTCCCCGAAGTAACTCTCACTTACAAGGCTTTGAGACCCGGGCATTTATG",
+     "topology": "linear"
+    },
+    {
+     "name": "part2",
+     "seq": "TCTGACTCGAAGGGTCTCAGCTTGCCTGCACAGAGATCCTTCTCTAGAGGTCGAAATACATAACCTATTACCTGAGACCCGGGCATTTATG",
+     "topology": "linear"
+    },
+    {
+     "name": "part3p",
+     "seq": "TCTGACTCGAAGGGTCTCATACCCCCGTATAAATCCGAATCTACCATCCTACTACAGAGGTTAATTTGAGACCCGGGCATTTATG",
+     "topology": "linear"
+    }
+   ],
+   "method": "goldengate"
+  }
+ ]
+}

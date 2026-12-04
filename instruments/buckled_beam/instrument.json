@@ -1,0 +1,262 @@
+{
+ "name": "buckled_beam",
+ "version": "0.1.1",
+ "summary": "A precompressed (buckled) beam turned at its right end: pinned-pinned (output: the left pivot's angle) or fixed-pinned (output: the clamp's reaction moment). Closed-form small-deflection model of Tissot-Daguette et al., Mech. Mach. Theory 174 (2022) 104874 (CC BY 4.0), Section 3. Per precompression: the stable state, the moment limit, the angle limit (snap), the output's extreme, the energy to switch; normalised coefficients; optional gripper stroke and grip force. Files: curves.csv, scene.glb (beam shapes at the critical states, mm).",
+ "command": [
+  "{dir}/bin/bench-buckled-beam"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-buckled-beam"
+ ],
+ "timeout_s": 120,
+ "estimate_s": 3,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "ends": {
+    "type": "string",
+    "enum": [
+     "pinned_pinned",
+     "fixed_pinned"
+    ],
+    "default": "pinned_pinned"
+   },
+   "length_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "unit": "m",
+    "default": 0.2
+   },
+   "width_m": {
+    "type": "number",
+    "minimum": 1e-09,
+    "unit": "m",
+    "default": 0.025
+   },
+   "thickness_m": {
+    "type": "number",
+    "minimum": 1e-09,
+    "unit": "m",
+    "default": 0.00025
+   },
+   "E_Pa": {
+    "type": "number",
+    "minimum": 1,
+    "unit": "Pa",
+    "default": 210000000000.0
+   },
+   "precompressions_m": {
+    "type": "array",
+    "default": [
+     0.003,
+     0.005,
+     0.0075
+    ],
+    "description": "End shortenings $\\Delta l$, one result each.",
+    "unit": "m"
+   },
+   "jaw_radius_m": {
+    "type": "number",
+    "unit": "m",
+    "description": "Gripper jaw radius at the output pivot: gives the jaw stroke (pinned-pinned) or the grip force (fixed-pinned)."
+   },
+   "points": {
+    "type": "integer",
+    "minimum": 200,
+    "maximum": 200000,
+    "default": 20000
+   }
+  }
+ },
+ "outputs": {
+  "critical": {
+   "description": "per precompression: theta_stable_deg, M_in_lim_Nmm, theta_in_lim_deg, theta_out_max_deg or M_stable_Nmm and M_out_max_Nmm, energy_to_switch_mJ, energy_stable_mJ, $kL$ at each limit",
+   "units": {
+    "*.kL_angle_limit_over_pi": "1",
+    "*.kL_moment_limit_over_pi": "1"
+   }
+  },
+  "coefficients": {},
+  "gripper": {},
+  "curves.csv": {},
+  "scene.glb": {},
+  "EI_Nm2": {
+   "unit": "N m^2"
+  }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "pinned-pinned, first mode: the end slope of a buckled sine, $2 \\sqrt{\\Delta l/L}$ (Euler: $y = a \\sin(\\pi x/L)$, $\\Delta l = \\pi^2 a^2/4L$)",
+   "inputs": {
+    "ends": "pinned_pinned",
+    "precompressions_m": [
+     0.005
+    ],
+    "points": 2000
+   },
+   "expect": {
+    "coefficients.theta_stable": {
+     "value": 2.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "pinned-pinned at rest stores $P_{cr}\\, \\Delta l$, $P_{cr} = \\pi^2 EI/L^2$ (Euler)",
+   "inputs": {
+    "ends": "pinned_pinned",
+    "precompressions_m": [
+     0.005
+    ],
+    "points": 2000
+   },
+   "expect": {
+    "critical.dl_5mm.energy_stable_mJ": {
+     "value": 8.43349985444647,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "fixed-pinned at rest stores $P_{cr}\\, \\Delta l$, $P_{cr} = 20.1907\\, EI/L^2$ (Euler, effective length $0.699 L$)",
+   "inputs": {
+    "ends": "fixed_pinned",
+    "precompressions_m": [
+     0.005
+    ],
+    "points": 2000
+   },
+   "expect": {
+    "critical.dl_5mm.energy_stable_mJ": {
+     "value": 17.252819811399707,
+     "rel_tol": 1e-06
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Buckled beam (analytical)",
+  "key": [
+   {
+    "key": "ends",
+    "label": "Ends"
+   },
+   {
+    "key": "EI_Nm2",
+    "label": "Bending stiffness EI",
+    "unit": "N m\u00b2",
+    "digits": 4
+   },
+   {
+    "key": "coefficients",
+    "label": "Coefficients (\u00d7 \u221a(\u0394l/L))",
+    "digits": 4
+   }
+  ],
+  "tables": [
+   {
+    "key": "critical",
+    "title": "Critical points per precompression",
+    "row": "\u0394l",
+    "columns": [
+     {
+      "key": "theta_stable_deg",
+      "label": "Stable angle",
+      "unit": "\u00b0",
+      "digits": 4
+     },
+     {
+      "key": "M_in_lim_Nmm",
+      "label": "Snap moment",
+      "unit": "N mm",
+      "digits": 4
+     },
+     {
+      "key": "theta_in_lim_deg",
+      "label": "Snap angle",
+      "unit": "\u00b0",
+      "digits": 4
+     },
+     {
+      "key": "theta_out_max_deg",
+      "label": "Max output angle",
+      "unit": "\u00b0",
+      "digits": 4
+     },
+     {
+      "key": "M_stable_Nmm",
+      "label": "Holding moment",
+      "unit": "N mm",
+      "digits": 4
+     },
+     {
+      "key": "M_out_max_Nmm",
+      "label": "Max output moment",
+      "unit": "N mm",
+      "digits": 4
+     },
+     {
+      "key": "energy_to_switch_mJ",
+      "label": "Energy to switch",
+      "unit": "mJ",
+      "digits": 3
+     }
+    ]
+   },
+   {
+    "key": "gripper",
+    "title": "Gripper",
+    "row": "\u0394l",
+    "columns": [
+     {
+      "key": "jaw_stroke_mm",
+      "label": "Jaw stroke",
+      "unit": "mm",
+      "digits": 3
+     },
+     {
+      "key": "grip_force_N",
+      "label": "Grip force",
+      "unit": "N",
+      "digits": 3
+     },
+     {
+      "key": "max_grip_force_N",
+      "label": "Max grip force",
+      "unit": "N",
+      "digits": 3
+     },
+     {
+      "key": "actuator_torque_Nmm",
+      "label": "Actuator torque",
+      "unit": "N mm",
+      "digits": 3
+     },
+     {
+      "key": "actuator_stroke_deg",
+      "label": "Actuator stroke",
+      "unit": "\u00b0",
+      "digits": 3
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "ends",
+    "label": "Ends"
+   },
+   {
+    "key": "precompressions_m",
+    "label": "Precompressions",
+    "unit": "m"
+   },
+   {
+    "key": "jaw_radius_m",
+    "label": "Jaw radius",
+    "unit": "m"
+   }
+  ]
+ }
+}

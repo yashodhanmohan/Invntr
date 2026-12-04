@@ -1,0 +1,730 @@
+{
+ "name": "antenna_array",
+ "version": "0.1.1",
+ "summary": "Linear antenna array of equally spaced isotropic elements: the array factor against angle from the array axis for $N$ elements, spacing in wavelengths and a progressive phase step (or a steering angle), with uniform, binomial, Dolph-Chebyshev or custom symmetric amplitude taper. Gives beam direction, half-power and first-null beamwidths, every null, first and highest sidelobe, directivity (exact sum), and a grating-lobe check. Array factor only: element pattern, mutual coupling and losses are not modelled.",
+ "command": [
+  "{dir}/bin/bench-antenna-array"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-antenna-array"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "n_elements": {
+    "type": "integer",
+    "default": 8,
+    "minimum": 2,
+    "maximum": 500,
+    "unit": "1",
+    "description": "Number of elements $N$. With taper = custom the number of weights is used instead."
+   },
+   "spacing_wavelengths": {
+    "type": "number",
+    "default": 0.5,
+    "minimum": 0.01,
+    "maximum": 10,
+    "unit": "1",
+    "description": "Element spacing divided by the wavelength, $d / \\lambda$."
+   },
+   "phase_deg": {
+    "type": "number",
+    "default": 0,
+    "minimum": -3600,
+    "maximum": 3600,
+    "unit": "deg",
+    "description": "Progressive phase $\\beta$ from one element to the next. 0 is broadside; $-360\\, d / \\lambda$ is endfire toward $0^\\circ$. Ignored when steer_angle_deg is given."
+   },
+   "steer_angle_deg": {
+    "type": [
+     "number",
+     "null"
+    ],
+    "default": null,
+    "minimum": 0,
+    "maximum": 180,
+    "unit": "deg",
+    "description": "Optional: point the beam at this angle from the array axis (90 = broadside); sets $\\beta = -360\\, (d / \\lambda) \\cos(\\text{angle})$ deg."
+   },
+   "taper": {
+    "type": "string",
+    "enum": [
+     "uniform",
+     "binomial",
+     "chebyshev",
+     "custom"
+    ],
+    "default": "uniform",
+    "description": "Amplitude taper. binomial: $C(N-1, n)$, no sidelobes at half-wave spacing. chebyshev: Dolph-Chebyshev, all sidelobes at sidelobe_db. custom: the weights input."
+   },
+   "sidelobe_db": {
+    "type": "number",
+    "default": 26,
+    "minimum": 5,
+    "maximum": 100,
+    "description": "Chebyshev taper only: sidelobe level below the main beam, a positive number of dB."
+   },
+   "weights": {
+    "type": [
+     "array",
+     "null"
+    ],
+    "default": null,
+    "items": {
+     "type": "number",
+     "minimum": 0,
+     "unit": "1"
+    },
+    "description": "taper = custom only: one real amplitude per element, zero or positive, symmetric about the centre, 2 to 500 values."
+   }
+  }
+ },
+ "outputs": {
+  "n_elements": {
+   "unit": "1"
+  },
+  "taper": {
+   "unit": "1"
+  },
+  "spacing_wavelengths": {
+   "unit": "1"
+  },
+  "array_length_wavelengths": {
+   "unit": "1",
+   "description": "$(N - 1)\\, d / \\lambda$"
+  },
+  "phase_deg": {
+   "unit": "deg",
+   "description": "the progressive phase used"
+  },
+  "main_beam_visible": {
+   "unit": "1",
+   "description": "false when $|\\beta| > k d$: no full-strength peak in visible space"
+  },
+  "beam_angle_deg": {
+   "unit": "deg",
+   "description": "main-beam direction from the array axis: $\\cos\\theta = -\\beta / (k d)$"
+  },
+  "beam_from_broadside_deg": {
+   "unit": "deg",
+   "description": "90 - beam_angle_deg"
+  },
+  "hpbw_deg": {
+   "unit": "deg",
+   "description": "half-power beamwidth; for a beam on the axis, twice the angle from the axis to the half-power point; null when the pattern never drops 3 dB"
+  },
+  "half_power_low_deg": {
+   "unit": "deg"
+  },
+  "half_power_high_deg": {
+   "unit": "deg"
+  },
+  "fnbw_deg": {
+   "unit": "deg",
+   "description": "width between the first nulls either side of the main beam"
+  },
+  "first_null_low_deg": {
+   "unit": "deg"
+  },
+  "first_null_high_deg": {
+   "unit": "deg"
+  },
+  "null_count": {
+   "unit": "1"
+  },
+  "nulls_deg": {
+   "unit": "deg",
+   "description": "every null in 0 to $180^\\circ$, ascending (first 200; out/nulls.csv holds all)"
+  },
+  "sidelobe_count": {
+   "unit": "1",
+   "description": "lobe peaks in 0 to $180^\\circ$ other than the main beam and grating lobes"
+  },
+  "first_sidelobe_db": {
+   "description": "dB relative to the main beam: the higher of the two lobes next to the main beam; null when there is none"
+  },
+  "first_sidelobe_angle_deg": {
+   "unit": "deg"
+  },
+  "max_sidelobe_db": {
+   "description": "dB relative to the main beam: the highest sidelobe (grating lobes are counted separately)"
+  },
+  "max_sidelobe_angle_deg": {
+   "unit": "deg"
+  },
+  "directivity": {
+   "unit": "1",
+   "description": "peak power over the average over the sphere, isotropic elements"
+  },
+  "directivity_db": {
+   "description": "$10 \\log_{10}(\\text{directivity})$, dBi"
+  },
+  "directivity_check_rel_diff": {
+   "unit": "1",
+   "description": "relative gap between the exact sum and Simpson's rule for the sphere average"
+  },
+  "taper_efficiency": {
+   "unit": "1",
+   "description": "$(\\sum a)^2 / (N \\sum a^2)$"
+  },
+  "centre_over_edge": {
+   "unit": "1",
+   "description": "largest weight over the end element's weight"
+  },
+  "weights": {
+   "unit": "1",
+   "description": "element amplitudes, largest = 1 (first 200; out/weights.csv holds all)"
+  },
+  "grating_lobe_free": {
+   "unit": "1",
+   "description": "true when no second full-strength peak ($\\psi = 360^\\circ\\, m$) is in visible space"
+  },
+  "single_main_beam": {
+   "description": "true when the main beam is in visible space and no grating lobe is: the verdict"
+  },
+  "grating_lobe_count": {
+   "unit": "1"
+  },
+  "grating_lobe_angles_deg": {
+   "unit": "deg"
+  },
+  "max_spacing_no_grating_wavelengths": {
+   "unit": "1",
+   "description": "$1 / (1 + |\\cos(\\text{beam angle})|)$: below this spacing no grating-lobe peak enters visible space; files: out/pattern.csv, out/lobes.csv, out/nulls.csv, out/weights.csv"
+  },
+  "warnings": {
+   "unit": "1"
+  }
+ },
+ "replay_rel_tol": 1e-09,
+ "selftest": [
+  {
+   "name": "uniform broadside $N = 4$, $d = \\lambda/2$ (Balanis, Antenna Theory, sec. 6.3): nulls at $\\cos\\theta = m \\lambda/(N d) = 0, \\pm 1/2, \\pm 1 \\to 0, 60, 120, 180^\\circ$; $\\mathrm{AF} = \\cos(\\psi/2) \\cos\\psi$, so the sidelobe is $2/(3 \\sqrt{6}) = -11.3033\\,\\mathrm{dB}$ and the half-power point solves $\\cos(\\psi/2) \\cos\\psi = 1/\\sqrt{2}$; half-wave spacing gives $D = N = 4$; closed forms, $10^{-6}$",
+   "inputs": {
+    "n_elements": 4,
+    "spacing_wavelengths": 0.5
+   },
+   "expect": {
+    "beam_angle_deg": {
+     "value": 90.0,
+     "abs_tol": 1e-09
+    },
+    "null_count": {
+     "equals": 4
+    },
+    "nulls_deg.0": {
+     "value": 0.0,
+     "abs_tol": 1e-06
+    },
+    "nulls_deg.1": {
+     "value": 60.0,
+     "abs_tol": 1e-06
+    },
+    "nulls_deg.2": {
+     "value": 120.0,
+     "abs_tol": 1e-06
+    },
+    "nulls_deg.3": {
+     "value": 180.0,
+     "abs_tol": 1e-06
+    },
+    "fnbw_deg": {
+     "value": 60.0,
+     "abs_tol": 1e-06
+    },
+    "first_sidelobe_db": {
+     "value": -11.303337684950062,
+     "abs_tol": 1e-06
+    },
+    "hpbw_deg": {
+     "value": 26.32295203467589,
+     "abs_tol": 1e-06
+    },
+    "directivity": {
+     "value": 4.0,
+     "rel_tol": 1e-09
+    },
+    "grating_lobe_free": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "uniform broadside $N = 3$, $d = \\lambda/2$: $\\mathrm{AF} = (1 + 2 \\cos\\psi)/3$, nulls at $\\cos\\theta = \\pm 2/3$, one sidelobe each side at endfire of level $1/3 = -9.5424\\,\\mathrm{dB}$, $D = N = 3$; closed forms, $10^{-6}$",
+   "inputs": {
+    "n_elements": 3,
+    "spacing_wavelengths": 0.5
+   },
+   "expect": {
+    "null_count": {
+     "equals": 2
+    },
+    "first_null_low_deg": {
+     "value": 48.18968510422141,
+     "abs_tol": 1e-06
+    },
+    "first_null_high_deg": {
+     "value": 131.81031489577862,
+     "abs_tol": 1e-06
+    },
+    "sidelobe_count": {
+     "equals": 2
+    },
+    "first_sidelobe_db": {
+     "value": -9.542425094393248,
+     "abs_tol": 1e-06
+    },
+    "directivity": {
+     "value": 3.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "two elements in phase, $d = \\lambda/2$: $\\mathrm{AF} = \\cos((\\pi/2) \\cos\\theta)$, no sidelobe, nulls on the axis (0 and $180^\\circ$), half power at $\\cos\\theta = \\pm 1/2$ so $\\mathrm{HPBW} = 60^\\circ$, $D = 2$; closed forms, $10^{-6}$",
+   "inputs": {
+    "n_elements": 2,
+    "spacing_wavelengths": 0.5
+   },
+   "expect": {
+    "sidelobe_count": {
+     "equals": 0
+    },
+    "first_sidelobe_db": {
+     "equals": null
+    },
+    "hpbw_deg": {
+     "value": 60.0,
+     "abs_tol": 1e-06
+    },
+    "first_null_low_deg": {
+     "value": 0.0,
+     "abs_tol": 1e-06
+    },
+    "first_null_high_deg": {
+     "value": 180.0,
+     "abs_tol": 1e-06
+    },
+    "directivity": {
+     "value": 2.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "two elements in phase, $d = \\lambda/4$: $D = 2/(1 + \\sin(k d)/(k d)) = 2/(1 + 2/\\pi) = 1.2220309$ (Kraus, Antennas, two isotropic sources); no null and no sidelobe (the pattern is exactly at half power on the axis, $\\cos^2(\\pi/4) = 1/2$, so the beamwidth is not graded); closed form, $10^{-9}$",
+   "inputs": {
+    "n_elements": 2,
+    "spacing_wavelengths": 0.25
+   },
+   "expect": {
+    "directivity": {
+     "value": 1.2220309407033145,
+     "rel_tol": 1e-09
+    },
+    "null_count": {
+     "equals": 0
+    },
+    "sidelobe_count": {
+     "equals": 0
+    }
+   }
+  },
+  {
+   "name": "steering, $N = 8$, $d = \\lambda/2$, $\\beta = -90^\\circ$: peak where $k d \\cos\\theta + \\beta = 0 \\to \\cos\\theta = 1/2$, $60^\\circ$; first nulls at $\\psi = \\pm 2 \\pi/N \\to \\cos\\theta = 3/4$ and $1/4$; half-power point solves $\\sin(4 \\psi)/(8 \\sin(\\psi/2)) = 1/\\sqrt{2}$; half-wave spacing gives $D = N = 8$ at any scan; closed forms, $10^{-6}$",
+   "inputs": {
+    "n_elements": 8,
+    "spacing_wavelengths": 0.5,
+    "phase_deg": -90
+   },
+   "expect": {
+    "beam_angle_deg": {
+     "value": 60.0,
+     "abs_tol": 1e-09
+    },
+    "first_null_low_deg": {
+     "value": 41.40962210927086,
+     "abs_tol": 1e-06
+    },
+    "first_null_high_deg": {
+     "value": 75.52248781407008,
+     "abs_tol": 1e-06
+    },
+    "fnbw_deg": {
+     "value": 34.11286570479921,
+     "abs_tol": 1e-06
+    },
+    "hpbw_deg": {
+     "value": 14.835611434153172,
+     "abs_tol": 1e-06
+    },
+    "directivity": {
+     "value": 8.0,
+     "rel_tol": 1e-09
+    },
+    "max_spacing_no_grating_wavelengths": {
+     "value": 0.6666666666666666,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "ordinary endfire, $N = 10$, $d = \\lambda/4$, $\\beta = -k d = -90^\\circ$ (Balanis sec. 6.3.3): beam on the axis, first null at $\\cos\\theta = 1 - \\lambda/(N d) = 0.6 \\to 53.1301^\\circ$, FNBW twice that; $\\mathrm{HPBW} = 2 \\arccos(1 - \\psi_h/(k d))$ with $\\sin(5 \\psi_h)/(10 \\sin(\\psi_h/2)) = 1/\\sqrt{2}$; every lag term $\\sin(2 l k d)$ vanishes so $D = N = 10$; closed forms, $10^{-6}$",
+   "inputs": {
+    "n_elements": 10,
+    "spacing_wavelengths": 0.25,
+    "phase_deg": -90
+   },
+   "expect": {
+    "beam_angle_deg": {
+     "value": 0.0,
+     "abs_tol": 1e-06
+    },
+    "first_null_high_deg": {
+     "value": 53.13010235415599,
+     "abs_tol": 1e-06
+    },
+    "fnbw_deg": {
+     "value": 106.26020470831197,
+     "abs_tol": 1e-06
+    },
+    "hpbw_deg": {
+     "value": 69.41854704841244,
+     "abs_tol": 1e-06
+    },
+    "directivity": {
+     "value": 10.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "large-$N$ asymptotes at $N = 200$, $d = \\lambda/2$: first sidelobe tends to the sinc value $-13.2615\\,\\mathrm{dB}$ ($\\tan x = x$ at $x = 4.4934$; the $N = 200$ value differs by $x^2/(6 N^2) = 0.0007\\,\\mathrm{dB}$, so abs_tol 0.002 dB) and HPBW tends to $0.8859\\, \\lambda/(N d)\\,\\mathrm{rad} = 0.50758^\\circ$ (terms of order $1/N^2$ dropped, so rel_tol $10^{-4}$); $D = N = 200$ exactly",
+   "inputs": {
+    "n_elements": 200,
+    "spacing_wavelengths": 0.5
+   },
+   "expect": {
+    "first_sidelobe_db": {
+     "value": -13.261458884048285,
+     "abs_tol": 0.002
+    },
+    "hpbw_deg": {
+     "value": 0.507579266414417,
+     "rel_tol": 0.0001
+    },
+    "directivity": {
+     "value": 200.0,
+     "rel_tol": 1e-09
+    },
+    "null_count": {
+     "equals": 200
+    }
+   }
+  },
+  {
+   "name": "Dolph-Chebyshev $N = 10$, 26 dB, $d = \\lambda/2$ (Dolph 1946): $\\mathrm{AF} = T_9(x_0 \\cos(\\psi/2))$, $T_9(x_0) = R$: every sidelobe at $-26\\,\\mathrm{dB}$, first nulls where $x_0 \\cos(\\psi/2) = \\cos(\\pi/18)$, half power where $T_9 = R/\\sqrt{2} \\to \\cosh(\\operatorname{arccosh}(R/\\sqrt{2})/9)/x_0$; closed forms, $10^{-6}$",
+   "inputs": {
+    "n_elements": 10,
+    "spacing_wavelengths": 0.5,
+    "taper": "chebyshev",
+    "sidelobe_db": 26
+   },
+   "expect": {
+    "first_sidelobe_db": {
+     "value": -26.0,
+     "abs_tol": 1e-06
+    },
+    "max_sidelobe_db": {
+     "value": -26.0,
+     "abs_tol": 1e-06
+    },
+    "first_null_low_deg": {
+     "value": 73.99086380405969,
+     "abs_tol": 1e-06
+    },
+    "first_null_high_deg": {
+     "value": 106.00913619594031,
+     "abs_tol": 1e-06
+    },
+    "hpbw_deg": {
+     "value": 12.34590650099765,
+     "abs_tol": 1e-06
+    },
+    "null_count": {
+     "equals": 10
+    }
+   }
+  },
+  {
+   "name": "Dolph-Chebyshev $N = 3$, 20 dB ($R = 10$): $T_2(x_0 \\cos(\\psi/2)) = (x_0^2 - 1) + x_0^2 \\cos\\psi$ with $x_0^2 = (R + 1)/2$, so centre/edge $= 2 (R - 1)/(R + 1) = 18/11$ and the sidelobe is $-20\\,\\mathrm{dB}$; closed forms, $10^{-9}$ and $10^{-6}$ dB",
+   "inputs": {
+    "n_elements": 3,
+    "spacing_wavelengths": 0.5,
+    "taper": "chebyshev",
+    "sidelobe_db": 20
+   },
+   "expect": {
+    "centre_over_edge": {
+     "value": 1.6363636363636365,
+     "rel_tol": 1e-09
+    },
+    "max_sidelobe_db": {
+     "value": -20.0,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Dolph-Chebyshev weights $N = 8$, 30 dB, $d = \\lambda/2$: $T_7(x_0 z)$, $z = \\cos(\\psi/2)$, $x_0 = \\cosh(\\operatorname{arccosh}(10^{1.5})/7)$, expanded as a polynomial in $z$ and turned into harmonics with $\\cos^p = 2^{-p} \\sum C(p, j) \\cos((p - 2j) \\psi/2)$ (algebra, not the program's Fourier sum): weights 0.26221649, 0.51874705, 0.81196007, 1 (largest = 1); half-wave broadside so $D = (\\sum a)^2/\\sum a^2 = 6.7328972$; first null where $x_0 z = \\cos(\\pi/14)$; half power where $T_7 = R/\\sqrt{2}$; closed forms, $10^{-9}$ relative and $10^{-6}$ deg or dB",
+   "inputs": {
+    "n_elements": 8,
+    "spacing_wavelengths": 0.5,
+    "taper": "chebyshev",
+    "sidelobe_db": 30
+   },
+   "expect": {
+    "weights.0": {
+     "value": 0.2622164911915371,
+     "rel_tol": 1e-09
+    },
+    "weights.1": {
+     "value": 0.5187470541275406,
+     "rel_tol": 1e-09
+    },
+    "weights.2": {
+     "value": 0.8119600672627029,
+     "rel_tol": 1e-09
+    },
+    "weights.3": {
+     "value": 1.0,
+     "rel_tol": 1e-12
+    },
+    "weights.7": {
+     "value": 0.2622164911915371,
+     "rel_tol": 1e-09
+    },
+    "directivity": {
+     "value": 6.732897247020392,
+     "rel_tol": 1e-09
+    },
+    "max_sidelobe_db": {
+     "value": -30.0,
+     "abs_tol": 1e-06
+    },
+    "first_null_low_deg": {
+     "value": 67.57304624389403,
+     "abs_tol": 1e-06
+    },
+    "hpbw_deg": {
+     "value": 16.443192741227996,
+     "abs_tol": 1e-06
+    },
+    "null_count": {
+     "equals": 8
+    }
+   }
+  },
+  {
+   "name": "binomial $N = 5$, $d = \\lambda/2$ (Stone's array): $\\mathrm{AF} = \\cos^4(\\psi/2)$, no sidelobe, nulls only on the axis, $\\mathrm{HPBW} = 2 \\arcsin((2/\\pi) \\arccos(2^{-1/8})) = 30.2826^\\circ$, $D = (\\sum a)^2/\\sum a^2 = 256/70$; closed forms, $10^{-6}$",
+   "inputs": {
+    "n_elements": 5,
+    "spacing_wavelengths": 0.5,
+    "taper": "binomial"
+   },
+   "expect": {
+    "sidelobe_count": {
+     "equals": 0
+    },
+    "null_count": {
+     "equals": 2
+    },
+    "hpbw_deg": {
+     "value": 30.282621247075603,
+     "abs_tol": 1e-06
+    },
+    "directivity": {
+     "value": 3.657142857142857,
+     "rel_tol": 1e-09
+    },
+    "centre_over_edge": {
+     "value": 6.0,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "grating lobe: $N = 8$, $d = 0.7 \\lambda$ steered to $60^\\circ$: $\\beta = -360 (0.7)(0.5) = -126^\\circ$; $d$ exceeds $1/(1 + |\\cos 60^\\circ|) = 2/3\\, \\lambda$, so $\\psi = -360^\\circ$ is visible at $\\cos\\theta = 1/2 - 1/0.7 \\to 158.2132^\\circ$; closed forms, $10^{-6}$",
+   "inputs": {
+    "n_elements": 8,
+    "spacing_wavelengths": 0.7,
+    "steer_angle_deg": 60
+   },
+   "expect": {
+    "phase_deg": {
+     "value": -126.0,
+     "abs_tol": 1e-09
+    },
+    "beam_angle_deg": {
+     "value": 60.0,
+     "abs_tol": 1e-09
+    },
+    "grating_lobe_free": {
+     "equals": false
+    },
+    "grating_lobe_count": {
+     "equals": 1
+    },
+    "grating_lobe_angles_deg.0": {
+     "value": 158.2132107017382,
+     "abs_tol": 1e-06
+    },
+    "max_spacing_no_grating_wavelengths": {
+     "value": 0.6666666666666666,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "custom weights [1, 3, 3, 1], $d = \\lambda/2$: $\\mathrm{AF} = \\cos^3(\\psi/2)$ (the $N = 4$ binomial array given by hand): nulls only on the axis, no sidelobe, $D = (\\sum a)^2/\\sum a^2 = 64/20 = 3.2$, $\\mathrm{HPBW} = 2 \\arcsin((2/\\pi) \\arccos(2^{-1/6})) = 34.9334^\\circ$; closed forms, $10^{-6}$",
+   "inputs": {
+    "taper": "custom",
+    "weights": [
+     1,
+     3,
+     3,
+     1
+    ],
+    "spacing_wavelengths": 0.5
+   },
+   "expect": {
+    "n_elements": {
+     "equals": 4
+    },
+    "null_count": {
+     "equals": 2
+    },
+    "sidelobe_count": {
+     "equals": 0
+    },
+    "directivity": {
+     "value": 3.2,
+     "rel_tol": 1e-09
+    },
+    "hpbw_deg": {
+     "value": 34.9333621597388,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "main beam outside visible space: 4 elements at a quarter wavelength with a $180^\\circ$ phase step; $|\\beta| = 180^\\circ$ exceeds $k d = 90^\\circ$, so there is no full-strength peak and the verdict must fail (closed form: visible only when $|\\beta| \\le 360^\\circ \\cdot d/\\lambda$)",
+   "inputs": {
+    "n_elements": 4,
+    "spacing_wavelengths": 0.25,
+    "phase_deg": 180,
+    "taper": "uniform"
+   },
+   "expect": {
+    "main_beam_visible": {
+     "equals": false
+    },
+    "single_main_beam": {
+     "equals": false
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Linear antenna array",
+  "verdict": {
+   "ok": "single_main_beam",
+   "warnings": "warnings",
+   "pass": "One main beam, no grating lobe",
+   "fail": "No single main beam: a grating lobe, or the main beam outside visible space",
+   "detail": {
+    "key": "max_spacing_no_grating_wavelengths",
+    "label": "largest spacing without one (wavelengths)",
+    "digits": 3
+   }
+  },
+  "key": [
+   {
+    "key": "beam_angle_deg",
+    "label": "Beam direction (from the array axis)",
+    "unit": "deg",
+    "digits": 2
+   },
+   {
+    "key": "hpbw_deg",
+    "label": "Half-power beamwidth",
+    "unit": "deg",
+    "digits": 3
+   },
+   {
+    "key": "fnbw_deg",
+    "label": "First-null beamwidth",
+    "unit": "deg",
+    "digits": 3
+   },
+   {
+    "key": "first_sidelobe_db",
+    "label": "First sidelobe",
+    "unit": "dB",
+    "digits": 2
+   },
+   {
+    "key": "max_sidelobe_db",
+    "label": "Highest sidelobe",
+    "unit": "dB",
+    "digits": 2
+   },
+   {
+    "key": "directivity_db",
+    "label": "Directivity",
+    "unit": "dBi",
+    "digits": 2
+   },
+   {
+    "key": "directivity",
+    "label": "Directivity (ratio)",
+    "unit": "1",
+    "digits": 3
+   },
+   {
+    "key": "null_count",
+    "label": "Nulls in 0 to 180 deg",
+    "unit": "1",
+    "digits": 0
+   }
+  ],
+  "levers": [
+   {
+    "key": "n_elements",
+    "label": "Elements",
+    "unit": "1"
+   },
+   {
+    "key": "spacing_wavelengths",
+    "label": "Spacing (wavelengths)",
+    "unit": "1"
+   },
+   {
+    "key": "steer_angle_deg",
+    "label": "Steer to",
+    "unit": "deg"
+   },
+   {
+    "key": "sidelobe_db",
+    "label": "Chebyshev sidelobe level",
+    "unit": "dB"
+   }
+  ],
+  "notes": [
+   "Array factor of isotropic elements only: multiply by the element pattern for a real antenna; mutual coupling and losses are not modelled.",
+   "Angles are measured from the array axis: 90 deg is broadside, 0 and 180 deg are endfire."
+  ]
+ }
+}

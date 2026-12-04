@@ -1,0 +1,29 @@
+# The second science pack: one pure-Rust instrument per file in src/bin/ (bench-<name>.rs builds
+# instruments/<name>/bin/bench-<name>). A standalone workspace, like its siblings.
+[workspace]
+resolver = "2"
+
+[package]
+name = "bench-science2"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+publish = false
+
+[dependencies]
+bench-protocol = { path = "../../crates/protocol" }
+bench-scene = { path = "../../crates/scene" }
+bench-science = { path = "../science" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+needless_range_loop = "allow"
+field_reassign_with_default = "allow"
+too_many_arguments = "allow"

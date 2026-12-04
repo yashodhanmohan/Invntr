@@ -1,0 +1,62 @@
+{
+ "name": "isotope_pattern",
+ "version": "0.1.1",
+ "summary": "Computes exact monoisotopic mass, average mass, RDBE, nitrogen rule, and theoretical isotopic envelope (M, M+1, M+2...) from a molecular formula, or enumerates CHNO candidate formulas for a target exact mass.",
+ "command": [
+  "{dir}/bin/bench-isotope-pattern"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-isotope-pattern"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "formula": { "type": "string", "description": "Molecular formula, e.g. $\\mathrm{C_9H_8O_4}$ or $\\mathrm{C_6H_5Cl}$." },
+   "target_mass": { "type": "number", "unit": "Da", "description": "Optional neutral monoisotopic mass to enumerate CHNO formulas." },
+   "tol_ppm": { "type": "number", "unit": "1", "default": 10.0 },
+   "max_isotopes": { "type": "integer", "default": 5 }
+  }
+ },
+ "outputs": {
+  "exact_mass_Da": { "unit": "Da" },
+  "avg_mass_Da": { "unit": "Da" },
+  "rdbe": { "unit": "1" },
+  "m0_rel_pct": { "unit": "%" },
+  "m1_rel_pct": { "unit": "%" },
+  "m2_rel_pct": { "unit": "%" },
+  "isotopes": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "aspirin $\\mathrm{C_9H_8O_4}$: 180.042259 Da, RDBE 6, M+1 ~9.88%",
+   "inputs": { "formula": "C9H8O4" },
+   "expect": {
+    "exact_mass_Da": { "value": 180.042259, "abs_tol": 1e-5 },
+    "rdbe": { "value": 6.0, "abs_tol": 1e-9 },
+    "m1_rel_pct": { "value": 9.88, "abs_tol": 0.1 }
+   }
+  },
+  {
+   "name": "chlorobenzene $\\mathrm{C_6H_5Cl}$: ${}^{37}\\mathrm{Cl}$ M+2 peak ~32.2%",
+   "inputs": { "formula": "C6H5Cl" },
+   "expect": {
+    "exact_mass_Da": { "value": 112.007978, "abs_tol": 1e-5 },
+    "m2_rel_pct": { "value": 32.19, "abs_tol": 0.15 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Isotope pattern & formula analysis",
+  "key": [
+   { "key": "formula", "label": "Formula" },
+   { "key": "exact_mass_Da", "label": "Exact mass", "unit": "Da", "digits": 6 },
+   { "key": "rdbe", "label": "RDBE", "digits": 3 },
+   { "key": "m1_rel_pct", "label": "M+1", "unit": "%", "digits": 3 },
+   { "key": "m2_rel_pct", "label": "M+2", "unit": "%", "digits": 3 }
+  ],
+  "inputs": ["formula", "target_mass", "tol_ppm"]
+ }
+}

@@ -1,0 +1,65 @@
+{
+  "about": "Hand-written PCR cases for dump.py (pcr section). Primers are 5'->3' oligos, tail included. min3 is the 3' exact-match length. Coordinates in the comments are 0-based half-open on the top strand.",
+  "cases": [
+    {
+      "name": "pbr322_tet",
+      "comment": "pBR322 tet CDS 85..1276: forward primer is its first 20 nt, reverse primer the reverse complement of its last 20 nt; no tails",
+      "file": "J01749.gb",
+      "fwd_name": "tetF",
+      "rev_name": "tetR",
+      "fwd": "ATGAAATCTAACAATGCGCT",
+      "rev": "TCAGGTCGAGGTGGCCCGGC",
+      "min3": 15
+    },
+    {
+      "name": "pbr322_tet_tails",
+      "comment": "the same pair with a BamHI tail on the forward primer and a HindIII tail on the reverse primer",
+      "file": "J01749.gb",
+      "fwd_name": "tetF-BamHI",
+      "rev_name": "tetR-HindIII",
+      "fwd": "GGATCCATGAAATCTAACAATGCGCT",
+      "rev": "AAGCTTTCAGGTCGAGGTGGCCCGGC",
+      "min3": 15
+    },
+    {
+      "name": "puc19_origin",
+      "comment": "pUC19 (2686 bp, circular): forward at 2600..2620, reverse ending at 80, so the product runs across the origin",
+      "file": "L09137.gb",
+      "fwd_name": "oriF",
+      "rev_name": "oriR",
+      "fwd": "CCGAAAAGTGCCACCTGACG",
+      "rev": "ATCCGCTTACAGACAAGCTG",
+      "min3": 15
+    },
+    {
+      "name": "lambda_linear",
+      "comment": "lambda (linear): forward at 1000..1020, reverse ending at 2020",
+      "file": "NC_001416.gb",
+      "fwd_name": "lamF",
+      "rev_name": "lamR",
+      "fwd": "GCAGCGCAACACCCTTATCT",
+      "rev": "GTCTGTTCATCGTCGTGGCG",
+      "min3": 15
+    },
+    {
+      "name": "lambda_facing_apart",
+      "comment": "lambda (linear): forward at 2000..2020, reverse ending at 1020; the primers face apart, so there is no product",
+      "file": "NC_001416.gb",
+      "fwd_name": "apartF",
+      "rev_name": "apartR",
+      "fwd": "CGCCACGACGATGAACAGAC",
+      "rev": "AGATAAGGGTGTTGCGCTGC",
+      "min3": 15
+    },
+    {
+      "name": "lambda_binds_twice",
+      "comment": "lambda: the forward primer's 3' 15 nt (CATGACGGAGGATGA) occur at 10479 and 19924; it anneals fully at 10474 and only by those 15 nt at 19924 (5 nt tail there). One reverse primer ending at 20500 gives 2 products",
+      "file": "NC_001416.gb",
+      "fwd_name": "twiceF",
+      "rev_name": "twiceR",
+      "fwd": "GCGGACATGACGGAGGATGA",
+      "rev": "GATGACCTGGCATTCGTCTC",
+      "min3": 15
+    }
+  ]
+}

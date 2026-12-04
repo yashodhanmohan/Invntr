@@ -1,0 +1,201 @@
+{
+ "name": "lqr",
+ "version": "0.1.1",
+ "summary": "Continuous-time linear-quadratic regulator for a small state-space plant $\\dot{x} = Ax + Bu$ (up to 8 states, tested to 6): stabilising Riccati solution $P$ (Hamiltonian matrix sign + Newton-Kleinman), gain $K = R^{-1} B'P$, closed-loop poles with damping, Riccati residual, and the response to an initial state with an exact cost balance (cost paid $+ x_{end}'P x_{end} = x_0'P x_0$). Writes out/response.csv, out/poles.csv, out/gain.csv.",
+ "command": ["{dir}/bin/bench-lqr"],
+ "hash_files": ["{dir}/bin/bench-lqr"],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "A": { "type": "array", "unit": "1", "description": "State matrix, $n \\times n$ rows ($n \\le 8$). Entries in the plant's own state units per second; time is in seconds." },
+   "B": { "type": "array", "unit": "1", "description": "Input matrix, $n$ rows by $m$ columns; a flat list of $n$ numbers for a single input." },
+   "Q": { "type": "array", "unit": "1", "description": "State weight, symmetric positive semi-definite $n \\times n$, or a list of $n$ diagonal weights. Left out: identity." },
+   "R": { "type": "array", "unit": "1", "description": "Input weight, symmetric positive definite $m \\times m$, or a list of $m$ diagonal weights. Left out: identity." },
+   "rho": { "type": "number", "unit": "1", "default": 1.0, "minimum": 1e-12, "maximum": 1e12, "description": "Multiplies $R$ (effort price); raise it for gentler control." },
+   "x0": { "type": "array", "unit": "1", "description": "Initial state for the response, one number per state. Left out: [1, 0, ..., 0]." },
+   "t_end_s": { "type": "number", "unit": "s", "default": 0.0, "minimum": 0.0, "maximum": 1e6, "description": "Response length; 0 means eight time constants of the slowest closed-loop pole." },
+   "n_steps": { "type": "integer", "unit": "1", "default": 400, "minimum": 2, "maximum": 20000, "description": "Samples in the response (exact transition matrix, so steps only set the resolution)." }
+  },
+  "required": ["A", "B"]
+ },
+ "outputs": {
+  "n_states": { "unit": "1" },
+  "n_inputs": { "unit": "1" },
+  "K": { "unit": "1", "description": "Gain, $m$ rows by $n$ columns, $u = -Kx$ (units: input per state)." },
+  "P": { "unit": "1", "description": "Stabilising solution of $A'P + PA - PBR^{-1}B'P + Q = 0$ (units of cost per state squared)." },
+  "poles": { "description": "Closed-loop poles, slowest first.", "units": { "*.re_per_s": "1/s", "*.im_rad_per_s": "rad/s", "*.wn_rad_per_s": "rad/s", "*.zeta": "1", "*.time_constant_s": "s" } },
+  "open_loop_poles": { "description": "Eigenvalues of $A$, slowest first.", "units": { "*.re_per_s": "1/s", "*.im_rad_per_s": "rad/s", "*.wn_rad_per_s": "rad/s", "*.zeta": "1", "*.time_constant_s": "s" } },
+  "open_loop_stable": { "unit": "1" },
+  "open_loop_max_real_per_s": { "unit": "1/s" },
+  "max_pole_real_per_s": { "unit": "1/s" },
+  "min_damping_ratio": { "unit": "1" },
+  "fastest_pole_rad_per_s": { "unit": "rad/s" },
+  "slowest_time_constant_s": { "unit": "s" },
+  "settling_time_s": { "unit": "s", "description": "Four slowest time constants (2 % band)." },
+  "riccati_residual_rel": { "unit": "1", "description": "$|A'P + PA - PGP + Q|$ over the size of its terms (Frobenius)." },
+  "kleinman_steps": { "unit": "1" },
+  "P_min_eig": { "unit": "1" },
+  "pole_error_rel": { "unit": "1", "description": "First-order pole error estimate from an independent complex determinant, relative to $|A_{cl}|$." },
+  "controllability_rank": { "unit": "1" },
+  "controllable": { "unit": "1" },
+  "cost_J": { "unit": "1", "description": "Optimal cost from $x_0$: $x_0'P x_0$." },
+  "cost_paid": { "unit": "1", "description": "Cost accumulated over the response (Van Loan Gramian, independent of $P$)." },
+  "cost_left": { "unit": "1", "description": "$x_{end}'P x_{end}$." },
+  "cost_balance_rel": { "unit": "1", "description": "|cost_J - cost_paid - cost_left| / cost_J." },
+  "peak_control_abs": { "unit": "1" },
+  "peak_control_max": { "unit": "1" },
+  "x_end": { "unit": "1" },
+  "t_end_s": { "unit": "s" },
+  "dt_s": { "unit": "s" },
+  "n_steps": { "unit": "1" },
+  "rho": { "unit": "1" },
+  "stable": { "unit": "1" },
+  "design_ok": { "unit": "1" },
+  "warnings": { "unit": "1" }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "double integrator $Q = I$, $R = 1$, closed form $K = [1, \\sqrt{3}]$, $P = [[\\sqrt{3}, 1], [1, \\sqrt{3}]]$, poles $-\\sqrt{3}/2 \\pm j/2$ ($\\omega_n = 1$, $\\zeta = \\sqrt{3}/2$); rel $10^{-9}$: solver converges to round-off",
+   "inputs": { "A": [[0, 1], [0, 0]], "B": [[0], [1]], "Q": [[1, 0], [0, 1]], "R": [[1]] },
+   "expect": {
+    "K.0.0": { "value": 1.0, "rel_tol": 1e-9 },
+    "K.0.1": { "value": 1.7320508075688772, "rel_tol": 1e-9 },
+    "P.0.0": { "value": 1.7320508075688772, "rel_tol": 1e-9 },
+    "P.0.1": { "value": 1.0, "rel_tol": 1e-9 },
+    "P.1.1": { "value": 1.7320508075688772, "rel_tol": 1e-9 },
+    "max_pole_real_per_s": { "value": -0.8660254037844386, "rel_tol": 1e-9 },
+    "min_damping_ratio": { "value": 0.8660254037844386, "rel_tol": 1e-9 },
+    "fastest_pole_rad_per_s": { "value": 1.0, "rel_tol": 1e-9 },
+    "cost_J": { "value": 1.7320508075688772, "rel_tol": 1e-9 },
+    "riccati_residual_rel": { "max": 1e-12 },
+    "cost_balance_rel": { "max": 1e-9 },
+    "stable": { "equals": true },
+    "design_ok": { "equals": true }
+   }
+  },
+  {
+   "name": "scalar unstable plant $a = 2$, $b = 3$, $q = 4$, $r = 5$, closed form $P = r(a + \\sqrt{a^2 + b^2 q/r})/b^2 = 2.97036$, $K = bP/r$, pole $-\\sqrt{a^2 + b^2 q/r} = -\\sqrt{11.2}$; rel $10^{-9}$",
+   "inputs": { "A": [[2]], "B": [[3]], "Q": [[4]], "R": [[5]] },
+   "expect": {
+    "P.0.0": { "value": 2.9703556145201677, "rel_tol": 1e-9 },
+    "K.0.0": { "value": 1.7822133687121007, "rel_tol": 1e-9 },
+    "max_pole_real_per_s": { "value": -3.3466401061363023, "rel_tol": 1e-9 },
+    "open_loop_max_real_per_s": { "value": 2.0, "rel_tol": 1e-9 },
+    "riccati_residual_rel": { "max": 1e-12 },
+    "stable": { "equals": true },
+    "open_loop_stable": { "equals": false }
+   }
+  },
+  {
+   "name": "undamped oscillator $\\omega_0 = 2$ ($A = [[0,1],[-4,0]]$), $Q = \\operatorname{diag}(9,1)$, $R = 1$, hand-solved ARE: $p_{12} = -\\omega_0^2 + \\sqrt{\\omega_0^4 + q_1} = 1$, $p_{22} = \\sqrt{q_2 + 2 p_{12}} = \\sqrt{3}$, $p_{11} = p_{22} (\\omega_0^2 + p_{12}) = 5\\sqrt{3}$, $\\omega_n = \\sqrt{5}$, $\\zeta = \\sqrt{3/20}$; rel $10^{-9}$",
+   "inputs": { "A": [[0, 1], [-4, 0]], "B": [0, 1], "Q": [9, 1], "R": [1] },
+   "expect": {
+    "P.0.0": { "value": 8.660254037844386, "rel_tol": 1e-9 },
+    "P.0.1": { "value": 1.0, "rel_tol": 1e-9 },
+    "P.1.1": { "value": 1.7320508075688772, "rel_tol": 1e-9 },
+    "K.0.0": { "value": 1.0, "rel_tol": 1e-9 },
+    "K.0.1": { "value": 1.7320508075688772, "rel_tol": 1e-9 },
+    "min_damping_ratio": { "value": 0.3872983346207417, "rel_tol": 1e-9 },
+    "fastest_pole_rad_per_s": { "value": 2.23606797749979, "rel_tol": 1e-9 },
+    "max_pole_real_per_s": { "value": -0.8660254037844386, "rel_tol": 1e-9 },
+    "riccati_residual_rel": { "max": 1e-12 },
+    "design_ok": { "equals": true }
+   }
+  },
+  {
+   "name": "two decoupled scalar plants, two inputs, $R = \\operatorname{diag}(1, 0.5)$ times $\\rho = 2$: scalar closed forms $P_{11} = 2(1 + \\sqrt{1.5})$, $P_{22} = \\sqrt{7} - 2$, off-diagonals 0 (abs $10^{-12}$), poles $-\\sqrt{1.5}$ and $-\\sqrt{7}$; rel $10^{-9}$",
+   "inputs": { "A": [[1, 0], [0, -2]], "B": [[1, 0], [0, 1]], "Q": [1, 3], "R": [1, 0.5], "rho": 2 },
+   "expect": {
+    "P.0.0": { "value": 4.449489742783178, "rel_tol": 1e-9 },
+    "P.1.1": { "value": 0.6457513110645907, "rel_tol": 1e-9 },
+    "P.0.1": { "value": 0.0, "abs_tol": 1e-12 },
+    "K.0.0": { "value": 2.224744871391589, "rel_tol": 1e-9 },
+    "K.1.1": { "value": 0.6457513110645907, "rel_tol": 1e-9 },
+    "K.0.1": { "value": 0.0, "abs_tol": 1e-12 },
+    "max_pole_real_per_s": { "value": -1.224744871391589, "rel_tol": 1e-9 },
+    "fastest_pole_rad_per_s": { "value": 2.6457513110645907, "rel_tol": 1e-9 },
+    "n_inputs": { "equals": 2 },
+    "riccati_residual_rel": { "max": 1e-12 }
+   }
+  },
+  {
+   "name": "4-state coupled plant = Hadamard rotation $H(\\text{DI} + \\text{oscillator})H$ of the two closed forms above: $P' = HPH$ gives $P_{11} = 2\\sqrt{3} + 1$, $P_{22} = 2\\sqrt{3} - 1$, $P_{13} = -\\sqrt{3}$; poles invariant ($-\\sqrt{3}/2$, $\\zeta = \\sqrt{3/20}$, $\\omega_n = \\sqrt{5}$); $x_0 = H e_1$ so cost $x_0'Px_0 = \\sqrt{3}$; rel $10^{-9}$",
+   "inputs": {
+    "A": [[-0.5, -1.5, 1.0, 1.0], [1.5, 0.5, -1.0, -1.0], [1.0, 1.0, -0.5, -1.5], [-1.0, -1.0, 1.5, 0.5]],
+    "B": [[0.5, 0.5], [-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5]],
+    "Q": [[3, 2, -2, -2], [2, 3, -2, -2], [-2, -2, 3, 2], [-2, -2, 2, 3]],
+    "R": [1, 1],
+    "x0": [0.5, 0.5, 0.5, 0.5]
+   },
+   "expect": {
+    "P.0.0": { "value": 4.464101615137754, "rel_tol": 1e-9 },
+    "P.1.1": { "value": 2.4641016151377544, "rel_tol": 1e-9 },
+    "P.0.2": { "value": -1.7320508075688772, "rel_tol": 1e-9 },
+    "max_pole_real_per_s": { "value": -0.8660254037844386, "rel_tol": 1e-9 },
+    "min_damping_ratio": { "value": 0.3872983346207417, "rel_tol": 1e-9 },
+    "fastest_pole_rad_per_s": { "value": 2.23606797749979, "rel_tol": 1e-9 },
+    "cost_J": { "value": 1.7320508075688772, "rel_tol": 1e-9 },
+    "controllability_rank": { "equals": 4 },
+    "riccati_residual_rel": { "max": 1e-12 },
+    "cost_balance_rel": { "max": 1e-9 },
+    "design_ok": { "equals": true }
+   }
+  }
+ ],
+ "present": {
+  "title": "Linear-quadratic regulator",
+  "verdict": {
+   "ok": "design_ok",
+   "warnings": "warnings",
+   "pass": "Stabilising LQR found; Riccati residual, cost balance and poles check out",
+   "fail": "LQR design has {n} problems",
+   "detail": { "key": "min_damping_ratio", "label": "least damping ratio", "digits": 3 }
+  },
+  "key": [
+   { "key": "K", "label": "Gain K (u = -Kx)", "digits": 5 },
+   { "key": "max_pole_real_per_s", "label": "Slowest pole, real part", "unit": "1/s", "digits": 4 },
+   { "key": "min_damping_ratio", "label": "Least damping ratio", "digits": 3 },
+   { "key": "settling_time_s", "label": "Settling time (4 tau)", "unit": "s", "digits": 3 },
+   { "key": "fastest_pole_rad_per_s", "label": "Fastest pole", "unit": "rad/s", "digits": 4 },
+   { "key": "cost_J", "label": "Optimal cost x0'Px0", "digits": 5 },
+   { "key": "peak_control_max", "label": "Peak control effort", "digits": 4 },
+   { "key": "riccati_residual_rel", "label": "Riccati residual (relative)", "digits": 2 },
+   { "key": "open_loop_stable", "label": "Open loop stable" }
+  ],
+  "tables": [
+   {
+    "key": "poles",
+    "title": "Closed-loop poles",
+    "row": "Pole",
+    "columns": [
+     { "key": "re_per_s", "label": "Real", "unit": "1/s", "digits": 5 },
+     { "key": "im_rad_per_s", "label": "Imag", "unit": "rad/s", "digits": 5 },
+     { "key": "wn_rad_per_s", "label": "wn", "unit": "rad/s", "digits": 5 },
+     { "key": "zeta", "label": "Damping", "digits": 4 },
+     { "key": "time_constant_s", "label": "Time constant", "unit": "s", "digits": 4 }
+    ]
+   },
+   {
+    "key": "open_loop_poles",
+    "title": "Open-loop poles",
+    "row": "Pole",
+    "columns": [
+     { "key": "re_per_s", "label": "Real", "unit": "1/s", "digits": 5 },
+     { "key": "im_rad_per_s", "label": "Imag", "unit": "rad/s", "digits": 5 },
+     { "key": "zeta", "label": "Damping", "digits": 4 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "Q", "label": "State weights Q" },
+   { "key": "R", "label": "Input weights R" },
+   { "key": "rho", "label": "Effort price rho" },
+   { "key": "x0", "label": "Initial state x0" },
+   { "key": "t_end_s", "label": "Response length", "unit": "s" }
+  ],
+  "notes": ["Response, poles and gain are in out/response.csv, out/poles.csv, out/gain.csv.", "Poles come from the characteristic polynomial: trustworthy for small, well-scaled plants; pole_error_rel says how well."]
+ }
+}

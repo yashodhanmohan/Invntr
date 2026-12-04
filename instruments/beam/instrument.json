@@ -1,0 +1,203 @@
+{
+ "name": "beam",
+ "version": "0.1.1",
+ "summary": "Euler-Bernoulli beam, finite elements with cubic Hermite shape functions. Cantilever or simply supported, under a point load or a uniform load. Readings: maximum deflection and maximum bending moment; file deflection.csv (x, deflection).",
+ "command": [
+  "{dir}/bin/bench-beam"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "support": {
+    "type": "string",
+    "enum": [
+     "cantilever",
+     "simply_supported"
+    ],
+    "default": "cantilever",
+    "description": "cantilever: fixed at $x=0$. simply_supported: pinned at both ends."
+   },
+   "load": {
+    "type": "string",
+    "enum": [
+     "point_end",
+     "point_mid",
+     "udl"
+    ],
+    "default": "point_end",
+    "description": "point_end: $P$ at the free end (cantilever only). point_mid: $P$ at mid-span. udl: $w$ along the whole beam."
+   },
+   "length": {
+    "type": "number",
+    "minimum": 1e-06,
+    "unit": "m",
+    "default": 2.0
+   },
+   "E": {
+    "type": "number",
+    "minimum": 1,
+    "unit": "Pa",
+    "default": 200000000000.0,
+    "description": "Young's modulus."
+   },
+   "I": {
+    "type": "number",
+    "minimum": 1e-20,
+    "unit": "m^4",
+    "default": 8e-06,
+    "description": "Second moment of area."
+   },
+   "P": {
+    "type": "number",
+    "unit": "N",
+    "default": 1000.0,
+    "description": "Point load."
+   },
+   "w": {
+    "type": "number",
+    "unit": "N/m",
+    "default": 500.0,
+    "description": "Uniform load."
+   },
+   "elements": {
+    "type": "integer",
+    "minimum": 2,
+    "maximum": 2000,
+    "default": 40
+   }
+  }
+ },
+ "outputs": {
+  "max_deflection": {
+   "unit": "m"
+  },
+  "max_moment": {
+   "unit": "N m"
+  },
+  "deflection.csv": {
+   "columns": [
+    "x_m",
+    "deflection_m"
+   ]
+  }
+ },
+ "selftest": [
+  {
+   "name": "cantilever, end load: $PL^3/3EI$ and $PL$",
+   "inputs": {
+    "support": "cantilever",
+    "load": "point_end",
+    "P": 1000
+   },
+   "expect": {
+    "max_deflection": {
+     "value": 0.0016666666666667,
+     "rel_tol": 1e-07
+    },
+    "max_moment": {
+     "value": 2000,
+     "rel_tol": 1e-07
+    }
+   }
+  },
+  {
+   "name": "cantilever, uniform load: $wL^4/8EI$ and $wL^2/2$",
+   "inputs": {
+    "support": "cantilever",
+    "load": "udl",
+    "w": 500
+   },
+   "expect": {
+    "max_deflection": {
+     "value": 0.000625,
+     "rel_tol": 1e-07
+    },
+    "max_moment": {
+     "value": 1000,
+     "rel_tol": 1e-07
+    }
+   }
+  },
+  {
+   "name": "simply supported, mid load: $PL^3/48EI$ and $PL/4$",
+   "inputs": {
+    "support": "simply_supported",
+    "load": "point_mid",
+    "P": 1000
+   },
+   "expect": {
+    "max_deflection": {
+     "value": 0.00010416666666667,
+     "rel_tol": 1e-07
+    },
+    "max_moment": {
+     "value": 500,
+     "rel_tol": 1e-07
+    }
+   }
+  },
+  {
+   "name": "simply supported, uniform load: $5wL^4/384EI$ and $wL^2/8$",
+   "inputs": {
+    "support": "simply_supported",
+    "load": "udl",
+    "w": 500
+   },
+   "expect": {
+    "max_deflection": {
+     "value": 6.5104166666667e-05,
+     "rel_tol": 1e-07
+    },
+    "max_moment": {
+     "value": 250,
+     "rel_tol": 1e-07
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Beam",
+  "key": [
+   {
+    "key": "max_deflection",
+    "label": "Largest deflection",
+    "unit": "mm",
+    "scale": 1000,
+    "digits": 3
+   },
+   {
+    "key": "max_moment",
+    "label": "Largest bending moment",
+    "unit": "N m",
+    "digits": 3
+   }
+  ],
+  "levers": [
+   {
+    "key": "length",
+    "label": "Length",
+    "unit": "m"
+   },
+   {
+    "key": "P",
+    "label": "Point load",
+    "unit": "N"
+   },
+   {
+    "key": "I",
+    "label": "Second moment of area",
+    "unit": "m\u2074"
+   },
+   {
+    "key": "E",
+    "label": "Young's modulus",
+    "unit": "Pa"
+   }
+  ]
+ },
+ "hash_files": [
+  "{dir}/bin/bench-beam"
+ ]
+}

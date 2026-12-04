@@ -1,0 +1,373 @@
+//! The registry's package rules, and the searchable description of an instrument.
+//!
+//! **Source only.** A package carries the code that runs, never a ready-made program: anyone can
+//! read every line before running it. So the rules refuse executables and libraries (recognised by
+//! their first bytes, whatever their names), anything under `bin/`, and `{bench_bin}` (a program
+//! from outside the package). A compiled instrument ships its Rust source (`Cargo.toml`) and is
+//! built from it; its `command` names the program that build makes.
+//!
+//! [`safety_flags`] reads the code for things a reviewer should look at (network, launching
+//! programs, running code from strings). Flags inform; the sandbox is what stops them.
+
+use crate::{Files, Refusal, Result};
+use serde_json::{json, Value};
+
+pub const SCRIPT_RUNNERS: &[&str] = &["python3", "python", "uv"];
+
+/// Check a package against the rules. Returns its manifest.
+pub fn check(name: &str, files: &Files) -> Result<Value> {
+    let raw = files.get("instrument.json").ok_or_else(|| Refusal::new("instrument.json is missing at the top of the instrument folder"))?;
+    let m: Value = serde_json::from_slice(raw).map_err(|e| Refusal::new(format!("instrument.json is not JSON: {e}")))?;
+    if !m.is_object() {
+        return Err(Refusal::new("instrument.json must be an object"));
+    }
+    if m["name"].as_str() != Some(name) {
+        return Err(Refusal::new(format!("the folder is {name:?} but instrument.json says name {}", m["name"])).hint("they must match"));
+    }
+    if !valid_name(name) {
+        return Err(Refusal::new(format!("name {name:?}: use 2-48 characters, lower case letters, digits and _, starting with a letter")));
+    }
+    let version = m["version"].as_str().unwrap_or("");
+    if parse_version(version).is_none() {
+        return Err(Refusal::new(format!("version {:?}: use MAJOR.MINOR.PATCH, e.g. 0.1.0", m["version"])));
+    }
+    if m["summary"].as_str().unwrap_or("").trim().is_empty() {
+        return Err(Refusal::new("summary is empty").hint("say in one paragraph what the instrument computes and how it is checked"));
+    }
+
+    // Source only.
+    for (rel, body) in files {
+        if rel == "bin" || rel.starts_with("bin/") {
+            return Err(Refusal::new(format!("{rel}: the package carries a ready-made program"))
+                .hint("packages are source only; ship the source and let it be built (compiled instruments: include Cargo.toml)"));
+        }
+        if let Some(kind) = executable_kind(rel, body) {
+            return Err(Refusal::new(format!("{rel} is {kind}; packages are source only"))
+                .hint("anyone must be able to read every line that runs: ship the source instead"));
+        }
+    }
+
+    let cmd: Vec<&str> = m["command"].as_array().and_then(|a| a.iter().map(|c| c.as_str()).collect()).unwrap_or_default();
+    if cmd.is_empty() {
+        return Err(Refusal::new("command must be a list of strings, e.g. [\"python3\", \"{dir}/run.py\"]"));
+    }
+    if cmd.iter().any(|c| c.contains("{bench_bin}")) {
+        return Err(Refusal::new("the command uses {bench_bin}, a program from outside the package")
+            .hint("a registry package must carry everything it runs, as source"));
+    }
+    let native = cmd[0].starts_with("{dir}/") && !cmd[0].starts_with("{dir}/../");
+    if native {
+        if !files.contains_key("Cargo.toml") {
+            return Err(Refusal::new(format!("the command runs {}, a compiled program, but the package has no Cargo.toml", cmd[0]))
+                .hint("ship the Rust source with its Cargo.toml; the program is built from it"));
+        }
+        if crate::cargo::built_program(cmd[0]).is_none() {
+            return Err(Refusal::new(format!("the command runs {}; a program built from the package must be {{dir}}/bin/<program>", cmd[0])));
+        }
+    } else if !SCRIPT_RUNNERS.contains(&cmd[0]) {
+        return Err(Refusal::new(format!("command starts with {:?}; use a script runner ({}) or a program built from the package's own source", cmd[0], SCRIPT_RUNNERS.join(", "))));
+    }
+    // One definition everywhere: a Cargo.toml at the top makes it a source package (the kernel
+    // and the fingerprint leave bin/ and target/ out), so the build rules apply whatever it runs.
+    if crate::cargo::is_source_package(files) {
+        crate::cargo::check(files)?;
+    }
+    for c in &cmd[1..] {
+        if let Some(rel) = c.strip_prefix("{dir}/") {
+            if !rel.starts_with("../") && !files.contains_key(rel) {
+                return Err(Refusal::new(format!("command names {c}, which is not in the package")));
+            }
+        }
+    }
+
+    // Outside programs wait for their own rule (declared, checked dependencies); until then a
+    // package may not launch one.
+    if let Some(f) = safety_flags(files).into_iter().find(|f| f["what"] == "launches other programs") {
+        return Err(Refusal::new(format!("{}:{} launches another program: {}", f["file"].as_str().unwrap_or(""), f["line"], f["text"].as_str().unwrap_or("")))
+            .hint("instruments that need outside programs are not accepted yet; their rule (declared and checked dependencies) is being designed"));
+    }
+    // Math people read must be math the surfaces can show: every $…$ inside Invntr's subset.
+    let mut prose: Vec<(String, &str)> = vec![("summary".into(), m["summary"].as_str().unwrap_or(""))];
+    for (k, p) in m["inputs"]["properties"].as_object().into_iter().flatten() {
+        prose.push((format!("inputs.{k}.description"), p["description"].as_str().unwrap_or("")));
+    }
+    for (k, c) in m["selftest"].as_array().into_iter().flatten().enumerate() {
+        prose.push((format!("selftest case {}", k + 1), c["name"].as_str().unwrap_or("")));
+    }
+    for (k, o) in m["outputs"].as_object().into_iter().flatten() {
+        prose.push((format!("outputs.{k}.description"), o["description"].as_str().unwrap_or("")));
+    }
+    for (field, text) in prose {
+        if let Err(e) = crate::typeset::check(text) {
+            return Err(Refusal::new(format!("{field}: {e}")).hint("math goes between $…$ in Invntr's TeX subset (fractions, scripts, roots, sums, Greek, matrices); write a dollar sign as \\$"));
+        }
+    }
+    if !(m.get("inputs").is_none() || m["inputs"].is_object()) {
+        return Err(Refusal::new("inputs must be a JSON schema object"));
+    }
+    let cases = m["selftest"].as_array().filter(|a| !a.is_empty()).ok_or_else(|| {
+        Refusal::new("selftest is missing or empty").hint("list known-answer cases: {name, inputs, expect: {reading: {value, rel_tol} | {min, max} | {equals}}}")
+    })?;
+    for (k, case) in cases.iter().enumerate() {
+        if !case["expect"].as_object().is_some_and(|e| !e.is_empty()) {
+            return Err(Refusal::new(format!("selftest case {} has no expect", k + 1))
+                .hint("a case that only checks the program exits proves nothing: give expected readings with tolerances"));
+        }
+        if case["name"].as_str().unwrap_or("").trim().is_empty() {
+            return Err(Refusal::new(format!("selftest case {} has no name", k + 1)).hint("name it after its known answer and where that answer comes from"));
+        }
+    }
+    if let Some(h) = m.get("hash_files") {
+        if !h.as_array().is_some_and(|a| a.iter().all(|x| x.is_string())) {
+            return Err(Refusal::new("hash_files must be a list of strings"));
+        }
+    }
+    Ok(m)
+}
+
+/// `name` as the registry allows it: 2-48 of `a-z0-9_`, starting with a letter.
+pub fn valid_name(name: &str) -> bool {
+    let b = name.as_bytes();
+    (2..=48).contains(&b.len()) && b[0].is_ascii_lowercase() && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_')
+}
+
+/// `MAJOR.MINOR.PATCH` as numbers, for ordering versions.
+pub fn parse_version(v: &str) -> Option<(u64, u64, u64)> {
+    let mut it = v.split('.');
+    let p = |s: Option<&str>| s.filter(|s| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit())).and_then(|s| s.parse().ok());
+    let out = (p(it.next())?, p(it.next())?, p(it.next())?);
+    it.next().is_none().then_some(out)
+}
+
+/// What kind of ready-made program a file is, from its first bytes or its name.
+pub fn executable_kind(rel: &str, body: &[u8]) -> Option<&'static str> {
+    let magic: &[(&[u8], &str)] = &[
+        (b"\x7fELF", "a Linux program (ELF)"),
+        (b"\xcf\xfa\xed\xfe", "a macOS program (Mach-O)"),
+        (b"\xce\xfa\xed\xfe", "a macOS program (Mach-O)"),
+        (b"\xfe\xed\xfa\xcf", "a macOS program (Mach-O)"),
+        (b"\xfe\xed\xfa\xce", "a macOS program (Mach-O)"),
+        (b"\xca\xfe\xba\xbe", "a compiled program (universal binary or Java class)"),
+        (b"MZ", "a Windows program (PE)"),
+        (b"\0asm", "a WebAssembly module"),
+        (b"!<arch>\n", "a compiled library archive"),
+    ];
+    for (m, kind) in magic {
+        if body.starts_with(m) {
+            return Some(kind);
+        }
+    }
+    let lower = rel.to_ascii_lowercase();
+    for ext in [".so", ".dylib", ".dll", ".exe", ".a", ".o", ".lib", ".wasm", ".jar", ".whl", ".egg"] {
+        if lower.ends_with(ext) {
+            return Some("a compiled file");
+        }
+    }
+    None
+}
+
+/// Things in the code a reviewer should look at. Each flag: `{file, line, what}`.
+pub fn safety_flags(files: &Files) -> Vec<Value> {
+    const PATTERNS: &[(&str, &str)] = &[
+        ("import socket", "network access"),
+        ("urllib", "network access"),
+        ("import requests", "network access"),
+        ("http.client", "network access"),
+        ("httpx", "network access"),
+        ("std::net", "network access"),
+        ("reqwest", "network access"),
+        ("subprocess", "launches other programs"),
+        ("os.system", "launches other programs"),
+        ("os.popen", "launches other programs"),
+        ("Command::new", "launches other programs"),
+        ("eval(", "runs code from a string"),
+        ("exec(", "runs code from a string"),
+        ("__import__", "imports code by name at run time"),
+        ("ctypes", "loads native code"),
+        ("unsafe ", "uses unsafe Rust"),
+    ];
+    let mut out = vec![];
+    for (rel, body) in files {
+        if !(rel.ends_with(".py") || rel.ends_with(".rs") || rel.ends_with(".sh")) {
+            continue;
+        }
+        let text = String::from_utf8_lossy(body);
+        // Most files match nothing: one pass per pattern over the whole file before any line work.
+        if !PATTERNS.iter().any(|(pat, _)| text.contains(pat)) {
+            continue;
+        }
+        for (n, line) in text.lines().enumerate() {
+            let code = line.split('#').next().unwrap_or("");
+            for (pat, what) in PATTERNS {
+                if code.contains(pat) {
+                    out.push(json!({"file": rel, "line": n + 1, "what": what, "text": line.trim().chars().take(120).collect::<String>()}));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// How the instrument runs: `python-uv`, `python`, or `native` (built from its own source).
+pub fn runtime(m: &Value) -> &'static str {
+    match m["command"][0].as_str().unwrap_or("") {
+        c if c.starts_with("{dir}/") => "native",
+        "uv" => "python-uv",
+        _ => "python",
+    }
+}
+
+/// The searchable record of a manifest, shared by the registry API and the site's instruments.json.
+pub fn describe(m: &Value) -> Value {
+    let inputs: Vec<Value> = m["inputs"]["properties"]
+        .as_object()
+        .map(|p| {
+            p.iter()
+                .map(|(k, v)| {
+                    let ty = v["type"].clone();
+                    let ty = if ty.is_null() && v.get("enum").is_some() { json!("enum") } else { ty };
+                    json!({"name": k, "type": ty, "unit": v["unit"], "default": v["default"], "enum": v["enum"], "description": v["description"]})
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let outputs: Vec<Value> = m["outputs"]
+        .as_object()
+        .map(|o| o.iter().map(|(k, v)| json!({"name": k, "unit": v["unit"], "description": v["description"]})).collect())
+        .unwrap_or_default();
+    let selftests: Vec<Value> = m["selftest"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .map(|c| {
+                    let mut checks: Vec<&String> = c["expect"].as_object().map(|e| e.keys().collect()).unwrap_or_default();
+                    checks.sort();
+                    json!({"name": c["name"], "checks": checks})
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    json!({
+        "name": m["name"], "version": m["version"], "summary": m["summary"], "runtime": runtime(m),
+        "timeout_s": m["timeout_s"], "estimate_s": m["estimate_s"],
+        "inputs": inputs, "outputs": outputs, "selftests": selftests, "title": m["present"]["title"],
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pkg(manifest: Value, extra: &[(&str, &[u8])]) -> Files {
+        let mut f = Files::new();
+        f.insert("instrument.json".into(), serde_json::to_vec(&manifest).unwrap());
+        f.insert("run.py".into(), b"print(1)\n".to_vec());
+        for (p, b) in extra {
+            f.insert(p.to_string(), b.to_vec());
+        }
+        f
+    }
+
+    fn good() -> Value {
+        json!({"name": "pendulum", "version": "0.1.0", "summary": "Period of a pendulum.", "command": ["python3", "{dir}/run.py"],
+               "inputs": {"properties": {"length": {"type": "number", "unit": "m", "default": 1.0}}},
+               "selftest": [{"name": "small swing: 2 pi sqrt(L/g)", "inputs": {"length": 1.0}, "expect": {"period": {"value": 2.006, "rel_tol": 1e-3}}}]})
+    }
+
+    #[test]
+    fn a_script_instrument_passes() {
+        assert_eq!(check("pendulum", &pkg(good(), &[])).unwrap()["version"], "0.1.0");
+    }
+
+    #[test]
+    fn ready_made_programs_are_refused_whatever_their_names() {
+        let e = check("pendulum", &pkg(good(), &[("helper.txt", b"\x7fELF\x02\x01")])).unwrap_err();
+        assert!(e.error.contains("Linux program"), "{e}");
+        let e = check("pendulum", &pkg(good(), &[("lib/fast.dylib", b"whatever")])).unwrap_err();
+        assert!(e.error.contains("compiled file"), "{e}");
+        let e = check("pendulum", &pkg(good(), &[("bin/run", b"#!/bin/sh\n")])).unwrap_err();
+        assert!(e.error.contains("ready-made program"), "{e}");
+    }
+
+    #[test]
+    fn compiled_instruments_need_their_source() {
+        let mut m = good();
+        m["command"] = json!(["{dir}/bin/bench-pendulum"]);
+        assert!(check("pendulum", &pkg(m.clone(), &[])).unwrap_err().error.contains("no Cargo.toml"));
+        let src: &[(&str, &[u8])] = &[("Cargo.toml", b"[package]\nname = \"p\"\n"), ("src/main.rs", b"fn main() {}\n")];
+        assert!(check("pendulum", &pkg(m.clone(), src)).unwrap_err().error.contains("no Cargo.lock"));
+        let with_lock: Vec<(&str, &[u8])> = src.iter().cloned().chain([("Cargo.lock", &b"version = 4\n"[..])]).collect();
+        assert!(check("pendulum", &pkg(m.clone(), &with_lock)).is_ok());
+        let mut odd = m.clone();
+        odd["command"] = json!(["{dir}/target/release/bench-pendulum"]);
+        assert!(check("pendulum", &pkg(odd, &with_lock)).unwrap_err().error.contains("{dir}/bin/<program>"));
+        let mut m = good();
+        m["command"] = json!(["{bench_bin}/bench-beam"]);
+        assert!(check("pendulum", &pkg(m, &[])).unwrap_err().error.contains("outside the package"));
+    }
+
+    #[test]
+    fn a_script_package_with_a_cargo_toml_obeys_the_build_rules() {
+        // Otherwise target/x.py would ship outside the fingerprint.
+        let e = check("pendulum", &pkg(good(), &[("Cargo.toml", b"[package]\n"), ("Cargo.lock", b"version = 4\n"), ("target/x.py", b"print(1)\n")])).unwrap_err();
+        assert!(e.error.contains("build output"), "{e}");
+        let e = check("pendulum", &pkg(good(), &[("Cargo.toml", b"[package]\n")])).unwrap_err();
+        assert!(e.error.contains("no Cargo.lock"), "{e}");
+    }
+
+    #[test]
+    fn outside_programs_wait_for_their_rule() {
+        let e = check("pendulum", &pkg(good(), &[("helper.py", b"import subprocess\nsubprocess.run(['ngspice'])\n")])).unwrap_err();
+        assert!(e.error.contains("launches another program"), "{e}");
+    }
+
+    #[test]
+    fn math_must_be_in_the_subset() {
+        let mut m = good();
+        m["summary"] = json!("A pendulum: $T = 2\\pi\\sqrt{L/g}$.");
+        assert!(check("pendulum", &pkg(m.clone(), &[])).is_ok());
+        m["summary"] = json!("A pendulum: $T = 2\\pi\\sqrt{L/g$.");
+        let e = check("pendulum", &pkg(m.clone(), &[])).unwrap_err();
+        assert!(e.error.starts_with("summary: in $"), "{e}");
+        m["summary"] = json!("Costs $5 a run.");
+        assert!(check("pendulum", &pkg(m, &[])).unwrap_err().error.contains("never closed"));
+    }
+
+    #[test]
+    fn known_answers_are_required() {
+        let mut m = good();
+        m["selftest"] = json!([{"name": "runs", "inputs": {}}]);
+        assert!(check("pendulum", &pkg(m, &[])).unwrap_err().error.contains("no expect"));
+        let mut m = good();
+        m["selftest"] = json!([]);
+        assert!(check("pendulum", &pkg(m, &[])).unwrap_err().error.contains("selftest"));
+    }
+
+    #[test]
+    fn names_and_versions() {
+        assert!(valid_name("thin_film") && !valid_name("Thin") && !valid_name("x") && !valid_name("9lives"));
+        assert_eq!(parse_version("1.10.2"), Some((1, 10, 2)));
+        assert!(parse_version("1.2").is_none() && parse_version("1.2.3.4").is_none() && parse_version("1.x.3").is_none());
+        let mut m = good();
+        m["name"] = json!("other");
+        let e = check("pendulum", &pkg(m, &[])).unwrap_err();
+        assert!(e.error.contains("instrument.json says name") && e.hint.as_deref() == Some("they must match"), "{e}");
+    }
+
+    #[test]
+    fn safety_flags_point_at_the_line() {
+        let f = pkg(good(), &[("fetch.py", b"import json\nimport urllib.request  # get data\nx = 1 # subprocess in a comment\n")]);
+        let flags = safety_flags(&f);
+        assert_eq!(flags.len(), 1);
+        assert_eq!(flags[0]["line"], 2);
+        assert_eq!(flags[0]["what"], "network access");
+    }
+
+    #[test]
+    fn describe_has_the_search_record_shape() {
+        let d = describe(&good());
+        assert_eq!(d["runtime"], "python");
+        assert_eq!(d["inputs"][0]["unit"], "m");
+        assert_eq!(d["selftests"][0]["checks"][0], "period");
+    }
+}

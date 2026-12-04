@@ -1,0 +1,964 @@
+{
+ "name": "resolving_power",
+ "version": "0.1.1",
+ "summary": "Mass resolving power: FWHM and m/FWHM of a profile peak; the resolving power two formulas or m/z values need (FWHM and 10 % valley), and what a given analyser shows of the doublet (valley, two maxima, peak pull); scaling of resolving power with m/z on Orbitrap, FT-ICR, quadrupole and time-of-flight analysers.",
+ "command": [
+  "{dir}/bin/bench-resolving-power"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-resolving-power"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mode": {
+    "type": "string",
+    "enum": [
+     "separate",
+     "peak",
+     "scaling"
+    ],
+    "default": "separate",
+    "description": "separate: two species and an analyser; peak: FWHM of a profile peak; scaling: resolving power at another m/z"
+   },
+   "formula_a": {
+    "type": "string",
+    "description": "first species as a plain formula (e.g. CO); monoisotopic mass from the AME element table"
+   },
+   "formula_b": {
+    "type": "string",
+    "description": "second species as a plain formula (e.g. $\\mathrm{N_2}$)"
+   },
+   "mz_a": {
+    "type": "number",
+    "description": "first species as an m/z value, used when formula_a is not given",
+    "unit": "Da",
+    "exclusiveMinimum": 0,
+    "maximum": 10000000
+   },
+   "mz_b": {
+    "type": "number",
+    "description": "second species as an m/z value, used when formula_b is not given",
+    "unit": "Da",
+    "exclusiveMinimum": 0,
+    "maximum": 10000000
+   },
+   "charge": {
+    "type": "integer",
+    "default": 0,
+    "minimum": -50,
+    "maximum": 50,
+    "unit": "1",
+    "description": "ion charge for formulas (electron mass removed per charge); 0 compares neutral masses"
+   },
+   "shape": {
+    "type": "string",
+    "enum": [
+     "gaussian",
+     "lorentzian"
+    ],
+    "default": "gaussian",
+    "description": "peak shape of the doublet"
+   },
+   "criterion": {
+    "type": "string",
+    "enum": [
+     "fwhm",
+     "valley_10pct"
+    ],
+    "default": "fwhm",
+    "description": "what 'resolved' means: peaks one FWHM apart, or a 10 % valley (each peak 5 % at the midpoint)"
+   },
+   "analyser": {
+    "type": "string",
+    "enum": [
+     "constant",
+     "orbitrap",
+     "fticr",
+     "quadrupole",
+     "tof"
+    ],
+    "default": "constant",
+    "description": "how resolving power moves with m/z"
+   },
+   "resolving_power": {
+    "type": "number",
+    "description": "FWHM resolving power $m/\\Delta m$ of the analyser at reference_mz (not for tof)",
+    "unit": "1",
+    "exclusiveMinimum": 0,
+    "maximum": 1000000000.0
+   },
+   "reference_mz": {
+    "type": "number",
+    "description": "m/z at which resolving_power is quoted",
+    "unit": "Da",
+    "default": 200,
+    "exclusiveMinimum": 0
+   },
+   "target_mz": {
+    "type": "number",
+    "description": "scaling: m/z at which the resolving power is wanted",
+    "unit": "Da",
+    "exclusiveMinimum": 0
+   },
+   "flight_length_m": {
+    "type": "number",
+    "description": "tof: effective flight path",
+    "unit": "m",
+    "default": 1.0,
+    "exclusiveMinimum": 0
+   },
+   "accel_voltage_V": {
+    "type": "number",
+    "description": "tof: accelerating voltage",
+    "unit": "V",
+    "default": 20000,
+    "exclusiveMinimum": 0
+   },
+   "time_spread_ns": {
+    "type": "number",
+    "description": "tof: FWHM of the arrival-time spread",
+    "unit": "ns",
+    "default": 1.0,
+    "exclusiveMinimum": 0
+   },
+   "mz": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "unit": "Da"
+    },
+    "unit": "Da",
+    "description": "peak: profile m/z samples, strictly increasing, both sides below half height"
+   },
+   "intensity": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "unit": "1"
+    },
+    "unit": "1",
+    "description": "peak: intensity at each m/z sample"
+   },
+   "baseline": {
+    "type": "number",
+    "description": "peak: background subtracted before the widths are measured",
+    "unit": "1",
+    "default": 0
+   }
+  }
+ },
+ "outputs": {
+  "mode": {
+   "unit": "1"
+  },
+  "required_resolving_power": {
+   "unit": "1"
+  },
+  "required_resolving_power_10pct_valley": {
+   "unit": "1"
+  },
+  "valley_10pct_over_fwhm_factor": {
+   "unit": "1"
+  },
+  "mz_a": {
+   "unit": "Da"
+  },
+  "mz_b": {
+   "unit": "Da"
+  },
+  "mean_mz": {
+   "unit": "Da"
+  },
+  "delta_mDa": {
+   "unit": "mDa"
+  },
+  "delta_ppm": {
+   "description": "mass difference over mean m/z, in parts per million (ppm is not in the kernel unit table)"
+  },
+  "resolving_power": {
+   "unit": "1"
+  },
+  "fwhm_mDa": {
+   "unit": "mDa"
+  },
+  "separation_in_fwhm": {
+   "unit": "1"
+  },
+  "valley_over_single_peak": {
+   "unit": "1",
+   "description": "summed signal at the midpoint, in units of one peak's height"
+  },
+  "sum_at_centre_over_single_peak": {
+   "unit": "1"
+  },
+  "summed_maximum_over_single_peak": {
+   "unit": "1"
+  },
+  "valley_percent_of_maximum": {
+   "unit": "%"
+  },
+  "two_maxima": {
+   "unit": "1"
+  },
+  "peak_pull_mDa": {
+   "unit": "mDa"
+  },
+  "peak_pull_ppm": {
+   "description": "apex shift in parts per million (ppm is not in the kernel unit table)"
+  },
+  "resolving_power_margin": {
+   "unit": "1"
+  },
+  "resolved": {
+   "unit": "1"
+  },
+  "resolved_fwhm": {
+   "unit": "1"
+  },
+  "resolved_10pct_valley": {
+   "unit": "1"
+  },
+  "apex_mz": {
+   "unit": "Da"
+  },
+  "apex_intensity": {
+   "unit": "1"
+  },
+  "half_height_left_mz": {
+   "unit": "Da"
+  },
+  "half_height_right_mz": {
+   "unit": "Da"
+  },
+  "sigma_equivalent_mDa": {
+   "unit": "mDa"
+  },
+  "width_10pct_mDa": {
+   "unit": "mDa"
+  },
+  "width_10pct_over_fwhm": {
+   "unit": "1"
+  },
+  "asymmetry": {
+   "unit": "1"
+  },
+  "centroid_mz": {
+   "unit": "Da"
+  },
+  "samples_across_fwhm": {
+   "unit": "1"
+  },
+  "sample_count": {
+   "unit": "1"
+  },
+  "target_mz": {
+   "unit": "Da"
+  },
+  "reference_mz": {
+   "unit": "Da"
+  },
+  "reference_resolving_power": {
+   "unit": "1"
+  },
+  "ratio_to_reference": {
+   "unit": "1"
+  },
+  "scaling_exponent": {
+   "unit": "1"
+  },
+  "flight_time_us": {
+   "unit": "us"
+  }
+ },
+ "replay_rel_tol": 1e-09,
+ "selftest": [
+  {
+   "name": "CO vs $\\mathrm{N_2}$ from AME2016 masses (C 12, O 15.99491461957, N 14.00307400443): $R = \\bar{m} / \\Delta m = 2492.6$ (closed form, $10^{-9}$); Gaussian 10 % valley factor $\\sqrt{\\ln 20 / \\ln 2}$",
+   "inputs": {
+    "mode": "separate",
+    "formula_a": "CO",
+    "formula_b": "N2"
+   },
+   "expect": {
+    "delta_mDa": {
+     "value": 11.233389289998286,
+     "rel_tol": 1e-09
+    },
+    "required_resolving_power": {
+     "value": 2492.6164838910586,
+     "rel_tol": 1e-09
+    },
+    "valley_10pct_over_fwhm_factor": {
+     "value": 2.0789247448831243,
+     "rel_tol": 1e-12
+    },
+    "required_resolving_power_10pct_valley": {
+     "value": 5181.962087864689,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "sampled Gaussian, $\\sigma$ 2 mDa at m/z 500: $\\mathrm{FWHM} = 2\\sqrt{2\\ln 2}\\,\\sigma = 2.35482\\,\\sigma$, $W_{10}/\\mathrm{FWHM} = \\sqrt{\\ln 10 / \\ln 2}$; tol $10^{-6}$ rel because the crossings come from a local cubic at $\\sigma/20$ sampling (error $\\sim 4 \\times 10^{-7}$)",
+   "inputs": {
+    "mode": "peak",
+    "mz": [
+     499.99,
+     499.9901,
+     499.9902,
+     499.9903,
+     499.9904,
+     499.9905,
+     499.9906,
+     499.9907,
+     499.9908,
+     499.9909,
+     499.991,
+     499.9911,
+     499.9912,
+     499.9913,
+     499.9914,
+     499.9915,
+     499.9916,
+     499.9917,
+     499.9918,
+     499.9919,
+     499.992,
+     499.9921,
+     499.9922,
+     499.9923,
+     499.9924,
+     499.9925,
+     499.9926,
+     499.9927,
+     499.9928,
+     499.9929,
+     499.993,
+     499.9931,
+     499.9932,
+     499.9933,
+     499.9934,
+     499.9935,
+     499.9936,
+     499.9937,
+     499.9938,
+     499.9939,
+     499.994,
+     499.9941,
+     499.9942,
+     499.9943,
+     499.9944,
+     499.9945,
+     499.9946,
+     499.9947,
+     499.9948,
+     499.9949,
+     499.995,
+     499.9951,
+     499.9952,
+     499.9953,
+     499.9954,
+     499.9955,
+     499.9956,
+     499.9957,
+     499.9958,
+     499.9959,
+     499.996,
+     499.9961,
+     499.9962,
+     499.9963,
+     499.9964,
+     499.9965,
+     499.9966,
+     499.9967,
+     499.9968,
+     499.9969,
+     499.997,
+     499.9971,
+     499.9972,
+     499.9973,
+     499.9974,
+     499.9975,
+     499.9976,
+     499.9977,
+     499.9978,
+     499.9979,
+     499.998,
+     499.9981,
+     499.9982,
+     499.9983,
+     499.9984,
+     499.9985,
+     499.9986,
+     499.9987,
+     499.9988,
+     499.9989,
+     499.999,
+     499.9991,
+     499.9992,
+     499.9993,
+     499.9994,
+     499.9995,
+     499.9996,
+     499.9997,
+     499.9998,
+     499.9999,
+     500.0,
+     500.0001,
+     500.0002,
+     500.0003,
+     500.0004,
+     500.0005,
+     500.0006,
+     500.0007,
+     500.0008,
+     500.0009,
+     500.001,
+     500.0011,
+     500.0012,
+     500.0013,
+     500.0014,
+     500.0015,
+     500.0016,
+     500.0017,
+     500.0018,
+     500.0019,
+     500.002,
+     500.0021,
+     500.0022,
+     500.0023,
+     500.0024,
+     500.0025,
+     500.0026,
+     500.0027,
+     500.0028,
+     500.0029,
+     500.003,
+     500.0031,
+     500.0032,
+     500.0033,
+     500.0034,
+     500.0035,
+     500.0036,
+     500.0037,
+     500.0038,
+     500.0039,
+     500.004,
+     500.0041,
+     500.0042,
+     500.0043,
+     500.0044,
+     500.0045,
+     500.0046,
+     500.0047,
+     500.0048,
+     500.0049,
+     500.005,
+     500.0051,
+     500.0052,
+     500.0053,
+     500.0054,
+     500.0055,
+     500.0056,
+     500.0057,
+     500.0058,
+     500.0059,
+     500.006,
+     500.0061,
+     500.0062,
+     500.0063,
+     500.0064,
+     500.0065,
+     500.0066,
+     500.0067,
+     500.0068,
+     500.0069,
+     500.007,
+     500.0071,
+     500.0072,
+     500.0073,
+     500.0074,
+     500.0075,
+     500.0076,
+     500.0077,
+     500.0078,
+     500.0079,
+     500.008,
+     500.0081,
+     500.0082,
+     500.0083,
+     500.0084,
+     500.0085,
+     500.0086,
+     500.0087,
+     500.0088,
+     500.0089,
+     500.009,
+     500.0091,
+     500.0092,
+     500.0093,
+     500.0094,
+     500.0095,
+     500.0096,
+     500.0097,
+     500.0098,
+     500.0099,
+     500.01
+    ],
+    "intensity": [
+     3.726653172,
+     4.779139732,
+     6.113567967,
+     7.801067302,
+     9.929504306,
+     12.607105177,
+     15.966783897,
+     20.171295077,
+     25.419346515,
+     31.952823775,
+     40.065297392,
+     50.112002888,
+     62.521503774,
+     77.80926862,
+     96.593413722,
+     119.612883574,
+     147.748360234,
+     182.04621036,
+     223.745793726,
+     274.310467486,
+     335.462627915,
+     409.223130223,
+     497.955421528,
+     604.41470376,
+     731.802418846,
+     883.826306946,
+     1064.766236632,
+     1279.545937931,
+     1533.810679292,
+     1834.010830139,
+     2187.491118164,
+     2602.585252845,
+     3088.715408245,
+     3656.495879909,
+     4317.840007692,
+     5086.069230874,
+     5976.022895149,
+     7004.16714925,
+     8188.701014648,
+     9549.657394969,
+     11108.996538712,
+     12890.68914406,
+     14920.786068592,
+     17227.471311874,
+     19841.094743943,
+     22794.180884125,
+     26121.40985361,
+     29859.566642026,
+     34047.454734507,
+     38725.770350322,
+     43936.933623657,
+     49724.873411098,
+     56134.762834887,
+     63212.703074255,
+     71005.353741093,
+     79559.508717576,
+     88921.617461779,
+     99137.25251068,
+     110250.525301506,
+     122303.453347653,
+     135335.283234028,
+     149381.775252259,
+     164474.456575208,
+     180639.851622116,
+     197898.699082578,
+     216265.166834792,
+     235746.076556028,
+     256340.151409938,
+     278037.300454853,
+     300817.954353162,
+     324652.467361782,
+     349500.600196968,
+     375311.098856847,
+     402021.38309347,
+     429557.358218383,
+     457833.361772265,
+     486752.255953305,
+     516205.673948142,
+     546074.426634847,
+     576229.073676505,
+     606530.659709737,
+     636831.614378456,
+     666976.810857601,
+     696804.775487739,
+     726149.037074774,
+     754839.601982957,
+     782704.538244709,
+     809571.64866401,
+     835270.211415534,
+     859632.763600629,
+     882496.902589813,
+     903707.0778729,
+     923116.346381733,
+     940588.063365195,
+     955997.481830244,
+     969233.234477777,
+     980198.673305454,
+     988813.044612602,
+     995012.479192352,
+     998750.780925208,
+     1000000.0,
+     998750.780925208,
+     995012.479192352,
+     988813.044612602,
+     980198.673305454,
+     969233.234477777,
+     955997.481830244,
+     940588.063365195,
+     923116.346381733,
+     903707.0778729,
+     882496.902589813,
+     859632.763600629,
+     835270.211415534,
+     809571.64866401,
+     782704.538244709,
+     754839.601982957,
+     726149.037074774,
+     696804.775487739,
+     666976.810857601,
+     636831.614378456,
+     606530.659709737,
+     576229.073676505,
+     546074.426634847,
+     516205.673948142,
+     486752.255953305,
+     457833.361772265,
+     429557.358218383,
+     402021.38309347,
+     375311.098856847,
+     349500.600196968,
+     324652.467361782,
+     300817.954353162,
+     278037.300454853,
+     256340.151409938,
+     235746.076556028,
+     216265.166834792,
+     197898.699082578,
+     180639.851622116,
+     164474.456575208,
+     149381.775252259,
+     135335.283234028,
+     122303.453347653,
+     110250.525301506,
+     99137.25251068,
+     88921.617461779,
+     79559.508717576,
+     71005.353741093,
+     63212.703074255,
+     56134.762834887,
+     49724.873411098,
+     43936.933623657,
+     38725.770350322,
+     34047.454734507,
+     29859.566642026,
+     26121.40985361,
+     22794.180884125,
+     19841.094743943,
+     17227.471311874,
+     14920.786068592,
+     12890.68914406,
+     11108.996538712,
+     9549.657394969,
+     8188.701014648,
+     7004.16714925,
+     5976.022895149,
+     5086.069230874,
+     4317.840007692,
+     3656.495879909,
+     3088.715408245,
+     2602.585252845,
+     2187.491118164,
+     1834.010830139,
+     1533.810679292,
+     1279.545937931,
+     1064.766236632,
+     883.826306946,
+     731.802418846,
+     604.41470376,
+     497.955421528,
+     409.223130223,
+     335.462627915,
+     274.310467486,
+     223.745793726,
+     182.04621036,
+     147.748360234,
+     119.612883574,
+     96.593413722,
+     77.80926862,
+     62.521503774,
+     50.112002888,
+     40.065297392,
+     31.952823775,
+     25.419346515,
+     20.171295077,
+     15.966783897,
+     12.607105177,
+     9.929504306,
+     7.801067302,
+     6.113567967,
+     4.779139732,
+     3.726653172
+    ]
+   },
+   "expect": {
+    "fwhm_mDa": {
+     "value": 4.709640090061899,
+     "rel_tol": 1e-06
+    },
+    "resolving_power": {
+     "value": 106165.22503600238,
+     "rel_tol": 1e-06
+    },
+    "width_10pct_over_fwhm": {
+     "value": 1.822615728804995,
+     "rel_tol": 1e-06
+    },
+    "apex_mz": {
+     "value": 500.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "two equal Gaussians one FWHM apart (closed form): midpoint $2\\exp(-\\ln 2) = 1$, at a centre $1 + 2^{-4} = 1.0625$, two maxima (separation $> 2\\sigma$), no 10 % valley",
+   "inputs": {
+    "mode": "separate",
+    "mz_a": 1000.0,
+    "mz_b": 1001.0,
+    "analyser": "constant",
+    "resolving_power": 1000.5,
+    "shape": "gaussian"
+   },
+   "expect": {
+    "separation_in_fwhm": {
+     "value": 1.0,
+     "rel_tol": 1e-12
+    },
+    "valley_over_single_peak": {
+     "value": 1.0,
+     "rel_tol": 1e-12
+    },
+    "sum_at_centre_over_single_peak": {
+     "value": 1.0625,
+     "rel_tol": 1e-12
+    },
+    "two_maxima": {
+     "equals": true
+    },
+    "resolved_10pct_valley": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "two equal Lorentzians one FWHM apart (closed form): midpoint 1, at a centre 1.2, summed maximum $(1 + \\sqrt{2})/2$ from $d/dw[(4+2w)/(w^2+4)] = 0$, valley $200(\\sqrt{2} - 1)$ %",
+   "inputs": {
+    "mode": "separate",
+    "mz_a": 1000.0,
+    "mz_b": 1001.0,
+    "analyser": "constant",
+    "resolving_power": 1000.5,
+    "shape": "lorentzian"
+   },
+   "expect": {
+    "valley_over_single_peak": {
+     "value": 1.0,
+     "rel_tol": 1e-12
+    },
+    "sum_at_centre_over_single_peak": {
+     "value": 1.2,
+     "rel_tol": 1e-12
+    },
+    "summed_maximum_over_single_peak": {
+     "value": 1.2071067811865475,
+     "rel_tol": 1e-09
+    },
+    "valley_percent_of_maximum": {
+     "value": 82.84271247461903,
+     "rel_tol": 1e-09
+    },
+    "valley_10pct_over_fwhm_factor": {
+     "value": 4.358898943540674,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "Orbitrap $R \\sim (m/z)^{-1/2}$ (axial frequency law): 140000 at m/z 200 gives 70000 at m/z 800 (closed form, $10^{-9}$)",
+   "inputs": {
+    "mode": "scaling",
+    "analyser": "orbitrap",
+    "resolving_power": 140000,
+    "reference_mz": 200,
+    "target_mz": 800
+   },
+   "expect": {
+    "resolving_power": {
+     "value": 70000.0,
+     "rel_tol": 1e-09
+    },
+    "ratio_to_reference": {
+     "value": 0.5,
+     "rel_tol": 1e-12
+    },
+    "fwhm_mDa": {
+     "value": 11.428571428571429,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "time of flight $t = L\\sqrt{m / (2 z e U)}$ and $R = t / (2\\,\\Delta t)$: $L$ 1 m, $U$ 20 kV, m/z 1000, $\\Delta t$ 1 ns (CODATA 2018 dalton, exact $e$; closed form, $10^{-9}$)",
+   "inputs": {
+    "mode": "scaling",
+    "analyser": "tof",
+    "flight_length_m": 1.0,
+    "accel_voltage_V": 20000,
+    "time_spread_ns": 1.0,
+    "target_mz": 1000
+   },
+   "expect": {
+    "flight_time_us": {
+     "value": 16.096792889175553,
+     "rel_tol": 1e-09
+    },
+    "resolving_power": {
+     "value": 8048.396444587776,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "FT-ICR $R \\sim (m/z)^{-1}$ (cyclotron frequency law): 1000000 at m/z 400 gives 250000 at m/z 1600 (closed form, $10^{-9}$)",
+   "inputs": {
+    "mode": "scaling",
+    "analyser": "fticr",
+    "resolving_power": 1000000,
+    "reference_mz": 400,
+    "target_mz": 1600
+   },
+   "expect": {
+    "resolving_power": {
+     "value": 250000.0,
+     "rel_tol": 1e-09
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Mass resolving power",
+  "verdict": {
+   "ok": "resolved",
+   "warnings": "warnings",
+   "pass": "The pair is resolved",
+   "fail": "The pair is not resolved",
+   "detail": {
+    "key": "resolving_power_margin",
+    "label": "margin over the resolving power needed",
+    "digits": 3
+   }
+  },
+  "key": [
+   {
+    "key": "required_resolving_power",
+    "label": "Resolving power needed (FWHM)",
+    "digits": 5
+   },
+   {
+    "key": "required_resolving_power_10pct_valley",
+    "label": "Resolving power needed (10 % valley)",
+    "digits": 5
+   },
+   {
+    "key": "delta_mDa",
+    "label": "Mass difference",
+    "unit": "mDa",
+    "digits": 5
+   },
+   {
+    "key": "delta_ppm",
+    "label": "Mass difference",
+    "unit": "ppm",
+    "digits": 4
+   },
+   {
+    "key": "resolving_power",
+    "label": "Resolving power (m/FWHM)",
+    "digits": 6
+   },
+   {
+    "key": "fwhm_mDa",
+    "label": "Peak width (FWHM)",
+    "unit": "mDa",
+    "digits": 5
+   },
+   {
+    "key": "valley_percent_of_maximum",
+    "label": "Valley between the peaks",
+    "unit": "%",
+    "digits": 3
+   },
+   {
+    "key": "peak_pull_ppm",
+    "label": "Each apex pulled toward the other",
+    "unit": "ppm",
+    "digits": 3
+   },
+   {
+    "key": "apex_mz",
+    "label": "Apex m/z",
+    "unit": "Da",
+    "digits": 9
+   },
+   {
+    "key": "width_10pct_over_fwhm",
+    "label": "Width at 10 % / FWHM",
+    "digits": 5
+   },
+   {
+    "key": "flight_time_us",
+    "label": "Flight time",
+    "unit": "µs",
+    "digits": 6
+   }
+  ],
+  "levers": [
+   {
+    "key": "resolving_power",
+    "label": "Analyser resolving power"
+   },
+   {
+    "key": "analyser",
+    "label": "Analyser"
+   },
+   {
+    "key": "shape",
+    "label": "Peak shape"
+   },
+   {
+    "key": "charge",
+    "label": "Charge"
+   },
+   {
+    "key": "criterion",
+    "label": "Resolved means"
+   }
+  ],
+  "notes": [
+   "Peak widths of both species are taken equal (the FWHM at their mean m/z); heights equal.",
+   "Element masses: the monoisotopic table of bench_science (AME2016)."
+  ]
+ }
+}

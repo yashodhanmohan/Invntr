@@ -1,0 +1,1215 @@
+{
+ "name": "spectrum_fft",
+ "version": "0.1.1",
+ "summary": "Spectrum of an equally sampled signal (inline samples, a csv, or a synthetic test signal): windowed FFT amplitude spectrum, peak frequencies and amplitudes refined between bins by a least-squares sine fit, power spectral density (one periodogram or Welch's average), total harmonic distortion, SNR, SINAD, effective bits, SFDR and the noise floor. Writes the spectrum, PSD, peaks and harmonics as csv.",
+ "command": [
+  "{dir}/bin/bench-spectrum-fft"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-spectrum-fft"
+ ],
+ "timeout_s": 120,
+ "estimate_s": 0.2,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "samples": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "default": [],
+    "maxItems": 1048576,
+    "unit_from": "unit",
+    "description": "Equally spaced samples, oldest first (16 to 1048576). Give exactly one of samples, csv_text/csv_file, synth."
+   },
+   "csv_text": {
+    "type": "string",
+    "default": "",
+    "description": "The samples as csv text: one row per sample, one header line allowed, # comments skipped."
+   },
+   "csv_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "The same csv as a file, e.g. \"@r0003/trace.csv\"."
+   },
+   "column": {
+    "type": "integer",
+    "minimum": -1,
+    "maximum": 1000,
+    "default": -1,
+    "unit": "1",
+    "description": "csv column holding the signal, counted from 0 (-1: the last column)."
+   },
+   "time_column": {
+    "type": "integer",
+    "minimum": -1,
+    "maximum": 1000,
+    "default": -1,
+    "unit": "1",
+    "description": "csv column holding time in seconds, counted from 0; the sample rate is then read from it and the steps must be equal to 0.1 % (-1: none, use sample_rate_Hz)."
+   },
+   "sample_rate_Hz": {
+    "type": "number",
+    "exclusiveMinimum": 0,
+    "maximum": 1000000000000.0,
+    "default": 1.0,
+    "unit": "Hz",
+    "description": "Samples per second."
+   },
+   "unit": {
+    "type": "string",
+    "default": "1",
+    "description": "Unit of the samples, as written in the input (V, m/s^2, 1). Amplitudes are in it; the PSD is in its square per Hz."
+   },
+   "window": {
+    "type": "string",
+    "enum": [
+     "rect",
+     "hann",
+     "hamming",
+     "blackman"
+    ],
+    "default": "hann",
+    "description": "Window over the record (periodic cosine-sum form). rect only when the record holds a whole number of periods."
+   },
+   "detrend": {
+    "type": "string",
+    "enum": [
+     "mean",
+     "none"
+    ],
+    "default": "mean",
+    "description": "mean: subtract the record's mean before the transform."
+   },
+   "segment_length": {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 1048576,
+    "default": 0,
+    "unit": "1",
+    "description": "Welch segment length in samples for the PSD (0: one periodogram of the whole record). Peaks and tone figures always use the whole record."
+   },
+   "overlap": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 0.95,
+    "default": 0.5,
+    "unit": "1",
+    "description": "Share of each Welch segment shared with the next."
+   },
+   "fundamental_Hz": {
+    "type": "number",
+    "exclusiveMinimum": 0,
+    "maximum": 1000000000000.0,
+    "unit": "Hz",
+    "description": "Optional: the fundamental to measure distortion against (left out: the largest peak)."
+   },
+   "harmonics": {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 5000,
+    "default": 10,
+    "unit": "1",
+    "description": "Highest harmonic order counted as distortion; harmonics above Nyquist are folded back. 0: every harmonic below Nyquist."
+   },
+   "n_peaks": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 50,
+    "default": 5,
+    "unit": "1",
+    "description": "Largest number of peaks reported."
+   },
+   "min_peak_ratio": {
+    "type": "number",
+    "exclusiveMinimum": 0,
+    "maximum": 1,
+    "default": 0.001,
+    "unit": "1",
+    "description": "Peaks below this share of the largest amplitude are not reported."
+   },
+   "synth": {
+    "type": "object",
+    "default": {},
+    "description": "A synthetic signal instead of data: n samples of dc + tones (amplitude $\\sin(2\\pi f t + \\text{phase})$) + a square wave (+amplitude for the first half period) + Gaussian noise (seeded), then an ideal mid-tread quantiser of quantise_bits over $\\pm$full_scale.",
+    "properties": {
+     "n": {
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 1048576,
+      "unit": "1"
+     },
+     "dc": {
+      "type": "number",
+      "unit_from": "unit"
+     },
+     "tones": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "frequency_Hz": {
+         "type": "number",
+         "unit": "Hz"
+        },
+        "amplitude": {
+         "type": "number",
+         "unit_from": "unit"
+        },
+        "phase_deg": {
+         "type": "number",
+         "unit": "deg"
+        }
+       }
+      }
+     },
+     "square": {
+      "type": "object",
+      "properties": {
+       "frequency_Hz": {
+        "type": "number",
+        "unit": "Hz"
+       },
+       "amplitude": {
+        "type": "number",
+        "unit_from": "unit"
+       }
+      }
+     },
+     "noise_rms": {
+      "type": "number",
+      "minimum": 0,
+      "unit_from": "unit"
+     },
+     "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "unit": "1"
+     },
+     "quantise_bits": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 32,
+      "unit": "1"
+     },
+     "full_scale": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "unit_from": "unit"
+     }
+    }
+   }
+  }
+ },
+ "outputs": {
+  "source": {
+   "description": "samples, csv or synth"
+  },
+  "unit": {
+   "description": "the unit amplitudes are in"
+  },
+  "sample_count": {
+   "unit": "1"
+  },
+  "sample_rate_Hz": {
+   "unit": "Hz"
+  },
+  "record_length_s": {
+   "unit": "s"
+  },
+  "resolution_Hz": {
+   "unit": "Hz",
+   "description": "bin width of the whole-record spectrum"
+  },
+  "enbw_bins": {
+   "unit": "1",
+   "description": "equivalent noise bandwidth of the window, in bins"
+  },
+  "mean": {
+   "unit_from": "unit"
+  },
+  "rms": {
+   "unit_from": "unit",
+   "description": "root mean square after detrending"
+  },
+  "variance": {
+   "description": "population variance, in the unit squared"
+  },
+  "peak_to_peak": {
+   "unit_from": "unit"
+  },
+  "fundamental_Hz": {
+   "unit": "Hz",
+   "description": "refined between bins"
+  },
+  "fundamental_amplitude": {
+   "unit_from": "unit",
+   "description": "peak amplitude of the fitted sine"
+  },
+  "fundamental_rms": {
+   "unit_from": "unit"
+  },
+  "fundamental_phase_deg": {
+   "unit": "deg",
+   "description": "phase of $A \\sin(2\\pi f t + \\text{phase})$, $t = 0$ at the first sample"
+  },
+  "fundamental_bin": {
+   "unit": "1"
+  },
+  "fundamental_bin_offset": {
+   "unit": "1"
+  },
+  "peak_count": {
+   "unit": "1"
+  },
+  "peak2_frequency_Hz": {
+   "unit": "Hz",
+   "description": "the second largest peak, if any"
+  },
+  "peak2_amplitude": {
+   "unit_from": "unit"
+  },
+  "peaks": {
+   "description": "the fundamental, then the other peaks by size",
+   "units": {
+    "*.frequency_Hz": "Hz",
+    "*.phase_deg": "deg",
+    "*.bin": "1"
+   }
+  },
+  "harmonics_counted": {
+   "unit": "1"
+  },
+  "harmonics": {
+   "description": "first 20 harmonics (all in out/harmonics.csv); relative is amplitude over the fundamental's",
+   "units": {
+    "*.frequency_Hz": "Hz",
+    "*.relative": "1"
+   }
+  },
+  "harmonic_2_rel": {
+   "unit": "1"
+  },
+  "harmonic_3_rel": {
+   "unit": "1"
+  },
+  "harmonic_5_rel": {
+   "unit": "1"
+  },
+  "thd": {
+   "unit": "1",
+   "description": "$\\sqrt{\\text{harmonic power}/\\text{fundamental power}}$"
+  },
+  "thd_percent": {
+   "unit": "%"
+  },
+  "thd_dB": {
+   "description": "dB relative to the fundamental"
+  },
+  "snr_dB": {
+   "description": "fundamental over everything that is not DC, fundamental or a counted harmonic, in dB"
+  },
+  "sinad_dB": {
+   "description": "fundamental over noise plus harmonics, in dB"
+  },
+  "enob_bits": {
+   "unit": "1",
+   "description": "$(\\mathrm{SINAD} - 10 \\log_{10} 1.5)/(20 \\log_{10} 2)$"
+  },
+  "sfdr_dB": {
+   "description": "fundamental over the largest other spectral line, in dB"
+  },
+  "signal_power": {
+   "description": "mean square held by the fundamental, unit squared"
+  },
+  "harmonic_power": {},
+  "noise_power": {},
+  "psd_method": {
+   "description": "periodogram or welch"
+  },
+  "segment_length": {
+   "unit": "1"
+  },
+  "segment_count": {
+   "unit": "1"
+  },
+  "psd_resolution_Hz": {
+   "unit": "Hz"
+  },
+  "psd_integral": {
+   "description": "the PSD summed over frequency: the mean square, unit squared"
+  },
+  "noise_floor_psd": {
+   "description": "noise level of the PSD, unit squared per Hz: the median over frequency (tones do not move it), divided by $\\ln 2$ for one periodogram or by $(1 - 1/(9K))^3$ for a Welch average of $K$ segments, which is what the median of Gaussian noise falls short of its mean by"
+  },
+  "warnings": {},
+  "spectrum.csv": {
+   "columns": [
+    "frequency_Hz",
+    "amplitude",
+    "amplitude_dBc",
+    "psd"
+   ]
+  },
+  "psd.csv": {
+   "columns": [
+    "frequency_Hz",
+    "psd"
+   ]
+  },
+  "peaks.csv": {},
+  "harmonics.csv": {}
+ },
+ "replay_rel_tol": 1e-09,
+ "selftest": [
+  {
+   "name": "hand-written samples $2.5 \\sin(\\pi n/2)$, 16 points at 1 kHz: tone at $f_s/4 = 250\\,\\mathrm{Hz}$, amplitude 2.5, RMS $2.5/\\sqrt{2}$, mean square $A^2/2 = 3.125$ (definition of a sampled sine; rel $10^{-9}$)",
+   "inputs": {
+    "samples": [
+     0,
+     2.5,
+     0,
+     -2.5,
+     0,
+     2.5,
+     0,
+     -2.5,
+     0,
+     2.5,
+     0,
+     -2.5,
+     0,
+     2.5,
+     0,
+     -2.5
+    ],
+    "sample_rate_Hz": 1000,
+    "window": "rect"
+   },
+   "expect": {
+    "fundamental_Hz": {
+     "value": 250.0,
+     "rel_tol": 1e-09
+    },
+    "fundamental_amplitude": {
+     "value": 2.5,
+     "rel_tol": 1e-09
+    },
+    "fundamental_rms": {
+     "value": 1.7677669529663687,
+     "rel_tol": 1e-09
+    },
+    "psd_integral": {
+     "value": 3.125,
+     "rel_tol": 1e-09
+    },
+    "signal_power": {
+     "value": 3.125,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "Parseval on hand-written data: the integers 1..16 have mean 8.5 and variance $(n^2 - 1)/12 = 21.25$, and the PSD integrates to it (rel $10^{-9}$)",
+   "inputs": {
+    "samples": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "sample_rate_Hz": 8,
+    "window": "rect"
+   },
+   "expect": {
+    "mean": {
+     "value": 8.5,
+     "rel_tol": 1e-12
+    },
+    "variance": {
+     "value": 21.25,
+     "rel_tol": 1e-12
+    },
+    "psd_integral": {
+     "value": 21.25,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "sine of amplitude 3 on bin 200 with offset 1.5, Hann window: amplitude 3, RMS $3/\\sqrt{2}$, power 4.5, no distortion (a Hann-windowed tone on a bin occupies exactly 3 bins; rel $10^{-9}$)",
+   "inputs": {
+    "synth": {
+     "n": 4096,
+     "dc": 1.5,
+     "tones": [
+      {
+       "frequency_Hz": 200,
+       "amplitude": 3
+      }
+     ]
+    },
+    "sample_rate_Hz": 4096,
+    "window": "hann"
+   },
+   "expect": {
+    "fundamental_Hz": {
+     "value": 200.0,
+     "rel_tol": 1e-09
+    },
+    "fundamental_amplitude": {
+     "value": 3.0,
+     "rel_tol": 1e-09
+    },
+    "fundamental_rms": {
+     "value": 2.1213203435596424,
+     "rel_tol": 1e-09
+    },
+    "mean": {
+     "value": 1.5,
+     "rel_tol": 1e-09
+    },
+    "signal_power": {
+     "value": 4.5,
+     "rel_tol": 1e-09
+    },
+    "psd_integral": {
+     "value": 4.5,
+     "rel_tol": 1e-09
+    },
+    "thd": {
+     "max": 1e-09
+    }
+   }
+  },
+  {
+   "name": "Parseval with Welch (Hann, 1024-sample segments, half overlap): tones of amplitude 2 and 1 on segment bins give variance $(2^2 + 1^2)/2 = 2.5$ = integral of the PSD; $(16384 - 1024)/512 + 1 = 31$ segments (rel $10^{-9}$)",
+   "inputs": {
+    "synth": {
+     "n": 16384,
+     "tones": [
+      {
+       "frequency_Hz": 100,
+       "amplitude": 2
+      },
+      {
+       "frequency_Hz": 300,
+       "amplitude": 1,
+       "phase_deg": 40
+      }
+     ]
+    },
+    "sample_rate_Hz": 1024,
+    "segment_length": 1024
+   },
+   "expect": {
+    "psd_integral": {
+     "value": 2.5,
+     "rel_tol": 1e-09
+    },
+    "variance": {
+     "value": 2.5,
+     "rel_tol": 1e-09
+    },
+    "segment_count": {
+     "equals": 31
+    },
+    "fundamental_Hz": {
+     "value": 100.0,
+     "rel_tol": 1e-09
+    },
+    "peak2_frequency_Hz": {
+     "value": 300.0,
+     "rel_tol": 1e-09
+    },
+    "peak2_amplitude": {
+     "value": 1.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "two tones between bins (123.4 Hz amplitude 1 phase $30^\\circ$; 310.7 Hz amplitude 0.25; 4096 points at 1 kHz, Hann): both found at their frequencies and amplitudes (rel $10^{-6}$: the other tone leaks into each fit far below that)",
+   "inputs": {
+    "synth": {
+     "n": 4096,
+     "tones": [
+      {
+       "frequency_Hz": 123.4,
+       "amplitude": 1,
+       "phase_deg": 30
+      },
+      {
+       "frequency_Hz": 310.7,
+       "amplitude": 0.25
+      }
+     ]
+    },
+    "sample_rate_Hz": 1000
+   },
+   "expect": {
+    "fundamental_Hz": {
+     "value": 123.4,
+     "rel_tol": 1e-06
+    },
+    "fundamental_amplitude": {
+     "value": 1.0,
+     "rel_tol": 1e-06
+    },
+    "fundamental_phase_deg": {
+     "value": 30.0,
+     "abs_tol": 0.001
+    },
+    "peak2_frequency_Hz": {
+     "value": 310.7,
+     "rel_tol": 1e-06
+    },
+    "peak2_amplitude": {
+     "value": 0.25,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "square wave (Fourier series $\\frac{4}{\\pi} \\sum \\sin(n \\omega t)/n$ over odd $n$), 8192 points per period: fundamental $4/\\pi$, 3rd and 5th harmonics 1/3 and 1/5, no 2nd, $\\mathrm{THD} = \\sqrt{\\pi^2/8 - 1}$ = 48.34 % (rel $2 \\times 10^{-6}$: sampling moves harmonic $n$ by $(n^2 - 1)(\\pi/8192)^2/6$)",
+   "inputs": {
+    "synth": {
+     "n": 65536,
+     "square": {
+      "frequency_Hz": 1,
+      "amplitude": 1
+     }
+    },
+    "sample_rate_Hz": 8192,
+    "window": "rect",
+    "harmonics": 0
+   },
+   "expect": {
+    "fundamental_Hz": {
+     "value": 1.0,
+     "rel_tol": 1e-06
+    },
+    "fundamental_amplitude": {
+     "value": 1.2732395447351628,
+     "rel_tol": 2e-06
+    },
+    "harmonic_3_rel": {
+     "value": 0.3333333333333333,
+     "rel_tol": 2e-06
+    },
+    "harmonic_5_rel": {
+     "value": 0.2,
+     "rel_tol": 2e-06
+    },
+    "harmonic_2_rel": {
+     "max": 1e-09
+    },
+    "thd": {
+     "value": 0.483425847608679,
+     "rel_tol": 2e-06
+    },
+    "thd_percent": {
+     "value": 48.3425847608679,
+     "rel_tol": 2e-06
+    },
+    "rms": {
+     "value": 1.0,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "ideal 12-bit quantiser on a full-scale sine (1021 cycles in 65536 points): $\\mathrm{SINAD} = 6.02 N + 1.76\\,\\mathrm{dB} = 74.008\\,\\mathrm{dB}$, 12 effective bits (abs 0.1 dB, 0.02 bit: the uniform-error model $q^2/12$ is an approximation)",
+   "inputs": {
+    "synth": {
+     "n": 65536,
+     "tones": [
+      {
+       "frequency_Hz": 1021,
+       "amplitude": 1
+      }
+     ],
+     "quantise_bits": 12,
+     "full_scale": 1
+    },
+    "sample_rate_Hz": 65536,
+    "window": "rect"
+   },
+   "expect": {
+    "sinad_dB": {
+     "value": 74.0081115499123,
+     "abs_tol": 0.1
+    },
+    "enob_bits": {
+     "value": 12.0,
+     "abs_tol": 0.02
+    },
+    "snr_dB": {
+     "value": 74.0081115499123,
+     "abs_tol": 0.2
+    },
+    "fundamental_amplitude": {
+     "value": 1.0,
+     "rel_tol": 0.0001
+    }
+   }
+  },
+  {
+   "name": "white Gaussian noise of RMS 0.5 at 1 kHz, 262144 points, Welch 1024: one-sided PSD $= \\sigma^2/(f_s/2) = 5 \\times 10^{-4}$ per Hz, integral $\\sigma^2 = 0.25$ (statistical: 2 %, about 8 standard errors)",
+   "inputs": {
+    "synth": {
+     "n": 262144,
+     "noise_rms": 0.5,
+     "seed": 7
+    },
+    "sample_rate_Hz": 1000,
+    "segment_length": 1024
+   },
+   "expect": {
+    "noise_floor_psd": {
+     "value": 0.0005,
+     "rel_tol": 0.02
+    },
+    "psd_integral": {
+     "value": 0.25,
+     "rel_tol": 0.02
+    },
+    "rms": {
+     "value": 0.5,
+     "rel_tol": 0.01
+    }
+   }
+  },
+  {
+   "name": "inline samples, no generator: 64 points at 6.4 kHz of $2 \\sin(2\\pi \\cdot 4n/64 + 30^\\circ) + 0.5 \\sin(2\\pi \\cdot 12n/64)$, rect window: 400 Hz, amplitude 2, phase $30^\\circ$, 3rd harmonic 0.5/2, THD = 0.25, $\\mathrm{SINAD} = \\mathrm{SFDR} = 20 \\log_{10} 4$, mean square $(2^2 + 0.5^2)/2 = 2.125$ (Parseval; samples rounded to $10^{-12}$, rel $10^{-9}$)",
+   "inputs": {
+    "samples": [
+     1.0,
+     2.048646446838,
+     2.285405043171,
+     1.791548006565,
+     1.232050807569,
+     1.026181141835,
+     0.871191480798,
+     0.200887381816,
+     -1.0,
+     -2.048646446838,
+     -2.285405043171,
+     -1.791548006565,
+     -1.232050807569,
+     -1.026181141835,
+     -0.871191480798,
+     -0.200887381816,
+     1.0,
+     2.048646446838,
+     2.285405043171,
+     1.791548006565,
+     1.232050807569,
+     1.026181141835,
+     0.871191480798,
+     0.200887381816,
+     -1.0,
+     -2.048646446838,
+     -2.285405043171,
+     -1.791548006565,
+     -1.232050807569,
+     -1.026181141835,
+     -0.871191480798,
+     -0.200887381816,
+     1.0,
+     2.048646446838,
+     2.285405043171,
+     1.791548006565,
+     1.232050807569,
+     1.026181141835,
+     0.871191480798,
+     0.200887381816,
+     -1.0,
+     -2.048646446838,
+     -2.285405043171,
+     -1.791548006565,
+     -1.232050807569,
+     -1.026181141835,
+     -0.871191480798,
+     -0.200887381816,
+     1.0,
+     2.048646446838,
+     2.285405043171,
+     1.791548006565,
+     1.232050807569,
+     1.026181141835,
+     0.871191480798,
+     0.200887381816,
+     -1.0,
+     -2.048646446838,
+     -2.285405043171,
+     -1.791548006565,
+     -1.232050807569,
+     -1.026181141835,
+     -0.871191480798,
+     -0.200887381816
+    ],
+    "sample_rate_Hz": 6400,
+    "window": "rect"
+   },
+   "expect": {
+    "fundamental_Hz": {
+     "value": 400.0,
+     "rel_tol": 1e-09
+    },
+    "fundamental_amplitude": {
+     "value": 2.0,
+     "rel_tol": 1e-09
+    },
+    "fundamental_rms": {
+     "value": 1.4142135623730951,
+     "rel_tol": 1e-09
+    },
+    "fundamental_phase_deg": {
+     "value": 30.0,
+     "abs_tol": 1e-06
+    },
+    "peak2_frequency_Hz": {
+     "value": 1200.0,
+     "rel_tol": 1e-09
+    },
+    "peak2_amplitude": {
+     "value": 0.5,
+     "rel_tol": 1e-09
+    },
+    "harmonic_3_rel": {
+     "value": 0.25,
+     "rel_tol": 1e-09
+    },
+    "harmonic_2_rel": {
+     "max": 1e-09
+    },
+    "thd": {
+     "value": 0.25,
+     "rel_tol": 1e-09
+    },
+    "thd_percent": {
+     "value": 25.0,
+     "rel_tol": 1e-09
+    },
+    "sinad_dB": {
+     "value": 12.041199826559248,
+     "abs_tol": 1e-06
+    },
+    "sfdr_dB": {
+     "value": 12.041199826559248,
+     "abs_tol": 1e-06
+    },
+    "signal_power": {
+     "value": 2.0,
+     "rel_tol": 1e-09
+    },
+    "variance": {
+     "value": 2.125,
+     "rel_tol": 1e-09
+    },
+    "rms": {
+     "value": 1.4577379737113252,
+     "rel_tol": 1e-09
+    },
+    "psd_integral": {
+     "value": 2.125,
+     "rel_tol": 1e-09
+    },
+    "mean": {
+     "min": -1e-09,
+     "max": 1e-09
+    }
+   }
+  },
+  {
+   "name": "inline samples, no generator: 64 points at 64 Hz of $0.75 + 1.5 \\cos(2\\pi \\cdot 5n/64) + 0.3 \\sin(2\\pi \\cdot 10n/64) + 0.15 \\sin(2\\pi \\cdot 15n/64)$, Hann window: 5 Hz, amplitude 1.5, phase $90^\\circ$, harmonics 0.2 and 0.1, $\\mathrm{THD} = \\sqrt{0.2^2 + 0.1^2} = \\sqrt{0.05}$, $\\mathrm{SFDR} = 20 \\log_{10} 5$, mean 0.75, variance $(1.5^2 + 0.3^2 + 0.15^2)/2 = 1.18125$ = PSD integral, Hann noise bandwidth 1.5 bins (samples rounded to $10^{-12}$, rel $10^{-9}$)",
+   "inputs": {
+    "samples": [
+     2.25,
+     2.471600489214,
+     1.889782757585,
+     0.812011756739,
+     -0.093559697758,
+     -0.571463074513,
+     -0.752647415361,
+     -0.634691001697,
+     -0.116726188958,
+     0.576403046649,
+     1.05255089516,
+     1.336644831601,
+     1.785105334534,
+     2.344846888201,
+     2.421486070268,
+     1.69183341788,
+     0.6,
+     -0.221238559979,
+     -0.627250486147,
+     -0.757761485025,
+     -0.562269194288,
+     0.021936147352,
+     0.696889988531,
+     1.1139149386,
+     1.404594154602,
+     1.902787865688,
+     2.419318485267,
+     2.336039453817,
+     1.478754668049,
+     0.400906142541,
+     -0.33125566098,
+     -0.673045071212,
+     -0.75,
+     -0.472718721833,
+     0.164544961922,
+     0.80504243647,
+     1.169295629046,
+     1.482991906271,
+     2.023037355942,
+     2.468033141509,
+     2.216726188958,
+     1.256939093163,
+     0.217839045421,
+     -0.425115999843,
+     -0.709369403246,
+     -0.727792694992,
+     -0.367158350761,
+     0.307048349501,
+     0.9,
+     1.222356792598,
+     1.57292276664,
+     2.140707291815,
+     2.486533263,
+     2.06653502089,
+     1.032720070888,
+     0.052742921588,
+     -0.504594154602,
+     -0.7361300055,
+     -0.689708425848,
+     -0.247568285575,
+     0.445509400663,
+     0.982039664249,
+     1.276927941474,
+     1.674163303831
+    ],
+    "sample_rate_Hz": 64,
+    "window": "hann"
+   },
+   "expect": {
+    "fundamental_Hz": {
+     "value": 5.0,
+     "rel_tol": 1e-09
+    },
+    "fundamental_amplitude": {
+     "value": 1.5,
+     "rel_tol": 1e-09
+    },
+    "fundamental_phase_deg": {
+     "value": 90.0,
+     "abs_tol": 1e-06
+    },
+    "peak2_frequency_Hz": {
+     "value": 10.0,
+     "rel_tol": 1e-09
+    },
+    "peak2_amplitude": {
+     "value": 0.3,
+     "rel_tol": 1e-09
+    },
+    "harmonic_2_rel": {
+     "value": 0.2,
+     "rel_tol": 1e-09
+    },
+    "harmonic_3_rel": {
+     "value": 0.1,
+     "rel_tol": 1e-09
+    },
+    "thd": {
+     "value": 0.22360679774997896,
+     "rel_tol": 1e-09
+    },
+    "sinad_dB": {
+     "value": 13.010299956639813,
+     "abs_tol": 1e-06
+    },
+    "sfdr_dB": {
+     "value": 13.979400086720377,
+     "abs_tol": 1e-06
+    },
+    "mean": {
+     "value": 0.75,
+     "rel_tol": 1e-09
+    },
+    "variance": {
+     "value": 1.18125,
+     "rel_tol": 1e-09
+    },
+    "signal_power": {
+     "value": 1.125,
+     "rel_tol": 1e-09
+    },
+    "psd_integral": {
+     "value": 1.18125,
+     "rel_tol": 1e-09
+    },
+    "enbw_bins": {
+     "value": 1.5,
+     "rel_tol": 1e-09
+    },
+    "resolution_Hz": {
+     "value": 1.0,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "inline samples, no generator: +1.5, -1.5 alternating, 16 points at 1 kHz, is $1.5 \\cos(\\pi n)$: a line at the Nyquist frequency $f_s/2 = 500\\,\\mathrm{Hz}$ of in-phase amplitude 1.5 and RMS 1.5, mean 0, mean square $1.5^2 = 2.25$ = PSD integral (definition; rel $10^{-9}$)",
+   "inputs": {
+    "samples": [
+     1.5,
+     -1.5,
+     1.5,
+     -1.5,
+     1.5,
+     -1.5,
+     1.5,
+     -1.5,
+     1.5,
+     -1.5,
+     1.5,
+     -1.5,
+     1.5,
+     -1.5,
+     1.5,
+     -1.5
+    ],
+    "sample_rate_Hz": 1000,
+    "window": "rect"
+   },
+   "expect": {
+    "fundamental_Hz": {
+     "value": 500.0,
+     "rel_tol": 1e-09
+    },
+    "fundamental_amplitude": {
+     "value": 1.5,
+     "rel_tol": 1e-09
+    },
+    "variance": {
+     "value": 2.25,
+     "rel_tol": 1e-09
+    },
+    "psd_integral": {
+     "value": 2.25,
+     "rel_tol": 1e-09
+    },
+    "signal_power": {
+     "value": 2.25,
+     "rel_tol": 1e-09
+    },
+    "mean": {
+     "min": -1e-12,
+     "max": 1e-12
+    },
+    "thd": {
+     "max": 1e-09
+    },
+    "fundamental_rms": {
+     "value": 1.5,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "white Gaussian noise of RMS 0.5 at 1 kHz, 262144 points, one periodogram: the noise floor (median / $\\ln 2$, the median of an exponential distribution) is the one-sided PSD $\\sigma^2/(f_s/2) = 5 \\times 10^{-4}$ per Hz (statistical: 3 %, about 6 standard errors of the median of 131072 Hann-correlated bins)",
+   "inputs": {
+    "synth": {
+     "n": 262144,
+     "noise_rms": 0.5,
+     "seed": 21
+    },
+    "sample_rate_Hz": 1000
+   },
+   "expect": {
+    "noise_floor_psd": {
+     "value": 0.0005,
+     "rel_tol": 0.03
+    },
+    "psd_integral": {
+     "value": 0.25,
+     "rel_tol": 0.02
+    },
+    "segment_count": {
+     "equals": 1
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Spectrum (FFT)",
+  "key": [
+   {
+    "key": "fundamental_Hz",
+    "label": "Fundamental",
+    "unit": "Hz",
+    "digits": 7
+   },
+   {
+    "key": "fundamental_amplitude",
+    "label": "Amplitude (peak)",
+    "digits": 6
+   },
+   {
+    "key": "fundamental_rms",
+    "label": "Amplitude (RMS)",
+    "digits": 6
+   },
+   {
+    "key": "thd_percent",
+    "label": "Total harmonic distortion",
+    "unit": "%",
+    "digits": 4
+   },
+   {
+    "key": "snr_dB",
+    "label": "SNR (dB)",
+    "digits": 4
+   },
+   {
+    "key": "sinad_dB",
+    "label": "SINAD (dB)",
+    "digits": 4
+   },
+   {
+    "key": "enob_bits",
+    "label": "Effective bits",
+    "digits": 4
+   },
+   {
+    "key": "sfdr_dB",
+    "label": "SFDR (dB)",
+    "digits": 4
+   },
+   {
+    "key": "noise_floor_psd",
+    "label": "Noise floor (unit²/Hz)",
+    "digits": 4
+   },
+   {
+    "key": "rms",
+    "label": "Signal RMS",
+    "digits": 6
+   },
+   {
+    "key": "resolution_Hz",
+    "label": "Bin width",
+    "unit": "Hz",
+    "digits": 5
+   },
+   {
+    "key": "sample_count",
+    "label": "Samples",
+    "digits": 8
+   }
+  ],
+  "tables": [
+   {
+    "key": "peaks",
+    "title": "Peaks",
+    "row": "Peak",
+    "columns": [
+     {
+      "key": "frequency_Hz",
+      "label": "Frequency",
+      "unit": "Hz",
+      "digits": 7
+     },
+     {
+      "key": "amplitude",
+      "label": "Amplitude",
+      "digits": 6
+     },
+     {
+      "key": "relative_dB",
+      "label": "Relative (dB)",
+      "digits": 4
+     },
+     {
+      "key": "phase_deg",
+      "label": "Phase",
+      "unit": "deg",
+      "digits": 4
+     }
+    ]
+   },
+   {
+    "key": "harmonics",
+    "title": "Harmonics",
+    "row": "Order",
+    "columns": [
+     {
+      "key": "frequency_Hz",
+      "label": "Frequency",
+      "unit": "Hz",
+      "digits": 7
+     },
+     {
+      "key": "relative",
+      "label": "Relative to fundamental",
+      "digits": 5
+     },
+     {
+      "key": "relative_dB",
+      "label": "Relative (dB)",
+      "digits": 4
+     },
+     {
+      "key": "folded",
+      "label": "Folded from above Nyquist"
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "window",
+    "label": "Window"
+   },
+   {
+    "key": "sample_rate_Hz",
+    "label": "Sample rate",
+    "unit": "Hz"
+   },
+   {
+    "key": "segment_length",
+    "label": "Welch segment (0: whole record)"
+   },
+   {
+    "key": "harmonics",
+    "label": "Highest harmonic counted"
+   },
+   {
+    "key": "fundamental_Hz",
+    "label": "Fundamental",
+    "unit": "Hz"
+   }
+  ],
+  "notes": [
+   "Amplitudes are in the unit of the samples; powers and the PSD are in its square (per Hz).",
+   "Peaks and tone figures come from one windowed FFT of the whole record; the PSD is that periodogram or Welch's average. Files: out/spectrum.csv, out/psd.csv, out/peaks.csv, out/harmonics.csv.",
+   "Peak frequencies are refined by a least-squares sine fit; tones closer than about 6 bins pull on each other. SNR and THD mean something only when one tone dominates."
+  ]
+ }
+}

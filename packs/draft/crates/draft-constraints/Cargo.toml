@@ -1,0 +1,15 @@
+[package]
+name = "bench-draft-constraints"
+description = "CADCraft parametric solver: geometric and dimensional constraints (own damped Gauss-Newton solver), expressions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bench-draft-geom = { workspace = true }
+bench-draft-doc = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }

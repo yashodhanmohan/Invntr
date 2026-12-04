@@ -1,0 +1,245 @@
+{
+ "name": "fatigue",
+ "version": "0.1.1",
+ "summary": "Infinite-life fatigue check under a mean plus an alternating stress: Goodman, Soderberg and Gerber safety factors, and the first-cycle yield factor; pass when the governing rule (Goodman by default) and yield both meet the required factor. The endurance limit is the part's, as made (surface, size, reliability factors applied by the user).",
+ "command": [
+  "{dir}/bin/bench-fatigue"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mean_MPa": {
+    "type": "number",
+    "unit": "MPa"
+   },
+   "alternating_MPa": {
+    "type": "number",
+    "unit": "MPa"
+   },
+   "ultimate_MPa": {
+    "type": "number",
+    "unit": "MPa"
+   },
+   "yield_MPa": {
+    "type": "number",
+    "unit": "MPa"
+   },
+   "endurance_MPa": {
+    "type": "number",
+    "unit": "MPa",
+    "description": "Endurance limit of the part as made."
+   },
+   "required_factor": {
+    "type": "number",
+    "default": 1.5,
+    "unit": "1"
+   },
+   "rule": {
+    "type": "string",
+    "enum": [
+     "goodman",
+     "soderberg",
+     "gerber"
+    ],
+    "default": "goodman"
+   },
+   "alternating_per_mm_MPa": {
+    "type": "number",
+    "unit": "MPa/mm",
+    "description": "With swing_mm, instead of alternating_MPa: the stress per mm of motion (e.g. from the strip instrument)."
+   },
+   "swing_mm": {
+    "type": "number",
+    "unit": "mm",
+    "description": "Amplitude of the motion (e.g. from the resonator instrument)."
+   }
+  }
+ },
+ "outputs": {
+  "goodman_factor": {
+   "unit": "1"
+  },
+  "soderberg_factor": {
+   "unit": "1"
+  },
+  "gerber_factor": {
+   "unit": "1"
+  },
+  "yield_factor": {
+   "unit": "1"
+  },
+  "infinite_life": {},
+  "governing_factor": {
+   "unit": "1"
+  },
+  "required_factor": {
+   "unit": "1"
+  },
+  "alternating_MPa": {
+   "unit": "MPa"
+  },
+  "mean_MPa": {
+   "unit": "MPa"
+  },
+  "peak_stress_MPa": {
+   "unit": "MPa"
+  }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "pure alternating stress: every rule gives $S_e / s_a$",
+   "inputs": {
+    "mean_MPa": 0,
+    "alternating_MPa": 100,
+    "ultimate_MPa": 1000,
+    "endurance_MPa": 400,
+    "yield_MPa": 800
+   },
+   "expect": {
+    "goodman_factor": {
+     "value": 4,
+     "rel_tol": 1e-12
+    },
+    "gerber_factor": {
+     "value": 4,
+     "rel_tol": 1e-12
+    },
+    "soderberg_factor": {
+     "value": 4,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "Goodman, Soderberg, Gerber by hand: $s_m$ 300, $s_a$ 100, $S_u$ 1000, $S_e$ 400, $S_y$ 800",
+   "inputs": {
+    "mean_MPa": 300,
+    "alternating_MPa": 100,
+    "ultimate_MPa": 1000,
+    "endurance_MPa": 400,
+    "yield_MPa": 800
+   },
+   "expect": {
+    "goodman_factor": {
+     "value": 1.8181818181818181,
+     "rel_tol": 1e-12
+    },
+    "soderberg_factor": {
+     "value": 1.6,
+     "rel_tol": 1e-12
+    },
+    "gerber_factor": {
+     "value": 2.2222222222222223,
+     "rel_tol": 1e-12
+    },
+    "yield_factor": {
+     "value": 2,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "alternating from stress per mm $\\times$ swing: 200 MPa/mm $\\times$ 0.5 mm = 100 MPa, so Goodman as by hand",
+   "inputs": {
+    "mean_MPa": 300,
+    "alternating_per_mm_MPa": 200,
+    "swing_mm": 0.5,
+    "ultimate_MPa": 1000,
+    "endurance_MPa": 400,
+    "yield_MPa": 800
+   },
+   "expect": {
+    "alternating_MPa": {
+     "value": 100,
+     "rel_tol": 1e-12
+    },
+    "goodman_factor": {
+     "value": 1.8181818181818181,
+     "rel_tol": 1e-12
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Fatigue check",
+  "verdict": {
+   "ok": "infinite_life",
+   "warnings": "warnings",
+   "pass": "Infinite life with the required margin",
+   "fail": "Not enough fatigue margin",
+   "detail": {
+    "key": "governing_factor",
+    "label": "safety factor",
+    "digits": 3
+   }
+  },
+  "key": [
+   {
+    "key": "mean_MPa",
+    "label": "Mean stress",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "alternating_MPa",
+    "label": "Alternating stress",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "goodman_factor",
+    "label": "Goodman",
+    "digits": 3
+   },
+   {
+    "key": "soderberg_factor",
+    "label": "Soderberg",
+    "digits": 3
+   },
+   {
+    "key": "gerber_factor",
+    "label": "Gerber",
+    "digits": 3
+   },
+   {
+    "key": "yield_factor",
+    "label": "First-cycle yield",
+    "digits": 3
+   },
+   {
+    "key": "peak_stress_MPa",
+    "label": "Peak stress",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "required_factor",
+    "label": "Required",
+    "digits": 3
+   }
+  ],
+  "levers": [
+   {
+    "key": "mean_MPa",
+    "label": "Mean stress",
+    "unit": "MPa"
+   },
+   {
+    "key": "alternating_MPa",
+    "label": "Alternating stress",
+    "unit": "MPa"
+   },
+   {
+    "key": "endurance_MPa",
+    "label": "Endurance limit",
+    "unit": "MPa"
+   }
+  ]
+ },
+ "hash_files": [
+  "{dir}/bin/bench-fatigue"
+ ]
+}

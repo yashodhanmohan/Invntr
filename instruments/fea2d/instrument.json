@@ -1,0 +1,1757 @@
+{
+ "name": "fea2d",
+ "version": "0.2.1",
+ "summary": "2D finite elements (quadratic triangles) from ForgeCraft: plane stress, plane strain or axisymmetric; linear, or elastic-plastic with stages and contact when the study has \"nonlinear\". Units are whatever the study uses consistently (mm, N, MPa). Readings: solver summary (peak von Mises, displacement, reactions, equilibrium error) and fields at probe points. File nodes.csv. Curves: a run of loop points that lie on one circle (a fillet, a hole drawn as facets) is meshed as the true arc with curved elements, re-drawn at the element size, so the answer does not depend on how finely it was drawn (summary.arcs lists them; study.curves = \"asDrawn\" turns this off). Linear studies run the mesh convergence check by default: summary.convergence says whether the governing peak converged, is singular, is not converged, or is limited by the drawing (it sits on a faceted curve that is not a circle, so a finer drawing could move it); summary.peaks gives each peak's finest value and status.",
+ "command": [
+  "{dir}/bin/bench-fea2d"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-fea2d"
+ ],
+ "timeout_s": 600,
+ "estimate_s": 2,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "study": {
+    "type": "object",
+    "description": "ForgeCraft study JSON: {name, loops: [[[x,y],...]], analysis: planeStress|planeStrain|axisymmetric, thickness, material: {name, e, nu, yieldStrength?}, meshSize?, supports: [{at, x, y}], loads: [{kind: pressure|traction|force|..., at, ...}], nonlinear?}. Selectors: {kind: segment, a, b} | {kind: window, min, max} | {kind: circle, center, radius}. curves?: \"arcs\" (default: runs of points on one circle are meshed as the true circle) | \"asDrawn\" (straight facets as given)."
+   },
+   "probes": {
+    "type": "array",
+    "description": "Points [x, y]; each returns the nearest node's displacement and stress."
+   },
+   "convergence": {
+    "type": "boolean",
+    "default": true,
+    "description": "Run the mesh convergence check (re-solves refined around each peak; linear studies)."
+   }
+  },
+  "required": [
+   "study"
+  ]
+ },
+ "outputs": {
+  "summary": {
+   "note": "summary.peaks.{overall,away_from_supports}: value on the finest mesh, first_mesh, status (converged | notConverged | singular | limitedByDrawing | notChecked), at, change, facet; summary.arcs: the circle arcs meshed as true arcs"
+  },
+  "probes": {},
+  "nodes.csv": {},
+  "scene.glb": {
+   "note": "plane studies extruded through the thickness; axisymmetric revolved 270 degrees; coloured by von Mises"
+  }
+ },
+ "selftest": [
+  {
+   "name": "Lame thick cylinder, $r_i = 50$, $r_o = 100$, $p = 10$ (axisymmetric): hoop stress 16.667 / 9.259 / 6.667 at $r = 50 / 75 / 100$, within 2%",
+   "inputs": {
+    "study": {
+     "name": "lame",
+     "loops": [
+      [
+       [
+        50,
+        0
+       ],
+       [
+        100,
+        0
+       ],
+       [
+        100,
+        20
+       ],
+       [
+        50,
+        20
+       ]
+      ]
+     ],
+     "analysis": "axisymmetric",
+     "thickness": 1,
+     "material": {
+      "name": "steel",
+      "e": 200000,
+      "nu": 0.3
+     },
+     "meshSize": 3,
+     "supports": [
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         50,
+         0
+        ],
+        "b": [
+         100,
+         0
+        ]
+       },
+       "x": false,
+       "y": true
+      },
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         50,
+         20
+        ],
+        "b": [
+         100,
+         20
+        ]
+       },
+       "x": false,
+       "y": true
+      }
+     ],
+     "loads": [
+      {
+       "kind": "pressure",
+       "at": {
+        "kind": "segment",
+        "a": [
+         50,
+         0
+        ],
+        "b": [
+         50,
+         20
+        ]
+       },
+       "p": 10
+      }
+     ]
+    },
+    "probes": [
+     [
+      50,
+      10
+     ],
+     [
+      75,
+      10
+     ],
+     [
+      100,
+      10
+     ]
+    ]
+   },
+   "expect": {
+    "probes.0.stress.3": {
+     "value": 16.6667,
+     "rel_tol": 0.02
+    },
+    "probes.1.stress.3": {
+     "value": 9.2593,
+     "rel_tol": 0.02
+    },
+    "probes.2.stress.3": {
+     "value": 6.6667,
+     "rel_tol": 0.02
+    },
+    "summary.residual": {
+     "max": 1e-06
+    },
+    "scene.legend_max_is_reported_peak": {
+     "equals": true
+    },
+    "scene.bounds_max.1": {
+     "value": 20,
+     "abs_tol": 1e-06
+    },
+    "scene.bounds_max.0": {
+     "value": 100,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Kirsch: quarter plate with a hole in tension, peak stress 2.9-3.25 $\\times$ far field",
+   "inputs": {
+    "study": {
+     "name": "kirsch",
+     "loops": [
+      [
+       [
+        10,
+        0
+       ],
+       [
+        100,
+        0
+       ],
+       [
+        100,
+        100
+       ],
+       [
+        0,
+        100
+       ],
+       [
+        0,
+        10
+       ],
+       [
+        0.245412,
+        9.996988
+       ],
+       [
+        0.490677,
+        9.987955
+       ],
+       [
+        0.735646,
+        9.972905
+       ],
+       [
+        0.980171,
+        9.951847
+       ],
+       [
+        1.224107,
+        9.924795
+       ],
+       [
+        1.467305,
+        9.891765
+       ],
+       [
+        1.709619,
+        9.852776
+       ],
+       [
+        1.950903,
+        9.807853
+       ],
+       [
+        2.191012,
+        9.757021
+       ],
+       [
+        2.429802,
+        9.700313
+       ],
+       [
+        2.667128,
+        9.637761
+       ],
+       [
+        2.902847,
+        9.569403
+       ],
+       [
+        3.136817,
+        9.495282
+       ],
+       [
+        3.368899,
+        9.415441
+       ],
+       [
+        3.59895,
+        9.329928
+       ],
+       [
+        3.826834,
+        9.238795
+       ],
+       [
+        4.052413,
+        9.142098
+       ],
+       [
+        4.275551,
+        9.039893
+       ],
+       [
+        4.496113,
+        8.932243
+       ],
+       [
+        4.713967,
+        8.819213
+       ],
+       [
+        4.928982,
+        8.70087
+       ],
+       [
+        5.141027,
+        8.577286
+       ],
+       [
+        5.349976,
+        8.448536
+       ],
+       [
+        5.555702,
+        8.314696
+       ],
+       [
+        5.758082,
+        8.175848
+       ],
+       [
+        5.956993,
+        8.032075
+       ],
+       [
+        6.152316,
+        7.883464
+       ],
+       [
+        6.343933,
+        7.730105
+       ],
+       [
+        6.531728,
+        7.572088
+       ],
+       [
+        6.71559,
+        7.409511
+       ],
+       [
+        6.895405,
+        7.242471
+       ],
+       [
+        7.071068,
+        7.071068
+       ],
+       [
+        7.242471,
+        6.895405
+       ],
+       [
+        7.409511,
+        6.71559
+       ],
+       [
+        7.572088,
+        6.531728
+       ],
+       [
+        7.730105,
+        6.343933
+       ],
+       [
+        7.883464,
+        6.152316
+       ],
+       [
+        8.032075,
+        5.956993
+       ],
+       [
+        8.175848,
+        5.758082
+       ],
+       [
+        8.314696,
+        5.555702
+       ],
+       [
+        8.448536,
+        5.349976
+       ],
+       [
+        8.577286,
+        5.141027
+       ],
+       [
+        8.70087,
+        4.928982
+       ],
+       [
+        8.819213,
+        4.713967
+       ],
+       [
+        8.932243,
+        4.496113
+       ],
+       [
+        9.039893,
+        4.275551
+       ],
+       [
+        9.142098,
+        4.052413
+       ],
+       [
+        9.238795,
+        3.826834
+       ],
+       [
+        9.329928,
+        3.59895
+       ],
+       [
+        9.415441,
+        3.368899
+       ],
+       [
+        9.495282,
+        3.136817
+       ],
+       [
+        9.569403,
+        2.902847
+       ],
+       [
+        9.637761,
+        2.667128
+       ],
+       [
+        9.700313,
+        2.429802
+       ],
+       [
+        9.757021,
+        2.191012
+       ],
+       [
+        9.807853,
+        1.950903
+       ],
+       [
+        9.852776,
+        1.709619
+       ],
+       [
+        9.891765,
+        1.467305
+       ],
+       [
+        9.924795,
+        1.224107
+       ],
+       [
+        9.951847,
+        0.980171
+       ],
+       [
+        9.972905,
+        0.735646
+       ],
+       [
+        9.987955,
+        0.490677
+       ],
+       [
+        9.996988,
+        0.245412
+       ]
+      ]
+     ],
+     "analysis": "planeStress",
+     "thickness": 1,
+     "material": {
+      "name": "steel",
+      "e": 200000,
+      "nu": 0.3
+     },
+     "meshSize": 1.5,
+     "supports": [
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         0,
+         10
+        ],
+        "b": [
+         0,
+         100
+        ]
+       },
+       "x": true,
+       "y": false
+      },
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         10,
+         0
+        ],
+        "b": [
+         100,
+         0
+        ]
+       },
+       "x": false,
+       "y": true
+      }
+     ],
+     "loads": [
+      {
+       "kind": "traction",
+       "at": {
+        "kind": "segment",
+        "a": [
+         100,
+         0
+        ],
+        "b": [
+         100,
+         100
+        ]
+       },
+       "t": [
+        1,
+        0
+       ]
+      }
+     ]
+    },
+    "probes": [
+     [
+      0,
+      10
+     ]
+    ]
+   },
+   "expect": {
+    "probes.0.stress.0": {
+     "min": 2.9,
+     "max": 3.25
+    }
+   }
+  },
+  {
+   "name": "Heywood: plate with a hole $d/W = 0.1$ in tension (quarter, 300 long), the hole drawn as 6 straight facets per quarter: taken as the true circle; peak 3.032 $\\times$ the gross stress (Heywood 1952, $K_{t,\\mathrm{net}} = 2 + (1 - d/W)^3$, gross $= K_{t,\\mathrm{net}} / (1 - d/W)$; Howland 1930 gives the same within 1%) within 1.5%, converged",
+   "inputs": {
+    "study": {
+     "name": "plate",
+     "loops": [
+      [
+       [
+        10,
+        0
+       ],
+       [
+        300,
+        0
+       ],
+       [
+        300,
+        100
+       ],
+       [
+        0,
+        100
+       ],
+       [
+        0.0,
+        10.0
+       ],
+       [
+        2.58819,
+        9.659258
+       ],
+       [
+        5.0,
+        8.660254
+       ],
+       [
+        7.071068,
+        7.071068
+       ],
+       [
+        8.660254,
+        5.0
+       ],
+       [
+        9.659258,
+        2.58819
+       ]
+      ]
+     ],
+     "analysis": "planeStress",
+     "thickness": 1,
+     "material": {
+      "name": "steel",
+      "e": 200000,
+      "nu": 0.3
+     },
+     "meshSize": 3,
+     "supports": [
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         0,
+         10
+        ],
+        "b": [
+         0,
+         100
+        ]
+       },
+       "x": true,
+       "y": false
+      },
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         10,
+         0
+        ],
+        "b": [
+         300,
+         0
+        ]
+       },
+       "x": false,
+       "y": true
+      }
+     ],
+     "loads": [
+      {
+       "kind": "traction",
+       "at": {
+        "kind": "segment",
+        "a": [
+         300,
+         0
+        ],
+        "b": [
+         300,
+         100
+        ]
+       },
+       "t": [
+        1,
+        0
+       ]
+      }
+     ]
+    },
+    "probes": [
+     [
+      0,
+      10
+     ]
+    ]
+   },
+   "expect": {
+    "summary.peaks.overall.value": {
+     "value": 3.032,
+     "rel_tol": 0.015
+    },
+    "summary.convergence.status": {
+     "equals": "converged"
+    },
+    "summary.arcs.0.radius": {
+     "value": 10,
+     "abs_tol": 1e-06
+    },
+    "summary.arcs.0.points": {
+     "equals": 7
+    }
+   }
+  },
+  {
+   "name": "Heywood again, the same hole drawn with 90 facets per quarter: the same true circle, the same 3.032 within 1.5%, converged (the answer does not depend on the drawing)",
+   "inputs": {
+    "study": {
+     "name": "plate",
+     "loops": [
+      [
+       [
+        10,
+        0
+       ],
+       [
+        300,
+        0
+       ],
+       [
+        300,
+        100
+       ],
+       [
+        0,
+        100
+       ],
+       [
+        0.0,
+        10.0
+       ],
+       [
+        0.174524,
+        9.998477
+       ],
+       [
+        0.348995,
+        9.993908
+       ],
+       [
+        0.52336,
+        9.986295
+       ],
+       [
+        0.697565,
+        9.975641
+       ],
+       [
+        0.871557,
+        9.961947
+       ],
+       [
+        1.045285,
+        9.945219
+       ],
+       [
+        1.218693,
+        9.925462
+       ],
+       [
+        1.391731,
+        9.902681
+       ],
+       [
+        1.564345,
+        9.876883
+       ],
+       [
+        1.736482,
+        9.848078
+       ],
+       [
+        1.90809,
+        9.816272
+       ],
+       [
+        2.079117,
+        9.781476
+       ],
+       [
+        2.249511,
+        9.743701
+       ],
+       [
+        2.419219,
+        9.702957
+       ],
+       [
+        2.58819,
+        9.659258
+       ],
+       [
+        2.756374,
+        9.612617
+       ],
+       [
+        2.923717,
+        9.563048
+       ],
+       [
+        3.09017,
+        9.510565
+       ],
+       [
+        3.255682,
+        9.455186
+       ],
+       [
+        3.420201,
+        9.396926
+       ],
+       [
+        3.583679,
+        9.335804
+       ],
+       [
+        3.746066,
+        9.271839
+       ],
+       [
+        3.907311,
+        9.205049
+       ],
+       [
+        4.067366,
+        9.135455
+       ],
+       [
+        4.226183,
+        9.063078
+       ],
+       [
+        4.383711,
+        8.98794
+       ],
+       [
+        4.539905,
+        8.910065
+       ],
+       [
+        4.694716,
+        8.829476
+       ],
+       [
+        4.848096,
+        8.746197
+       ],
+       [
+        5.0,
+        8.660254
+       ],
+       [
+        5.150381,
+        8.571673
+       ],
+       [
+        5.299193,
+        8.480481
+       ],
+       [
+        5.44639,
+        8.386706
+       ],
+       [
+        5.591929,
+        8.290376
+       ],
+       [
+        5.735764,
+        8.19152
+       ],
+       [
+        5.877853,
+        8.09017
+       ],
+       [
+        6.01815,
+        7.986355
+       ],
+       [
+        6.156615,
+        7.880108
+       ],
+       [
+        6.293204,
+        7.77146
+       ],
+       [
+        6.427876,
+        7.660444
+       ],
+       [
+        6.56059,
+        7.547096
+       ],
+       [
+        6.691306,
+        7.431448
+       ],
+       [
+        6.819984,
+        7.313537
+       ],
+       [
+        6.946584,
+        7.193398
+       ],
+       [
+        7.071068,
+        7.071068
+       ],
+       [
+        7.193398,
+        6.946584
+       ],
+       [
+        7.313537,
+        6.819984
+       ],
+       [
+        7.431448,
+        6.691306
+       ],
+       [
+        7.547096,
+        6.56059
+       ],
+       [
+        7.660444,
+        6.427876
+       ],
+       [
+        7.77146,
+        6.293204
+       ],
+       [
+        7.880108,
+        6.156615
+       ],
+       [
+        7.986355,
+        6.01815
+       ],
+       [
+        8.09017,
+        5.877853
+       ],
+       [
+        8.19152,
+        5.735764
+       ],
+       [
+        8.290376,
+        5.591929
+       ],
+       [
+        8.386706,
+        5.44639
+       ],
+       [
+        8.480481,
+        5.299193
+       ],
+       [
+        8.571673,
+        5.150381
+       ],
+       [
+        8.660254,
+        5.0
+       ],
+       [
+        8.746197,
+        4.848096
+       ],
+       [
+        8.829476,
+        4.694716
+       ],
+       [
+        8.910065,
+        4.539905
+       ],
+       [
+        8.98794,
+        4.383711
+       ],
+       [
+        9.063078,
+        4.226183
+       ],
+       [
+        9.135455,
+        4.067366
+       ],
+       [
+        9.205049,
+        3.907311
+       ],
+       [
+        9.271839,
+        3.746066
+       ],
+       [
+        9.335804,
+        3.583679
+       ],
+       [
+        9.396926,
+        3.420201
+       ],
+       [
+        9.455186,
+        3.255682
+       ],
+       [
+        9.510565,
+        3.09017
+       ],
+       [
+        9.563048,
+        2.923717
+       ],
+       [
+        9.612617,
+        2.756374
+       ],
+       [
+        9.659258,
+        2.58819
+       ],
+       [
+        9.702957,
+        2.419219
+       ],
+       [
+        9.743701,
+        2.249511
+       ],
+       [
+        9.781476,
+        2.079117
+       ],
+       [
+        9.816272,
+        1.90809
+       ],
+       [
+        9.848078,
+        1.736482
+       ],
+       [
+        9.876883,
+        1.564345
+       ],
+       [
+        9.902681,
+        1.391731
+       ],
+       [
+        9.925462,
+        1.218693
+       ],
+       [
+        9.945219,
+        1.045285
+       ],
+       [
+        9.961947,
+        0.871557
+       ],
+       [
+        9.975641,
+        0.697565
+       ],
+       [
+        9.986295,
+        0.52336
+       ],
+       [
+        9.993908,
+        0.348995
+       ],
+       [
+        9.998477,
+        0.174524
+       ]
+      ]
+     ],
+     "analysis": "planeStress",
+     "thickness": 1,
+     "material": {
+      "name": "steel",
+      "e": 200000,
+      "nu": 0.3
+     },
+     "meshSize": 3,
+     "supports": [
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         0,
+         10
+        ],
+        "b": [
+         0,
+         100
+        ]
+       },
+       "x": true,
+       "y": false
+      },
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         10,
+         0
+        ],
+        "b": [
+         300,
+         0
+        ]
+       },
+       "x": false,
+       "y": true
+      }
+     ],
+     "loads": [
+      {
+       "kind": "traction",
+       "at": {
+        "kind": "segment",
+        "a": [
+         300,
+         0
+        ],
+        "b": [
+         300,
+         100
+        ]
+       },
+       "t": [
+        1,
+        0
+       ]
+      }
+     ]
+    },
+    "probes": [
+     [
+      0,
+      10
+     ]
+    ]
+   },
+   "expect": {
+    "summary.peaks.overall.value": {
+     "value": 3.032,
+     "rel_tol": 0.015
+    },
+    "summary.convergence.status": {
+     "equals": "converged"
+    },
+    "summary.arcs.0.points": {
+     "equals": 91
+    }
+   }
+  },
+  {
+   "name": "Lame ring in plane stress, $r_i = 50$, $r_o = 100$, $p = 10$, both circles drawn as 6 facets per quarter: von Mises at the bore $\\sqrt{16.667^2 + 16.667 \\cdot 10 + 10^2} = 23.333$ within 0.5%, hoop 16.667 at the bore and 6.667 outside within 1%, converged",
+   "inputs": {
+    "study": {
+     "name": "lame ring",
+     "loops": [
+      [
+       [
+        50.0,
+        0.0
+       ],
+       [
+        48.296291,
+        12.940952
+       ],
+       [
+        43.30127,
+        25.0
+       ],
+       [
+        35.355339,
+        35.355339
+       ],
+       [
+        25.0,
+        43.30127
+       ],
+       [
+        12.940952,
+        48.296291
+       ],
+       [
+        0.0,
+        50.0
+       ],
+       [
+        0.0,
+        100.0
+       ],
+       [
+        25.881905,
+        96.592583
+       ],
+       [
+        50.0,
+        86.60254
+       ],
+       [
+        70.710678,
+        70.710678
+       ],
+       [
+        86.60254,
+        50.0
+       ],
+       [
+        96.592583,
+        25.881905
+       ],
+       [
+        100.0,
+        0.0
+       ]
+      ]
+     ],
+     "analysis": "planeStress",
+     "thickness": 1,
+     "material": {
+      "name": "steel",
+      "e": 200000,
+      "nu": 0.3
+     },
+     "meshSize": 5,
+     "supports": [
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         0,
+         50
+        ],
+        "b": [
+         0,
+         100
+        ]
+       },
+       "x": true,
+       "y": false
+      },
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         50,
+         0
+        ],
+        "b": [
+         100,
+         0
+        ]
+       },
+       "x": false,
+       "y": true
+      }
+     ],
+     "loads": [
+      {
+       "kind": "pressure",
+       "at": {
+        "kind": "circle",
+        "center": [
+         0,
+         0
+        ],
+        "radius": 50
+       },
+       "p": 10
+      }
+     ]
+    },
+    "probes": [
+     [
+      0,
+      50
+     ],
+     [
+      0,
+      100
+     ]
+    ]
+   },
+   "expect": {
+    "summary.peaks.overall.value": {
+     "value": 23.3333,
+     "rel_tol": 0.005
+    },
+    "probes.0.stress.0": {
+     "value": 16.6667,
+     "rel_tol": 0.01
+    },
+    "probes.1.stress.0": {
+     "value": 6.6667,
+     "rel_tol": 0.01
+    },
+    "summary.convergence.status": {
+     "equals": "converged"
+    },
+    "summary.arcs.1.radius": {
+     "value": 100,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Inglis 1913: an elliptic hole (semi-axes 10 across the load, 5 along it) in a wide plate, $K_t = 1 + 2a/b = 5$, drawn as 45 facets per quarter: an ellipse is not a circle, so it stays faceted, and the check says the peak is limited by the drawing; its value within 5% of 5",
+   "inputs": {
+    "study": {
+     "name": "plate",
+     "loops": [
+      [
+       [
+        5,
+        0
+       ],
+       [
+        400,
+        0
+       ],
+       [
+        400,
+        400
+       ],
+       [
+        0,
+        400
+       ],
+       [
+        0.0,
+        10.0
+       ],
+       [
+        0.174497,
+        9.993908
+       ],
+       [
+        0.348782,
+        9.975641
+       ],
+       [
+        0.522642,
+        9.945219
+       ],
+       [
+        0.695866,
+        9.902681
+       ],
+       [
+        0.868241,
+        9.848078
+       ],
+       [
+        1.039558,
+        9.781476
+       ],
+       [
+        1.209609,
+        9.702957
+       ],
+       [
+        1.378187,
+        9.612617
+       ],
+       [
+        1.545085,
+        9.510565
+       ],
+       [
+        1.710101,
+        9.396926
+       ],
+       [
+        1.873033,
+        9.271839
+       ],
+       [
+        2.033683,
+        9.135455
+       ],
+       [
+        2.191856,
+        8.98794
+       ],
+       [
+        2.347358,
+        8.829476
+       ],
+       [
+        2.5,
+        8.660254
+       ],
+       [
+        2.649596,
+        8.480481
+       ],
+       [
+        2.795965,
+        8.290376
+       ],
+       [
+        2.938926,
+        8.09017
+       ],
+       [
+        3.078307,
+        7.880108
+       ],
+       [
+        3.213938,
+        7.660444
+       ],
+       [
+        3.345653,
+        7.431448
+       ],
+       [
+        3.473292,
+        7.193398
+       ],
+       [
+        3.596699,
+        6.946584
+       ],
+       [
+        3.715724,
+        6.691306
+       ],
+       [
+        3.830222,
+        6.427876
+       ],
+       [
+        3.940054,
+        6.156615
+       ],
+       [
+        4.045085,
+        5.877853
+       ],
+       [
+        4.145188,
+        5.591929
+       ],
+       [
+        4.24024,
+        5.299193
+       ],
+       [
+        4.330127,
+        5.0
+       ],
+       [
+        4.414738,
+        4.694716
+       ],
+       [
+        4.49397,
+        4.383711
+       ],
+       [
+        4.567727,
+        4.067366
+       ],
+       [
+        4.635919,
+        3.746066
+       ],
+       [
+        4.698463,
+        3.420201
+       ],
+       [
+        4.755283,
+        3.09017
+       ],
+       [
+        4.806308,
+        2.756374
+       ],
+       [
+        4.851479,
+        2.419219
+       ],
+       [
+        4.890738,
+        2.079117
+       ],
+       [
+        4.924039,
+        1.736482
+       ],
+       [
+        4.95134,
+        1.391731
+       ],
+       [
+        4.972609,
+        1.045285
+       ],
+       [
+        4.98782,
+        0.697565
+       ],
+       [
+        4.996954,
+        0.348995
+       ]
+      ]
+     ],
+     "analysis": "planeStress",
+     "thickness": 1,
+     "material": {
+      "name": "steel",
+      "e": 200000,
+      "nu": 0.3
+     },
+     "meshSize": 8,
+     "supports": [
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         0,
+         10
+        ],
+        "b": [
+         0,
+         400
+        ]
+       },
+       "x": true,
+       "y": false
+      },
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         5,
+         0
+        ],
+        "b": [
+         400,
+         0
+        ]
+       },
+       "x": false,
+       "y": true
+      }
+     ],
+     "loads": [
+      {
+       "kind": "traction",
+       "at": {
+        "kind": "segment",
+        "a": [
+         400,
+         0
+        ],
+        "b": [
+         400,
+         400
+        ]
+       },
+       "t": [
+        1,
+        0
+       ]
+      }
+     ]
+    },
+    "probes": [
+     [
+      0,
+      10
+     ]
+    ]
+   },
+   "expect": {
+    "summary.convergence.status": {
+     "equals": "limitedByDrawing"
+    },
+    "summary.peaks.overall.value": {
+     "value": 5.0,
+     "rel_tol": 0.05
+    }
+   }
+  },
+  {
+   "name": "The Heywood hole drawn as 6 facets with curves: asDrawn: meshed as its facets, the peak is limited by the drawing, never converged",
+   "inputs": {
+    "study": {
+     "name": "plate",
+     "loops": [
+      [
+       [
+        10,
+        0
+       ],
+       [
+        300,
+        0
+       ],
+       [
+        300,
+        100
+       ],
+       [
+        0,
+        100
+       ],
+       [
+        0.0,
+        10.0
+       ],
+       [
+        2.58819,
+        9.659258
+       ],
+       [
+        5.0,
+        8.660254
+       ],
+       [
+        7.071068,
+        7.071068
+       ],
+       [
+        8.660254,
+        5.0
+       ],
+       [
+        9.659258,
+        2.58819
+       ]
+      ]
+     ],
+     "analysis": "planeStress",
+     "thickness": 1,
+     "material": {
+      "name": "steel",
+      "e": 200000,
+      "nu": 0.3
+     },
+     "meshSize": 3,
+     "supports": [
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         0,
+         10
+        ],
+        "b": [
+         0,
+         100
+        ]
+       },
+       "x": true,
+       "y": false
+      },
+      {
+       "at": {
+        "kind": "segment",
+        "a": [
+         10,
+         0
+        ],
+        "b": [
+         300,
+         0
+        ]
+       },
+       "x": false,
+       "y": true
+      }
+     ],
+     "loads": [
+      {
+       "kind": "traction",
+       "at": {
+        "kind": "segment",
+        "a": [
+         300,
+         0
+        ],
+        "b": [
+         300,
+         100
+        ]
+       },
+       "t": [
+        1,
+        0
+       ]
+      }
+     ],
+     "curves": "asDrawn"
+    },
+    "probes": [
+     [
+      0,
+      10
+     ]
+    ]
+   },
+   "expect": {
+    "summary.convergence.status": {
+     "equals": "limitedByDrawing"
+    },
+    "summary.peaks.overall.status": {
+     "equals": "limitedByDrawing"
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Stress analysis (2D)",
+  "verdict": {
+   "ok": {
+    "key": "summary.convergence.status",
+    "equals": "converged"
+   },
+   "warnings": "summary.warnings",
+   "pass": "Mesh converged: the peak can be trusted",
+   "fail": "Mesh not proven: singular, not converged, or limited by the drawing (see the warnings)"
+  },
+  "key": [
+   {
+    "key": "summary.peaks.away_from_supports.value",
+    "label": "Peak stress away from supports (finest mesh)",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "summary.peaks.away_from_supports.status",
+    "label": "Its mesh check"
+   },
+   {
+    "key": "summary.peaks.overall.value",
+    "label": "Peak stress, supports included (finest mesh)",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "summary.peaks.overall.status",
+    "label": "Its mesh check"
+   },
+   {
+    "key": "summary.safetyFactor",
+    "label": "Safety factor on yield",
+    "digits": 3
+   },
+   {
+    "key": "summary.maxDisplacement",
+    "label": "Largest displacement",
+    "unit": "mm",
+    "digits": 3
+   },
+   {
+    "key": "summary.elements",
+    "label": "Elements",
+    "digits": 7
+   }
+  ],
+  "levers": [
+   {
+    "key": "study.thickness",
+    "label": "Thickness",
+    "unit": "mm"
+   },
+   {
+    "key": "study.meshSize",
+    "label": "Mesh size",
+    "unit": "mm"
+   }
+  ],
+  "notes": [
+   "Curves drawn as points that lie on a circle are meshed as the true arc (summary.arcs). A peak on a faceted curve that is not a circle is reported as limited by the drawing: draw it finer or as arcs."
+  ]
+ }
+}

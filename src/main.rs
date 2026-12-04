@@ -1,0 +1,418 @@
+//! invntr: the lab an AI invents in. See README.md.
+//!
+//!   invntr list                         instruments, admission, schemas
+//!   invntr typeset                      JSON string per line in, typeset forms out (for the site)
+//!   invntr build <name>                 build a package from its Rust source, in the sandbox
+//!   invntr admit <name>|--all           run selftests (building first if needed); admit or revoke
+//!   invntr run <name> [k=v ...] [--study=NAME]   run an instrument (values parsed as JSON, else string)
+//!   invntr study <name> <run>... [--note=...]    put runs in a study (a named question and its runs)
+//!   bench studies                      the studies
+//!   invntr journal [n]                  latest runs
+//!   invntr show <run>                   one run's record
+//!   invntr replay <run>|--all           run again, compare outputs
+//!   invntr file <run> <name> [out]      one file a run wrote (or "log"), to out or stdout
+//!   invntr export <folder>              every output file as <folder>/<run>/<name>, and the journal
+//!   invntr runlog [file]                the journal in the run-log format (version 1)  
+//!   invntr sweep <name> [k=v ...] --grid=.. | --uniform=.. --normal=.. --count=N --seed=S
+//!         [--collect=path] [--within=path=lo:hi] [--jobs=N] [--study=NAME]   many runs, one record
+//!   invntr stale [run ...]              runs made by a changed instrument, or fed by a stale run
+//!   invntr calibrate SPEC.json [--jobs=N] [--max-runs=N] [--seed=S] [--study=NAME]
+//!                                      fit an instrument's inputs to measurements; every trial a journalled run
+//!   invntr report <study> <folder>      a Markdown report of a study, with its files beside it
+//!   invntr publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]]
+//!                                      one self-contained page of a study: every number opens its receipt
+//!   invntr claim <study> --run=rNNNN --reading=KEY (--at-least=X | --at-most=X | --within=lo:hi) [--unit=U] --text="..."
+//!                                      a claim tied to one reading of one run, evaluated on the spot
+//!   invntr claims <study>               a study's claims: value, bound, holds or fails, the latest review's verdict
+//!   invntr review <study> [--model=opus] [--reviewer=CMD] [--max-runs=40] [--max-minutes=30] [--timeout-minutes=90]
+//!         [--instruments=a,b|all] [--max-usd=X]   a blind second AI attacks the claims through MCP; its report checked
+//!   invntr units name <name>... | parse <unit> [<unit>] | check [<instrument>|--all]
+//!                                      the unit convention: what a name or unit means, what a manifest declares
+//!   invntr view                         write lab/view.html
+//!   invntr mcp [--review=SESSION]       serve MCP on stdio (a review's session: only a blind reviewer's tools, its budget enforced)
+//!
+//! The lab folder is $BENCH_LAB (default ./lab); instruments are in $BENCH_INSTRUMENTS
+//! (default ./instruments).
+
+mod registry;
+mod build;
+mod package;
+mod calibrate;
+mod claim;
+mod instrument;
+mod lab;
+mod mcp;
+mod present;
+mod publish;
+mod report;
+mod review;
+mod run;
+mod sandbox;
+#[cfg(target_os = "linux")]
+mod landlock_sandbox;
+mod stale;
+mod sweep;
+mod units;
+mod view;
+
+use anyhow::{bail, Context, Result};
+use serde_json::{json, Map, Value};
+use std::path::PathBuf;
+
+/// A setting from the environment: `INVNTR_<name>`, or the older `BENCH_<name>` when that is unset.
+pub fn setting(name: &str) -> Option<String> {
+    std::env::var(format!("INVNTR_{name}")).ok().or_else(|| std::env::var(format!("BENCH_{name}")).ok())
+}
+
+
+fn main() {
+    if let Err(e) = real_main() {
+        eprintln!("invntr: {e:#}");
+        std::process::exit(1);
+    }
+}
+
+fn real_main() -> Result<()> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // The registry needs no lab: answer it before one is opened (and created).
+    if args.first().map(String::as_str) == Some("registry") {
+        println!("{}", serde_json::to_string_pretty(&registry::main(&args[1..])?).unwrap());
+        return Ok(());
+    }
+    // Typesetting for other programs (the website build): one JSON string per input line, one
+    // {"plain", "html", "sentences", "error"} per output line, until input ends. No lab needed.
+    if args.first().map(String::as_str) == Some("typeset") {
+        use std::io::{BufRead, Write};
+        use invntr_registry_core::typeset;
+        let stdout = std::io::stdout();
+        let mut out = stdout.lock();
+        for line in std::io::stdin().lock().lines() {
+            let line = line?;
+            let v: Value = serde_json::from_str(&line).context("each line must be one JSON string or number")?;
+            let rec = match v {
+                Value::Number(x) => {
+                    let n = typeset::number(x.as_f64().unwrap_or(f64::NAN));
+                    json!({"plain": n, "html": typeset::escape(&n), "sentences": [n], "error": null})
+                }
+                Value::Object(o) if o.get("unit").is_some_and(Value::is_string) => {
+                    let u = typeset::unit(o["unit"].as_str().unwrap_or(""));
+                    json!({"plain": u, "html": typeset::escape(&u), "sentences": [u], "error": null})
+                }
+                Value::String(text) => json!({"plain": typeset::plain(&text), "html": typeset::html(&text), "sentences": typeset::sentences(&text), "error": typeset::check(&text).err()}),
+                other => bail!("each line must be one JSON string or number, not {other}"),
+            };
+            writeln!(out, "{rec}")?;
+            out.flush()?;
+        }
+        return Ok(());
+    }
+    let root = setting("LAB").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("lab"));
+    let inst = setting("INSTRUMENTS").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("instruments"));
+    let root = std::path::absolute(root)?;
+    let inst = std::path::absolute(inst)?;
+    let lab = lab::Lab::open(root, inst)?;
+    let cmd = args.first().map(String::as_str).unwrap_or("help");
+    let print = |v: &Value| println!("{}", serde_json::to_string_pretty(v).unwrap());
+    match cmd {
+        "mcp" => {
+            let session = match args.iter().find_map(|a| a.strip_prefix("--review=")) {
+                Some(p) => Some(review::Session::load(std::path::Path::new(p))?),
+                None => None,
+            };
+            mcp::serve(&lab, session.as_ref())?
+        }
+        "claim" => {
+            let rec = claim::record(&lab, &claim::spec_from_args(&args[1..])?)?;
+            print(&mcp::summary(&rec));
+            if rec["status"] != "ok" {
+                std::process::exit(2);
+            }
+        }
+        "claims" => print(&claim::list(&lab, args.get(1).context("invntr claims <study>")?)?),
+        "review" => {
+            let (study, opt) = review::from_args(&args[1..])?;
+            let r = review::run(&lab, &study, &opt)?;
+            print(&r);
+            if r["status"] != "ok" {
+                std::process::exit(2);
+            }
+        }
+        "list" => print(&list(&lab)?),
+        "build" => {
+            let which = args.get(1).context("invntr build <name>")?;
+            let i = instrument::find(&lab.instruments, which)?;
+            print(&build::build(&i)?);
+        }
+        "admit" => {
+            let which = args.get(1).context("invntr admit <name>|--all")?;
+            let (good, _) = instrument::scan(&lab.instruments);
+            let mut reports = vec![];
+            let mut all_ok = true;
+            for i in good.iter().filter(|i| which == "--all" || i.name == *which) {
+                // One instrument that cannot be admitted (not built, a broken folder) must not stop the rest.
+                let r = run::admit(&lab, i).unwrap_or_else(|e| json!({"instrument": i.name, "admitted": false, "error": format!("{e:#}")}));
+                all_ok &= r["admitted"] == true;
+                reports.push(r);
+            }
+            if reports.is_empty() {
+                bail!("no instrument called {which}");
+            }
+            print(&json!(reports));
+            if !all_ok {
+                std::process::exit(2);
+            }
+        }
+        "run" => {
+            let name = args.get(1).context("invntr run <name> [key=value ...]")?;
+            let mut m = Map::new();
+            let study = args[2..].iter().find_map(|a| a.strip_prefix("--study="));
+            for kv in args[2..].iter().filter(|a| !a.starts_with("--study=")) {
+                let (k, v) = kv.split_once('=').with_context(|| format!("{kv:?} is not key=value"))?;
+                m.insert(k.into(), serde_json::from_str(v).unwrap_or_else(|_| json!(v)));
+            }
+            let i = instrument::find(&lab.instruments, name)?;
+            let rec = run::execute(&lab, &i, &Value::Object(m), run::Plan::default())?;
+            if let (Some(st), Some(id)) = (study, rec["id"].as_str()) {
+                lab.add_to_study(st, &[id.to_string()], None)?;
+            }
+            print(&mcp::summary(&rec));
+            if rec["status"] != "ok" {
+                std::process::exit(2);
+            }
+        }
+        "journal" => {
+            let n: usize = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(20);
+            let j = lab.journal()?;
+            for r in &j[j.len().saturating_sub(n)..] {
+                let vals = r["values"].as_object().map(|m| m.iter().take(4).map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(" ")).unwrap_or_default();
+                println!("{} {:<9} {:<10} {:<8} {}", r["id"].as_str().unwrap_or(""), r["kind"].as_str().unwrap_or(""), r["instrument"].as_str().unwrap_or(""), r["status"].as_str().unwrap_or(""), if vals.is_empty() { r["error"].as_str().unwrap_or("").to_string() } else { vals });
+            }
+        }
+        "import" => {
+            let paths: Vec<PathBuf> = args[1..].iter().filter(|a| !a.starts_with("--note=")).map(PathBuf::from).collect();
+            let note = args.iter().find_map(|a| a.strip_prefix("--note=")).unwrap_or("");
+            if paths.is_empty() {
+                bail!("invntr import <file> ... [--note=...]");
+            }
+            print(&mcp::summary(&run::import(&lab, &paths, note)?));
+        }
+        "study" => {
+            let name = args.get(1).context("invntr study <name> <run>... [--note=...]")?;
+            let note = args.iter().find_map(|a| a.strip_prefix("--note="));
+            let runs: Vec<String> = args[2..].iter().filter(|a| !a.starts_with("--note=")).cloned().collect();
+            print(&lab.add_to_study(name, &runs, note)?);
+        }
+        "studies" => print(&json!(lab.studies()?)),
+        "show" => print(&lab.find_run(args.get(1).context("invntr show <run>")?)?),
+        "replay" if args.get(1).map(String::as_str) == Some("--all") => {
+            // Every successful run (not selftests or replays), again; report the ones that differ.
+            let originals: Vec<String> = lab.journal()?.iter().filter(|r| r["status"] == "ok" && r["kind"] == "run").filter_map(|r| r["id"].as_str().map(String::from)).collect();
+            let mut reports = vec![];
+            let mut same = 0;
+            for id in &originals {
+                let r = run::replay(&lab, id)?;
+                if r["identical"] == true || r["within_tolerance"] == true {
+                    same += 1;
+                }
+                reports.push(r);
+            }
+            print(&json!({"runs": originals.len(), "reproduced": same, "reports": reports}));
+            if same != originals.len() {
+                std::process::exit(2);
+            }
+        }
+        "replay" => print(&run::replay(&lab, args.get(1).context("invntr replay <run>|--all")?)?),
+        "file" => {
+            // One file a run wrote (or its log), to a path or to stdout.
+            let run = args.get(1).context("invntr file <run> <name>|log [out]")?;
+            let name = args.get(2).context("invntr file <run> <name>|log [out]")?;
+            let rec = lab.find_run(run)?;
+            let hash = if name == "log" { rec["log"].as_str() } else { rec["files"][name.as_str()].as_str() };
+            let hash = hash.with_context(|| {
+                let names: Vec<String> = rec["files"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default();
+                format!("run {run} has no file {name:?}; it has: {}", names.join(", "))
+            })?;
+            match args.get(3) {
+                Some(out) => {
+                    std::fs::copy(lab.object(hash), out)?;
+                    println!("{out}");
+                }
+                None => {
+                    use std::io::Write as _;
+                    std::io::stdout().write_all(&std::fs::read(lab.object(hash))?)?;
+                }
+            }
+        }
+        "export" => {
+            let dir = PathBuf::from(args.get(1).context("invntr export <folder>")?);
+            print(&export(&lab, &dir)?);
+        }
+        "runlog" => {
+            let out = args.get(1).map(PathBuf::from).unwrap_or_else(|| lab.root.join("run.jsonl"));
+            print(&runlog(&lab, &out)?);
+        }
+        "sweep" => {
+            let spec = sweep::spec_from_args(&args[1..])?;
+            let rec = sweep::sweep(&lab, &spec, true)?;
+            print(&sweep::summary(&rec));
+            if rec["status"] != "ok" {
+                std::process::exit(2);
+            }
+        }
+        "calibrate" => {
+            let spec = calibrate::spec_from_args(&args[1..])?;
+            let rec = calibrate::calibrate(&lab, &spec, true)?;
+            print(&calibrate::summary(&rec));
+            if rec["status"] != "ok" {
+                std::process::exit(2);
+            }
+        }
+        "stale" => {
+            let only: Vec<String> = args[1..].to_vec();
+            print(&stale::report(&lab, if only.is_empty() { None } else { Some(&only) })?);
+        }
+        "report" => {
+            let study = args.get(1).context("invntr report <study> <folder>")?;
+            let folder = args.get(2).context("invntr report <study> <folder>")?;
+            print(&report::write(&lab, study, std::path::Path::new(folder))?);
+        }
+        "publish" => {
+            let (study, out, opt) = publish::from_args(&args[1..])?;
+            print(&publish::write(&lab, &study, &out, &opt)?);
+        }
+        "units" => print(&units_cmd(&lab, &args[1..])?),
+        "view" => println!("{}", view::write(&lab)?.display()),
+        _ => println!("usage: invntr list | registry join|search|install|submit|verify ... | build <name> | admit <name>|--all | run <name> [k=v ...] | sweep <name> ... | calibrate SPEC.json ... | stale [run ...] | report <study> <folder> | publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]] | claim <study> ... | claims <study> | review <study> ... | import <files> [--note=..] | journal [n] | show <run> | replay <run>|--all | file <run> <name> [out] | export <folder> | runlog [file] | view | mcp\n  {}\n  {}\n  {}\n  {}", sweep::USAGE, calibrate::USAGE, claim::USAGE, review::USAGE),
+    }
+    Ok(())
+}
+
+/// `invntr units`: the convention made visible, for instrument authors and for checking manifests.
+fn units_cmd(lab: &lab::Lab, args: &[String]) -> Result<Value> {
+    const USE: &str = "invntr units name <name>... | parse <unit> [<unit>] | check [<instrument>|--all]";
+    match args.first().map(String::as_str) {
+        Some("name") => Ok(json!(args[1..].iter().map(|n| match units::from_name(n) {
+            Ok(u) => json!({"name": n, "unit": u}),
+            Err(e) => json!({"name": n, "unit": null, "why": e}),
+        }).collect::<Vec<_>>())),
+        Some("parse") => {
+            let a = args.get(1).context(USE)?;
+            let ua = units::parse(a).map_err(anyhow::Error::msg)?;
+            let mut v = json!({"unit": a, "kind": units::kind(&ua.dims), "dims_m_kg_s_A_K_mol_rad": ua.dims});
+            if let Some(b) = args.get(2) {
+                let ub = units::parse(b).map_err(anyhow::Error::msg)?;
+                v["to"] = json!(b);
+                v["same_kind"] = json!(ua.same_kind(&ub));
+                if ua.same_kind(&ub) {
+                    v["factor"] = json!(ua.factor(&ub));
+                } else {
+                    v["to_kind"] = json!(units::kind(&ub.dims));
+                }
+            }
+            Ok(v)
+        }
+        Some("check") => {
+            let which = args.get(1).map(String::as_str).unwrap_or("--all");
+            let (good, _) = instrument::scan(&lab.instruments);
+            let out: Vec<Value> = good.iter().filter(|i| which == "--all" || i.name == which).map(|i| units::audit(&i.name, &i.manifest)).collect();
+            if out.is_empty() {
+                bail!("no instrument called {which}");
+            }
+            Ok(json!(out))
+        }
+        _ => bail!(USE),
+    }
+}
+
+/// Every file the journal holds, as `<folder>/<run>/<name>`, plus `journal.jsonl`: what a person
+/// opens to check a run.
+fn export(lab: &lab::Lab, dir: &std::path::Path) -> Result<Value> {
+    let mut n = 0;
+    for r in lab.journal()? {
+        let id = r["id"].as_str().unwrap_or("").to_string();
+        for (name, h) in r["files"].as_object().into_iter().flatten() {
+            if name.contains("..") {
+                continue;
+            }
+            let path = dir.join(&id).join(name);
+            std::fs::create_dir_all(path.parent().unwrap())?;
+            std::fs::copy(lab.object(h.as_str().unwrap_or("")), &path)?;
+            n += 1;
+        }
+        if let Some(log) = r["log"].as_str() {
+            let path = dir.join(&id).join("log.txt");
+            std::fs::create_dir_all(dir.join(&id))?;
+            std::fs::copy(lab.object(log), path)?;
+        }
+    }
+    std::fs::copy(lab.root.join("journal.jsonl"), dir.join("journal.jsonl"))?;
+    Ok(json!({"folder": dir, "files": n}))
+}
+
+/// The journal in the run-log format (version 1, see `packs/bio/crates/life-automation/src/run_log.rs`).
+fn runlog(lab: &lab::Lab, out: &std::path::Path) -> Result<Value> {
+    use std::fmt::Write as _;
+    let mut text = String::new();
+    let mut n = 0;
+    for (seq, r) in lab.journal()?.iter().enumerate() {
+        let t = r["time"].as_f64().unwrap_or(0.0);
+        let files: Vec<String> = r["files"].as_object().into_iter().flatten().map(|(k, _)| format!("{}/{}", r["id"].as_str().unwrap_or(""), k)).collect();
+        let line = json!({
+            "v": 1, "t": rfc3339(t), "app": "invntr", "version": env!("CARGO_PKG_VERSION"), "via": "cli",
+            "seq": seq + 1, "run": r["id"], "kind": r["kind"], "command": r["instrument"], "params": r["inputs"],
+            "ok": r["status"] == "ok", "result": r["values"], "error": r["error"], "files": files,
+            "warnings": Vec::<String>::new(),
+        });
+        let _ = writeln!(text, "{}", serde_json::to_string(&line)?);
+        n += 1;
+    }
+    std::fs::write(out, text)?;
+    Ok(json!({"log": out, "lines": n}))
+}
+
+fn rfc3339(t: f64) -> String {
+    let secs = t.floor() as i64;
+    let ms = ((t - t.floor()) * 1000.0) as i64;
+    let days = secs.div_euclid(86_400);
+    let sod = secs.rem_euclid(86_400);
+    // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}.{ms:03}Z", sod / 3600, sod % 3600 / 60, sod % 60)
+}
+
+pub fn list(lab: &lab::Lab) -> Result<Value> {
+    let (good, bad) = instrument::scan(&lab.instruments);
+    let adm = lab.admissions()?;
+    let journal = lab.journal()?;
+    let mut out = vec![];
+    for i in &good {
+        let hash = match i.hash() {
+            Ok(h) => h,
+            Err(e) => {
+                out.push(json!({"name": i.name, "tool": format!("run_{}", i.name), "admission": "unbuilt", "error": format!("{e:#}")}));
+                continue;
+            }
+        };
+        let admission = match adm.get(&i.name).and_then(|a| a["hash"].as_str()) {
+            Some(h) if h == hash => "admitted",
+            Some(_) => "changed since selftest",
+            None => "not admitted",
+        };
+        let mut v = json!({"name": i.name, "tool": format!("run_{}", i.name), "version": i.version(), "summary": i.summary(), "admission": admission, "instrument_hash": hash, "inputs": i.manifest["inputs"], "outputs": i.manifest["outputs"]});
+        if let Some((d, n)) = run::typical_duration(&journal, &i.name) {
+            v["typical_s"] = json!(d);
+            v["runs"] = json!(n);
+        }
+        out.push(v);
+    }
+    let broken: Vec<Value> = bad.iter().map(|b| json!({"folder": b.folder, "error": b.error})).collect();
+    Ok(json!({"instruments": out, "broken": broken, "folder": lab.instruments}))
+}

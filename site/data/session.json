@@ -1,0 +1,81 @@
+{
+ "instrument": "beam",
+ "command": "invntr run beam support=cantilever load=point_end P=2000 length=1.5",
+ "refused": {
+  "run": "r0001",
+  "status": "refused",
+  "error": "beam has not passed its selftest",
+  "hint": "run invntr_selftest with instrument \"beam\""
+ },
+ "admission": {
+  "instrument_hash": "c300195c5f4a6545e288b7fede9bbf7f55ecee9b19162a78372d7b107ab0a986",
+  "cases": [
+   {
+    "run": "r0002",
+    "status": "ok",
+    "name": "cantilever, end load: PL^3/3EI and PL",
+    "values": {
+     "max_deflection": 0.00166666666671366,
+     "max_moment": 2000.0000000526734
+    },
+    "sandbox": "macos-seatbelt"
+   },
+   {
+    "run": "r0003",
+    "status": "ok",
+    "name": "cantilever, uniform load: wL^4/8EI and wL^2/2",
+    "values": {
+     "max_deflection": 0.0006250000000176629,
+     "max_moment": 1000.0000000231822
+    },
+    "sandbox": "macos-seatbelt"
+   },
+   {
+    "run": "r0004",
+    "status": "ok",
+    "name": "simply supported, mid load: PL^3/48EI and PL/4",
+    "values": {
+     "max_deflection": 0.00010416666666806767,
+     "max_moment": 500.0000000036449
+    },
+    "sandbox": "macos-seatbelt"
+   },
+   {
+    "run": "r0005",
+    "status": "ok",
+    "name": "simply supported, uniform load: 5wL^4/384EI and wL^2/8",
+    "values": {
+     "max_deflection": 6.510416666749158e-05,
+     "max_moment": 250.0000000027997
+    },
+    "sandbox": "macos-seatbelt"
+   }
+  ]
+ },
+ "run": {
+  "run": "r0006",
+  "status": "ok",
+  "duration_s": 0.023,
+  "inputs": {
+   "E": 200000000000.0,
+   "I": 8e-06,
+   "P": 2000,
+   "elements": 40,
+   "length": 1.5,
+   "load": "point_end",
+   "support": "cantilever",
+   "w": 500.0
+  },
+  "values": {
+   "max_deflection": 0.0014062500000615874,
+   "max_moment": 3000.000000080475
+  }
+ },
+ "replay": {
+  "run": "r0007",
+  "of": "r0006",
+  "status": "ok",
+  "identical": true,
+  "instrument_changed": false
+ }
+}

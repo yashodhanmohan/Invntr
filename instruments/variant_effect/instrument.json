@@ -1,0 +1,71 @@
+{
+ "name": "variant_effect",
+ "version": "0.1.1",
+ "summary": "Annotates coding DNA variants (SNVs and indels): classifies synonymous, missense, nonsense, frameshift, inframe indel, start/stop loss, generates HGVS protein notation, and computes BLOSUM62 and Grantham severity scores.",
+ "command": [
+  "{dir}/bin/bench-variant-effect"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-variant-effect"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "cds": { "type": "string", "description": "Reference coding DNA sequence starting at ATG." },
+   "pos": { "type": "integer", "minimum": 1, "description": "1-based nucleotide coordinate in cds." },
+   "ref_allele": { "type": "string" },
+   "alt_allele": { "type": "string" }
+  },
+  "required": ["cds", "pos", "ref_allele", "alt_allele"]
+ },
+ "outputs": {
+  "consequence": {},
+  "hgvs_p": {},
+  "blosum62": { "unit": "1" },
+  "grantham_distance": { "unit": "1" }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "Val$\\to$Glu missense (GTG>GAG): p.Val2Glu, Grantham 121, BLOSUM62 -2",
+   "inputs": {
+    "cds": "ATGGTGTAA",
+    "pos": 5,
+    "ref_allele": "T",
+    "alt_allele": "A"
+   },
+   "expect": {
+    "consequence": { "equals": "missense" },
+    "hgvs_p": { "equals": "p.Val2Glu" },
+    "blosum62": { "equals": -2 },
+    "grantham_distance": { "value": 121.0, "abs_tol": 1.0 }
+   }
+  },
+  {
+   "name": "synonymous GTG>GTA $\\to$ p.Val2=, Grantham 0",
+   "inputs": {
+    "cds": "ATGGTGTAA",
+    "pos": 6,
+    "ref_allele": "G",
+    "alt_allele": "A"
+   },
+   "expect": {
+    "consequence": { "equals": "synonymous" },
+    "hgvs_p": { "equals": "p.Val2=" },
+    "grantham_distance": { "value": 0.0, "abs_tol": 1e-9 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Coding variant effect annotation",
+  "key": [
+   { "key": "consequence", "label": "Consequence" },
+   { "key": "hgvs_p", "label": "HGVS protein" },
+   { "key": "grantham_distance", "label": "Grantham distance", "digits": 4 },
+   { "key": "blosum62", "label": "BLOSUM62", "digits": 3 }
+  ],
+  "inputs": ["pos", "ref_allele", "alt_allele"]
+ }
+}

@@ -1,0 +1,181 @@
+{
+ "name": "gas_eos",
+ "version": "0.1.1",
+ "summary": "Real-gas equations of state (ideal, van der Waals, Redlich-Kwong, Peng-Robinson) from the critical temperature, critical pressure and acentric factor given as inputs: compressibility $Z$, liquid and vapour molar volumes, fugacity coefficient, second virial coefficient, saturation pressure by equal fugacity, the isotherm and the vapour-pressure curve as csv.",
+ "command": [
+  "{dir}/bin/bench-gas-eos"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-gas-eos"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "eos": { "type": "string", "enum": ["ideal", "van_der_waals", "redlich_kwong", "peng_robinson"], "default": "peng_robinson", "unit": "1", "description": "Equation of state." },
+   "T_K": { "type": "number", "default": 300.0, "exclusiveMinimum": 0, "maximum": 100000, "unit": "K", "description": "Temperature." },
+   "P_Pa": { "type": "number", "default": 101325.0, "exclusiveMinimum": 0, "maximum": 1e10, "unit": "Pa", "description": "Absolute pressure." },
+   "Tc_K": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000, "unit": "K", "description": "Critical temperature of the substance (needed for every eos but ideal)." },
+   "Pc_Pa": { "type": "number", "exclusiveMinimum": 0, "maximum": 1e10, "unit": "Pa", "description": "Critical pressure of the substance (needed for every eos but ideal)." },
+   "omega": { "type": "number", "default": 0.0, "minimum": -1, "maximum": 3, "unit": "1", "description": "Acentric factor (Peng-Robinson only)." },
+   "kappa": { "type": "number", "minimum": -5, "maximum": 10, "unit": "1", "description": "Peng-Robinson $\\alpha$ slope; replaces the 1976 correlation $0.37464 + 1.54226\\,\\omega - 0.26992\\,\\omega^2$ when given." },
+   "isotherm_points": { "type": "integer", "default": 200, "minimum": 10, "maximum": 5000, "unit": "1", "description": "Rows in out/isotherm.csv." }
+  }
+ },
+ "outputs": {
+  "eos": { "unit": "1" },
+  "R_J_per_mol_K": { "unit": "J/(mol K)" },
+  "T_K": { "unit": "K" },
+  "P_Pa": { "unit": "Pa" },
+  "reduced_temperature": { "unit": "1" },
+  "reduced_pressure": { "unit": "1" },
+  "omega_a": { "unit": "1" },
+  "omega_b": { "unit": "1" },
+  "alpha": { "unit": "1" },
+  "kappa": { "unit": "1" },
+  "a_Pa_m6_per_mol2": { "unit": "Pa m^6/mol^2" },
+  "b_m3_per_mol": { "unit": "m^3/mol" },
+  "A": { "unit": "1" },
+  "B": { "unit": "1" },
+  "Z": { "unit": "1" },
+  "phase": { "unit": "1" },
+  "real_root_count": { "unit": "1" },
+  "Z_liquid": { "unit": "1" },
+  "Z_vapor": { "unit": "1" },
+  "molar_volume_m3_per_mol": { "unit": "m^3/mol" },
+  "molar_volume_L_per_mol": { "unit": "L/mol" },
+  "density_mol_per_m3": { "unit": "mol/m^3" },
+  "V_liquid_L_per_mol": { "unit": "L/mol" },
+  "V_vapor_L_per_mol": { "unit": "L/mol" },
+  "ln_fugacity_coefficient": { "unit": "1" },
+  "fugacity_coefficient": { "unit": "1" },
+  "fugacity_Pa": { "unit": "Pa" },
+  "fugacity_coefficient_liquid": { "unit": "1" },
+  "fugacity_coefficient_vapor": { "unit": "1" },
+  "cubic_residual": { "unit": "1" },
+  "triple_root_spread": { "unit": "1" },
+  "second_virial_m3_per_mol": { "unit": "m^3/mol" },
+  "second_virial_from_Z_m3_per_mol": { "unit": "m^3/mol" },
+  "Zc": { "unit": "1" },
+  "Vc_L_per_mol": { "unit": "L/mol" },
+  "critical_pressure_ratio": { "unit": "1" },
+  "critical_dP_dV_reduced": { "unit": "1" },
+  "critical_d2P_dV2_reduced": { "unit": "1" },
+  "saturation_pressure_Pa": { "unit": "Pa" },
+  "saturation_Z_liquid": { "unit": "1" },
+  "saturation_Z_vapor": { "unit": "1" },
+  "saturation_V_liquid_L_per_mol": { "unit": "L/mol" },
+  "saturation_V_vapor_L_per_mol": { "unit": "L/mol" },
+  "saturation_fugacity_coefficient": { "unit": "1" },
+  "saturation_ln_phi_gap": { "unit": "1" },
+  "spinodal_min_Pa": { "unit": "Pa" },
+  "spinodal_max_Pa": { "unit": "Pa" },
+  "pressure_over_saturation": { "unit": "1" },
+  "isotherm_csv": { "unit": "1", "description": "out/isotherm.csv: V_L_per_mol, P_Pa, Z, P_ideal_Pa, P_coexistence_Pa (Maxwell line inside the two-phase dome)." },
+  "isotherm_points": { "unit": "1" },
+  "saturation_curve_csv": { "unit": "1", "description": "out/saturation_curve.csv: T_K, T_over_Tc, P_sat_Pa, V_liquid_L_per_mol, V_vapor_L_per_mol from $0.45\\,T_c$ to $0.995\\,T_c$." },
+  "saturation_curve_points": { "unit": "1" },
+  "all_ok": { "unit": "1" },
+  "warnings": { "unit": "1" }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "ideal gas molar volume $R T / P$ at 273.15 K and 101325 Pa = 22.41396954 L/mol (CODATA 2018, $R$ exact from $k_B N_A$); closed form, rel $10^{-9}$",
+   "inputs": { "eos": "ideal", "T_K": 273.15, "P_Pa": 101325.0 },
+   "expect": {
+    "molar_volume_L_per_mol": { "value": 22.41396954, "rel_tol": 1e-9 },
+    "Z": { "value": 1.0, "abs_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "van der Waals critical point ($T_c$ 400 K, $P_c$ 4 MPa): $Z_c = 3/8$ exactly, $\\Omega_a = 27/64$, $\\Omega_b = 1/8$, $dP/dV = d^2P/dV^2 = 0$ at $(T_c, V_c)$; $Z$ of the triple root to abs $10^{-4}$ because a triple root carries the cube root of rounding ($\\sim 5 \\times 10^{-6}$)",
+   "inputs": { "eos": "van_der_waals", "T_K": 400.0, "P_Pa": 4.0e6, "Tc_K": 400.0, "Pc_Pa": 4.0e6 },
+   "expect": {
+    "Zc": { "value": 0.375, "rel_tol": 1e-12 },
+    "omega_a": { "value": 0.421875, "rel_tol": 1e-12 },
+    "omega_b": { "value": 0.125, "rel_tol": 1e-12 },
+    "critical_pressure_ratio": { "value": 1.0, "abs_tol": 1e-9 },
+    "critical_dP_dV_reduced": { "value": 0.0, "abs_tol": 1e-9 },
+    "critical_d2P_dV2_reduced": { "value": 0.0, "abs_tol": 1e-9 },
+    "Z": { "value": 0.375, "abs_tol": 1e-4 },
+    "triple_root_spread": { "min": 0.0, "max": 1e-4 }
+   }
+  },
+  {
+   "name": "Redlich-Kwong critical point: $Z_c = 1/3$ exactly, $\\Omega_b = (2^{1/3}-1)/3 = 0.08664035$, $\\Omega_a = 1/(9(2^{1/3}-1)) = 0.42748023$ (Redlich & Kwong 1949 closed forms, rel $10^{-6}$); triple root $Z$ abs $10^{-4}$ (cube-root conditioning)",
+   "inputs": { "eos": "redlich_kwong", "T_K": 400.0, "P_Pa": 4.0e6, "Tc_K": 400.0, "Pc_Pa": 4.0e6 },
+   "expect": {
+    "Zc": { "value": 0.3333333333333333, "rel_tol": 1e-12 },
+    "omega_b": { "value": 0.08664035, "rel_tol": 1e-6 },
+    "omega_a": { "value": 0.42748023, "rel_tol": 1e-6 },
+    "critical_dP_dV_reduced": { "value": 0.0, "abs_tol": 1e-9 },
+    "critical_d2P_dV2_reduced": { "value": 0.0, "abs_tol": 1e-9 },
+    "Z": { "value": 0.3333333333333333, "abs_tol": 1e-4 },
+    "triple_root_spread": { "min": 0.0, "max": 1e-4 }
+   }
+  },
+  {
+   "name": "Peng-Robinson critical point (Peng & Robinson 1976 textbook values $Z_c$ 0.3074, $\\Omega_a$ 0.45724, $\\Omega_b$ 0.07780, abs tol half the last printed digit); $dP/dV = d^2P/dV^2 = 0$; triple root $Z$ abs $10^{-4}$ (cube-root conditioning)",
+   "inputs": { "eos": "peng_robinson", "T_K": 400.0, "P_Pa": 4.0e6, "Tc_K": 400.0, "Pc_Pa": 4.0e6, "omega": 0.2 },
+   "expect": {
+    "Zc": { "value": 0.3074, "abs_tol": 5e-5 },
+    "omega_a": { "value": 0.45724, "abs_tol": 5e-6 },
+    "omega_b": { "value": 0.07780, "abs_tol": 5e-6 },
+    "alpha": { "value": 1.0, "abs_tol": 1e-12 },
+    "critical_dP_dV_reduced": { "value": 0.0, "abs_tol": 1e-9 },
+    "critical_d2P_dV2_reduced": { "value": 0.0, "abs_tol": 1e-9 },
+    "Z": { "value": 0.3074013087, "abs_tol": 1e-4 },
+    "triple_root_spread": { "min": 0.0, "max": 1e-4 }
+   }
+  },
+  {
+   "name": "van der Waals second virial $B_2 = b - a/(R T) = -(19/64) R T_c/P_c = -2.46835609 \\times 10^{-4}\\,\\mathrm{m^3/mol}$ at $T = T_c = 400\\,\\mathrm{K}$, $P_c = 4\\,\\mathrm{MPa}$ (closed form); $Z$ at 1 Pa tends to $1 + B_2 P/(R T) = 1 - 7.421875 \\times 10^{-8}$ (abs $10^{-12}$, the next virial term is $\\sim 10^{-14}$); $B_2$ from the solved $Z$ at low pressure rel $10^{-6}$ (finite-pressure slope)",
+   "inputs": { "eos": "van_der_waals", "T_K": 400.0, "P_Pa": 1.0, "Tc_K": 400.0, "Pc_Pa": 4.0e6 },
+   "expect": {
+    "second_virial_m3_per_mol": { "value": -2.4683560897642424e-4, "rel_tol": 1e-9 },
+    "second_virial_from_Z_m3_per_mol": { "value": -2.4683560897642424e-4, "rel_tol": 1e-6 },
+    "Z": { "value": 0.99999992578125, "abs_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "van der Waals saturation by equal fugacity against Lekner's exact parametric coexistence (Am. J. Phys. 50, 161, 1982) at $y = 1$: $T = 0.900880331\\,T_c$, $P = 0.649705129\\,P_c$, $V_L = 0.604476735\\,V_c$, $V_V = 2.336827136\\,V_c$ ($T_c$ 400 K, $P_c$ 4 MPa); closed form, rel $10^{-7}$",
+   "inputs": { "eos": "van_der_waals", "T_K": 360.35213255477936, "P_Pa": 1.0e5, "Tc_K": 400.0, "Pc_Pa": 4.0e6 },
+   "expect": {
+    "saturation_pressure_Pa": { "value": 2598820.5177621883, "rel_tol": 1e-7 },
+    "saturation_V_liquid_L_per_mol": { "value": 0.18847122051440035, "rel_tol": 1e-7 },
+    "saturation_V_vapor_L_per_mol": { "value": 0.7286048201667973, "rel_tol": 1e-7 },
+    "saturation_ln_phi_gap": { "value": 0.0, "abs_tol": 1e-9 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Real-gas equation of state",
+  "verdict": { "ok": "all_ok", "warnings": "warnings", "pass": "Solved cleanly", "fail": "Solved with {n} warnings" },
+  "key": [
+   { "key": "phase", "label": "Phase" },
+   { "key": "Z", "label": "Compressibility Z", "unit": "1", "digits": 5 },
+   { "key": "molar_volume_L_per_mol", "label": "Molar volume", "unit": "L/mol", "digits": 5 },
+   { "key": "density_mol_per_m3", "label": "Density", "unit": "mol/m³", "digits": 4 },
+   { "key": "fugacity_coefficient", "label": "Fugacity coefficient", "unit": "1", "digits": 5 },
+   { "key": "saturation_pressure_Pa", "label": "Saturation pressure", "unit": "MPa", "scale": 1e-6, "digits": 5 },
+   { "key": "saturation_V_liquid_L_per_mol", "label": "Saturated liquid volume", "unit": "L/mol", "digits": 5 },
+   { "key": "saturation_V_vapor_L_per_mol", "label": "Saturated vapour volume", "unit": "L/mol", "digits": 5 },
+   { "key": "second_virial_m3_per_mol", "label": "Second virial B", "unit": "cm³/mol", "scale": 1e6, "digits": 4 },
+   { "key": "Zc", "label": "Critical Z of the model", "unit": "1", "digits": 4 }
+  ],
+  "levers": [
+   { "key": "eos", "label": "Equation of state" },
+   { "key": "T_K", "label": "Temperature", "unit": "K" },
+   { "key": "P_Pa", "label": "Pressure", "unit": "Pa" },
+   { "key": "Tc_K", "label": "Critical temperature", "unit": "K" },
+   { "key": "Pc_Pa", "label": "Critical pressure", "unit": "Pa" },
+   { "key": "omega", "label": "Acentric factor", "unit": "1" }
+  ],
+  "notes": [
+   "The substance enters only through Tc, Pc and the acentric factor: no property tables inside.",
+   "Isotherm and vapour-pressure curve are in out/isotherm.csv and out/saturation_curve.csv."
+  ]
+ }
+}

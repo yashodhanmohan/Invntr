@@ -1,0 +1,230 @@
+{
+ "name": "rigid_body_spin",
+ "version": "0.1.1",
+ "summary": "Torque-free rotation of a rigid body: Euler's equations in the principal body frame, integrated by classical RK4. Gives the angular velocity history, the conserved rotational energy and angular momentum and how far RK4 drifted from them, the polhode (body-frame precession) period by the Jacobi-elliptic closed form and as measured from the history, the body- and space-frame precession rates of an axisymmetric body, and for steady spin about each principal axis whether it is stable, with the wobble or growth rate by the linearised closed form and as measured by a perturbed RK4 probe. The body is given by its three principal moments or as a uniform box. Writes out/trace.csv and out/stability.csv.",
+ "command": ["{dir}/bin/bench-rigid-body-spin"],
+ "hash_files": ["{dir}/bin/bench-rigid-body-spin"],
+ "timeout_s": 30,
+ "estimate_s": 0.1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "body": { "type": "string", "enum": ["moments", "box"], "default": "moments", "description": "\"moments\": give I1_kg_m2, I2_kg_m2, I3_kg_m2. \"box\": a uniform rectangular block, give mass_kg and size_x_m, size_y_m, size_z_m (axis 1 is x, 2 is y, 3 is z)." },
+   "I1_kg_m2": { "type": "number", "default": 1.0, "exclusiveMinimum": 0, "unit": "kg m^2", "description": "Principal moment of inertia about body axis 1." },
+   "I2_kg_m2": { "type": "number", "default": 2.0, "exclusiveMinimum": 0, "unit": "kg m^2", "description": "Principal moment of inertia about body axis 2." },
+   "I3_kg_m2": { "type": "number", "default": 3.0, "exclusiveMinimum": 0, "unit": "kg m^2", "description": "Principal moment of inertia about body axis 3." },
+   "mass_kg": { "type": "number", "default": 1.0, "unit": "kg", "description": "Box only: mass." },
+   "size_x_m": { "type": "number", "default": 0.1, "unit": "m", "description": "Box only: edge along body axis 1." },
+   "size_y_m": { "type": "number", "default": 0.2, "unit": "m", "description": "Box only: edge along body axis 2." },
+   "size_z_m": { "type": "number", "default": 0.3, "unit": "m", "description": "Box only: edge along body axis 3." },
+   "omega1_rad_per_s": { "type": "number", "default": 0.0, "unit": "rad/s", "description": "Initial angular velocity about body axis 1." },
+   "omega2_rad_per_s": { "type": "number", "default": 0.01, "unit": "rad/s", "description": "Initial angular velocity about body axis 2." },
+   "omega3_rad_per_s": { "type": "number", "default": 1.0, "unit": "rad/s", "description": "Initial angular velocity about body axis 3." },
+   "duration_s": { "type": "number", "default": 60.0, "unit": "s", "description": "How long to integrate." },
+   "steps": { "type": "integer", "default": 60000, "minimum": 100, "maximum": 2000000, "unit": "1", "description": "RK4 steps over duration_s." },
+   "perturbation": { "type": "number", "default": 1e-6, "minimum": 1e-12, "maximum": 1e-5, "unit": "1", "description": "Stability probe: the sideways kick given to steady spin about each axis, as a fraction of the spin rate." }
+  }
+ },
+ "outputs": {
+  "body": { "unit": "1" },
+  "I1_kg_m2": { "unit": "kg m^2" },
+  "I2_kg_m2": { "unit": "kg m^2" },
+  "I3_kg_m2": { "unit": "kg m^2" },
+  "omega0_rad_per_s": { "unit": "rad/s", "description": "initial spin rate $|\\omega|$" },
+  "energy_J": { "unit": "J", "description": "rotational kinetic energy at the start, $(I_1\\omega_1^2 + I_2\\omega_2^2 + I_3\\omega_3^2)/2$" },
+  "angular_momentum_kg_m2_per_s": { "unit": "kg m^2/s", "description": "$|L|$ at the start" },
+  "energy_drift_rel": { "unit": "1", "description": "largest relative change of the energy over the RK4 history" },
+  "angular_momentum_drift_rel": { "unit": "1", "description": "largest relative change of $|L|$ over the RK4 history" },
+  "omega1_final_rad_per_s": { "unit": "rad/s" },
+  "omega2_final_rad_per_s": { "unit": "rad/s" },
+  "omega3_final_rad_per_s": { "unit": "rad/s" },
+  "omega_min_rad_per_s": { "unit": "rad/s", "description": "lowest value of each body-frame component over the history" },
+  "omega_max_rad_per_s": { "unit": "rad/s", "description": "highest value of each body-frame component over the history" },
+  "omega_max_change_rad_per_s": { "unit": "rad/s", "description": "largest distance of the body-frame angular velocity from its start" },
+  "max_axis_deviation_deg": { "unit": "deg", "description": "largest angle between the body-frame angular velocity and its start" },
+  "polhode_period_s": { "unit": "s", "description": "closed form $4K(k)/\\lambda$ (Landau & Lifshitz, Mechanics, section 37); for spin exactly about the largest or smallest axis it is the period of a vanishingly small wobble; null for a sphere, on the separatrix (which includes spin exactly about the intermediate axis) and for spin in the plane of two equal moments" },
+  "polhode_period_measured_s": { "unit": "s", "description": "from zero crossings of the intermediate-axis component in the RK4 history" },
+  "polhode_period_rel_error": { "unit": "1" },
+  "precession_rate_rad_per_s": { "unit": "rad/s", "description": "$2\\pi$ / polhode_period_s" },
+  "precession_rate_measured_rad_per_s": { "unit": "rad/s" },
+  "body_precession_rate_rad_per_s": { "unit": "rad/s", "description": "axisymmetric body only: $(I_\\mathrm{axis} - I_\\mathrm{side}) / I_\\mathrm{side} \\cdot \\omega_\\mathrm{axis}$, signed; null otherwise" },
+  "space_precession_rate_rad_per_s": { "unit": "rad/s", "description": "axisymmetric body only: $|L| / I_\\mathrm{side}$, the rate the symmetry axis cones about $L$" },
+  "polhode_circles_axis": { "unit": "1", "description": "1, 2 or 3: the principal axis the angular velocity circles in the body" },
+  "regime": { "unit": "1", "description": "largest or smallest: the principal axis the angular velocity circles; separatrix: on the dividing line (includes spin exactly about the intermediate axis); steady: spin in the plane of two equal moments, it does not move; sphere" },
+  "nearest_axis": { "unit": "1" },
+  "start_off_axis_deg": { "unit": "deg" },
+  "unstable_axis": { "unit": "1", "description": "the intermediate axis, or null when two moments are equal" },
+  "spin_stable": { "unit": "1", "description": "false when the largest component of the starting spin is about the intermediate axis; a rule of thumb, read max_axis_deviation_deg for what the spin actually did" },
+  "stability": {
+   "description": "steady spin at $\\omega_0$ about each principal axis: kind (stable, unstable, or neutral when the axis is one of two equal moments: a kick then neither oscillates nor grows exponentially, it can drift in proportion to time), closed-form and measured rate, measured growth of the kick",
+   "units": {
+    "*.moment_kg_m2": "kg m^2",
+    "*.rate_closed_rad_per_s": "rad/s",
+    "*.rate_measured_rad_per_s": "rad/s",
+    "*.amplification": "1",
+    "*.wobble_amplification_closed": "1"
+   }
+  },
+  "steps": { "unit": "1" },
+  "step_s": { "unit": "s" },
+  "duration_s": { "unit": "s" }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "axisymmetric body $I=(2,2,3)$, $\\omega=(0.1,0,1)$: body-frame precession $(I_3-I_1)/I_1 \\cdot \\omega_3 = 0.5$ rad/s, period $4\\pi$; after two periods ($8\\pi$ s) $\\omega$ returns to its start (Goldstein, free symmetric top). RK4 tolerance $10^{-8}$ at $h = 2.5 \\times 10^{-4}$ s",
+   "inputs": { "I1_kg_m2": 2.0, "I2_kg_m2": 2.0, "I3_kg_m2": 3.0, "omega1_rad_per_s": 0.1, "omega2_rad_per_s": 0.0, "omega3_rad_per_s": 1.0, "duration_s": 25.132741228718345, "steps": 100000 },
+   "expect": {
+    "body_precession_rate_rad_per_s": { "value": 0.5, "rel_tol": 1e-12 },
+    "precession_rate_measured_rad_per_s": { "value": 0.5, "rel_tol": 1e-6 },
+    "polhode_period_s": { "value": 12.566370614359172, "rel_tol": 1e-9 },
+    "space_precession_rate_rad_per_s": { "value": 1.5033296378372907, "rel_tol": 1e-9 },
+    "energy_J": { "value": 1.51, "rel_tol": 1e-12 },
+    "angular_momentum_kg_m2_per_s": { "value": 3.0066592756745814, "rel_tol": 1e-12 },
+    "omega1_final_rad_per_s": { "value": 0.1, "abs_tol": 1e-8 },
+    "omega2_final_rad_per_s": { "value": 0.0, "abs_tol": 1e-8 },
+    "omega3_final_rad_per_s": { "value": 1.0, "abs_tol": 1e-12 },
+    "energy_drift_rel": { "max": 1e-10 },
+    "angular_momentum_drift_rel": { "max": 1e-10 }
+   }
+  },
+  {
+   "name": "sphere $I=(2.5,2.5,2.5)$: Euler's equations give zero rate of change, so the angular velocity never moves; $E = I|\\omega|^2/2 = 2.1125$ J, $L = I|\\omega| = 3.25$",
+   "inputs": { "I1_kg_m2": 2.5, "I2_kg_m2": 2.5, "I3_kg_m2": 2.5, "omega1_rad_per_s": 0.3, "omega2_rad_per_s": -0.4, "omega3_rad_per_s": 1.2, "duration_s": 100.0, "steps": 10000 },
+   "expect": {
+    "omega_max_change_rad_per_s": { "value": 0.0, "abs_tol": 1e-14 },
+    "omega1_final_rad_per_s": { "value": 0.3, "abs_tol": 1e-14 },
+    "omega2_final_rad_per_s": { "value": -0.4, "abs_tol": 1e-14 },
+    "omega3_final_rad_per_s": { "value": 1.2, "abs_tol": 1e-14 },
+    "energy_J": { "value": 2.1125, "rel_tol": 1e-12 },
+    "angular_momentum_kg_m2_per_s": { "value": 3.25, "rel_tol": 1e-12 },
+    "unstable_axis": { "equals": null },
+    "regime": { "equals": "sphere" }
+   }
+  },
+  {
+   "name": "triaxial $I = (1, 2, 3)$, $\\omega = (\\sqrt{3}, 0, \\sqrt{2})$: modulus $k^2 = 1/2$ exactly, so the polhode period is $4K/\\sqrt{2}$ with $K(1/2) = \\Gamma(1/4)^2/(4\\sqrt{\\pi}) = 1.8540746773013719$ (lemniscatic value), $T = 5.244115108584239$ s (Landau & Lifshitz section 37); $E = 4.5$ J, $L = \\sqrt{21}$. Measured period $10^{-6}$: linear interpolation of zero crossings at $h = 10^{-3}$ s",
+   "inputs": { "I1_kg_m2": 1.0, "I2_kg_m2": 2.0, "I3_kg_m2": 3.0, "omega1_rad_per_s": 1.7320508075688772, "omega2_rad_per_s": 0.0, "omega3_rad_per_s": 1.4142135623730951, "duration_s": 60.0, "steps": 60000 },
+   "expect": {
+    "polhode_period_s": { "value": 5.244115108584239, "rel_tol": 1e-9 },
+    "polhode_period_measured_s": { "value": 5.244115108584239, "rel_tol": 1e-6 },
+    "energy_J": { "value": 4.5, "rel_tol": 1e-12 },
+    "angular_momentum_kg_m2_per_s": { "value": 4.58257569495584, "rel_tol": 1e-12 },
+    "polhode_circles_axis": { "equals": 3 },
+    "energy_drift_rel": { "max": 1e-9 },
+    "angular_momentum_drift_rel": { "max": 1e-9 }
+   }
+  },
+  {
+   "name": "$I=(1,2,3)$, $\\omega=(0,1,0.01)$ so $|\\omega| = \\sqrt{1.0001}$: linearised Euler equations for steady spin at $|\\omega|$ give growth rate $|\\omega|\\sqrt{(I_2-I_1)(I_3-I_2)/(I_1 I_3)} = \\sqrt{1.0001/3}$ about axis 2 and wobble rates $|\\omega|\\sqrt{(I_a-I_j)(I_a-I_k)/(I_j I_k)} = \\sqrt{1.0001/3}$ (axis 1) and $\\sqrt{1.0001}$ (axis 3); the spin near axis 2 leaves it (flips past $90^\\circ$), a kick about axes 1 and 3 stays at its size (amplification 1). Measured rates $10^{-3}$: linear theory read from a finite $10^{-6}$ kick",
+   "inputs": { "I1_kg_m2": 1.0, "I2_kg_m2": 2.0, "I3_kg_m2": 3.0, "omega1_rad_per_s": 0.0, "omega2_rad_per_s": 1.0, "omega3_rad_per_s": 0.01, "duration_s": 60.0, "steps": 60000 },
+   "expect": {
+    "unstable_axis": { "equals": 2 },
+    "spin_stable": { "equals": false },
+    "max_axis_deviation_deg": { "min": 90.0, "max": 180.0 },
+    "stability.axis_2.kind": { "equals": "unstable" },
+    "omega0_rad_per_s": { "value": 1.0000499987500624, "rel_tol": 1e-12 },
+    "stability.axis_2.rate_closed_rad_per_s": { "value": 0.5773791359814334, "rel_tol": 1e-9 },
+    "stability.axis_2.rate_measured_rad_per_s": { "value": 0.5773791359814334, "rel_tol": 1e-3 },
+    "stability.axis_2.amplification": { "min": 1000.0 },
+    "stability.axis_1.kind": { "equals": "stable" },
+    "stability.axis_1.rate_measured_rad_per_s": { "value": 0.5773791359814334, "rel_tol": 1e-3 },
+    "stability.axis_1.amplification": { "value": 1.0, "rel_tol": 1e-6 },
+    "stability.axis_3.kind": { "equals": "stable" },
+    "stability.axis_3.rate_measured_rad_per_s": { "value": 1.0000499987500624, "rel_tol": 1e-3 },
+    "stability.axis_3.amplification": { "value": 1.0, "rel_tol": 1e-6 },
+    "energy_drift_rel": { "max": 1e-9 }
+   }
+  },
+  {
+   "name": "uniform box 1.2 kg, $0.1 \\times 0.2 \\times 0.4$ m: $I = m (b^2 + c^2) / 12$ gives (0.02, 0.017, 0.005) $\\mathrm{kg\\,m^2}$ (textbook cuboid); the intermediate axis is axis 2 ($y$), growth rate at 10 rad/s = $10\\sqrt{(0.003)(0.012)/(0.02 \\times 0.005)} = 6$ rad/s",
+   "inputs": { "body": "box", "mass_kg": 1.2, "size_x_m": 0.1, "size_y_m": 0.2, "size_z_m": 0.4, "omega1_rad_per_s": 10.0, "omega2_rad_per_s": 0.0, "omega3_rad_per_s": 0.0, "duration_s": 5.0, "steps": 50000 },
+   "expect": {
+    "I1_kg_m2": { "value": 0.02, "rel_tol": 1e-12 },
+    "I2_kg_m2": { "value": 0.017, "rel_tol": 1e-12 },
+    "I3_kg_m2": { "value": 0.005, "rel_tol": 1e-12 },
+    "unstable_axis": { "equals": 2 },
+    "stability.axis_2.rate_closed_rad_per_s": { "value": 6.0, "rel_tol": 1e-9 },
+    "stability.axis_2.rate_measured_rad_per_s": { "value": 6.0, "rel_tol": 1e-3 },
+    "spin_stable": { "equals": true },
+    "energy_J": { "value": 1.0, "rel_tol": 1e-12 },
+    "omega_max_change_rad_per_s": { "value": 0.0, "abs_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "$I = (3, 2, 1)$, steady spin 2 rad/s about axis 3 (smallest moment): linearised wobble rate $\\omega\\sqrt{\\frac{(I_3 - I_1)(I_3 - I_2)}{I_1 I_2}} = 2/\\sqrt{3}$, so the small-wobble polhode period is $2\\pi\\sqrt{3}/2 = \\pi\\sqrt{3}$ ($k \\to 0$, $K = \\pi/2$); the wobble is an ellipse with axis ratio $\\sqrt{\\frac{I_1(I_3 - I_1)}{I_2(I_3 - I_2)}} = \\sqrt{3}$, so a kick about axis 1 grows to $\\sqrt{3}$ times its size and no further; axis 1 wobbles at $2\\sqrt{(3-2)(3-1)/(2 \\cdot 1)} = 2$ rad/s; axis 2 grows at $2\\sqrt{(3-2)(2-1)/(3 \\cdot 1)} = 2/\\sqrt{3}$. Amplification $10^{-5}$: the peak is read from 2000 samples per wobble",
+   "inputs": { "I1_kg_m2": 3.0, "I2_kg_m2": 2.0, "I3_kg_m2": 1.0, "omega1_rad_per_s": 0.0, "omega2_rad_per_s": 0.0, "omega3_rad_per_s": 2.0, "duration_s": 10.0, "steps": 10000 },
+   "expect": {
+    "polhode_period_s": { "value": 5.441398092702653, "rel_tol": 1e-9 },
+    "polhode_circles_axis": { "equals": 3 },
+    "regime": { "equals": "smallest" },
+    "stability.axis_3.kind": { "equals": "stable" },
+    "stability.axis_3.rate_closed_rad_per_s": { "value": 1.1547005383792517, "rel_tol": 1e-9 },
+    "stability.axis_3.rate_measured_rad_per_s": { "value": 1.1547005383792517, "rel_tol": 1e-6 },
+    "stability.axis_3.amplification": { "value": 1.7320508075688772, "rel_tol": 1e-5 },
+    "stability.axis_3.wobble_amplification_closed": { "value": 1.7320508075688772, "rel_tol": 1e-9 },
+    "stability.axis_1.rate_closed_rad_per_s": { "value": 2.0, "rel_tol": 1e-9 },
+    "stability.axis_1.rate_measured_rad_per_s": { "value": 2.0, "rel_tol": 1e-6 },
+    "stability.axis_2.kind": { "equals": "unstable" },
+    "stability.axis_2.rate_closed_rad_per_s": { "value": 1.1547005383792517, "rel_tol": 1e-9 },
+    "unstable_axis": { "equals": 2 },
+    "spin_stable": { "equals": true },
+    "energy_J": { "value": 2.0, "rel_tol": 1e-12 },
+    "angular_momentum_kg_m2_per_s": { "value": 2.0, "rel_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "scale check, $I=(1,2,3) \\times 10^{-300}\\,\\mathrm{kg\\,m^2}$, $\\omega=(\\sqrt{3}, 0, \\sqrt{2})$: Euler's equations hold only ratios of the moments, so the period is the same $T = 4K(1/2)/\\sqrt{2} = 5.244115108584239$ s as for $I=(1,2,3)$ (Landau & Lifshitz section 37) and the stability rates are $|\\omega|\\sqrt{1/3}$ and $|\\omega|$ with $|\\omega| = \\sqrt{5}$",
+   "inputs": { "I1_kg_m2": 1e-300, "I2_kg_m2": 2e-300, "I3_kg_m2": 3e-300, "omega1_rad_per_s": 1.7320508075688772, "omega2_rad_per_s": 0.0, "omega3_rad_per_s": 1.4142135623730951, "duration_s": 60.0, "steps": 60000 },
+   "expect": {
+    "polhode_period_s": { "value": 5.244115108584239, "rel_tol": 1e-9 },
+    "polhode_period_measured_s": { "value": 5.244115108584239, "rel_tol": 1e-6 },
+    "polhode_circles_axis": { "equals": 3 },
+    "unstable_axis": { "equals": 2 },
+    "stability.axis_2.rate_closed_rad_per_s": { "value": 1.2909944487358056, "rel_tol": 1e-9 },
+    "stability.axis_3.rate_closed_rad_per_s": { "value": 2.23606797749979, "rel_tol": 1e-9 },
+    "stability.axis_3.kind": { "equals": "stable" }
+   }
+  }
+ ],
+ "present": {
+  "title": "Rigid body spin (torque-free)",
+  "verdict": {
+   "ok": "spin_stable",
+   "warnings": "warnings",
+   "pass": "The spin holds its axis",
+   "fail": "The spin starts nearest the intermediate axis and tumbles",
+   "detail": { "key": "max_axis_deviation_deg", "label": "largest swing of the spin axis in the body", "unit": "deg", "digits": 4 }
+  },
+  "key": [
+   { "key": "polhode_period_s", "label": "Polhode period (closed form)", "unit": "s", "digits": 6 },
+   { "key": "polhode_period_measured_s", "label": "Polhode period (RK4)", "unit": "s", "digits": 6 },
+   { "key": "body_precession_rate_rad_per_s", "label": "Body-frame precession (axisymmetric)", "unit": "rad/s", "digits": 6 },
+   { "key": "energy_J", "label": "Rotational energy", "unit": "J", "digits": 6 },
+   { "key": "angular_momentum_kg_m2_per_s", "label": "Angular momentum", "unit": "kg m^2/s", "digits": 6 },
+   { "key": "energy_drift_rel", "label": "Energy drift (RK4)", "digits": 3 },
+   { "key": "angular_momentum_drift_rel", "label": "|L| drift (RK4)", "digits": 3 }
+  ],
+  "tables": [
+   {
+    "key": "stability", "title": "Steady spin about each principal axis", "row": "Axis", "flag": "ok",
+    "columns": [
+     { "key": "kind", "label": "Kind" },
+     { "key": "rate_closed_rad_per_s", "label": "Rate, closed form (rad/s)", "digits": 6 },
+     { "key": "rate_measured_rad_per_s", "label": "Rate, RK4 probe (rad/s)", "digits": 6 },
+     { "key": "amplification", "label": "Kick grows by", "digits": 4 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "omega1_rad_per_s", "label": "Spin about axis 1", "unit": "rad/s" },
+   { "key": "omega2_rad_per_s", "label": "Spin about axis 2", "unit": "rad/s" },
+   { "key": "omega3_rad_per_s", "label": "Spin about axis 3", "unit": "rad/s" },
+   { "key": "duration_s", "label": "Duration", "unit": "s" }
+  ],
+  "notes": [
+   "Torque-free and rigid: no drag, no flexing, no energy loss. A real body that sheds energy ends up spinning about its largest-moment axis.",
+   "Stability rates are from the linearised equations; the RK4 probe reads them from a small finite kick."
+  ]
+ }
+}

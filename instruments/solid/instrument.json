@@ -1,0 +1,948 @@
+{
+ "name": "solid",
+ "version": "0.2.1",
+ "summary": "One parametric solid model of a part or an assembly, built from a model script by SolidCraft's headless CLI (pinned release 0.45.0, B-rep kernel solidcore). The script names parameters (numbers or expressions; `parameters` overrides them), parts made of features (box, cylinder, extruded polygon, hole, fillet, chamfer; each in mode add, cut or intersect) with a density each, and an assembly of instances placed by rotations about world axes then a translation. Readings per instance (`parts.<name>`: volume, mass, centre of mass, bounding box, area), per part summed over its instances (`by_part.<part>`), and for the assembly (mass, centre of mass, bounding box). Files: model.step (AP242, one named body per instance, read back and checked), scene.glb (one mesh per instance, named as it, mm), parts.csv; with drawing_data, drawing.json for the `drawing` instrument (each part in its own frame: exact faces with planes and cylinders, edges, bounding box, mass, and projected views front, top, right, iso and one auxiliary view per slanted hole axis, hidden edges dashed; the assembly's views). Lengths in mm, densities in $\\mathrm{g/cm^3}$.",
+ "command": [
+  "{dir}/bin/bench-solid"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-solid",
+  "{dir}/bin/solidcraft-cli"
+ ],
+ "timeout_s": 600,
+ "estimate_s": 3,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "model": {
+    "type": "object",
+    "default": {
+     "name": "plate with a hole",
+     "parameters": {
+      "L": 40,
+      "W": 20,
+      "T": 10,
+      "D": 6
+     },
+     "parts": {
+      "plate": {
+       "material": "aluminium 6061",
+       "density_g_cm3": 2.7,
+       "features": [
+        {
+         "op": "box",
+         "size": [
+          "L",
+          "W",
+          "T"
+         ]
+        },
+        {
+         "op": "hole",
+         "at": [
+          "L / 4",
+          "W / 2",
+          "T"
+         ],
+         "diameter": "D"
+        }
+       ]
+      }
+     }
+    },
+    "description": "The model script: {name, parameters: {name: number or expression}, parts: {name: {material, density_g_cm3, color?: [r,g,b], finish?: [metallic, roughness], features: [...]}}, assembly?: [{name, part, rotate?: [{axis: X|Y|Z|[x,y,z], deg}], position?: [x,y,z]}]} (no assembly: each part once, where it is built). Features: {op: box, size: [x,y,z], corner? | center?}, {op: cylinder, radius | diameter, height, base?, axis?: X|Y|Z|[x,y,z]}, {op: extrude, profile: [[x,y]...], distance, origin?, x_dir?, y_dir?, direction?: positive|negative|symmetric}, each with mode?: add|cut|intersect; {op: hole, at: [x,y,z] on a face, diameter, direction?, depth? (default through)}; {op: fillet, edges: [[x,y,z] on an edge], radius}; {op: chamfer, edges, distance}. Any number may be an expression over the parameters (\"L / 2\", sin/cos/tan in degrees). Names: a-z, 0-9, _."
+   },
+   "model_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "The model script as a JSON file instead of `model`."
+   },
+   "parameters": {
+    "type": "object",
+    "default": {},
+    "description": "Overrides of the model's parameters by name, e.g. {\"T\": 12}."
+   },
+   "quality": {
+    "type": "string",
+    "enum": [
+     "standard",
+     "fine",
+     "finest"
+    ],
+    "default": "standard",
+    "description": "How closely the scene's meshes follow curved faces (picture only; every reading is exact)."
+   },
+   "drawing_data": {
+    "type": "boolean",
+    "default": false,
+    "description": "Also write drawing.json for the `drawing` instrument: each part built again in its own frame (its volume must equal its placed instances', rel $10^{-9}$), measured on the B-rep (faces with their plane normals and cylinder axes and radii, edges, bounding box, mass) and projected by SolidCraft (file.export_view_dxf: front, top, right, iso, and an auxiliary view along each slanted hole axis; hidden edges kept dashed, hidden pieces lying under visible edges dropped), plus the assembly's views. Readings drawing.parts.<part>.views.<view>.{n_visible, n_hidden} count the edges a person would count."
+   }
+  }
+ },
+ "outputs": {
+  "parts": {
+   "description": "per instance: part, material, density_g_cm3, volume_mm3, mass_g, mass_kg, com_mm [x,y,z], com_x_mm.., bbox_min_mm, bbox_max_mm, size_mm, area_mm2, faces",
+   "units": {
+    "*.mass_g": "g",
+    "*.kernel_mass_g": "g",
+    "*.bbox_min_mm": "mm",
+    "*.density_g_cm3": "g/cm^3",
+    "*.faces": "1"
+   }
+  },
+  "by_part": {
+   "description": "per part, summed over its instances: count, volume_mm3, mass_g, mass_kg, area_mm2",
+   "units": {
+    "*.mass_g": "g",
+    "*.count": "1"
+   }
+  },
+  "assembly": {
+   "description": "count, mass_g, mass_kg, volume_mm3, area_mm2 (sum of the parts'), com_mm, bbox_min_mm, bbox_max_mm, size_mm",
+   "units": {
+    "mass_g": "g",
+    "bbox_min_mm": "mm",
+    "count": "1"
+   }
+  },
+  "total_mass_kg": {
+   "unit": "kg"
+  },
+  "total_mass_g": {
+   "unit": "g"
+  },
+  "com_mm": {
+   "unit": "mm"
+  },
+  "size_mm": {
+   "unit": "mm"
+  },
+  "step_ok": {
+   "description": "model.step read back: same number of bodies, volumes within $10^{-6}$"
+  },
+  "model.step": {},
+  "scene.glb": {},
+  "parts.csv": {},
+  "drawing.json": {
+   "description": "with drawing_data: the facts and views the drawing instrument draws from"
+  },
+  "drawing": {
+   "description": "with drawing_data: ok, parts.<part>.{mass_g, volume_rel_diff, views.<view>.{n_visible, n_hidden}}, assembly_views, volume_max_rel_diff"
+  }
+ },
+ "selftest": [
+  {
+   "name": "box $40 \\times 20 \\times 10$ mm, 2.70 $\\mathrm{g/cm^3}$: $V = 8000\\,\\mathrm{mm^3}$, $A = 2800\\,\\mathrm{mm^2}$, centroid (20, 10, 5), mass 21.6 g",
+   "inputs": {
+    "model": {
+     "parameters": {},
+     "parts": {
+      "block": {
+       "density_g_cm3": 2.7,
+       "features": [
+        {
+         "op": "box",
+         "size": [
+          40,
+          20,
+          10
+         ]
+        }
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "parts.block.volume_mm3": {
+     "value": 8000,
+     "rel_tol": 1e-09
+    },
+    "parts.block.area_mm2": {
+     "value": 2800,
+     "rel_tol": 1e-09
+    },
+    "parts.block.mass_g": {
+     "value": 21.6,
+     "rel_tol": 1e-09
+    },
+    "parts.block.com_mm.0": {
+     "value": 20,
+     "rel_tol": 1e-09
+    },
+    "parts.block.com_mm.1": {
+     "value": 10,
+     "rel_tol": 1e-09
+    },
+    "parts.block.com_mm.2": {
+     "value": 5,
+     "rel_tol": 1e-09
+    },
+    "parts.block.size_mm.0": {
+     "value": 40,
+     "rel_tol": 1e-09
+    },
+    "parts.block.size_mm.1": {
+     "value": 20,
+     "rel_tol": 1e-09
+    },
+    "parts.block.size_mm.2": {
+     "value": 10,
+     "rel_tol": 1e-09
+    },
+    "step_ok": {
+     "equals": true
+    },
+    "scene_meshes": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "cylinder $r = 5$, $h = 20$ mm on $Z$: $V = \\pi r^2 h = 500\\pi$, $A = 2\\pi r h + 2\\pi r^2 = 250\\pi$, centroid $(0, 0, h/2)$",
+   "inputs": {
+    "model": {
+     "parts": {
+      "rod": {
+       "density_g_cm3": 7.85,
+       "features": [
+        {
+         "op": "cylinder",
+         "radius": 5,
+         "height": 20
+        }
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "parts.rod.volume_mm3": {
+     "value": 1570.7963267948965,
+     "rel_tol": 1e-09
+    },
+    "parts.rod.area_mm2": {
+     "value": 785.3981633974482,
+     "rel_tol": 1e-09
+    },
+    "parts.rod.mass_g": {
+     "value": 12.330751165339937,
+     "rel_tol": 1e-09
+    },
+    "parts.rod.com_mm.0": {
+     "value": 0,
+     "abs_tol": 1e-09
+    },
+    "parts.rod.com_mm.1": {
+     "value": 0,
+     "abs_tol": 1e-09
+    },
+    "parts.rod.com_mm.2": {
+     "value": 10,
+     "rel_tol": 1e-09
+    },
+    "parts.rod.size_mm.0": {
+     "value": 10,
+     "rel_tol": 1e-09
+    },
+    "parts.rod.size_mm.2": {
+     "value": 20,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "box $40 \\times 20 \\times 10$ with a 6 mm through hole at $x = 10$, $y = 10$: $V = 8000 - 90\\pi$, $A = 2800 + 42\\pi$, centroid $x = (8000 \\times 20 - 90\\pi \\times 10)/V$",
+   "inputs": {
+    "model": {
+     "parts": {
+      "plate": {
+       "density_g_cm3": 2.7,
+       "features": [
+        {
+         "op": "box",
+         "size": [
+          40,
+          20,
+          10
+         ]
+        },
+        {
+         "op": "hole",
+         "at": [
+          10,
+          10,
+          10
+         ],
+         "diameter": 6
+        }
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "parts.plate.volume_mm3": {
+     "value": 7717.256661176919,
+     "rel_tol": 1e-09
+    },
+    "parts.plate.area_mm2": {
+     "value": 2931.9468914507715,
+     "rel_tol": 1e-09
+    },
+    "parts.plate.com_mm.0": {
+     "value": 20.36637804240135,
+     "rel_tol": 1e-09
+    },
+    "parts.plate.com_mm.1": {
+     "value": 10,
+     "rel_tol": 1e-09
+    },
+    "parts.plate.com_mm.2": {
+     "value": 5,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "assembly: steel cube 10 mm (7.85 $\\mathrm{g/cm^3}$) at the origin and an aluminium pin $r$ $5 \\times 10$ (2.70 $\\mathrm{g/cm^3}$), both built at the origin, the pin turned $90^\\circ$ about $Y$ and moved to (100, 20, 0): combined centre $\\sum (m c)/\\sum m$ with the cube at (5, 5, 5) and the pin at (105, 20, 0)",
+   "inputs": {
+    "model": {
+     "parts": {
+      "cube": {
+       "density_g_cm3": 7.85,
+       "features": [
+        {
+         "op": "box",
+         "size": [
+          10,
+          10,
+          10
+         ]
+        }
+       ]
+      },
+      "pin": {
+       "density_g_cm3": 2.7,
+       "features": [
+        {
+         "op": "cylinder",
+         "radius": 5,
+         "height": 10
+        }
+       ]
+      }
+     },
+     "assembly": [
+      {
+       "name": "cube",
+       "part": "cube"
+      },
+      {
+       "name": "pin",
+       "part": "pin",
+       "rotate": [
+        {
+         "axis": "Y",
+         "deg": 90
+        }
+       ],
+       "position": [
+        100,
+        20,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "expect": {
+    "total_mass_g": {
+     "value": 9.97057504117311,
+     "rel_tol": 1e-09
+    },
+    "parts.pin.com_mm.0": {
+     "value": 105,
+     "rel_tol": 1e-09
+    },
+    "parts.pin.com_mm.1": {
+     "value": 20,
+     "rel_tol": 1e-09
+    },
+    "parts.pin.com_mm.2": {
+     "value": 0,
+     "abs_tol": 1e-09
+    },
+    "parts.pin.size_mm.0": {
+     "value": 10,
+     "rel_tol": 1e-09
+    },
+    "parts.pin.size_mm.2": {
+     "value": 10,
+     "rel_tol": 1e-09
+    },
+    "com_mm.0": {
+     "value": 26.268332392226892,
+     "rel_tol": 1e-09
+    },
+    "com_mm.1": {
+     "value": 8.190249858834035,
+     "rel_tol": 1e-09
+    },
+    "com_mm.2": {
+     "value": 3.936583380388656,
+     "rel_tol": 1e-09
+    },
+    "size_mm.0": {
+     "value": 110,
+     "rel_tol": 1e-09
+    },
+    "size_mm.1": {
+     "value": 25,
+     "rel_tol": 1e-09
+    },
+    "size_mm.2": {
+     "value": 15,
+     "rel_tol": 1e-09
+    },
+    "scene_meshes": {
+     "equals": 2
+    },
+    "step_bodies": {
+     "equals": 2
+    }
+   }
+  },
+  {
+   "name": "trapezoid (0,0) (30,0) (30,10) (0,20) extruded 5 mm: $V = 5 \\times 450$, polygon centroid (shoelace), $A = 2 \\times 450 + \\text{perimeter} \\times 5$",
+   "inputs": {
+    "model": {
+     "parts": {
+      "wedge": {
+       "density_g_cm3": 1.0,
+       "features": [
+        {
+         "op": "extrude",
+         "profile": [
+          [
+           0,
+           0
+          ],
+          [
+           30,
+           0
+          ],
+          [
+           30,
+           10
+          ],
+          [
+           0,
+           20
+          ]
+         ],
+         "distance": 5
+        }
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "parts.wedge.volume_mm3": {
+     "value": 2250.0,
+     "rel_tol": 1e-09
+    },
+    "parts.wedge.area_mm2": {
+     "value": 1358.113883008419,
+     "rel_tol": 1e-09
+    },
+    "parts.wedge.com_mm.0": {
+     "value": 13.333333333333334,
+     "rel_tol": 1e-09
+    },
+    "parts.wedge.com_mm.1": {
+     "value": 7.777777777777778,
+     "rel_tol": 1e-09
+    },
+    "parts.wedge.com_mm.2": {
+     "value": 2.5,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "parameter override $L = 30$ on a box $L \\times 20 \\times 20$ ($L$ declared 20), one long edge filleted $r = 2$: $V = 20 \\times 20 \\times L - (4 - \\pi) r^2/4 \\times L$",
+   "inputs": {
+    "parameters": {
+     "L": 30
+    },
+    "model": {
+     "parameters": {
+      "L": 20,
+      "r": 2
+     },
+     "parts": {
+      "bar": {
+       "density_g_cm3": 1.0,
+       "features": [
+        {
+         "op": "box",
+         "size": [
+          "L",
+          20,
+          20
+         ]
+        },
+        {
+         "op": "fillet",
+         "edges": [
+          [
+           "L / 2",
+           0,
+           0
+          ]
+         ],
+         "radius": "r"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "parameters.L": {
+     "value": 30,
+     "rel_tol": 1e-09
+    },
+    "parts.bar.volume_mm3": {
+     "value": 11974.247779607695,
+     "rel_tol": 1e-09
+    },
+    "parts.bar.size_mm.0": {
+     "value": 30,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "half cylinder $R$ $4 \\times 12$ (a cylinder with a box cut away): $V = \\pi R^2 L/2$, centroid $\\frac{4R}{3\\pi}$ off the flat face, $A = \\pi R^2 + \\pi R L + 2 R L$",
+   "inputs": {
+    "model": {
+     "parts": {
+      "half": {
+       "density_g_cm3": 10.0,
+       "features": [
+        {
+         "op": "cylinder",
+         "radius": 4,
+         "height": 12
+        },
+        {
+         "op": "box",
+         "mode": "cut",
+         "corner": [
+          -5,
+          -5,
+          -1
+         ],
+         "size": [
+          10,
+          5,
+          14
+         ]
+        }
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "parts.half.volume_mm3": {
+     "value": 301.59289474462014,
+     "rel_tol": 1e-09
+    },
+    "parts.half.com_mm.1": {
+     "value": 1.6976527263135504,
+     "rel_tol": 1e-09
+    },
+    "parts.half.com_mm.0": {
+     "value": 0,
+     "abs_tol": 1e-09
+    },
+    "parts.half.com_mm.2": {
+     "value": 6.0,
+     "rel_tol": 1e-09
+    },
+    "parts.half.area_mm2": {
+     "value": 297.06192982974676,
+     "rel_tol": 1e-09
+    },
+    "parts.half.mass_g": {
+     "value": 3.015928947446201,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "box $30 \\times 20 \\times 10$ less a $r = 2$ cylinder cut along $Y$ ($80\\pi$), less a right triangle $10 \\times 10$ extruded through from a sketch at $z = -1$ (500), less a 1 mm chamfer on a 30 mm edge (15): $V = 6000 - 80\\pi - 515$",
+   "inputs": {
+    "model": {
+     "parts": {
+      "block": {
+       "density_g_cm3": 1.0,
+       "features": [
+        {
+         "op": "box",
+         "size": [
+          30,
+          20,
+          10
+         ]
+        },
+        {
+         "op": "cylinder",
+         "mode": "cut",
+         "radius": 2,
+         "height": 22,
+         "base": [
+          10,
+          -1,
+          5
+         ],
+         "axis": "Y"
+        },
+        {
+         "op": "extrude",
+         "mode": "cut",
+         "origin": [
+          0,
+          0,
+          -1
+         ],
+         "profile": [
+          [
+           20,
+           0
+          ],
+          [
+           30,
+           0
+          ],
+          [
+           30,
+           10
+          ]
+         ],
+         "distance": 12
+        },
+        {
+         "op": "chamfer",
+         "edges": [
+          [
+           5,
+           20,
+           10
+          ]
+         ],
+         "distance": 1
+        }
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "parts.block.volume_mm3": {
+     "value": 5233.6725877128165,
+     "rel_tol": 1e-09
+    },
+    "parts.block.size_mm.0": {
+     "value": 30,
+     "rel_tol": 1e-09
+    },
+    "step_ok": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "drawing data: a box $40 \\times 20 \\times 10$ with a 6 mm through hole at (10, 10), and an L profile ($30 \\times 20$, legs 5 wide) extruded 8: edges a person counts in each view (box: top 4 lines + 1 circle, front and side 4 lines and the hole's 2 hidden lines; L: top 6, front 4 with 1 hidden, side 5), the part rebuilt in its own frame with its instance's volume",
+   "inputs": {
+    "drawing_data": true,
+    "model": {
+     "parameters": {
+      "L": 40,
+      "W": 20,
+      "T": 10,
+      "D": 6
+     },
+     "parts": {
+      "plate": {
+       "density_g_cm3": 2.7,
+       "features": [
+        {
+         "op": "box",
+         "size": [
+          "L",
+          "W",
+          "T"
+         ]
+        },
+        {
+         "op": "hole",
+         "at": [
+          10,
+          10,
+          "T"
+         ],
+         "diameter": "D"
+        }
+       ]
+      },
+      "ell": {
+       "density_g_cm3": 1.0,
+       "features": [
+        {
+         "op": "extrude",
+         "profile": [
+          [
+           0,
+           0
+          ],
+          [
+           30,
+           0
+          ],
+          [
+           30,
+           5
+          ],
+          [
+           5,
+           5
+          ],
+          [
+           5,
+           20
+          ],
+          [
+           0,
+           20
+          ]
+         ],
+         "distance": 8
+        }
+       ]
+      }
+     },
+     "assembly": [
+      {
+       "name": "plate",
+       "part": "plate"
+      },
+      {
+       "name": "ell",
+       "part": "ell",
+       "position": [
+        60,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "expect": {
+    "drawing_ok": {
+     "equals": true
+    },
+    "drawing.parts.plate.views.top.n_visible": {
+     "equals": 5
+    },
+    "drawing.parts.plate.views.top.n_hidden": {
+     "equals": 0
+    },
+    "drawing.parts.plate.views.front.n_visible": {
+     "equals": 4
+    },
+    "drawing.parts.plate.views.front.n_hidden": {
+     "equals": 2
+    },
+    "drawing.parts.plate.views.right.n_visible": {
+     "equals": 4
+    },
+    "drawing.parts.plate.views.right.n_hidden": {
+     "equals": 2
+    },
+    "drawing.parts.ell.views.top.n_visible": {
+     "equals": 6
+    },
+    "drawing.parts.ell.views.front.n_visible": {
+     "equals": 4
+    },
+    "drawing.parts.ell.views.front.n_hidden": {
+     "equals": 1
+    },
+    "drawing.parts.ell.views.right.n_visible": {
+     "equals": 5
+    },
+    "drawing.parts.ell.views.right.n_hidden": {
+     "equals": 0
+    },
+    "drawing.parts.plate.mass_g": {
+     "value": 20.836592985177685,
+     "rel_tol": 1e-09
+    },
+    "drawing.volume_max_rel_diff": {
+     "max": 1e-09
+    }
+   }
+  }
+ ],
+ "replay_rel_tol": 1e-09,
+ "present": {
+  "title": "Solid model",
+  "verdict": {
+   "ok": "all_ok",
+   "warnings": "warnings",
+   "pass": "Model built; STEP read back the same",
+   "fail": "Built with {n} warnings",
+   "detail": {
+    "key": "total_mass_g",
+    "label": "total mass, g",
+    "digits": 4
+   }
+  },
+  "key": [
+   {
+    "key": "total_mass_g",
+    "label": "Total mass",
+    "unit": "g",
+    "digits": 4
+   },
+   {
+    "key": "n_instances",
+    "label": "Parts placed"
+   },
+   {
+    "key": "size_mm.0",
+    "label": "Size x",
+    "unit": "mm",
+    "digits": 4
+   },
+   {
+    "key": "size_mm.1",
+    "label": "Size y",
+    "unit": "mm",
+    "digits": 4
+   },
+   {
+    "key": "size_mm.2",
+    "label": "Size z",
+    "unit": "mm",
+    "digits": 4
+   },
+   {
+    "key": "com_mm.0",
+    "label": "Centre of mass x",
+    "unit": "mm",
+    "digits": 4
+   },
+   {
+    "key": "com_mm.1",
+    "label": "Centre of mass y",
+    "unit": "mm",
+    "digits": 4
+   },
+   {
+    "key": "com_mm.2",
+    "label": "Centre of mass z",
+    "unit": "mm",
+    "digits": 4
+   }
+  ],
+  "tables": [
+   {
+    "key": "parts",
+    "title": "Parts as placed",
+    "row": "Instance",
+    "columns": [
+     {
+      "key": "material",
+      "label": "Material"
+     },
+     {
+      "key": "mass_g",
+      "label": "Mass",
+      "unit": "g",
+      "digits": 4
+     },
+     {
+      "key": "volume_mm3",
+      "label": "Volume",
+      "unit": "mm3",
+      "digits": 5
+     },
+     {
+      "key": "com_x_mm",
+      "label": "CoM x",
+      "unit": "mm",
+      "digits": 4
+     },
+     {
+      "key": "com_y_mm",
+      "label": "CoM y",
+      "unit": "mm",
+      "digits": 4
+     },
+     {
+      "key": "com_z_mm",
+      "label": "CoM z",
+      "unit": "mm",
+      "digits": 4
+     },
+     {
+      "key": "area_mm2",
+      "label": "Area",
+      "unit": "mm2",
+      "digits": 5
+     }
+    ]
+   },
+   {
+    "key": "by_part",
+    "title": "Per part (all its instances)",
+    "row": "Part",
+    "columns": [
+     {
+      "key": "count",
+      "label": "Count"
+     },
+     {
+      "key": "mass_g",
+      "label": "Mass",
+      "unit": "g",
+      "digits": 4
+     },
+     {
+      "key": "volume_mm3",
+      "label": "Volume",
+      "unit": "mm3",
+      "digits": 5
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "parameters",
+    "label": "Parameter overrides"
+   }
+  ],
+  "notes": [
+   "Volumes, areas and centres are measured exactly on the B-rep; mass = volume x the part's density.",
+   "The scene's meshes are for looking only; no reading comes from them."
+  ]
+ }
+}

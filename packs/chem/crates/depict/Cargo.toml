@@ -1,0 +1,13 @@
+[package]
+name = "bench-depict"
+description = "PotionCraft structure depiction: atom labels, bond lines and SVG export, shared by the canvas and every export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bench-chem = { workspace = true }
+serde = { workspace = true }

@@ -1,0 +1,817 @@
+"""End-to-end acceptance test for the Bench, driven the way an AI drives it: through MCP.
+
+One `bench mcp` process stays open for the whole test. The test proves:
+  1. instruments are refused until their selftest passes;
+  2. runs are journalled, chain (@run/file) and replay to identical outputs;
+  3. bad inputs come back with an error that says what to change;
+  4. an instrument dropped into the folder while the server runs appears without a restart,
+     with a tools/list_changed notification;
+  5. editing an instrument's files revokes its admission until the selftest passes again;
+  6. the human page is written;
+  7. sweeps (grid, seeded random, dotted and wildcard paths, statistics, criterion, failed members
+     counted), stale runs (changed instrument, fed by a stale run), and study reports;
+  8. units of references (@run:key): checked, converted on request (as <unit>), refused before
+     the run on a mismatch, recorded per reference, shown in reports.
+
+Usage: python3 tests/e2e.py [path/to/bench]   (default: ../target/debug/bench)
+Skips channel2d (slow) unless BENCH_E2E_FLOW=1.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+BIN = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "..", "target", "debug", "bench")
+
+tmp = tempfile.mkdtemp(prefix="bench-e2e-")
+lab, inst = os.path.join(tmp, "lab"), os.path.join(tmp, "instruments")
+# The test installs examples/pendulum itself, as an agent would; the pack's own pendulum instrument stays out of its copy.
+shutil.copytree(os.path.join(ROOT, "instruments"), inst, ignore=lambda d, names: [n for n in names if n == "__pycache__" or (d == os.path.join(ROOT, "instruments") and n == "pendulum")])
+proc = subprocess.Popen([BIN, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                        env={**os.environ, "BENCH_LAB": lab, "BENCH_INSTRUMENTS": inst})
+notes, passed, next_id = [], [], [0]
+
+
+def rpc(method, params=None):
+    next_id[0] += 1
+    proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": next_id[0], "method": method, "params": params or {}}) + "\n")
+    proc.stdin.flush()
+    while True:
+        line = proc.stdout.readline()
+        assert line, "server closed stdout"
+        msg = json.loads(line)  # anything that is not JSON-RPC on stdout fails here
+        if "id" not in msg:
+            notes.append(msg["method"])
+            continue
+        assert msg["id"] == next_id[0], msg
+        assert "error" not in msg, msg
+        return msg["result"]
+
+
+def call(tool, **args):
+    r = rpc("tools/call", {"name": tool, "arguments": args})
+    body = json.loads(r["content"][0]["text"]) if r["content"][0]["text"].startswith(("{", "[")) else r["content"][0]["text"]
+    images = [c for c in r["content"] if c["type"] == "image"]
+    return body, r["isError"], images
+
+
+def ok(cond, what):
+    if not cond:
+        print(f"FAIL: {what}")
+        proc.kill()
+        sys.exit(1)
+    passed.append(what)
+    print(f"  ok  {what}")
+
+
+def tools():
+    return {t["name"] for t in rpc("tools/list")["tools"]}
+
+
+try:
+    init = rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "e2e", "version": "0"}})
+    ok(init["capabilities"]["tools"]["listChanged"] is True, "server announces tools.listChanged")
+    proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
+    proc.stdin.flush()
+
+    names = tools()
+    ok({"run_beam", "run_plot", "run_channel2d", "invntr_selftest", "invntr_replay"} <= names, "instruments appear as tools")
+    ok(not any(n.startswith("bench_") for n in names), "the tool list shows only the invntr_ names")
+    ok("run_pendulum" not in names, "pendulum is not installed yet")
+
+    body, err, _ = call("run_beam")
+    ok(err and body["status"] == "refused" and "invntr_selftest" in body["hint"], "un-admitted instrument is refused, with the fix in the hint")
+
+    for name in ["beam", "plot"] + (["channel2d"] if os.environ.get("BENCH_E2E_FLOW") else []):
+        body, err, _ = call("invntr_selftest", instrument=name)
+        ok(not err and body["admitted"], f"{name} passes its selftest and is admitted")
+
+    beam, err, _ = call("run_beam", support="cantilever", load="point_end", P=2500, length=1.5)
+    expect = 2500 * 1.5**3 / (3 * 200e9 * 8e-6)
+    ok(not err and abs(beam["values"]["max_deflection"] - expect) < 1e-9 * expect, "beam run matches PL^3/3EI")
+    ok("deflection.csv" in beam["files"], "beam run produced deflection.csv")
+
+    body, err, _ = call("run_beam", elements=1, load="sideways")
+    msgs = " ".join(body.get("errors", []))
+    ok(err and body["status"] == "invalid" and "at least 2" in msgs and "must be one of" in msgs, "bad inputs: every error names the input and what is allowed")
+
+    body, err, _ = call("run_beam", support="simply_supported", load="point_end")
+    ok(err and body["status"] == "failed" and "point_mid" in body["hint"], "instrument-side error comes back with a hint")
+
+    plot, err, images = call("run_plot", csv=f"@{beam['run']}/deflection.csv", title="Cantilever deflection")
+    ok(not err and plot["values"]["points"] == 41 and images, "plot chains on the beam's file and returns the image")
+
+    body, err, _ = call("run_plot", csv=f"@{beam['run']}/nope.csv")
+    ok(err and "deflection.csv" in body["error"], "a bad file reference lists the files that exist")
+
+    chained, err, _ = call("run_beam", length=f"@{beam['run']}:max_deflection")
+    ok(not err and chained["inputs"]["length"] == beam["values"]["max_deflection"] and chained["units"][0]["status"] == "checked", "value references (@run:key) resolve, their unit checked (m into m)")
+    body, err, _ = call("run_beam", P=f"@{beam['run']}:max_moment", length=1.5)
+    ok(err and body["status"] == "invalid" and "N m" in body["error"] and "no conversion" in body["error"] and "values" not in body,
+       "a moment (N m) into a force input (N) is refused before the run")
+    body, err, _ = call("run_plot", csv=f"@{beam['run']}/deflection.csv", title=f"@{beam['run']}ax_deflection")
+    ok(err and body["status"] == "invalid" and "looks like a run reference" in body["error"] and "braces" in body["error"],
+       "a reference a shell mangled (no ':' after the run id) is refused, also into a text input")
+
+    # Units of references, on a probe instrument written here: declared units (outputs.unit,
+    # outputs.units patterns, inputs unit / unit_from / nested properties), names (_mm, _Hz, _m).
+    probe = os.path.join(inst, "unitprobe")
+    os.makedirs(probe)
+    json.dump({"name": "unitprobe", "version": "0", "command": ["python3", "{dir}/run.py"],
+               "inputs": {"type": "object", "properties": {
+                   "length_m": {"type": "number", "default": 1}, "omega": {"type": "number", "unit": "rad/s", "default": 1},
+                   "stress": {"type": "number", "unit_from": "stress_unit", "default": 1}, "stress_unit": {"type": "string", "enum": ["MPa", "ksi"], "default": "MPa"},
+                   "spans_mm": {"type": "array", "default": [1]}, "material": {"type": "object", "default": {"E_Pa": 1, "density_kg_m3": 1}},
+                   "blob": {"type": "object", "default": {}}, "count": {"type": "number", "default": 0},
+                   "nested": {"type": "object", "properties": {"gap": {"type": "number", "unit": "mm"}}, "default": {"gap": 1}}}},
+               "outputs": {"deflection": {"unit": "mm"}, "cases": {"units": {"*.gap": "mm", "*.ratio": "1"}}, "design": {"units": {"stress": {"unit_from": "stress_unit"}}}},
+               "selftest": [{"name": "echo", "inputs": {"length_m": 2}, "expect": {"length_m": {"value": 2, "rel_tol": 0}}}]},
+              open(os.path.join(probe, "instrument.json"), "w"))
+    open(os.path.join(probe, "run.py"), "w").write(
+        "import json\nr = json.load(open('request.json'))['inputs']\n"
+        "r.update({'f_Hz': 5.0, 'deflection': 12.5, 'speeds_m': [1.0, 2.0, 3.0], 'E': {'E_Pa': 2e11, 'density_kg_m3': 7800.0},\n"
+        "          'design': {'stress': 100.0}, 'cases': {'a': {'gap': 3.0, 'ratio': 0.5, 'stress_MPa': 100.0, 'plain': 7}}})\n"
+        "json.dump({'values': r}, open('result.json', 'w'))\n")
+    body, err, _ = call("invntr_selftest", instrument="unitprobe")
+    ok(not err and body["admitted"], "the unit probe passes its selftest")
+    p0, err, _ = call("run_unitprobe")
+    P = p0["run"]
+    n_before = len(open(os.path.join(lab, "journal.jsonl")).read().splitlines())
+    body, err, _ = call("run_unitprobe", length_m=f"@{P}:deflection")
+    ok(err and body["status"] == "invalid" and f'"@{P}:deflection as m"' in body["error"] and "values" not in body and body["units"][0]["status"] == "refused"
+       and body["units"][0]["from"]["unit"] == "mm" and body["units"][0]["to"]["unit"] == "m",
+       "mm into m is refused before the run, saying what to write (as m), and the refusal is journalled with its units")
+    ok(len(open(os.path.join(lab, "journal.jsonl")).read().splitlines()) == n_before + 1, "the refused run is one journal record")
+    conv, err, _ = call("run_unitprobe", length_m=f"@{P}:deflection as m")
+    u = conv["units"][0]
+    ok(not err and conv["inputs"]["length_m"] == 12.5 / 1000 and u["status"] == "converted" and u["factor"] == 0.001 and u["value"] == 12.5,
+       "\"as m\" converts mm to m exactly (12.5 / 1000) and records the factor and both values")
+    body, err, _ = call("run_unitprobe", omega=f"@{P}:f_Hz")
+    ok(err and "angle" in body["error"] and "2 pi" in body["error"], "Hz into rad/s is refused: they differ by a cycle, not a scale")
+    body, err, _ = call("run_unitprobe", omega=f"@{P}:f_Hz as rad/s")
+    ok(err and "cannot be converted" in body["error"], "and \"as rad/s\" will not convert a frequency into an angular speed")
+    body, err, _ = call("run_unitprobe", length_m=f"@{P}:cases.a.stress_MPa")
+    ok(err and "a stress" in body["error"] and "a length" in body["error"] and "no conversion" in body["error"], "a stress into a length is refused, naming both kinds")
+    r1, err, _ = call("run_unitprobe", stress=f"@{P}:cases.a.stress_MPa")
+    ok(not err and r1["units"][0]["status"] == "checked" and "stress_unit" in r1["units"][0]["to"]["source"], "unit_from: an input whose unit is another input's value (MPa) is checked")
+    body, err, _ = call("run_unitprobe", stress=f"@{P}:cases.a.stress_MPa", stress_unit="ksi")
+    ok(err and "as ksi" in body["error"], "and with stress_unit ksi the MPa reading is refused, with \"as ksi\" offered")
+    r2, err, _ = call("run_unitprobe", stress=f"@{P}:cases.a.stress_MPa as ksi", stress_unit="ksi")
+    ok(not err and abs(r2["inputs"]["stress"] - 100 / 6.894757293168361) < 1e-12 and r2["units"][0]["status"] == "converted", "MPa converted to ksi on request")
+    d1, _, _ = call("run_unitprobe", stress_unit="ksi")
+    body, err, _ = call("run_unitprobe", stress=f"@{d1['run']}:design.stress")
+    ok(err and "as MPa" in body["error"] and "unit_from" in body["units"][0]["from"]["source"] and body["units"][0]["from"]["unit"] == "ksi",
+       "a reading whose unit is its own run's input (outputs units unit_from: ksi) is refused into an MPa input")
+    r3, err, _ = call("run_unitprobe", count=f"@{P}:cases.a.plain")
+    ok(not err and r3["units"][0]["status"] == "unchecked" and "reading:" in r3["units"][0]["why"] and "input:" in r3["units"][0]["why"],
+       "a number with no unit on either side passes, recorded as unchecked with both reasons")
+    r4, err, _ = call("run_unitprobe", material=f"@{P}:E", blob=f"@{P}:E")
+    um = {x["input"]: x for x in r4["units"]}
+    ok(not err and um["material"]["status"] == "checked" and um["material"]["counts"] == {"checked": 2, "unchecked": 0, "refused": 0}
+       and um["blob"]["status"] == "unchecked" and um["blob"]["counts"]["checked"] == 0,
+       "an object passed whole is checked field by field where the input names its fields, unchecked where the caller chose them")
+    body, err, _ = call("run_unitprobe", spans_mm=f"@{P}:speeds_m")
+    r5, err2, _ = call("run_unitprobe", spans_mm=f"@{P}:speeds_m as mm")
+    ok(err and not err2 and r5["inputs"]["spans_mm"] == [1000.0, 2000.0, 3000.0], "a list of numbers is refused or converted as one (m to mm)")
+    r6, err, _ = call("run_unitprobe", nested={"gap": f"@{P}:cases.a.gap"}, count=f"@{P}:cases.a.ratio")
+    um = {x["input"]: x for x in r6["units"]}
+    ok(not err and um["nested.gap"]["status"] == "checked" and "outputs.cases.units" in um["nested.gap"]["from"]["source"]
+       and "inputs.nested.properties.gap" in um["nested.gap"]["to"]["source"] and um["count"]["status"] == "unchecked",
+       "declared units inside a reading (outputs.units patterns) and inside an input (nested properties) are used")
+    body, err, _ = call("run_unitprobe", length_m=f"@{P}:deflection sideways")
+    ok(err and "as <unit>" in body["error"], "anything else after the key is an error that says what may follow it")
+    r7, err, _ = call("run_unitprobe", length_m=f"@{P}:cases.a.stress_MPa unchecked")
+    ok(not err and r7["inputs"]["length_m"] == 100.0 and r7["units"][0]["status"] == "overridden", "\"unchecked\" passes a mismatch as it is, and says so")
+    rp, err, _ = call("invntr_replay", run=conv["run"])
+    ok(not err and rp["identical"], "a run with a converted reference replays identically")
+    tl, _, _ = call("invntr_instruments")
+    ps = [i for i in rpc("tools/list")["tools"] if i["name"] == "run_unitprobe"][0]["inputSchema"]["properties"]
+    ok("unit_from" not in ps["stress"] and "stress_unit" in ps["stress"]["description"] and "unit" not in ps["nested"]["properties"]["gap"],
+       "MCP clients see no unit keywords in the schema; unit_from is said in the description")
+    sw5, err, _ = call("invntr_sweep", instrument="unitprobe", base={"length_m": f"@{P}:deflection"}, grid={"count": [1, 2]})
+    ok(err and sw5["status"] == "invalid" and "as m" in sw5["error"] and not sw5.get("members"), "a sweep whose base has a unit mismatch is refused before any member runs")
+    old = dict(call("invntr_show", run=conv["run"])[0]); old.pop("units"); old["id"] = "r9001"
+    with open(os.path.join(lab, "journal.jsonl"), "a") as fh:
+        fh.write(json.dumps(old) + "\n")
+    call("invntr_study", name="units", runs=[conv["run"], r3["run"], r7["run"], "r9001"], note="units of references")
+    rep, err, _ = call("invntr_report", study="units", folder=os.path.join(tmp, "report-units"))
+    text = open(os.path.join(tmp, "report-units", "report.md")).read()
+    ok(not err and "Units of the references" in text and "converted x 0.001 (as m)" in text and "? not checked" in text and "passed unchecked on request" in text
+       and "1 converted" in text and "made before the kernel checked units" in text,
+       "the report shows each reference's unit check, the study's tally, and runs that predate the check")
+    stl, err, _ = call("invntr_stale", runs=["r9001", conv["run"]])
+    ok(not err and stl["checked"] == 2, "bench stale reads records with and without units")
+    cli = subprocess.run([BIN, "units", "name", "stress_per_mm_MPa", "d_over_L"], capture_output=True, text=True, env={**os.environ, "BENCH_LAB": lab, "BENCH_INSTRUMENTS": inst})
+    nm = json.loads(cli.stdout)
+    ok(cli.returncode == 0 and nm[0]["unit"] == "MPa/mm" and nm[1]["unit"] is None, "bench units name: the convention reads stress_per_mm_MPa and refuses to guess d_over_L")
+
+    for run in (beam["run"], plot["run"]):
+        body, err, _ = call("invntr_replay", run=run)
+        ok(not err and body["identical"], f"replay of {run} is bit-identical")
+
+    # 4. Runtime add: drop a new instrument in while the server runs.
+    shutil.copytree(os.path.join(ROOT, "examples", "pendulum"), os.path.join(inst, "pendulum"))
+    names = tools()
+    ok("run_pendulum" in names, "pendulum appears without a restart")
+    ok("notifications/tools/list_changed" in notes, "client was told the tool list changed")
+    body, err, _ = call("run_pendulum", amplitude=30)
+    ok(err and body["status"] == "refused", "new instrument is refused until its selftest")
+    body, err, _ = call("invntr_selftest", instrument="pendulum")
+    ok(not err and body["admitted"], "pendulum passes its selftest")
+    pend, err, _ = call("run_pendulum", amplitude=60)
+    ok(not err and abs(pend["values"]["ratio"] - 1.07318) < 1e-4, "pendulum at 60 degrees: T/T0 = 1.07318")
+
+    # 5. Change the instrument: admission is revoked.
+    with open(os.path.join(inst, "pendulum", "run.py"), "a") as fh:
+        fh.write("\n# edited\n")
+    body, err, _ = call("run_pendulum", amplitude=60)
+    ok(err and "changed since" in body["error"], "editing an instrument revokes its admission")
+    body, err, _ = call("invntr_replay", run=pend["run"])
+    ok(err and body["status"] == "refused", "replay is refused too until the selftest passes again")
+
+    # A broken manifest is reported, not fatal.
+    os.makedirs(os.path.join(inst, "broken"))
+    with open(os.path.join(inst, "broken", "instrument.json"), "w") as fh:
+        fh.write("{not json")
+    listing, err, _ = call("invntr_instruments")
+    ok(any(b["folder"] == "broken" for b in listing["broken"]), "a broken instrument folder is listed with its error")
+
+    # A selftest with no expectations must not admit anything.
+    vac = os.path.join(inst, "vacuous")
+    shutil.copytree(os.path.join(ROOT, "examples", "pendulum"), vac)
+    m = json.load(open(os.path.join(vac, "instrument.json")))
+    m["name"], m["selftest"] = "vacuous", [{"name": "exits fine", "inputs": {}}]
+    json.dump(m, open(os.path.join(vac, "instrument.json"), "w"))
+    body, err, _ = call("invntr_selftest", instrument="vacuous")
+    ok(err and "no \"expect\"" in str(body), "a selftest case without expectations is rejected")
+    body, err, _ = call("run_vacuous")
+    ok(err and body["status"] == "refused", "so that instrument stays refused")
+
+    # A run past its timeout is killed, child processes included, and journalled as failed.
+    slow = os.path.join(inst, "slow")
+    os.makedirs(slow)
+    marker = f"bench-e2e-sleeper-{os.getpid()}"
+    json.dump({"name": "slow", "command": ["python3", "{dir}/run.py", marker], "timeout_s": 2,
+               "inputs": {"type": "object", "properties": {}}, "selftest": [{"name": "t", "inputs": {}, "expect": {"done": {"equals": 1}}}]},
+              open(os.path.join(slow, "instrument.json"), "w"))
+    # A parent and a child both sleeping: the timeout must stop the whole process group.
+    open(os.path.join(slow, "run.py"), "w").write("import subprocess, sys, time\nsubprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)', sys.argv[1]])\ntime.sleep(120)\n")
+    body, err, _ = call("invntr_selftest", instrument="slow")
+    ok(err and "timed out" in str(body["cases"][0].get("error")), "a run past timeout_s is stopped and reported")
+    left = subprocess.run(["pgrep", "-f", marker], capture_output=True, text=True).stdout.split()
+    ok(not left, "no process outlives the timeout")
+
+    journal, _, _ = call("invntr_journal", last=100)
+    old_name, err, _ = call("bench_journal", last=100)
+    ok(not err and old_name == journal, "the old tool names (bench_journal) still work")
+    ok(len(journal) >= 15 and all("status" in r for r in journal), "every call, failed ones included, is in the journal")
+    ids = [r["run"] for r in journal]
+    ok(len(ids) == len(set(ids)), "run ids are unique")
+
+    body, _, imgs = call("invntr_file", run=plot["run"], file="plot.png")
+    ok(imgs and imgs[0]["mimeType"] == "image/png", "invntr_file returns images")
+
+    page, err, _ = call("invntr_view")
+    html = open(page["page"]).read()
+    ok(beam["run"] in html and "data:image/png;base64" in html, "the human page lists runs with images")
+
+    # Studies: runs grouped under one question, kept beside the journal.
+    st, err, _ = call("invntr_study", name="beam check", runs=[beam["run"], beam["run"]], note="does it hold")
+    ok(not err and st["runs"] == [beam["run"]] and st["note"] == "does it hold", "invntr_study groups runs once each, with a note")
+    body, err, _ = call("invntr_study", name="beam check", runs=["r9999"])
+    ok(err and "no run called r9999" in str(body), "a study refuses a run the journal does not have")
+
+    # 7. The design engine: sweeps, stale runs, reports.
+    def pct(xs, p):  # numpy's default percentile (linear between order statistics)
+        s = sorted(xs); h = (len(s) - 1) * p; lo = int(h); hi = min(lo + 1, len(s) - 1)
+        return s[lo] + (h - lo) * (s[hi] - s[lo])
+
+    def close(a, b, tol=1e-12):
+        return abs(a - b) <= tol * max(1.0, abs(a), abs(b))
+
+    sw, err, _ = call("invntr_sweep", instrument="beam", base={"support": "cantilever", "load": "point_end"},
+                      grid={"P": [1000, 2000, 3000], "length": [1.0, 2.0]}, collect=["max_deflection", "max_moment"],
+                      within=[{"path": "max_deflection", "max": 0.01}], jobs=3, study="beam sweep")
+    v = sw["values"]
+    ok(not err and sw["status"] == "ok" and v["members"] == 6 and v["completed"] == 6 and v["failed"] == 0, "a grid sweep runs every combination (3 x 2)")
+    rec, _, _ = call("invntr_show", run=sw["run"])
+    rows = sorted(rec["values"]["table"].values(), key=lambda r: r["n"])
+    ok([(r["P"], r["length"]) for r in rows] == [(p, l) for p in (1000, 2000, 3000) for l in (1.0, 2.0)], "grid members run in order, first path outermost")
+    ok(all(close(r["max_deflection"], r["P"] * r["length"] ** 3 / (3 * 200e9 * 8e-6), 1e-9) for r in rows), "every sweep member matches PL^3/3EI")
+    d = [r["max_deflection"] for r in rows]
+    st = v["stats"]["max_deflection"]
+    mean = sum(d) / len(d); sd = (sum((x - mean) ** 2 for x in d) / (len(d) - 1)) ** 0.5
+    ok(st["count"] == 6 and close(st["min"], min(d)) and close(st["max"], max(d)) and close(st["mean"], mean) and close(st["sd"], sd)
+       and all(close(st[k], pct(d, p)) for k, p in (("p5", .05), ("p50", .5), ("p95", .95))), "sweep statistics: count, min, max, mean, sd (n-1), 5/50/95th percentiles")
+    meets = sum(x <= 0.01 for x in d)
+    ok(v["criterion"]["meeting"] == meets and close(v["criterion"]["fraction"], meets / 6), "the fraction meeting a criterion is counted from the members")
+    members = rec["members"]
+    ok(len(members) == 6 and len(set(members)) == 6, "the sweep record lists its members' run ids")
+    m0, _, _ = call("invntr_show", run=members[0])
+    ok(m0["kind"] == "run" and m0["sweep"] == sw["run"] and m0["status"] == "ok", "each member is an ordinary journalled run that names its sweep")
+    sp = m0.get("sweep_plan") or {}
+    ok(sp.get("members") == 6 and sp.get("collect") == v["collected"] and sp.get("study") == "beam sweep" and len(sp.get("within", [])) == 1,
+       "each member carries the sweep's plan (members, collect, within, study), so a window can show n of N while it runs")
+    stl = [s for s in json.load(open(os.path.join(lab, "studies.json")))["studies"] if s["name"] == "beam sweep"][0]
+    ok(stl["runs"] == [sw["run"]] + members, "--study puts the sweep and its members in the study")
+    body, _, _ = call("invntr_file", run=sw["run"], file="table.csv")
+    ok(body["text"].splitlines()[0].startswith("n,run,status,P,length,max_deflection") and len(body["text"].splitlines()) == 7, "the sweep writes its table as table.csv")
+    lines = open(os.path.join(lab, "journal.jsonl")).read().splitlines()
+    ok(all(json.loads(l) for l in lines), "members finishing in parallel never break a journal line")
+
+    sw2, err, _ = call("invntr_sweep", instrument="beam", grid={"elements": [1, 10]}, collect=["max_deflection"])
+    ok(not err and sw2["values"]["completed"] == 1 and sw2["values"]["failed"] == 1 and sw2["values"]["failed_by_status"] == {"invalid": 1}
+       and "at least 2" in sw2["values"]["errors"][0]["error"], "failed members are counted and their error kept, not dropped")
+
+    rnd = dict(instrument="beam", random={"P": {"normal": [2000, 100]}, "length": {"uniform": [1.0, 2.0]}}, count=8, seed=7, collect=["max_deflection"])
+    a, err, _ = call("invntr_sweep", jobs=4, **rnd)
+    b, _, _ = call("invntr_sweep", jobs=1, **rnd)
+    c, _, _ = call("invntr_sweep", jobs=2, **{**rnd, "seed": 8})
+    draws = lambda s: [(r["P"], r["length"]) for r in sorted(call("invntr_show", run=s["run"])[0]["values"]["table"].values(), key=lambda r: r["n"])]
+    da, db, dc = draws(a), draws(b), draws(c)
+    ok(not err and len(da) == 8 and da == db, "the same seed gives the same draws, whatever the jobs count")
+    ok(da != dc, "another seed gives other draws")
+    ok(all(1.0 <= l <= 2.0 for _, l in da) and a["values"]["input_stats"]["length"]["count"] == 8, "uniform draws stay within their limits")
+
+    cmp_base = {"reference": {"a": {"x": 100}, "b": {"x": 50}}, "measured": {"a": {"x": 100}, "b": {"x": 50}}}
+    body, err, _ = call("invntr_selftest", instrument="compare")
+    ok(not err, "compare passes its selftest")
+    sw3, err, _ = call("invntr_sweep", instrument="compare", base=cmp_base, grid={"measured.a.x": [95, 100, 103]},
+                       collect=["cells.*.error_pct", "max_abs_error_pct"])
+    st = sw3["values"]["stats"]
+    ok(not err and st["max_abs_error_pct"]["max"] == 5.0 and st["max_abs_error_pct"]["min"] == 0.0, "a dotted path reaches into a nested input (measured.a.x)")
+    ok(st["cells.*.error_pct"]["count"] == 6 and close(st["cells.*.error_pct"]["min"], -5.0) and close(st["cells.*.error_pct"]["max"], 3.0), "a wildcard collects one path segment across keys")
+
+    cmp, err, _ = call("run_compare", **cmp_base)
+    k1, err1, _ = call("run_unitprobe", count=f"@{cmp['run']}:cells.a x.error_pct")
+    k2, err2, _ = call("run_unitprobe", count=f"@{cmp['run']}:cells.a x.error_pct unchecked")
+    ok(not err and not err1 and not err2 and k1["inputs"]["count"] == 0.0 and k1["units"][0]["status"] == "unchecked" and k2["units"][0]["status"] == "overridden",
+       "a key with a space in it (compare's cells.a x) still resolves, with or without a modifier")
+    # A list index (precompressions.0) and a wildcard over keys that differ per member: strip keys its
+    # cases by the precompression's value (dl_0p9pct, dl_1p1pct).
+    body, err, _ = call("invntr_selftest", instrument="strip")
+    ok(not err, "strip passes its selftest")
+    hv = {"config": "bidirectional", "alpha_deg": 6, "precompressions": [0.01], "length_m": 0.05, "thickness_m": 8e-5,
+          "width_m": 0.01, "E_Pa": 185e9, "mass_kg": 0.0167}
+    sw4, err, _ = call("invntr_sweep", instrument="strip", base=hv, grid={"precompressions.0": [0.009, 0.011]},
+                       collect=["cases.*.natural_frequency_Hz"], jobs=2)
+    r4, _, _ = call("invntr_show", run=sw4["run"])
+    rows = sorted(r4["values"]["table"].values(), key=lambda r: r["n"])
+    keys = [list(call("invntr_show", run=m)[0]["values"]["cases"]) for m in r4["members"]]
+    mins = [call("invntr_show", run=m)[0]["inputs"]["precompressions"] for m in r4["members"]]
+    ok(not err and mins == [[0.009], [0.011]], "a dotted path sets one item of a list input (precompressions.0)")
+    f = [r["cases.*.natural_frequency_Hz"] for r in rows]
+    ok(keys[0] != keys[1] and all(isinstance(x, float) for x in f) and f[1] > f[0] and sw4["values"]["stats"]["cases.*.natural_frequency_Hz"]["missing"] == 0,
+       "a wildcard finds a reading under keys that differ member to member")
+
+    n_before = len(open(os.path.join(lab, "journal.jsonl")).read().splitlines())
+    body, err, _ = call("invntr_sweep", instrument="beam", grid={"P.0": [1, 2]})
+    ok(err and body["status"] == "invalid" and "single value" in body["error"], "a path into a single value is refused before any member runs")
+    body, err, _ = call("invntr_sweep", instrument="fatigue", grid={"x": [1]})
+    n_after = len(open(os.path.join(lab, "journal.jsonl")).read().splitlines())
+    ok(err and body["status"] == "refused" and n_after == n_before + 2, "an un-admitted instrument is one refused sweep record, not N refused runs")
+    body, err, _ = call("invntr_replay", run=sw["run"])
+    ok(err and "is a sweep" in str(body), "replaying a sweep says to replay its members")
+
+    cli = subprocess.run([BIN, "sweep", "beam", "support=cantilever", "--grid=P=1000,2000", "--collect=max_deflection", "--jobs=2"],
+                         capture_output=True, text=True, env={**os.environ, "BENCH_LAB": lab, "BENCH_INSTRUMENTS": inst})
+    out = json.loads(cli.stdout)
+    ok(cli.returncode == 0 and out["values"]["members"] == 2 and out["values"]["stats"]["max_deflection"]["count"] == 2, "bench sweep works on the command line too")
+
+    # Stale runs. pend was made before pendulum's run.py was edited; a beam run fed by pend is stale through it.
+    # (A ratio into a force: "unchecked" passes it, the reference keeps what was written.)
+    fed, err, _ = call("run_beam", P=f"@{pend['run']}:ratio unchecked", length=1.5)
+    frec, _, _ = call("invntr_show", run=fed["run"])
+    ok(not err and frec["refs"] == [{"input": "P", "ref": f"@{pend['run']}:ratio unchecked", "run": pend["run"]}], "a run keeps the references it was written with")
+    stale, err, _ = call("invntr_stale")
+    s_ids = {s["run"]: s for s in stale["stale"]}
+    ok(pend["run"] in s_ids and "changed since" in s_ids[pend["run"]]["reasons"][0], "a run made by an instrument that changed since is stale")
+    ok(fed["run"] in s_ids and f"fed by {pend['run']}" in s_ids[fed["run"]]["reasons"][0], "a run fed (@run:key) by a stale run is stale")
+    ok(beam["run"] not in s_ids and plot["run"] not in s_ids and sw["run"] not in s_ids, "runs of unchanged instruments are current")
+
+    call("invntr_study", name="beam check", runs=[plot["run"], fed["run"]])
+    rdir = os.path.join(tmp, "report")
+    rep, err, _ = call("invntr_report", study="beam check", folder=rdir)
+    text = open(os.path.join(rdir, "report.md")).read()
+    ok(not err and "does it hold" in text and all(r in text for r in (beam["run"], plot["run"], fed["run"])), "the report states the question and cites every run")
+    ok(f"![plot.png]({plot['run']}/plot.png)" in text and os.path.exists(os.path.join(rdir, plot["run"], "plot.png")), "the report shows its pictures, copied beside it")
+    ok("Largest deflection" in text and "⚠ STALE" in text and rep["stale_runs"] == [fed["run"]], "the report uses the present block and marks the stale run")
+    rep, err, _ = call("invntr_report", study="beam sweep", folder=os.path.join(tmp, "report2"))
+    text = open(os.path.join(tmp, "report2", "report.md")).read()
+    ok(not err and rep["runs"] == 1 and "| `max_deflection` | 6 |" in text and "Criterion" in text, "a sweep in a study shows its statistics, members folded under it")
+
+    env = {**os.environ, "BENCH_LAB": lab, "BENCH_INSTRUMENTS": inst}
+    cli = subprocess.run([BIN, "stale", fed["run"], beam["run"]], capture_output=True, text=True, env=env)
+    out = json.loads(cli.stdout)
+    ok(cli.returncode == 0 and out["checked"] == 2 and [s["run"] for s in out["stale"]] == [fed["run"]] and out["current"] == 1, "bench stale works on the command line, for chosen runs")
+    body, err, _ = call("invntr_stale", runs=["r9999"])
+    ok(err and "no run called r9999" in str(body), "bench stale refuses a run the journal does not have")
+    cli = subprocess.run([BIN, "report", "beam check", os.path.join(tmp, "report3")], capture_output=True, text=True, env=env)
+    ok(cli.returncode == 0 and json.loads(cli.stdout)["runs"] == 3 and os.path.exists(os.path.join(tmp, "report3", "report.md")), "bench report works on the command line")
+
+    # bench publish: one self-contained page, every number with its receipt.
+    import re
+
+    def page_data(path):
+        html = open(path, encoding="utf-8").read()
+        m = re.search(r'<script type="application/json" id="bench-data">(.*?)</script>', html, re.S)
+        return html, json.loads(m.group(1))
+
+    def network_free(html):
+        # Outside the data blocks, nothing may load from anywhere: no src/href to a URL, no
+        # stylesheet link, @import, url(), fetch, XHR, sockets, dynamic import, beacons.
+        code = re.sub(r'<script type="application/(json|octet-stream)"[^>]*>.*?</script>', "", html, flags=re.S)
+        bad = [r'\bsrc\s*=\s*["\']?\s*(https?:)?//', r'<link\b', r'@import', r'url\(\s*["\']?\s*(https?:)?//', r'\bfetch\s*\(',
+               r'XMLHttpRequest', r'WebSocket', r'\bimport\s*\(', r'EventSource', r'sendBeacon', r'<iframe\b']
+        return [p for p in bad if re.search(p, code)], "Content-Security-Policy" in code and "default-src 'none'" in code
+
+    ppath = os.path.join(tmp, "publish", "beam-check.html")
+    pub, err, _ = call("invntr_publish", study="beam check", out=ppath, replay=True)
+    html, pdata = page_data(ppath)
+    ok(not err and os.path.getsize(ppath) == pub["bytes"] and pdata["format"] == "bench-publish 1", "invntr_publish writes one page whose embedded data parses")
+    hits, csp = network_free(html)
+    ok(not hits and csp, f"the page makes no network requests and forbids them in its CSP {hits}")
+    stl = [s for s in json.load(open(os.path.join(lab, "studies.json")))["studies"] if s["name"] == "beam check"][0]
+    ok(pdata["study"]["runs"] == stl["runs"] and all(r in pdata["runs"] for r in stl["runs"]), "every run of the study is on the page, in the study's order")
+    up = lambda rid: [e["from"] for e in pdata["runs"][rid]["upstream"]]
+    pe = [e for e in pdata["runs"][fed["run"]]["upstream"] if e["from"] == pend["run"]]
+    ok(beam["run"] in up(plot["run"]) and pend["run"] in pdata["runs"] and pe and pe[0]["kind"] == "value" and pe[0]["unit"]["status"] == "overridden",
+       "a number's receipt traces its run upstream: the plot to the beam's file, the fed run to the pendulum reading (passed unchecked, and says so)")
+    recs = [call("invntr_show", run=r)[0] for r in stl["runs"]]
+    tally = {}
+    for r in recs:
+        for x in r.get("units", []):
+            tally[x["status"]] = tally.get(x["status"], 0) + 1
+    ok(pdata["summary"]["units"] == tally and pub["units"] == tally, f"the page's unit-check counts are the records' ({tally})")
+    tb = pdata["trust"][pdata["runs"][beam["run"]]["trust"]]
+    beam_cases = len(json.load(open(os.path.join(inst, "beam", "instrument.json")))["selftest"])
+    ok(tb["graded"] and len(tb["cases"]) == beam_cases and tb["passed"] == beam_cases and all(c["found"] for c in tb["cases"]),
+       "the receipt grades the instrument's journalled selftests again: every known-answer case found and passed")
+    rp = pub["replay"]
+    oks = [r for r in recs if r["status"] == "ok" and r["kind"] == "run"]
+    ok(rp["asked"] == len(oks) and rp["identical"] == len(oks) and pdata["summary"]["replay"]["identical"] == len(oks)
+       and all(pdata["runs"][r["id"]]["replays"][-1]["identical"] for r in oks), "--replay replays the cited runs first, journalled, and the page shows them bit-identical")
+
+    # The size budget: a study with several scenes (strip's sweep and its members).
+    call("invntr_study", name="strip scenes", runs=[sw4["run"]] + r4["members"])
+    full = os.path.join(tmp, "publish", "strip-full.html")
+    pf, err, _ = call("invntr_publish", study="strip scenes", out=full)
+    fhtml, fdata = page_data(full)
+    tags = dict(re.findall(r'class="bench-scene" data-hash="([0-9a-f]+)"[^>]*>([^<]*)</script>', fhtml))
+    ok(not err and pf["scenes"]["total"] >= 2 and pf["scenes"]["embedded"] == pf["scenes"]["total"] and len(tags) == pf["scenes"]["total"]
+       and fdata["hero"] in r4["members"], "every scene fits by default; the hero is the last run with a scene")
+    hero_hash = fdata["runs"][fdata["hero"]]["scene"]
+    other = min((h for h in tags if h != hero_hash), key=lambda h: len(tags[h]))
+    cap = (pf["bytes"] - len(tags[other]) // 2) / 1e6
+    small = os.path.join(tmp, "publish", "strip-small.html")
+    ps, err, _ = call("invntr_publish", study="strip scenes", out=small, max_mb=cap)
+    shtml, sdata = page_data(small)
+    ok(not err and ps["bytes"] <= cap * 1e6 and os.path.getsize(small) <= cap * 1e6 and ps["scenes"]["left_out"] and sdata["scenes"][hero_hash]["embedded"]
+       and any(not s["embedded"] for s in sdata["scenes"].values()), f"--max-mb is respected ({ps['bytes']} bytes <= {cap} MB): scenes left out and named, the hero kept")
+    cli = subprocess.run([BIN, "publish", "strip scenes", os.path.join(tmp, "publish", "tiny.html"), "--max-mb=0.01"], capture_output=True, text=True, env=env)
+    out = json.loads(cli.stdout) if cli.returncode == 0 else {}
+    ok(out and out["scenes"]["embedded"] == 1 and any("over the" in w for w in out["warnings"]), "bench publish on the command line; a budget too small for the hero keeps the hero and says so")
+
+    # 10. Claims, and a blind review by a scripted reviewer that reaches the lab only through the
+    # MCP config the kernel hands it (the budget is enforced there, not by the reviewer).
+    import hashlib
+    note_file = os.path.join(tmp, "designer-notes.txt")
+    open(note_file, "w").write("why I chose 1.5 m: DESIGNER-FILE-TEXT\n")
+    imp, err, _ = call("invntr_import", paths=[note_file], note="DESIGNER-SECRET-NOTE-42: the margin is thin")
+    call("invntr_study", name="beam design", runs=[beam["run"], imp["run"]], note="Does a 1.5 m steel cantilever with 2.5 kN at its tip bend less than 10 mm?")
+    cl = subprocess.run([BIN, "claim", "beam design", f"--run={beam['run']}", "--reading=max_deflection", "--at-most=10", "--unit=mm", "--text=The tip bends at most 10 mm."], capture_output=True, text=True, env=env)
+    c1 = json.loads(cl.stdout)
+    ok(cl.returncode == 0 and c1["status"] == "ok" and c1["values"]["holds"] is True and c1["values"]["unit_check"]["status"] == "converted" and close(c1["values"]["bound"]["max"], 0.01),
+       "bench claim: --unit=mm on a reading in m is converted (10 mm = 0.01 m), and the claim holds on the record")
+    c2, err2, _ = call("invntr_claim", study="beam design", run=beam["run"], reading="max_moment", at_least=5000, text="The root moment is at least 5 kN m.")
+    ok(not err2 and c2["status"] == "ok" and c2["values"]["holds"] is False and c2["values"]["unit_check"]["status"] == "none", "invntr_claim: a claim the run does not meet is recorded as failing on the record")
+    cl = subprocess.run([BIN, "claim", "beam design", f"--run={beam['run']}", "--reading=max_deflection", "--at-most=10", "--unit=N", "--text=wrong unit"], capture_output=True, text=True, env=env)
+    c3 = json.loads(cl.stdout)
+    ok(cl.returncode == 2 and c3["status"] == "invalid" and "a force" in c3["error"] and "a length" in c3["error"], "a claim whose --unit is of another kind (N against a length) is refused, journalled as invalid")
+    c4, err4, _ = call("invntr_claim", study="beam design", run=beam["run"], reading="max_deflection", within="0.001:0.002", text="The tip bends between 1 and 2 mm.")
+    ok(not err4 and c4["values"]["holds"] is True and c4["values"]["bound"] == {"min": 0.001, "max": 0.002}, "a claim --within is judged against both sides")
+    lst, _, _ = call("invntr_claims", study="beam design")
+    ok(lst["ok"] == 3 and lst["invalid"] == 1 and lst["holding"] == 2 and lst["failing"] == 1, "invntr_claims lists the study's claims and their state")
+    studies = json.load(open(os.path.join(lab, "studies.json")))["studies"]
+    ok(not any(c["run"] in s["runs"] for s in studies for c in (c1, c2, c3, c4)), "claims are journal records of their study, never listed among its runs")
+    ok({"invntr_claim", "invntr_claims", "invntr_review"} <= tools(), "invntr_claim, invntr_claims and invntr_review are MCP tools")
+    norev = subprocess.run([BIN, "review", "beam check"], capture_output=True, text=True, env=env)
+    ok(norev.returncode != 0 and "no claims" in norev.stderr, "a study without claims is not reviewed")
+
+    fake = os.path.join(tmp, "fake_reviewer.py")
+    seen_path = os.path.join(tmp, "seen.json")
+    open(fake, "w").write(r'''
+import json, os, subprocess, sys
+seen = {"stdin": sys.stdin.read(), "packet_text": open(os.environ["BENCH_REVIEW_PACKET"]).read()}
+seen["env_bench"] = sorted(k for k in os.environ if k.startswith(("BENCH_", "INVNTR_")) and not k.startswith("BENCH_REVIEW_"))
+cfg = json.load(open(os.environ["BENCH_REVIEW_MCP_CONFIG"]))["mcpServers"]["invntr"]
+packet = json.loads(seen["packet_text"])
+p = subprocess.Popen([cfg["command"]] + cfg["args"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={**os.environ, **cfg.get("env", {})})
+n = [0]
+def rpc(method, params=None):
+    n[0] += 1
+    p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": n[0], "method": method, "params": params or {}}) + "\n"); p.stdin.flush()
+    while True:
+        m = json.loads(p.stdout.readline())
+        if m.get("id") == n[0]:
+            return m
+def call(tool, **args):
+    m = rpc("tools/call", {"name": tool, "arguments": args})
+    if "error" in m:
+        return {"rpc_error": m["error"]["message"]}
+    t = m["result"]["content"][0]["text"]
+    try:
+        body = json.loads(t)
+    except Exception:
+        body = {"text": t}
+    if isinstance(body, dict):
+        body["_is_error"] = m["result"]["isError"]
+    return body
+rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "fake-reviewer", "version": "0"}})
+p.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"); p.stdin.flush()
+seen["tools"] = sorted(t["name"] for t in rpc("tools/list")["result"]["tools"])
+cl = {c["text"]: c for c in packet["claims"]}
+c1, c2, c4 = cl["The tip bends at most 10 mm."]["id"], cl["The root moment is at least 5 kN m."]["id"], cl["The tip bends between 1 and 2 mm."]["id"]
+run0 = cl["The tip bends at most 10 mm."]["run"]
+base = {"support": "cantilever", "load": "point_end", "length": 1.5}
+seen["over"] = call("invntr_sweep", instrument="beam", base_run=run0, grid={"P": [1000, 2000, 3000, 4000, 5000]}, collect=["max_deflection"])
+sw = seen["sweep"] = call("invntr_sweep", instrument="beam", base_run=run0, grid={"P": [2500, 5000, 7500]}, collect=["max_deflection", "max_moment"], within=[{"path": "max_deflection", "max": 0.01}])
+r1 = seen["run"] = call("run_beam", P=5000, **base)
+seen["n_plus_1"] = call("run_beam", P=6000, **base)
+seen["ref_claim"] = call("run_beam", P="@" + c1 + ":value", length=1.5)
+seen["plot"] = call("run_plot", csv="@" + run0 + "/deflection.csv")
+seen["import"] = call("invntr_import", paths=[os.environ["BENCH_REVIEW_PACKET"]])
+seen["log"] = call("invntr_file", run=run0, file="log")
+imp = [r["id"] for r in packet["runs"] if r.get("kind") == "import"]
+seen["show_import"] = call("invntr_show", run=imp[0])
+seen["import_file"] = call("invntr_file", run=imp[0], file="designer-notes.txt")
+seen["budget"] = call("invntr_budget")
+json.dump(seen, open(sys.argv[1], "w"), indent=1)
+p.stdin.close(); p.wait()
+report = {"summary": "A scripted attack: heavier loads, one wrong number, one made-up run.",
+  "claims": [
+    {"claim": c1, "verdict": "survived", "summary": "Three times the load still bends it less than 10 mm.",
+     "attacks": [{"hypothesis": "A heavier load bends the tip past 10 mm.", "runs": [sw["run"]],
+                  "decides": {"run": sw["run"], "reading": "stats.max_deflection.max", "value": sw["values"]["stats"]["max_deflection"]["max"]}, "result": "At 7.5 kN the tip bends about 5.3 mm."}]},
+    {"claim": c2, "verdict": "collapsed", "summary": "A deliberately wrong number.",
+     "attacks": [{"hypothesis": "The moment is far higher.", "runs": [r1["run"]], "decides": {"run": r1["run"], "reading": "max_moment", "value": 12345.0}, "result": "wrong on purpose"}]},
+    {"claim": c4, "verdict": "weakened", "summary": "Cites a run that does not exist.",
+     "attacks": [{"hypothesis": "A made-up run.", "runs": ["r9999"], "decides": {"run": "r9999", "reading": "max_deflection", "value": 0.002}, "result": "no such run"}]},
+    {"claim": "r8888", "verdict": "survived", "summary": "A claim the study does not have.", "attacks": []}],
+  "concerns": [{"text": "The load may be dynamic, not static.", "runs": [sw["run"]]}, {"text": "The steel's modulus is assumed, not measured.", "untested": True}]}
+print("I attacked the claims.\n```json\n" + json.dumps(report, indent=1) + "\n```")
+''')
+    rv = subprocess.run([BIN, "review", "beam design", f"--reviewer={sys.executable} {fake} {seen_path}", "--max-runs=4", "--max-minutes=5"],
+                        capture_output=True, text=True, env=env, timeout=900)
+    R = json.loads(rv.stdout) if rv.stdout.strip().startswith("{") else {}
+    seen = json.load(open(seen_path)) if os.path.exists(seen_path) else {}
+    ok(rv.returncode == 0 and R.get("status") == "ok" and seen, f"bench review runs the scripted reviewer and stores its review {rv.stderr[-400:] if rv.returncode else ''}")
+    banned = {"invntr_import", "invntr_publish", "invntr_report", "invntr_view", "invntr_study", "invntr_selftest", "invntr_claim", "invntr_review", "run_plot", "run_unitprobe"}
+    ok({"run_beam", "invntr_sweep", "invntr_show", "invntr_budget"} <= set(seen["tools"]) and not banned & set(seen["tools"]),
+       "the reviewer's MCP server lists only read tools, sweeps, replays, the study's instruments and its budget")
+    ok(seen["env_bench"] == [], "the reviewer's environment carries no BENCH_* variable but its own files")
+    pk = json.loads(seen["packet_text"])
+    logs = {json.loads(l).get("log") for l in open(os.path.join(lab, "journal.jsonl"))} - {None}
+    ok(pk["study"]["requirement"].startswith("Does a 1.5 m") and len(pk["claims"]) == 3 and any(r["id"] == beam["run"] for r in pk["runs"])
+       and seen["packet_text"] in seen["stdin"], "the packet carries the requirement, the claims and the runs as facts, and the prompt carries the packet")
+    ok("DESIGNER-SECRET-NOTE" not in seen["packet_text"] and "DESIGNER-FILE-TEXT" not in seen["packet_text"] and '"log"' not in seen["packet_text"]
+       and not any(h in seen["packet_text"] for h in logs), "the packet carries no notes and no logs (no import note, no notes file, no log hash)")
+    ok(seen["over"]["_is_error"] and seen["over"]["status"] == "refused" and "5 members" in seen["over"]["error"] and "budget of 4 runs" in seen["over"]["error"],
+       "the budget refuses a sweep one member over it before any member runs")
+    ok(seen["sweep"]["status"] == "ok" and seen["sweep"]["values"]["members"] == 3 and seen["run"]["status"] == "ok", "a sweep of 3 and one run fit a budget of 4 exactly")
+    ok(seen["n_plus_1"]["status"] == "refused" and "budget of 4 runs" in seen["n_plus_1"]["error"] and seen["budget"]["runs_used"] == 4 and seen["budget"]["runs_left"] == 0,
+       "run N+1 is refused, with the reason; bench_budget says 4 of 4 used")
+    said = lambda b: b.get("text") or b.get("rpc_error") or ""
+    ok(seen["plot"]["status"] == "refused" and "not one of the instruments" in seen["plot"]["error"] and seen["import"]["_is_error"] and "not available to a blind reviewer" in said(seen["import"])
+       and "logs are not part of a blind review" in said(seen["log"]) and "hidden" in seen["show_import"]["inputs"]["note"] and "not part of a blind review" in said(seen["import_file"]),
+       "the reviewer cannot use another instrument, import files, read logs, an import's note or its files")
+    studies = json.load(open(os.path.join(lab, "studies.json")))["studies"]
+    rst = [s for s in studies if s["name"] == R["review_study"]]
+    jr = {json.loads(l)["id"]: json.loads(l) for l in open(os.path.join(lab, "journal.jsonl"))}
+    ok(R["review_study"].startswith("Review of beam design (") and rst and seen["sweep"]["run"] in rst[0]["runs"] and seen["run"]["run"] in rst[0]["runs"]
+       and len(rst[0]["runs"]) == 1 + 3 + 1 + 4 and sum(jr[i]["status"] == "refused" for i in rst[0]["runs"]) == 4,
+       "the review study holds the sweep, its members, the run and the four refused calls, each journalled")
+    ok(seen["ref_claim"]["status"] == "refused" and "claim record" in seen["ref_claim"]["error"], "a reference to a record that is not a run (a claim) is refused")
+    by = {c["claim"]: c for c in R["claims"]}
+    a1 = by[c1["run"]]["attacks"][0]
+    ok(by[c1["run"]]["label"] == "survived" and a1["checked"] == "supported", "a verdict backed by a sweep statistic (stats.max_deflection.max) is supported")
+    ok(by[c2["run"]]["label"] == "unsupported" and any("12345" in p and "7500" in p for p in by[c2["run"]]["attacks"][0]["problems"]),
+       "a number the journal does not hold (12345 for 7500) is marked unsupported, with the journal's value")
+    ok(by[c4["run"]]["label"] == "unsupported" and any("r9999 is not in the lab" in p for p in by[c4["run"]]["attacks"][0]["problems"]), "a run id the lab does not have is marked unsupported")
+    ok([u["claim"] for u in R["unknown_claims"]] == ["r8888"] and [c["checked"] for c in R["concerns"]] == ["supported", "untested"], "an invented claim id is flagged; concerns are backed or untested")
+    ok(R["counts"] == {"survived": 1, "weakened": 0, "collapsed": 0, "not_tested": 0, "unsupported": 2} and R["budget"]["runs_used"] == 4 and R["budget"]["refused_calls"] == 4,
+       f"the checked report's counts and the budget used ({R['counts']})")
+    rec, _, _ = call("invntr_show", run=R["review"])
+    ok(rec["kind"] == "review" and rec["study"] == "beam design" and rec["packet_hash"] == hashlib.sha256(seen["packet_text"].encode()).hexdigest()
+       and {"packet.json", "prompt.txt", "stdout.txt", "report.json"} <= set(rec["files"]) and rec["values"]["report"]["claims"][1]["attacks"][0]["decides"]["value"] == 12345.0
+       and "fake_reviewer.py" in " ".join(rec["inputs"]["command"]) and rec["values"]["checked"]["claims"][0]["attacks"][0]["bound_here"] == "holds",
+       "the review record keeps the packet's hash, the command, the raw report and the checked one")
+    lst, _, _ = call("invntr_claims", study="beam design")
+    ok([c.get("review", {}).get("verdict") for c in lst["claims"] if c["status"] == "ok"] == ["survived", "collapsed", "weakened"], "invntr_claims shows the latest review's verdict per claim")
+    apath = os.path.join(tmp, "publish", "beam-design.html")
+    pa, err, _ = call("invntr_publish", study="beam design", out=apath)
+    ahtml, adata = page_data(apath)
+    hits, csp = network_free(ahtml)
+    rvw = adata["reviews"][-1]
+    ok(not err and rvw["counts"] == R["counts"] and rvw["headline"].startswith("An independent reviewer") and "1 of 3 claims survived" in rvw["headline"]
+       and len(adata["claims"]) == 4 and "Attack Report" in ahtml and not hits and csp, "bench publish carries the Attack Report: headline, verdict counts, the four claims")
+    ok(all(i in adata["runs"] for i in rst[0]["runs"]) and "stdout" not in json.dumps(rvw), "the reviewer's runs are on the page as receipts; its raw output is not")
+
+    # A second reviewer sees none of the first one's runs, and a review that makes no run of its own
+    # (verdicts that only quote the designer's numbers back) does not pass.
+    lazy = os.path.join(tmp, "lazy_reviewer.py")
+    seen2_path = os.path.join(tmp, "seen2.json")
+    open(lazy, "w").write(r'''
+import json, os, subprocess, sys
+cfg = json.load(open(os.environ["BENCH_REVIEW_MCP_CONFIG"]))["mcpServers"]["invntr"]
+pk = json.load(open(os.environ["BENCH_REVIEW_PACKET"]))
+p = subprocess.Popen([cfg["command"]] + cfg["args"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={**os.environ, **cfg.get("env", {})})
+def rpc(i, method, params):
+    p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": i, "method": method, "params": params}) + "\n"); p.stdin.flush()
+    while True:
+        m = json.loads(p.stdout.readline())
+        if m.get("id") == i:
+            return m["result"]
+rpc(1, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "lazy", "version": "0"}})
+j = rpc(2, "tools/call", {"name": "invntr_journal", "arguments": {"last": 100000}})
+sh = rpc(3, "tools/call", {"name": "invntr_show", "arguments": {"run": sys.argv[2]}})
+json.dump({"journal": [r["run"] for r in json.loads(j["content"][0]["text"])], "show": sh["content"][0]["text"], "show_error": sh["isError"]}, open(sys.argv[1], "w"))
+p.stdin.close(); p.wait()
+print(json.dumps({"claims": [{"claim": c["id"], "verdict": "survived", "attacks": [{"hypothesis": "h", "runs": [c["run"]],
+    "decides": {"run": c["run"], "reading": c["reading"], "value": c["value_on_record"]}}]} for c in pk["claims"]]}))
+''')
+    rv2 = subprocess.run([BIN, "review", "beam design", f"--reviewer={sys.executable} {lazy} {seen2_path} {seen['sweep']['run']}", "--max-runs=4"],
+                         capture_output=True, text=True, env=env, timeout=600)
+    R2 = json.loads(rv2.stdout) if rv2.stdout.strip().startswith("{") else {}
+    seen2 = json.load(open(seen2_path))
+    ok(not set(rst[0]["runs"]) & set(seen2["journal"]) and seen2["show_error"] and "another review" in seen2["show"],
+       "a second reviewer cannot list or open the first review's runs")
+    ok(rv2.returncode == 2 and R2.get("status") == "failed" and "made no run of its own" in R2.get("error", ""),
+       "a review that made no run of its own fails, even when every number it quotes is right")
+
+    # 11. Calibration: chosen inputs of an instrument fitted to a "measurement" whose answer is
+    # known, every trial a journalled run, the budget enforced, a held-out comparison reported but
+    # never fitted, and the page's Calibration section.
+    import math as _m
+    cp = os.path.join(inst, "calprobe")
+    os.makedirs(cp)
+    json.dump({"name": "calprobe", "version": "0", "command": ["python3", "{dir}/run.py"],
+               "inputs": {"type": "object", "properties": {"f_n_Hz": {"type": "number", "default": 10}, "zeta": {"type": "number", "default": 0.05},
+                          "f_lo_Hz": {"type": "number", "default": 5}, "f_hi_Hz": {"type": "number", "default": 20}, "n": {"type": "integer", "default": 61}}},
+               "outputs": {"peak_Hz": {"unit": "Hz"}, "amp_first": {"unit": "mm"}},
+               "selftest": [{"name": "static: 1000 / (2 pi f_n)^2 mm per m/s^2", "inputs": {"f_n_Hz": 10, "f_lo_Hz": 0.001, "f_hi_Hz": 0.001, "n": 1},
+                             "expect": {"amp_first": {"value": 1000 / (2 * _m.pi * 10) ** 2, "rel_tol": 1e-6}}}]},
+              open(os.path.join(cp, "instrument.json"), "w"))
+    open(os.path.join(cp, "run.py"), "w").write(
+        "import json, math\nr = json.load(open('request.json'))['inputs']\nwn = 2 * math.pi * r['f_n_Hz']\nn = r['n']\nrows = []\n"
+        "for k in range(n):\n    f = r['f_lo_Hz'] + (r['f_hi_Hz'] - r['f_lo_Hz']) * (k / (n - 1) if n > 1 else 0)\n    w = 2 * math.pi * f\n"
+        "    rows.append((f, 1000 / abs(complex(wn * wn - w * w, 2 * r['zeta'] * wn * w))))\n"
+        "open('out/curve.csv', 'w').write('frequency_Hz,amp_mm\\n' + ''.join(f'{f!r},{a!r}\\n' for f, a in rows))\n"
+        "pk = max(rows, key=lambda x: x[1])\njson.dump({'values': {'amp_first': rows[0][1], 'peak_Hz': pk[0]}}, open('result.json', 'w'))\n")
+    body, err, _ = call("invntr_selftest", instrument="calprobe")
+    ok(not err and body["admitted"], "the calibration probe passes its selftest")
+
+    def frf_csv(path, fn, z, gain, f0, f1, n):
+        wn = 2 * _m.pi * fn
+        with open(path, "w") as fh:
+            fh.write("frequency_Hz,amp_mm\n")
+            for k in range(n):
+                f = f0 + (f1 - f0) * k / (n - 1)
+                w = 2 * _m.pi * f
+                fh.write(f"{f!r},{gain * 1000 / abs(complex(wn * wn - w * w, 2 * z * wn * w))!r}\n")
+    frf_csv(os.path.join(tmp, "measured.csv"), 13.0, 0.02, 1.25, 9.0, 17.0, 81)
+    frf_csv(os.path.join(tmp, "heldout.csv"), 13.5, 0.02, 1.25, 9.0, 17.0, 41)
+    meas, _, _ = call("invntr_import", paths=[os.path.join(tmp, "measured.csv"), os.path.join(tmp, "heldout.csv")], note="synthetic: f_n 13 Hz, zeta 0.02, sensor 1.25; held out: f_n 13.5 Hz")
+    cal_spec = {"instrument": "calprobe", "base": {"f_n_Hz": 11.0, "zeta": 0.05, "f_lo_Hz": 8, "f_hi_Hz": 18, "n": 101},
+                "parameters": {"f_n_Hz": {"min": 8, "max": 20, "log": True}, "zeta": {"min": 0.005, "max": 0.2, "log": True},
+                               "sensor": {"scale": True, "min": 0.5, "max": 2.0, "comparisons": ["frf", "held out"]}},
+                "compare": [{"name": "frf", "model": {"file": "curve.csv", "x": "frequency_Hz", "y": "amp_mm"},
+                             "measured": {"file": f"@{meas['run']}/measured.csv", "x": "frequency_Hz", "y": "amp_mm"}, "metric": "rms_log"}],
+                "validate": [{"name": "held out", "model": {"file": "curve.csv", "x": "frequency_Hz", "y": "amp_mm"},
+                              "measured": {"file": f"@{meas['run']}/heldout.csv", "x": "frequency_Hz", "y": "amp_mm"}, "metric": "rms_log"},
+                             {"name": "peak", "model": {"reading": "peak_Hz"}, "measured": {"value": 13.0}, "metric": "rms_rel"}],
+                "max_runs": 120, "jobs": 4, "profile": ["zeta"], "profile_iterations": 12, "study": "probe calibration"}
+    n0 = len(open(os.path.join(lab, "journal.jsonl")).read().splitlines())
+    open(os.path.join(tmp, "cal.json"), "w").write(json.dumps({**cal_spec, "max_runs": 4}))
+    cli = subprocess.run([BIN, "calibrate", os.path.join(tmp, "cal.json")], capture_output=True, text=True, env=env)
+    small = json.loads(cli.stdout) if cli.stdout.strip().startswith("{") else {}
+    ok(cli.returncode == 2 and small.get("status") == "invalid" and "cannot cover the minimum" in small.get("error", "")
+       and len(open(os.path.join(lab, "journal.jsonl")).read().splitlines()) == n0 + 1,
+       "bench calibrate: a max_runs that cannot cover the base, first simplex and validation is refused before any run, journalled")
+    body, err, _ = call("invntr_calibrate", **{**cal_spec, "max_runs": 6000})
+    ok(err and body["status"] == "invalid" and "5000" in body["error"], "max_runs above the kernel's cap is refused")
+    n1 = len(open(os.path.join(lab, "journal.jsonl")).read().splitlines())
+    body, err, _ = call("invntr_calibrate", **{**cal_spec, "max_runs": 30, "starts": 40, "seed": 3})
+    ok(err and body["status"] == "invalid" and "starts" in body["error"] and len(open(os.path.join(lab, "journal.jsonl")).read().splitlines()) == n1 + 1,
+       "seeded random starts count against the minimum: too many for max_runs is refused before any run")
+    cal, err, _ = call("invntr_calibrate", **cal_spec)
+    cv = cal.get("values", {})
+    fit = cv.get("fitted", {})
+    ok(not err and cal["status"] == "ok" and abs(fit["f_n_Hz"] / 13.0 - 1) < 2e-3 and abs(fit["zeta"] / 0.02 - 1) < 2e-2 and abs(fit["sensor"] / 1.25 - 1) < 1e-2,
+       f"invntr_calibrate recovers the known answer (f_n {fit.get('f_n_Hz')}, zeta {fit.get('zeta')}, sensor {fit.get('sensor')})")
+    crec, _, _ = call("invntr_show", run=cal["run"])
+    mem = crec["members"]
+    mrecs = [r for r in map(json.loads, open(os.path.join(lab, "journal.jsonl"))) if r.get("calibration") == cal["run"]]
+    ok(len(mem) == len(mrecs) == crec["values"]["runs_used"] <= 120 and all(r["kind"] == "run" and r["instrument"] == "calprobe" and r["calibration_plan"]["role"] and "trial" in r["calibration_plan"]
+                                                                          and r["calibration_plan"]["max_runs"] == 120 for r in mrecs),
+       f"every trial is an ordinary journalled run naming its calibration and its plan ({len(mem)} runs, within max_runs)")
+    P = crec["values"]["parameters"]
+    ok(all(P[k]["band"][0] <= P[k]["value"] <= P[k]["band"][1] for k in P) and P["zeta"]["band_from"] == "profile" and P["f_n_Hz"]["band_from"] == "slice"
+       and crec["values"]["misfit"]["before"] > 100 * crec["values"]["misfit"]["after"] and set(crec["files"]) == {"predicted_vs_measured.csv", "trials.csv", "plot.svg"},
+       "the record: fitted values inside their bands (zeta by profile, f_n by slice), misfit before and after, the table, trials and plot")
+    V = crec["values"]["validation"]
+    ok(V["held out"]["fitted"] is False and V["held out"]["after"] > 0.05 and abs(fit["f_n_Hz"] - 13.0) < abs(fit["f_n_Hz"] - 13.5) / 10
+       and V["peak"]["after"] < V["peak"]["before"] and crec["values"]["curves"]["held out"]["role"] == "validate",
+       "validation comparisons are reported before and after, never fitted: the held-out curve (13.5 Hz) disagrees and the fit stays at 13 Hz")
+    tab = call("invntr_file", run=cal["run"], file="predicted_vs_measured.csv")[0]["text"].splitlines()
+    ok(tab[0] == "comparison,role,x,measured,before,after" and any(l.startswith("held out,validate,") for l in tab) and any(l.startswith("frf,fit,") for l in tab),
+       "predicted_vs_measured.csv holds both roles, row by row")
+    ch, err, _ = call("run_calprobe", f_n_Hz=f"@{cal['run']}:fitted.f_n_Hz")
+    ok(not err and abs(ch["inputs"]["f_n_Hz"] - fit["f_n_Hz"]) < 1e-12, "a fitted value feeds another run by reference (@run:fitted.f_n_Hz)")
+    cpath = os.path.join(tmp, "publish", "calibration.html")
+    pc, err, _ = call("invntr_publish", study="probe calibration", out=cpath)
+    chtml, cdata = page_data(cpath)
+    hits, csp = network_free(chtml)
+    best = crec["values"]["best_runs"]["frf"]
+    ok(not err and cal["run"] in cdata["runs"] and best in cdata["runs"] and cdata["runs"][best]["in_study"] and cal["run"] in cdata["study"]["top"]
+       and best not in cdata["study"]["top"] and (cdata.get("calibrations") or [None])[0] == cal["run"] and "bench-calibration" in chtml and not hits and csp,
+       "bench publish shows the Calibration section: the record, its best run as a receipt, the trials folded under it")
+
+    with open(os.path.join(inst, "beam", "run.py"), "a") as fh:
+        fh.write("\n# edited\n")
+    stale, _, _ = call("invntr_stale")
+    s_ids = {s["run"]: s for s in stale["stale"]}
+    ok(beam["run"] in s_ids and plot["run"] in s_ids and f"fed by {beam['run']}" in " ".join(s_ids[plot["run"]]["reasons"]), "editing beam makes its runs stale, and the plot fed by its file")
+    ok(sw["run"] in s_ids and "6 of its 6 members" in s_ids[sw["run"]]["reasons"][0], "a sweep is stale when its members are")
+
+    # 9. Process sandbox (macOS Seatbelt; Linux bubblewrap or Landlock): instruments cannot write outside
+    # scratch, read lab internals or the home folder, or use the network.
+    sandbox_off = (os.environ.get("INVNTR_SANDBOX") or os.environ.get("BENCH_SANDBOX") or "").lower() in ("0", "false", "off", "none")
+    if sys.platform in ("darwin", "linux") and not sandbox_off:
+        # A file in the real home folder, as a stand-in for keys and credentials kept there.
+        home_secret = os.path.join(os.path.expanduser("~"), f".invntr-e2e-secret-{os.getpid()}")
+        open(home_secret, "w").write("secret")
+        sbx = os.path.join(inst, "sbxprobe")
+        os.makedirs(sbx)
+        escape_target = os.path.join(tmp, "escape.txt")
+        json.dump({
+            "name": "sbxprobe", "version": "0", "command": ["python3", "{dir}/run.py"],
+            "inputs": {"type": "object", "properties": {"outside": {"type": "string", "default": escape_target}, "home_secret": {"type": "string", "default": home_secret}}},
+            "selftest": [{"name": "blocked", "inputs": {"outside": escape_target, "home_secret": home_secret}, "expect": {
+                "read_home_blocked": {"equals": True},
+                "write_outside_blocked": {"equals": True},
+                "write_inst_blocked": {"equals": True},
+                "read_journal_blocked": {"equals": True},
+                "network_blocked": {"equals": True},
+                "scratch_write_ok": {"equals": True},
+            }}],
+        }, open(os.path.join(sbx, "instrument.json"), "w"))
+        open(os.path.join(sbx, "run.py"), "w").write(
+            "import json, os, socket\n"
+            "req = json.load(open('request.json'))['inputs']\n"
+            "def blocked(fn):\n"
+            "    try:\n"
+            "        fn()\n"
+            "        return False\n"
+            "    except (PermissionError, OSError):\n"
+            "        return True\n"
+            "w_out = blocked(lambda: open(req['outside'], 'w').write('escaped'))\n"
+            "w_inst = blocked(lambda: open(os.path.join(os.environ['BENCH_INSTRUMENT_DIR'], 'pwned.txt'), 'w').write('x'))\n"
+            "r_j = blocked(lambda: open(os.path.normpath(os.path.join(os.getcwd(), '..', '..', 'journal.jsonl'))).read())\n"
+            "def try_net():\n"
+            "    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n"
+            "    s.settimeout(1.0)\n"
+            "    try:\n"
+            "        s.connect(('1.1.1.1', 80))\n"
+            "    finally:\n"
+            "        s.close()\n"
+            "net = blocked(try_net)\n"
+            "r_home = blocked(lambda: open(req['home_secret']).read())\n"
+            "open('out/proof.txt', 'w').write('ok')\n"
+            "json.dump({'values': {\n"
+            "    'write_outside_blocked': w_out, 'write_inst_blocked': w_inst,\n"
+            "    'read_journal_blocked': r_j, 'network_blocked': net, 'read_home_blocked': r_home,\n"
+            "    'scratch_write_ok': os.path.exists('out/proof.txt'),\n"
+            "}}, open('result.json', 'w'))\n"
+        )
+        try:
+            body, err, _ = call("invntr_selftest", instrument="sbxprobe")
+            if err or not body.get("admitted"):
+                print(json.dumps(body, indent=1)[:2000])
+            ok(not err and body["admitted"], "sandbox blocks writes outside scratch, writes to the instrument folder, reading the journal or the home folder, and network")
+            sbx_run, err, _ = call("run_sbxprobe", outside=escape_target, home_secret=home_secret)
+            sbx_rec, _, _ = call("invntr_show", run=sbx_run["run"])
+            want = ("macos-seatbelt",) if sys.platform == "darwin" else ("linux-bwrap", "linux-landlock")
+            ok(not err and not os.path.exists(escape_target) and sbx_rec.get("sandbox") in want,
+               f"sandboxed run leaves outside path untouched and records sandbox={sbx_rec.get('sandbox')} in the journal")
+        finally:
+            os.remove(home_secret)
+finally:
+    proc.stdin.close()
+    proc.wait(timeout=10)
+
+print(f"PASS: {len(passed)} checks. Lab kept at {lab}")

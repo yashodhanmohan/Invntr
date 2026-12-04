@@ -1,0 +1,22 @@
+[package]
+name = "bench-instr-draft"
+description = "Bench instrument: the drafting engine (from DraftCore), driven through its command-line tool"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "bench-draft"
+path = "src/main.rs"
+
+[dependencies]
+bench-draft-cli = { workspace = true }
+bench-draft-io = { workspace = true }
+bench-draft-engine = { workspace = true }
+bench-forge-draft = { workspace = true }
+bench-mason-draft = { workspace = true }
+bench-protocol = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,719 @@
+{
+ "name": "arrhenius_fit",
+ "version": "0.1.1",
+ "summary": "Arrhenius and Eyring analysis of rate constants measured at several temperatures: activation energy and pre-exponential factor, activation enthalpy, entropy and free energy, each with its least-squares standard error; the rate, half-life and shelf life predicted at another temperature for a reaction of order 0, 1 or 2; $Q_{10}$. Unweighted straight lines of $\\ln k$ and $\\ln(k/T)$ against $1/T$.",
+ "command": [
+  "{dir}/bin/bench-arrhenius-fit"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-arrhenius-fit"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "temperatures_K": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "unit": "K",
+    "description": "Absolute temperatures of the measurements, kelvin (add 273.15 to degrees Celsius). At least two different ones; three or more for standard errors."
+   },
+   "rate_constants": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "unit": "1/s",
+    "description": "One rate constant per temperature, above zero. First order: 1/s. Zero order: mol/(L s); second order: L/(mol s) (pass those with 'unchecked' when chaining)."
+   },
+   "predict_temperature_K": {
+    "type": "number",
+    "default": 298.15,
+    "minimum": 1.0,
+    "maximum": 5000.0,
+    "unit": "K",
+    "description": "Temperature at which the rate, the shelf life, $Q_{10}$ (to this temperature plus 10 K) and the free energy of activation are reported."
+   },
+   "shelf_fraction_remaining": {
+    "type": "number",
+    "default": 0.9,
+    "minimum": 0.0001,
+    "maximum": 0.9999,
+    "unit": "1",
+    "description": "Shelf life is the time until this fraction of the starting amount remains (0.9 is $t_{90}$)."
+   },
+   "reaction_order": {
+    "type": "integer",
+    "enum": [
+     0,
+     1,
+     2
+    ],
+    "default": 1,
+    "unit": "1",
+    "description": "Order of the rate law used for half-life and shelf life: 0, 1 or 2 (one reactant)."
+   },
+   "initial_conc_mol_per_L": {
+    "type": "number",
+    "default": 1.0,
+    "minimum": 1e-30,
+    "maximum": 1000000.0,
+    "unit": "mol/L",
+    "description": "Starting concentration; it sets the times for orders 0 and 2 and does not matter for order 1."
+   },
+   "transmission_coefficient": {
+    "type": "number",
+    "default": 1.0,
+    "minimum": 1e-09,
+    "maximum": 1000000.0,
+    "unit": "1",
+    "description": "$\\kappa$ in the Eyring equation $k = \\kappa (k_B T/h) \\exp(-\\Delta G/RT)$."
+   },
+   "r2_min": {
+    "type": "number",
+    "default": 0.98,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "unit": "1",
+    "description": "The Arrhenius line is said to hold when $R^2$ of $\\ln k$ against $1/T$ is at least this."
+   }
+  },
+  "required": [
+   "temperatures_K",
+   "rate_constants"
+  ]
+ },
+ "outputs": {
+  "point_count": {
+   "unit": "1"
+  },
+  "degrees_of_freedom": {
+   "unit": "1",
+   "description": "points minus 2; standard errors are null when it is 0"
+  },
+  "lowest_temperature_K": {
+   "unit": "K"
+  },
+  "highest_temperature_K": {
+   "unit": "K"
+  },
+  "ea_kJ_per_mol": {
+   "unit": "kJ/mol",
+   "description": "Arrhenius activation energy, $-R$ times the slope of $\\ln k$ against $1/T$"
+  },
+  "ea_se_kJ_per_mol": {
+   "unit": "kJ/mol",
+   "description": "its standard error"
+  },
+  "ln_a": {
+   "unit": "1",
+   "description": "natural logarithm of the pre-exponential factor (in the unit of the rate constants)"
+  },
+  "ln_a_se": {
+   "unit": "1"
+  },
+  "log10_a": {
+   "unit": "1"
+  },
+  "prefactor_per_s": {
+   "unit": "1/s",
+   "description": "pre-exponential factor $A$, in the unit of the rate constants (1/s for first order); null if it overflows"
+  },
+  "r2": {
+   "unit": "1",
+   "description": "$R^2$ of $\\ln k$ against $1/T$"
+  },
+  "residual_sd_ln_k": {
+   "unit": "1",
+   "description": "standard deviation of the residuals in $\\ln k$; about the relative scatter of $k$"
+  },
+  "max_abs_residual_ln_k": {
+   "unit": "1"
+  },
+  "dh_kJ_per_mol": {
+   "unit": "kJ/mol",
+   "description": "Eyring enthalpy of activation"
+  },
+  "dh_se_kJ_per_mol": {
+   "unit": "kJ/mol"
+  },
+  "ds_J_per_molK": {
+   "unit": "J/(mol K)",
+   "description": "Eyring entropy of activation (rate constants in 1/s; standard state 1 mol/L for second order)"
+  },
+  "ds_se_J_per_molK": {
+   "unit": "J/(mol K)"
+  },
+  "dg_kJ_per_mol": {
+   "unit": "kJ/mol",
+   "description": "Eyring free energy of activation at predict_temperature_K, $\\Delta H - T \\Delta S$"
+  },
+  "dg_se_kJ_per_mol": {
+   "unit": "kJ/mol",
+   "description": "its standard error, from the Eyring line at that temperature ($\\Delta H$ and $\\Delta S$ are strongly correlated, so it is far smaller than their errors combined)"
+  },
+  "eyring_r2": {
+   "unit": "1",
+   "description": "$R^2$ of $\\ln(k/T)$ against $1/T$"
+  },
+  "predict_temperature_K": {
+   "unit": "K"
+  },
+  "k_pred_per_s": {
+   "unit": "1/s",
+   "description": "rate constant on the Arrhenius line at predict_temperature_K, in the unit of the rate constants"
+  },
+  "k_pred_rel_se": {
+   "unit": "1",
+   "description": "standard error of $\\ln k$ there: the relative error of $k$, and of the half-life and shelf life"
+  },
+  "half_life_s": {
+   "unit": "s"
+  },
+  "shelf_life_s": {
+   "unit": "s",
+   "description": "time until shelf_fraction_remaining is left, at predict_temperature_K"
+  },
+  "q10": {
+   "unit": "1",
+   "description": "$k(T + 10\\,\\mathrm{K})/k(T)$ at $T$ = predict_temperature_K, on the Arrhenius line"
+  },
+  "extrapolation_K": {
+   "unit": "K",
+   "description": "how far predict_temperature_K lies outside the measured range (0 inside it)"
+  },
+  "fit_ok": {
+   "description": "true when $R^2$ is at least r2_min"
+  },
+  "warnings": {
+   "description": "what to know before trusting the numbers"
+  },
+  "points": {
+   "description": "the first 200 points against the line",
+   "units": {
+    "*.temperature_K": "K",
+    "*.k_measured": "1/s",
+    "*.k_fit": "1/s",
+    "*.residual_ln_k": "1"
+   }
+  },
+  "files": {
+   "description": "out/arrhenius_plot.csv (both linear plots, every point), out/prediction_curve.csv (rate, half-life and shelf life over temperature)"
+  }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "closed form: exact $k = A \\exp(-E_a/RT)$ with $E_a = 50\\,\\mathrm{kJ/mol}$, $A = 10^{10}\\,\\mathrm{/s}$ at 280-360 K gives both back, and $k$, $t_{90} = \\ln(10/9)/k$, $t_{1/2} = \\ln 2/k$, $Q_{10} = \\exp(E_a/R \\cdot 10/(T(T+10)))$ at 298.15 K ($10^{-9}$: round-off only)",
+   "inputs": {
+    "temperatures_K": [
+     280.0,
+     300.0,
+     320.0,
+     340.0,
+     360.0
+    ],
+    "rate_constants": [
+     4.705088921921926,
+     19.696844058205553,
+     68.94406023233364,
+     208.2501276986262,
+     556.3275135677602
+    ],
+    "predict_temperature_K": 298.15
+   },
+   "expect": {
+    "ea_kJ_per_mol": {
+     "value": 50.0,
+     "rel_tol": 1e-09
+    },
+    "prefactor_per_s": {
+     "value": 10000000000.0,
+     "rel_tol": 1e-09
+    },
+    "ln_a": {
+     "value": 23.025850929940457,
+     "rel_tol": 1e-09
+    },
+    "r2": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "k_pred_per_s": {
+     "value": 17.39317968736233,
+     "rel_tol": 1e-09
+    },
+    "shelf_life_s": {
+     "value": 0.006057576449599955,
+     "rel_tol": 1e-09
+    },
+    "half_life_s": {
+     "value": 0.03985166559646236,
+     "rel_tol": 1e-09
+    },
+    "q10": {
+     "value": 1.9242648158276079,
+     "rel_tol": 1e-09
+    },
+    "extrapolation_K": {
+     "equals": 0.0
+    },
+    "fit_ok": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "closed form, two points: $E_a = R \\ln(k_2/k_1)/(1/T_1 - 1/T_2)$ for $k$ doubling from 298 K to 308 K; $Q_{10}$ at 298 K is exactly 2; no standard error with two points ($10^{-9}$: round-off only)",
+   "inputs": {
+    "temperatures_K": [
+     298.0,
+     308.0
+    ],
+    "rate_constants": [
+     0.001,
+     0.002
+    ],
+    "predict_temperature_K": 298.0
+   },
+   "expect": {
+    "ea_kJ_per_mol": {
+     "value": 52.89646219857723,
+     "rel_tol": 1e-09
+    },
+    "q10": {
+     "value": 2.0,
+     "rel_tol": 1e-09
+    },
+    "k_pred_per_s": {
+     "value": 0.001,
+     "rel_tol": 1e-09
+    },
+    "ea_se_kJ_per_mol": {
+     "equals": null
+    },
+    "degrees_of_freedom": {
+     "equals": 0
+    }
+   }
+  },
+  {
+   "name": "textbook value: a rate that doubles from 298 K to 308 K has $E_a = 52.89\\,\\mathrm{kJ/mol}$ (quoted to 4 figures with $R = 8.314$; 0.01 kJ/mol covers that rounding)",
+   "inputs": {
+    "temperatures_K": [
+     308.0,
+     298.0
+    ],
+    "rate_constants": [
+     8e-05,
+     4e-05
+    ]
+   },
+   "expect": {
+    "ea_kJ_per_mol": {
+     "value": 52.89,
+     "abs_tol": 0.01
+    }
+   }
+  },
+  {
+   "name": "closed form: exact Eyring data $k = (k_B T/h) \\exp(\\Delta S/R) \\exp(-\\Delta H/RT)$ with $\\Delta H = 80\\,\\mathrm{kJ/mol}$, $\\Delta S = -40\\,\\mathrm{J/(mol\\,K)}$ gives both back, and $\\Delta G(298.15\\,\\mathrm{K}) = \\Delta H - T \\Delta S = 91.926\\,\\mathrm{kJ/mol}$ ($10^{-9}$: round-off only)",
+   "inputs": {
+    "temperatures_K": [
+     290.0,
+     300.0,
+     310.0,
+     320.0,
+     330.0
+    ],
+    "rate_constants": [
+     0.00019169285705497311,
+     0.0005992918031650055,
+     0.0017426101535345073,
+     0.004744903633955928,
+     0.012170280879856036
+    ],
+    "predict_temperature_K": 298.15
+   },
+   "expect": {
+    "dh_kJ_per_mol": {
+     "value": 80.0,
+     "rel_tol": 1e-09
+    },
+    "ds_J_per_molK": {
+     "value": -40.0,
+     "rel_tol": 1e-09
+    },
+    "dg_kJ_per_mol": {
+     "value": 91.926,
+     "rel_tol": 1e-09
+    },
+    "eyring_r2": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "closed form: Eyring $k = (k_B T/h) \\exp(-\\Delta G/RT)$, so $k = 1\\,\\mathrm{/s}$ at 298.15 K means $\\Delta G = R T \\ln(k_B T/h) = 73.02\\,\\mathrm{kJ/mol}$ ($10^{-9}$: round-off only)",
+   "inputs": {
+    "temperatures_K": [
+     298.15,
+     318.15
+    ],
+    "rate_constants": [
+     1.0,
+     7.5
+    ],
+    "predict_temperature_K": 298.15
+   },
+   "expect": {
+    "dg_kJ_per_mol": {
+     "value": 73.02406144644571,
+     "rel_tol": 1e-09
+    },
+    "k_pred_per_s": {
+     "value": 1.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "closed form: the same with a transmission coefficient of 0.5: $\\Delta G = R T \\ln(\\kappa k_B T/h)$ ($10^{-9}$: round-off only)",
+   "inputs": {
+    "temperatures_K": [
+     298.15,
+     318.15
+    ],
+    "rate_constants": [
+     1.0,
+     7.5
+    ],
+    "predict_temperature_K": 298.15,
+    "transmission_coefficient": 0.5
+   },
+   "expect": {
+    "dg_kJ_per_mol": {
+     "value": 71.30577937064757,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "closed form for least-squares errors: three points equally spaced in $1/T$ with residuals $(+e, -2e, +e)$ orthogonal to the line: $\\mathrm{se}(E_a) = R \\sqrt{3}\\, e/d$, $\\mathrm{se}(\\ln A) = \\sqrt{6}\\, e \\sqrt{1/3 + x_m^2/(2 d^2)}$, $\\mathrm{sd} = \\sqrt{6}\\, e$, $\\mathrm{se}(\\ln k)$ at the mean $= \\sqrt{2}\\, e$ ($10^{-7}$: the residuals are $10^{-2}$ on logarithms of order 1, so round-off is magnified)",
+   "inputs": {
+    "temperatures_K": [
+     333.3333333333333,
+     312.5,
+     294.11764705882354
+    ],
+    "rate_constants": [
+     7.463317347319193,
+     2.181472265498203,
+     0.6770568744981657
+    ],
+    "predict_temperature_K": 312.5
+   },
+   "expect": {
+    "ea_kJ_per_mol": {
+     "value": 49.88677570891944,
+     "rel_tol": 1e-07
+    },
+    "ea_se_kJ_per_mol": {
+     "value": 0.720053584613678,
+     "rel_tol": 1e-07
+    },
+    "ln_a": {
+     "value": 20.0,
+     "rel_tol": 1e-07
+    },
+    "ln_a_se": {
+     "value": 0.27748873851023215,
+     "rel_tol": 1e-07
+    },
+    "residual_sd_ln_k": {
+     "value": 0.02449489742783178,
+     "rel_tol": 1e-07
+    },
+    "k_pred_rel_se": {
+     "value": 0.014142135623730952,
+     "rel_tol": 1e-07
+    },
+    "r2": {
+     "value": 0.9997917100604041,
+     "rel_tol": 1e-09
+    },
+    "max_abs_residual_ln_k": {
+     "value": 0.02,
+     "rel_tol": 1e-07
+    }
+   }
+  },
+  {
+   "name": "closed form for the Eyring errors: the same construction on $\\ln(k/T)$: $\\mathrm{se}(\\Delta H) = R \\sqrt{3}\\, e/d$, $\\mathrm{se}(\\Delta S) = R \\sqrt{6}\\, e \\sqrt{1/3 + x_m^2/(2 d^2)}$, $\\mathrm{se}(\\Delta G)$ at the mean $= R T \\sqrt{2}\\, e$ ($10^{-7}$, as above)",
+   "inputs": {
+    "temperatures_K": [
+     333.3333333333333,
+     312.5,
+     294.11764705882354
+    ],
+    "rate_constants": [
+     0.041550031079191696,
+     0.006248614431171049,
+     0.0010017366325448967
+    ],
+    "predict_temperature_K": 312.5
+   },
+   "expect": {
+    "dh_kJ_per_mol": {
+     "value": 74.83016356337916,
+     "rel_tol": 1e-07
+    },
+    "dh_se_kJ_per_mol": {
+     "value": 0.720053584613678,
+     "rel_tol": 1e-07
+    },
+    "ds_J_per_molK": {
+     "value": -47.89112018682946,
+     "rel_tol": 1e-07
+    },
+    "ds_se_J_per_molK": {
+     "value": 2.307169743301824,
+     "rel_tol": 1e-07
+    },
+    "dg_se_kJ_per_mol": {
+     "value": 0.03674508062011383,
+     "rel_tol": 1e-07
+    },
+    "dg_kJ_per_mol": {
+     "value": 89.79613862176338,
+     "rel_tol": 1e-07
+    }
+   }
+  },
+  {
+   "name": "closed form, zero order: $t_{90} = 0.1\\, C_0/k = 250000\\,\\mathrm{s}$ and $t_{1/2} = C_0/(2k) = 1.25 \\times 10^6\\,\\mathrm{s}$ for $k = 2 \\times 10^{-7}\\,\\mathrm{mol/(L\\,s)}$, $C_0 = 0.5\\,\\mathrm{mol/L}$ ($10^{-9}$)",
+   "inputs": {
+    "temperatures_K": [
+     298.15,
+     313.15
+    ],
+    "rate_constants": [
+     2e-07,
+     9e-07
+    ],
+    "predict_temperature_K": 298.15,
+    "initial_conc_mol_per_L": 0.5,
+    "reaction_order": 0
+   },
+   "expect": {
+    "shelf_life_s": {
+     "value": 250000.0,
+     "rel_tol": 1e-09
+    },
+    "half_life_s": {
+     "value": 1250000.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "closed form, second order: $t_{90} = (1/0.9 - 1)/(k C_0)$ and $t_{1/2} = 1/(k C_0) = 10^7\\,\\mathrm{s}$ for $k = 2 \\times 10^{-7}\\,\\mathrm{L/(mol\\,s)}$, $C_0 = 0.5\\,\\mathrm{mol/L}$ ($10^{-9}$)",
+   "inputs": {
+    "temperatures_K": [
+     298.15,
+     313.15
+    ],
+    "rate_constants": [
+     2e-07,
+     9e-07
+    ],
+    "predict_temperature_K": 298.15,
+    "initial_conc_mol_per_L": 0.5,
+    "reaction_order": 2
+   },
+   "expect": {
+    "shelf_life_s": {
+     "value": 1111111.1111111117,
+     "rel_tol": 1e-09
+    },
+    "half_life_s": {
+     "value": 10000000.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "closed form, first order with 80 % remaining: $t_{80} = \\ln(1/0.8)/k$ and $t_{1/2} = \\ln 2/k$ for $k = 2 \\times 10^{-7}\\,\\mathrm{/s}$, independent of $C_0$ ($10^{-9}$)",
+   "inputs": {
+    "temperatures_K": [
+     298.15,
+     313.15
+    ],
+    "rate_constants": [
+     2e-07,
+     9e-07
+    ],
+    "predict_temperature_K": 298.15,
+    "initial_conc_mol_per_L": 0.5,
+    "reaction_order": 1,
+    "shelf_fraction_remaining": 0.8
+   },
+   "expect": {
+    "shelf_life_s": {
+     "value": 1115717.7565710489,
+     "rel_tol": 1e-09
+    },
+    "half_life_s": {
+     "value": 3465735.9027997265,
+     "rel_tol": 1e-09
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Arrhenius and Eyring fit",
+  "verdict": {
+   "ok": "fit_ok",
+   "warnings": "warnings",
+   "pass": "The Arrhenius line holds",
+   "fail": "The Arrhenius line does not hold",
+   "detail": {
+    "key": "r2",
+    "label": "R² of ln k against 1/T",
+    "digits": 5
+   }
+  },
+  "key": [
+   {
+    "key": "ea_kJ_per_mol",
+    "label": "Activation energy Ea",
+    "unit": "kJ/mol",
+    "digits": 4
+   },
+   {
+    "key": "ea_se_kJ_per_mol",
+    "label": "± standard error",
+    "unit": "kJ/mol",
+    "digits": 2
+   },
+   {
+    "key": "log10_a",
+    "label": "log10 of pre-exponential factor A (1/s)",
+    "digits": 4
+   },
+   {
+    "key": "dh_kJ_per_mol",
+    "label": "Activation enthalpy ΔH‡",
+    "unit": "kJ/mol",
+    "digits": 4
+   },
+   {
+    "key": "ds_J_per_molK",
+    "label": "Activation entropy ΔS‡",
+    "unit": "J/(mol K)",
+    "digits": 4
+   },
+   {
+    "key": "dg_kJ_per_mol",
+    "label": "Free energy of activation ΔG‡ at the chosen temperature",
+    "unit": "kJ/mol",
+    "digits": 4
+   },
+   {
+    "key": "k_pred_per_s",
+    "label": "Rate constant at the chosen temperature",
+    "unit": "1/s",
+    "digits": 4
+   },
+   {
+    "key": "k_pred_rel_se",
+    "label": "Its relative standard error",
+    "unit": "%",
+    "scale": 100,
+    "digits": 3
+   },
+   {
+    "key": "shelf_life_s",
+    "label": "Shelf life",
+    "unit": "days",
+    "scale": 1.1574074074074073e-05,
+    "digits": 4
+   },
+   {
+    "key": "half_life_s",
+    "label": "Half-life",
+    "unit": "days",
+    "scale": 1.1574074074074073e-05,
+    "digits": 4
+   },
+   {
+    "key": "q10",
+    "label": "Q10 (rate ratio for +10 K)",
+    "digits": 3
+   }
+  ],
+  "tables": [
+   {
+    "key": "points",
+    "title": "Measured against the line",
+    "row": "Point",
+    "flag": "within_2_sd",
+    "columns": [
+     {
+      "key": "temperature_K",
+      "label": "T",
+      "unit": "K",
+      "digits": 5
+     },
+     {
+      "key": "k_measured",
+      "label": "k measured",
+      "unit": "1/s",
+      "digits": 4
+     },
+     {
+      "key": "k_fit",
+      "label": "k on the line",
+      "unit": "1/s",
+      "digits": 4
+     },
+     {
+      "key": "residual_ln_k",
+      "label": "ln k off the line",
+      "digits": 3
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "predict_temperature_K",
+    "label": "Predict at",
+    "unit": "K"
+   },
+   {
+    "key": "shelf_fraction_remaining",
+    "label": "Fraction left at end of shelf life"
+   },
+   {
+    "key": "reaction_order",
+    "label": "Reaction order"
+   },
+   {
+    "key": "initial_conc_mol_per_L",
+    "label": "Starting concentration",
+    "unit": "mol/L"
+   }
+  ],
+  "notes": [
+   "Unweighted least squares on logarithms: every point counts equally in relative terms.",
+   "Standard errors are one standard deviation from the scatter about the line (n - 2 degrees of freedom); they do not include errors in temperature or a curved plot.",
+   "Temperatures in kelvin, rate constants per second. Shelf life and half-life are shown in days (86400 s).",
+   "ΔS‡ and ΔG‡ take the rate constant in 1/s and the transmission coefficient given (1 by default)."
+  ]
+ }
+}

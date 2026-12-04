@@ -1,0 +1,122 @@
+{
+ "name": "life",
+ "version": "0.1.1",
+ "summary": "LifeCraft's sequence engine (molecular biology): GenBank, FASTA and other sequence files, restriction enzymes and digests, cloning (restriction, Gibson, Golden Gate), primers (Tm, checks, design, mutagenesis), translation, Sanger verification. Runs a batch of engine commands; commands=\"<filter>\" lists them with their parameters. Read files from inputs/ (staged file inputs); save outputs under out/.",
+ "command": [
+  "{dir}/bin/bench-life"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-life"
+ ],
+ "timeout_s": 300,
+ "estimate_s": 1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "steps": {
+    "type": "array",
+    "description": "Commands in order: [{\"id\": \"file.open\", \"params\": {\"path\": \"inputs/backbone.fasta\"}}, ...]. Results come back in order; the batch stops at the first error."
+   },
+   "files": {
+    "type": "array",
+    "format": "bench-file",
+    "description": "Files to stage under inputs/, as references like \"@r0003/backbone.fasta\" (bench_import brings outside files in)."
+   },
+   "commands": {
+    "type": "string",
+    "description": "List the engine's commands whose id contains this text (\"\" for all) instead of running steps."
+   }
+  }
+ },
+ "outputs": {
+  "completed": {},
+  "results": {
+   "note": "one per step"
+  },
+  "batch.json": {},
+  "out/*": {
+   "note": "whatever the steps saved under out/"
+  }
+ },
+ "selftest": [
+  {
+   "name": "EcoRI sites in a 21-mer: sites at 4 and 13, cut after base 4 (G^AATTC)",
+   "inputs": {
+    "steps": [
+     {
+      "id": "file.new",
+      "params": {
+       "seq": "AAAGAATTCAAAGAATTCAAA"
+      }
+     },
+     {
+      "id": "enzyme.choose",
+      "params": {
+       "filter": "names",
+       "names": [
+        "EcoRI"
+       ]
+      }
+     },
+     {
+      "id": "enzyme.sites"
+     }
+    ]
+   },
+   "expect": {
+    "completed": {
+     "equals": 3
+    },
+    "results.2.0.site_start": {
+     "equals": 4
+    },
+    "results.2.1.site_start": {
+     "equals": 13
+    },
+    "results.2.0.cut_after_base": {
+     "equals": 4
+    }
+   }
+  },
+  {
+   "name": "primer $T_m$ against Biopython 1.88 Tm_NN: 55.04 °C (the engine reports one decimal)",
+   "inputs": {
+    "steps": [
+     {
+      "id": "primer.info",
+      "params": {
+       "sequence": "CTAAAGACAATTACATAACATACAC"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "results.0.tm": {
+     "value": 55.037575,
+     "abs_tol": 0.06
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Biology batch",
+  "verdict": {
+   "ok": {
+    "key": "failed",
+    "equals": null
+   },
+   "pass": "Every step ran",
+   "fail": "A step failed"
+  },
+  "key": [
+   {
+    "key": "completed",
+    "label": "Steps run",
+    "digits": 6
+   }
+  ],
+  "notes": [
+   "Each step's result is under Details: Readings."
+  ]
+ }
+}

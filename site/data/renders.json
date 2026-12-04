@@ -1,0 +1,703 @@
+{
+ "acoustics": {
+  "run": "r0011",
+  "instrument_hash": "53c83a32201c599a53a6ee9d2ad9856c9a331391ac2a4e9aeaff46f7c871f4ff",
+  "duration_s": 0.409,
+  "inputs": {
+   "air_conductivity_W_mK": 0.0262,
+   "air_density_kg_m3": 1.204,
+   "amplitude_Pa": 1000,
+   "array": {
+    "nx": 4,
+    "ny": 4,
+    "p0_Pa_m": 5,
+    "separation_mm": 60
+   },
+   "drop": {
+    "radius_mm": 0.5
+   },
+   "far_mm": 100,
+   "frequency_Hz": 40000,
+   "humidity": 0.5,
+   "kz": 0.7853981633974483,
+   "mode": "levitator",
+   "n": 16,
+   "observer_m": 0.3,
+   "p0_Pa_m": 5,
+   "phasing": "nearest",
+   "piston_radius_mm": 4.5,
+   "pitch_mm": 10.5,
+   "rings": 120,
+   "scattering": false,
+   "scattering_ka": 0.05,
+   "scattering_model": "mie",
+   "sectors": 160,
+   "separation_mm": 180,
+   "sherwood": 2,
+   "sound_speed_m_s": 343.2,
+   "spl_limit_dB": 110,
+   "temperature_C": 25,
+   "tile_n": 4,
+   "trap_phase_pattern": "zero",
+   "velocity_m_s": 1.0
+  },
+  "values": {
+   "all_held": true,
+   "drop_mass_mg": 0.5225515780471022,
+   "drop_radius_mm": 0.5,
+   "drop_weight_uN": 5.1244804328556155,
+   "f1": 0.9999353015171617,
+   "f2": 0.9981914716774051,
+   "frequency_Hz": 40000.0,
+   "gorkov_correction": 0.9336414863368071,
+   "ka": 0.36615298992888035,
+   "max_aspect_ratio": 1.082792563406948,
+   "max_offset_mm": 0.0,
+   "min_lateral_accel_g": 0.5129907203468492,
+   "min_sf_vertical": 2.9522704038014087,
+   "mode": "levitator",
+   "p0_Pa_m": 5.0,
+   "per_array": 16,
+   "phasing": "nearest",
+   "scattering": false,
+   "scattering_model": "mie",
+   "separation_mm": 60.0,
+   "spl_inside_max_dB": 161.6647980733559,
+   "spl_open_dB": 129.75645148869174,
+   "tile_n": 4,
+   "transducers": 32,
+   "trap_phase_pattern": "zero",
+   "traps_n": 1,
+   "wavelength_mm": 8.579999999999998
+  },
+  "frames": 36,
+  "triangles": "71488 triangles, unit kPa",
+  "style": "gate",
+  "image": "assets/renders/acoustics.webp"
+ },
+ "arm": {
+  "run": "r0005",
+  "instrument_hash": "4441a7ed195c5ac4a5c1657ac1b0ee1ca3b91f2ff4eb07825ebf768022d956b1",
+  "duration_s": 0.026,
+  "inputs": {
+   "accel_deg_s2": 0,
+   "base": {
+    "height_m": 0.5,
+    "mass_kg": 100,
+    "radius_m": 0.2
+   },
+   "g": 9.80665,
+   "joints": [
+    {
+     "axis": "pitch",
+     "gearbox": {
+      "efficiency": 1,
+      "ratio": 1
+     },
+     "key": "J2",
+     "motor": {
+      "mass_kg": 0,
+      "torque_Nm": 100
+     },
+     "name": "J2"
+    }
+   ],
+   "links": [
+    {
+     "length_m": 1.0,
+     "mass_kg": 2.0,
+     "name": "link"
+    }
+   ],
+   "material": {
+    "E_Pa": 68900000000.0,
+    "density_kg_m3": 2700,
+    "name": "aluminium 6061-T6",
+    "yield_Pa": 276000000.0
+   },
+   "payload_kg": 1.0,
+   "payload_offset_m": 0.02,
+   "payload_size_m": 0.06,
+   "pose_deg": [
+    0,
+    0
+   ],
+   "required_margin": 2.0,
+   "tool": {
+    "length_m": 0,
+    "mass_kg": 0
+   }
+  },
+  "values": {
+   "all_ok": true,
+   "max_height_m": 1.5,
+   "min_torque_margin": 5.0985810648896415,
+   "moving_mass_kg": 2.0,
+   "payload_kg": 1.0,
+   "reach_m": 1.0,
+   "tip_sag_m": 0.0,
+   "tipover_margin": 14.285714285714288,
+   "total_mass_kg": 102.0
+  },
+  "frames": 0,
+  "triangles": "380 triangles, unit m",
+  "style": "gate",
+  "image": "assets/renders/arm.webp"
+ },
+ "buckled_beam": {
+  "run": "r0004",
+  "instrument_hash": "2ba4823eb9b81c806bedb6516ece706f843111000dd914050517024c1ebd836c",
+  "duration_s": 0.022,
+  "inputs": {
+   "E_Pa": 210000000000.0,
+   "ends": "pinned_pinned",
+   "length_m": 0.2,
+   "points": 2000,
+   "precompressions_m": [
+    0.005
+   ],
+   "thickness_m": 0.00025,
+   "width_m": 0.025
+  },
+  "values": {
+   "EI_Nm2": 0.0068359375,
+   "ends": "pinned_pinned"
+  },
+  "frames": 0,
+  "triangles": "7236 triangles, unit mm",
+  "style": "gate",
+  "image": "assets/renders/buckled_beam.webp"
+ },
+ "channel2d": {
+  "error": "no scene.glb: bench: run r0003 has no file \"scene.glb\"; it has: profile.csv\n"
+ },
+ "elastica": {
+  "run": "r0004",
+  "instrument_hash": "a4830b508dbf2e307f94c99bcbb219ccace2d662d10f657fba94ec229ed699b3",
+  "duration_s": 0.076,
+  "inputs": {
+   "E_Pa": 210000000000.0,
+   "ends": "pinned_pinned",
+   "length_m": 0.2,
+   "nodes": 800,
+   "precompressions_m": [
+    0.013513568913525065
+   ],
+   "thickness_m": 0.00025,
+   "width_m": 0.025
+  },
+  "values": {
+   "EI_Nm2": 0.0068359375,
+   "ends": "pinned_pinned",
+   "nodes": 800
+  },
+  "frames": 0,
+  "triangles": "7272 triangles, unit mm",
+  "style": "gate",
+  "image": "assets/renders/elastica.webp"
+ },
+ "fea3d": {
+  "run": "r0007",
+  "instrument_hash": "3c2c08b178dd9029ca40cb7ab1996e2616dedd92140caf738046e68fa8d4bf33",
+  "duration_s": 5.382,
+  "inputs": {
+   "convergence": false,
+   "curve_elements": 24,
+   "loads": [
+    {
+     "at": {
+      "hole": {
+       "axis": "z",
+       "center": [
+        95,
+        20,
+        0
+       ],
+       "radius": 8
+      }
+     },
+     "force": [
+      0,
+      -2000,
+      0
+     ],
+     "kind": "bearing"
+    }
+   ],
+   "material": {
+    "E": 200000,
+    "nu": 0.3,
+    "yield": 250
+   },
+   "mesh_size": 2.5,
+   "name": "bracket",
+   "part": {
+    "fillets": [
+     {
+      "at": [
+       120,
+       0
+      ],
+      "radius": 12
+     },
+     {
+      "at": [
+       120,
+       40
+      ],
+      "radius": 12
+     }
+    ],
+    "holes": [
+     {
+      "center": [
+       30,
+       20
+      ],
+      "radius": 6
+     },
+     {
+      "center": [
+       95,
+       20
+      ],
+      "radius": 8
+     }
+    ],
+    "kind": "extrude",
+    "outline": [
+     [
+      0,
+      0
+     ],
+     [
+      120,
+      0
+     ],
+     [
+      120,
+      40
+     ],
+     [
+      0,
+      40
+     ]
+    ],
+    "thickness": 8
+   },
+   "solver": "auto",
+   "stress_unit": "MPa",
+   "supports": [
+    {
+     "at": {
+      "at": 0,
+      "plane": "x"
+     }
+    }
+   ]
+  },
+  "values": {
+   "stress_components": "[sxx, syy, szz, syz, sxz, sxy]",
+   "summary.dofs": 85110,
+   "summary.elements": 16709,
+   "summary.equilibrium_error": 6.469503544573122e-13,
+   "summary.governing": "peak away from supports",
+   "summary.governing_peak": 88.97051420346806,
+   "summary.max_displacement": 0.10632550354988013,
+   "summary.mesh_size": 2.5,
+   "summary.nodes": 28370,
+   "summary.peak_away_finest": 88.97051420346806,
+   "summary.peak_away_status": "notChecked",
+   "summary.peak_von_mises": 124.94927067485776,
+   "summary.peak_von_mises_at_support": true,
+   "summary.peak_von_mises_free": 88.97051420346806,
+   "summary.quality_below_0_2": 0,
+   "summary.quality_mean": 0.8052659733819879,
+   "summary.quality_min": 0.2699054812732642,
+   "summary.residual": 7.252679840158548e-11,
+   "summary.safety_factor": 2.809919693487115,
+   "summary.safety_factor_away": 2.809919693487115,
+   "summary.solver": "Block-IC(0) PCG (929 iterations)"
+  },
+  "frames": 36,
+  "triangles": "24352 triangles, unit MPa",
+  "style": "gate",
+  "image": "assets/renders/fea3d.webp"
+ },
+ "gear_train": {
+  "run": "r0003",
+  "instrument_hash": "be809e5bc9ae7a03cd14b8866ee52ce4b8ed93beebf9449f165a33f788e99ffc",
+  "duration_s": 0.023,
+  "inputs": {
+   "E_MPa": 200000.0,
+   "face_width_mm": 10.0,
+   "input_torque_Nm": 1.0,
+   "module_mm": 2.0,
+   "nu": 0.3,
+   "pressure_angle_deg": 20.0,
+   "z1": 20,
+   "z2": 40
+  },
+  "values": {
+   "center_distance_mm": 60.0,
+   "contact_ratio": 1.6351859635714583,
+   "gear_ratio": 2.0,
+   "hertz_contact_MPa": 202.02320226228716,
+   "lewis_bending_gear_MPa": 6.064281382656154,
+   "lewis_bending_pinion_MPa": 7.342143906020558,
+   "module_mm": 2.0,
+   "output_torque_Nm": 2.0,
+   "pitch_d1_mm": 40.0,
+   "pitch_d2_mm": 80.0,
+   "radial_force_N": 18.19851171331012,
+   "root_d1_mm": 35.0,
+   "root_d2_mm": 75.0,
+   "tangential_force_N": 50.0,
+   "tip_d1_mm": 44.0,
+   "tip_d2_mm": 84.0,
+   "undercut_warning": false,
+   "z1": 20,
+   "z2": 40
+  },
+  "frames": 36,
+  "triangles": "2880 triangles, unit mm",
+  "style": "gate",
+  "image": "assets/renders/gear_train.webp"
+ },
+ "kabsch_align": {
+  "run": "r0004",
+  "instrument_hash": "e2147eaf53edcf62afc7edde93df04bd052676ad99e8293e55b028cb81bd563d",
+  "duration_s": 0.051,
+  "inputs": {
+   "chain": "A",
+   "mobile_file": "@r0003/3IK3.pdb",
+   "reference_file": "@r0002/1IEP.pdb"
+  },
+  "values": {
+   "aligned_residues": 265,
+   "gdt_ts": 0.9566037735849057,
+   "max_deviation_A": 5.607931725965727,
+   "rmsd_A": 0.9861130349699814,
+   "tm_score": 0.9801468036654563
+  },
+  "frames": 0,
+  "triangles": "93248 triangles, unit \u00c5",
+  "style": "gate",
+  "image": "assets/renders/kabsch_align.webp"
+ },
+ "molecule3d": {
+  "run": "r0003",
+  "instrument_hash": "e1aab44244732c4af09ef6463738ff0c383b4ac7c3ab31f2c5047911ce9727f4",
+  "duration_s": 0.072,
+  "inputs": {
+   "forcefield": "mmff",
+   "max_iterations": 2000,
+   "seed": 42,
+   "smiles": "Cc1ccc(NC(=O)c2ccc(CN3CCN(C)CC3)cc2)cc1Nc1nccc(-c2cccnc2)n1 imatinib"
+  },
+  "values": {
+   "atoms": 68,
+   "count": 1,
+   "energy_kcal_mol": 31.98293639222758,
+   "forcefield": "mmff",
+   "heavy_atoms": 37,
+   "heavy_bond_max": 1.5388020474113568,
+   "heavy_bond_mean": 1.4167272890121463,
+   "heavy_bond_min": 1.2212804367857069,
+   "name": "imatinib",
+   "planarity_rms": 1.345405891394496
+  },
+  "frames": 0,
+  "triangles": "25216 triangles, unit \u00c5",
+  "style": "gate",
+  "image": "assets/renders/molecule3d.webp"
+ },
+ "optics": {
+  "run": "r0006",
+  "instrument_hash": "a220c09849ea2fa50b7567d3f06038d4837b7538c9eb295a168df7d64e72f4a8",
+  "duration_s": 0.022,
+  "inputs": {
+   "air_conductivity_W_mK": 0.0262,
+   "beam": {
+    "per_sphere": 1,
+    "pointing_error_mm": 0.2,
+    "reach_min": 0.0001,
+    "waist_mm": 0.4
+   },
+   "box": {
+    "board_hx_mm": 84,
+    "board_hy_mm": 126,
+    "board_z_mm": 30,
+    "wall_transmittance": 0.3,
+    "wall_x_mm": 84,
+    "wall_y_mm": 126
+   },
+   "eyes": [
+    {
+     "group": "g",
+     "name": "side",
+     "position_mm": [
+      0,
+      500,
+      0
+     ]
+    },
+    {
+     "group": "g",
+     "name": "behind",
+     "position_mm": [
+      -500,
+      0,
+      0
+     ]
+    }
+   ],
+   "fov_deg": 34,
+   "lit": [
+    1
+   ],
+   "mode": "pair",
+   "nusselt": 2.0,
+   "phase_min": 0.25,
+   "projectors": [
+    {
+     "name": "P1",
+     "position_mm": [
+      -150,
+      0,
+      0
+     ],
+     "power_mW": 10,
+     "scan": "vector"
+    }
+   ],
+   "seen_min": 0.5,
+   "sites": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     10,
+     0,
+     0
+    ]
+   ],
+   "sphere": {
+    "radius_mm": 0.5
+   }
+  },
+  "values": {
+   "crosstalk_ratio": 24.751770621194048,
+   "exit_beams_over_limit": 0,
+   "exit_far_closed_mW": 0.01592987876070287,
+   "exit_far_mW": 0.015929878760702874,
+   "fresnel_R": 0.038725181851905606,
+   "ghost_ratio": 0.038725181851905606,
+   "light_force_over_grip": 1.6059449750568876e-05,
+   "lit_n": 1,
+   "max_dT_K": 0.09385761610064595,
+   "max_exit_mW_peak": 0.015929878760702874,
+   "max_sphere_power_mW": 0.30901579229205195,
+   "median_lit_luminance_headon": 19829.569031496816,
+   "mode": "pair",
+   "projectors_n": 1,
+   "reach_far": 0.038626974036506494,
+   "reach_far_closed": 0.038626974036506494,
+   "reach_fraction": 1.0,
+   "reach_fraction_any_exit": 1.0,
+   "reach_median": 0.45888642544388714,
+   "reach_worst": 0.038626974036506494,
+   "seen_behind": 0.0,
+   "seen_side": 1.0,
+   "sites_n": 2,
+   "two_projector_fraction": 0.0,
+   "unreached_lit_n": 0,
+   "worst_contrast": 0.0,
+   "worst_seen_fraction": 0.0
+  },
+  "frames": 0,
+  "triangles": "264 triangles, unit 1",
+  "style": "gate",
+  "image": "assets/renders/optics.webp"
+ },
+ "pdb_parse": {
+  "run": "r0003",
+  "instrument_hash": "3a892561449205a788c4d238a861b246b2d16b8f583b121a0f4e4fb9a596a891",
+  "duration_s": 0.049,
+  "inputs": {
+   "structure_file": "@r0002/1IEP.pdb"
+  },
+  "values": {
+   "atom_count": 4458,
+   "chain_count": 2,
+   "hetatm_count": 252,
+   "radius_of_gyration_A": 31.96838671225735,
+   "residue_count": 548
+  },
+  "frames": 36,
+  "triangles": "116136 triangles, unit \u00c5",
+  "style": "gate",
+  "image": "assets/renders/pdb_parse.webp"
+ },
+ "strip": {
+  "run": "r0005",
+  "instrument_hash": "cfa0a9f641d2cd9507ef02fe9e96fda91de2ecc0a9cd8531fa292ff20f939e82",
+  "duration_s": 0.147,
+  "inputs": {
+   "alpha_deg": 0,
+   "beta_deg": 0.0,
+   "config": "bidirectional",
+   "imperfection_deg": 0,
+   "load_at": 0.5,
+   "margin": 0.5,
+   "nodes": 400,
+   "precompressions": [
+    0.0001
+   ]
+  },
+  "values": {
+   "config": "bidirectional",
+   "load_at": 0.5,
+   "nodes": 400,
+   "theta_left_deg": 0.0,
+   "theta_right_deg": 0.0
+  },
+  "frames": 0,
+  "triangles": "4824 triangles, unit L",
+  "style": "gate",
+  "image": "assets/renders/strip.webp"
+ },
+ "surface_finish": {
+  "run": "r0003",
+  "instrument_hash": "de41cdd3643873cd4a1d30cabdfa18c64d721cc8b8577f81eac6823c39032f11",
+  "duration_s": 0.024,
+  "inputs": {
+   "base_roughness": 0.3,
+   "depth_mm": 0.3,
+   "finish": "knurled",
+   "pitch_mm": 1.0,
+   "resolution": 128,
+   "tile_size_mm": 10.0
+  },
+  "values": {
+   "finish": "knurled",
+   "mean_roughness": 0.46662597656262444,
+   "metallic": 0.85,
+   "normal_unit_error": 2.220446049250313e-16,
+   "ra_um": 59.367513656615714,
+   "resolution": 128,
+   "rq_um": 70.84863347880687,
+   "tile_size_mm": 10.0
+  },
+  "frames": 0,
+  "triangles": "4418 triangles, unit mm",
+  "style": "gate",
+  "image": "assets/renders/surface_finish.webp"
+ },
+ "trajectory": {
+  "run": "r0003",
+  "instrument_hash": "e1fe69f93dd3b3ef0a784b0d871053b16af2e76262c084d55528ed3306c0f1ae",
+  "duration_s": 0.026,
+  "inputs": {
+   "air_density_kg_m3": 1.225,
+   "azimuth_deg": 0.0,
+   "cd": 0.47,
+   "cl_magnus": 0.0,
+   "dt_s": 0.001,
+   "elevation_deg": 45.0,
+   "g_mps2": 9.80665,
+   "ground_z_m": 0.0,
+   "high_arc": false,
+   "mass_kg": 0.01,
+   "max_time_s": 20.0,
+   "mode": "forward",
+   "speed_mps": 20.0,
+   "spin_rad_s": [
+    0,
+    0,
+    0
+   ],
+   "start_m": [
+    0,
+    0,
+    0
+   ],
+   "wind_mps": [
+    0,
+    0,
+    0
+   ]
+  },
+  "values": {
+   "apex_z_m": 9.727058417881638,
+   "azimuth_deg": 0.0,
+   "elevation_deg": 45.0,
+   "energy_density_J_per_m2": 20000.0,
+   "flight_time_s": 2.8165469316525398,
+   "impact_energy_J": 1.6913512367985226,
+   "impact_speed_mps": 18.392124601570764,
+   "launch_energy_J": 2.0,
+   "mode": "forward",
+   "range_m": 37.40902848918366,
+   "reachable": true,
+   "terminal_velocity_mps": 58.36578920518485
+  },
+  "frames": 0,
+  "triangles": "6452 triangles, unit m",
+  "style": "gate",
+  "image": "assets/renders/trajectory.webp"
+ },
+ "transducer": {
+  "run": "r0010",
+  "instrument_hash": "4daa0d3c12d47e8012bb3c243464548cae8610ea1c9ae7db6dd1be7b4ea6b95e",
+  "duration_s": 0.021,
+  "inputs": {
+   "beam_E_Pa": 200000000000.0,
+   "beam_density_kg_per_m3": 7800,
+   "beam_thickness_m": 0.001,
+   "beam_width_m": 0.01,
+   "bond_E_Pa": 3000000000.0,
+   "bond_density_kg_per_m3": 1200,
+   "bond_thickness_m": 0,
+   "elements": 240,
+   "length_m": 0.1,
+   "patches": [],
+   "shape": "static",
+   "tip_inertia_kg_m2": 0,
+   "tip_mass_kg": 0.01,
+   "tip_offset_m": 0,
+   "wiring": "parallel"
+  },
+  "values": {
+   "beam_mass_kg": 0.0078000000000000005,
+   "beam_share_kg": 0.001838571428571429,
+   "coupling_k2": 0.0,
+   "effective_mass_kg": 0.01183857142857143,
+   "forcing_mass_kg": 0.012925,
+   "forcing_ratio": 1.09177024254857,
+   "frequency_split_pct": 0.0,
+   "length_m": 0.1,
+   "oc_frequency_Hz": 32.70811261679288,
+   "ok": true,
+   "patch_strain_per_mm": 0.0,
+   "sc_frequency_Hz": 32.70811261679288,
+   "second_mode_Hz": 374.20832950223786,
+   "shape": "static",
+   "static_stiffness_N_per_m": 500.0000000000004,
+   "stiffness_N_per_m": 500.00000000007594,
+   "stress_bare_peak_at_mm": 0.0,
+   "stress_peak_at_mm": 0.0,
+   "stress_per_mm_MPa": 29.999999999999954,
+   "stress_per_mm_bare_MPa": 29.999999999999957,
+   "theta_N_per_V": 0.0,
+   "tip_mass_kg": 0.01,
+   "wiring": "parallel"
+  },
+  "frames": 0,
+  "triangles": "1948 triangles, unit mm",
+  "style": "gate",
+  "image": "assets/renders/transducer.webp"
+ }
+}

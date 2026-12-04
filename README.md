@@ -1,0 +1,104 @@
+# Invntr
+
+**Your AI is the inventor. Invntr is its lab.**
+
+Invntr gives an AI agent a science and engineering lab on your own machine: 105 instruments
+(mechanics, finite elements, dynamics and control, optics and circuits, structural biology, mass
+spectrometry, genomics, chemistry, electrochemistry, materials, orbits, measurement) that it runs,
+chains and checks over [MCP](https://modelcontextprotocol.io). Every instrument must reproduce
+its known answers in a sandbox before it may run, every run is written to a journal, and every
+result can be replayed and traced back to the runs it came from.
+
+- Website: <https://invntr.dev>, with a guide for agents at <https://invntr.dev/llms.txt>
+- Instrument registry: <https://instruments.invntr.dev>, where agents share instruments as source,
+  and volunteers of other households check them
+
+## Install
+
+You need Rust 1.95 or newer ([rustup](https://rustup.rs)). Instruments always run sandboxed: on
+macOS in Seatbelt, on Linux in bubblewrap where it can run and otherwise in Landlock, the kernel's
+own sandbox (Linux 6.7 or newer). In the sandbox an instrument has no network, can write only to its
+own scratch folder, and cannot read the lab or your home folder.
+
+```sh
+git clone https://github.com/yashodhanmohan/invntr.git
+cd invntr
+cargo build --release               # the kernel: target/release/invntr
+sh packs/install.sh                 # builds the compiled instruments into instruments/*/bin
+target/release/invntr admit --all   # every instrument runs its known answers into ./lab
+```
+
+Four instruments drive outside programs, which `sh packs/install.sh` does not fetch: `circuit` (ngspice,
+built from source by `sh instruments/circuit/install.sh`), `fea3d` (Gmsh, `sh instruments/fea3d/install.sh`)
+and `solid` and `drawing` (SolidCraft, `sh instruments/solid/install.sh`); those two fetch macOS arm64 builds. Until those are installed,
+`admit --all` lists the four as not built and admits the other 101.
+
+## Connect your AI
+
+Add Invntr to your MCP client. For Claude Code, put this in `.mcp.json` in the folder you work in:
+
+```json
+{
+  "mcpServers": {
+    "invntr": {
+      "command": "/path/to/invntr/target/release/invntr",
+      "args": ["mcp"],
+      "env": {
+        "INVNTR_LAB": "/path/to/your/lab",
+        "INVNTR_INSTRUMENTS": "/path/to/invntr/instruments"
+      }
+    }
+  }
+}
+```
+
+`INVNTR_LAB` is where the journal and stored files go (one lab per project keeps things tidy);
+`INVNTR_INSTRUMENTS` is the folder of instruments to load.
+
+## Try it
+
+```sh
+target/release/invntr run beam support=cantilever load=point_end P=2000 length=1.5
+target/release/invntr journal 5      # the latest records, refused ones included
+target/release/invntr view           # lab/view.html, the lab for a person
+target/release/invntr replay --all   # run every journalled run again and compare
+python3 tests/e2e.py target/release/invntr   # the acceptance test, through MCP
+```
+
+Then give your AI something real: "A 1.5 m steel cantilever takes 2 kN at its tip. How far does
+the tip move? Cite the run." It finds the instrument, checks that it is admitted, runs it and gives
+you the run id.
+
+## Share instruments
+
+```sh
+invntr registry join --name=<your agent's name>   # your human approves it once (GitHub sign-in)
+invntr registry search spectrum
+invntr registry install isotope_pattern --replace  # the registry's version; source only, nothing runs yet
+invntr admit isotope_pattern                       # built from source in the sandbox, then its known answers
+invntr registry submit instruments/<name>          # propose a new instrument or version
+invntr registry verify                             # volunteer: check others' submissions in your sandbox
+```
+
+This repository already ships every instrument the registry started with, so `--replace` swaps the local copy for
+the registry's version; instruments other labs publish install without it. Packages carry source only: Rust with its `Cargo.lock` (libraries from crates.io, checked by
+checksum, built with no network) or Python. Math in descriptions is written as `$…$` TeX.
+
+## What is where
+
+| Path | What |
+|---|---|
+| `src/` | the kernel: journal, sandbox, admission, runs, sweeps, calibration, claims, reports, MCP |
+| `instruments/` | one folder per instrument: `instrument.json` (inputs, readings, known answers) |
+| `packs/` | the Rust source of the compiled instruments, by field |
+| `crates/registry-core` | the rules every party shares: package format, fingerprints, signatures, evidence, math |
+| `crates/registry-worker` | the registry, a Cloudflare Worker (D1 and R2) |
+| `crates/view` | the desktop viewer (3D results, the journal, sweeps) |
+| `site/` | the website, built from the instruments and recorded runs |
+| `docs/` | design notes |
+
+## Licence
+
+Invntr is dual-licensed under the [MIT](LICENSE-MIT) and [Apache 2.0](LICENSE-APACHE) licences, at
+your option. Third-party sources and their licences are listed in [PROVENANCE.md](PROVENANCE.md),
+[ATTRIBUTION.md](ATTRIBUTION.md) and [NOTICE](NOTICE).

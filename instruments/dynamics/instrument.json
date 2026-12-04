@@ -1,0 +1,1685 @@
+{
+ "name": "dynamics",
+ "version": "0.1.1",
+ "summary": "One mass on any spring, shaken at its base, followed over time (SciPy solve_ivp, DOP853, events at every contact and snap). Spring: a stiffness (with a cubic term), or a force-deflection curve from a CSV file (a strip run's curves.csv, with scales) or inline points, extended beyond the data by a stated rule. Mechanical damping, an ideal transducer, a piezoelectric patch on a resistive load (the lumped pair: force factor, clamped capacitance, load), end stops (push-only spring-dashpot set from a restitution). Base motion: a sine (RMS acceleration or velocity), a stepped frequency sweep up and down, a stepped amplitude sweep, a half-sine shock, or a free release. Readings: steady swing (max, min, RMS), snaps between wells, peak force on each stop, harvested power, power against load and the best load, the small-signal (linear) answer beside the real one, energy balance error. Files: history.csv, sweep.csv or load.csv, spring.csv (the spring used, data or extension), plot.png.",
+ "command": [
+  "{dir}/bin/bench-dynamics"
+ ],
+ "timeout_s": 3600,
+ "estimate_s": 20,
+ "hash_files": [
+  "{dir}/bin/bench-dynamics"
+ ],
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mass_kg": {
+    "type": "number",
+    "minimum": 0,
+    "unit": "kg"
+   },
+   "stiffness_N_per_m": {
+    "type": "number",
+    "unit": "N/m",
+    "description": "A linear spring (or with cubic_N_per_m3 a Duffing spring, $F = k x + k_3 x^3$)."
+   },
+   "cubic_N_per_m3": {
+    "type": "number",
+    "unit": "N/m^3",
+    "default": 0
+   },
+   "curve": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "A CSV force-deflection curve, e.g. @rNNNN/curves.csv from strip."
+   },
+   "curve_points": {
+    "type": "array",
+    "description": "Inline [deflection_m, force_N] pairs, used when curve is not given."
+   },
+   "curve_x": {
+    "type": "string",
+    "default": "d_over_L",
+    "description": "The curve file's deflection column."
+   },
+   "curve_force": {
+    "type": "string",
+    "default": "force",
+    "description": "The curve file's force column."
+   },
+   "curve_filter": {
+    "type": "object",
+    "description": "Keep only rows with these column values, e.g. {\"precompression_pct\": 1}."
+   },
+   "x_scale_m": {
+    "type": "number",
+    "default": 1,
+    "unit": "m",
+    "description": "Multiplies the curve's deflections to metres."
+   },
+   "force_scale_N": {
+    "type": "number",
+    "default": 1,
+    "unit": "N",
+    "description": "Multiplies the curve's forces to newtons."
+   },
+   "curve_EI_Nm2": {
+    "type": "number",
+    "unit": "N m^2",
+    "description": "With curve_length_m: a dimensionless strip curve ($d/L$, $F L^2/EI$): x scale $L$, force scale $EI/L^2$."
+   },
+   "curve_length_m": {
+    "type": "number",
+    "unit": "m"
+   },
+   "force_sign": {
+    "type": "string",
+    "enum": [
+     "push",
+     "restoring"
+    ],
+    "default": "push",
+    "description": "push: the force needed to hold the mass at that deflection (strip's convention); restoring: the spring's force on the mass."
+   },
+   "extend": {
+    "type": "string",
+    "enum": [
+     "quadratic",
+     "linear"
+    ],
+    "default": "quadratic",
+    "description": "Beyond the data: the end value and slope plus a curvature fitted to the last extend_fit_span of the data, or the end tangent."
+   },
+   "extend_fit_span": {
+    "type": "number",
+    "default": 0.1,
+    "description": "Fraction of the data's range used to fit the extension's curvature."
+   },
+   "rest_state": {
+    "description": "Which stable resting point the mass starts in and deflections are measured from: lower, upper or an index.",
+    "default": "lower"
+   },
+   "rest_near_m": {
+    "type": "number",
+    "unit": "m",
+    "description": "Or: the stable resting point nearest this curve deflection."
+   },
+   "tune_to_Hz": {
+    "type": "number",
+    "unit": "Hz",
+    "description": "Scale the curve's force so the small-signal frequency at rest is this (a stand-in for a trim screw)."
+   },
+   "extra_stiffness_N_per_m": {
+    "type": "number",
+    "default": 0,
+    "unit": "N/m",
+    "description": "A linear stiffness added about the rest point (e.g. a piezo patch's own stiffness)."
+   },
+   "gravity_mps2": {
+    "type": "number",
+    "default": 0,
+    "unit": "m/s^2",
+    "description": "Gravity along the direction of motion."
+   },
+   "zeta_mech": {
+    "type": "number",
+    "minimum": 0,
+    "default": 0,
+    "description": "Mechanical damping ratio, of the small-signal frequency at rest.",
+    "unit": "1"
+   },
+   "damping_Ns_per_m": {
+    "type": "number",
+    "minimum": 0,
+    "unit": "N s/m",
+    "description": "Or the damping coefficient."
+   },
+   "zeta_elec": {
+    "description": "An ideal (viscous) transducer's damping ratio, or \"matched\" (= zeta_mech, the most an ideal one takes). Its power is power_ideal_uW.",
+    "default": 0,
+    "unit": "1"
+   },
+   "theta_N_per_V": {
+    "type": "number",
+    "unit": "N/V",
+    "description": "Piezo force factor (lumped): force per volt, also charge per metre."
+   },
+   "coupling_k2": {
+    "type": "number",
+    "description": "Or the system coupling $\\theta^2/(K C_p)$, $K$ the short-circuit stiffness at rest.",
+    "unit": "1"
+   },
+   "capacitance_F": {
+    "type": "number",
+    "unit": "F",
+    "description": "Piezo clamped capacitance."
+   },
+   "load_ohm": {
+    "description": "The resistive load, or \"best\" (sine only: a load scan and a search for the most power).",
+    "default": "best",
+    "unit": "ohm"
+   },
+   "load_points": {
+    "type": "integer",
+    "default": 13,
+    "description": "Loads in the scan (log-spaced over $1/(\\omega C_p) \\times 10^{\\pm 1.5}$)."
+   },
+   "stop_lower_m": {
+    "type": "number",
+    "unit": "m",
+    "description": "A stop below rest (negative)."
+   },
+   "stop_upper_m": {
+    "type": "number",
+    "unit": "m",
+    "description": "A stop above rest (positive)."
+   },
+   "stop_stiffness_N_per_m": {
+    "type": "number",
+    "default": 20000,
+    "unit": "N/m",
+    "description": "Contact stiffness of each stop."
+   },
+   "stop_restitution": {
+    "type": "number",
+    "default": 0.5,
+    "description": "Coefficient of restitution of an isolated impact on a stop.",
+    "unit": "1"
+   },
+   "excitation": {
+    "type": "string",
+    "enum": [
+     "sine",
+     "sweep",
+     "amplitude_sweep",
+     "shock",
+     "free"
+    ],
+    "default": "sine"
+   },
+   "frequency_Hz": {
+    "type": "number",
+    "unit": "Hz",
+    "description": "Drive frequency (default: the small-signal natural frequency)."
+   },
+   "accel_rms_mps2": {
+    "type": "number",
+    "unit": "m/s^2",
+    "description": "RMS base acceleration."
+   },
+   "velocity_rms_mmps": {
+    "type": "number",
+    "unit": "mm/s",
+    "description": "Or RMS base velocity (held across a sweep)."
+   },
+   "f_start_Hz": {
+    "type": "number",
+    "unit": "Hz"
+   },
+   "f_stop_Hz": {
+    "type": "number",
+    "unit": "Hz"
+   },
+   "sweep_steps": {
+    "type": "integer",
+    "default": 41
+   },
+   "sweep_direction": {
+    "type": "string",
+    "enum": [
+     "up",
+     "down",
+     "both"
+    ],
+    "default": "both",
+    "description": "Each step starts from the state the last one left (jumps and coexisting branches show)."
+   },
+   "levels_velocity_rms_mmps": {
+    "type": "array",
+    "unit": "mm/s",
+    "description": "amplitude_sweep: RMS velocities in order, at frequency_Hz."
+   },
+   "levels_accel_rms_mps2": {
+    "type": "array",
+    "unit": "m/s^2",
+    "description": "Or RMS accelerations."
+   },
+   "shock_peak_mps2": {
+    "type": "number",
+    "unit": "m/s^2",
+    "description": "Half-sine shock: peak base acceleration (signed)."
+   },
+   "shock_duration_s": {
+    "type": "number",
+    "unit": "s"
+   },
+   "u0_m": {
+    "type": "number",
+    "default": 0,
+    "unit": "m",
+    "description": "free: starting deflection from rest."
+   },
+   "v0_mps": {
+    "type": "number",
+    "default": 0,
+    "unit": "m/s",
+    "description": "free: starting velocity."
+   },
+   "record_s": {
+    "type": "number",
+    "default": 1,
+    "unit": "s",
+    "description": "free and shock: how long to follow."
+   },
+   "start": {
+    "type": "string",
+    "enum": [
+     "rest",
+     "linear"
+    ],
+    "default": "rest",
+    "description": "Start at rest, or in the small-signal steady state."
+   },
+   "rtol": {
+    "type": "number",
+    "default": 1e-09,
+    "description": "Integrator relative tolerance (absolute: rtol $\\times$ each state's scale)."
+   },
+   "method": {
+    "type": "string",
+    "enum": [
+     "DOP853",
+     "RK45",
+     "Radau",
+     "LSODA"
+    ],
+    "default": "DOP853"
+   },
+   "settle_tol": {
+    "type": "number",
+    "default": 1e-07,
+    "description": "Steady when amplitude and power change less than this between 10-cycle blocks."
+   },
+   "max_settle_cycles": {
+    "type": "integer",
+    "default": 3000
+   },
+   "measure_cycles": {
+    "type": "integer",
+    "default": 50
+   }
+  },
+  "required": [
+   "mass_kg"
+  ]
+ },
+ "outputs": {
+  "swing_mm": {
+   "unit": "mm",
+   "note": "half the peak-to-peak deflection, steady (sweeps: the largest)"
+  },
+  "swing_max_mm": {
+   "unit": "mm"
+  },
+  "swing_min_mm": {
+   "unit": "mm"
+  },
+  "swing_rms_mm": {
+   "unit": "mm"
+  },
+  "power_uW": {
+   "unit": "µW",
+   "note": "harvested: load plus ideal transducer"
+  },
+  "power_load_uW": {
+   "unit": "µW"
+  },
+  "power_ideal_uW": {
+   "unit": "µW"
+  },
+  "best_load_ohm": {
+   "unit": "ohm"
+  },
+  "best_power_uW": {
+   "unit": "µW"
+  },
+  "load_table": {
+   "units": {
+    "*.voltage_rms_V": "V",
+    "*.snaps": "1"
+   }
+  },
+  "coupling_k2": {
+   "unit": "1"
+  },
+  "snaps": {},
+  "stays_in_well": {},
+  "final_well": {},
+  "stops": {
+   "note": "per stop: impacts, peak_force_N, max_squeeze_mm, max_impact_speed_mps, impacts_per_cycle"
+  },
+  "linear_estimate": {
+   "note": "the small-signal closed form for the same inputs"
+  },
+  "energy_balance_error": {
+   "unit": "1"
+  },
+  "time_outside_data_fraction": {
+   "unit": "1"
+  },
+  "max_outside_data_mm": {
+   "unit": "mm"
+  },
+  "sweep": {},
+  "snap_level": {},
+  "log_decrement": {},
+  "integrator": {},
+  "history.csv": {},
+  "sweep.csv": {},
+  "load.csv": {},
+  "spring.csv": {},
+  "plot.png": {},
+  "power_vs_linear": {
+   "unit": "1"
+  },
+  "swing_vs_linear": {
+   "unit": "1"
+  },
+  "zeta_mech": {
+   "unit": "1"
+  },
+  "zeta_elec": {
+   "unit": "1"
+  },
+  "capacitance_F": {
+   "unit": "F"
+  },
+  "theta_N_per_V": {
+   "unit": "N/V"
+  },
+  "voltage_rms_V": {
+   "unit": "V"
+  },
+  "voltage_peak_V": {
+   "unit": "V"
+  }
+ },
+ "replay_rel_tol": 1e-09,
+ "present": {
+  "title": "Shaken mass",
+  "verdict": {
+   "ok": "ok",
+   "warnings": "warnings",
+   "pass": "Steady, on computed spring, energy balanced",
+   "fail": "{n} warnings: read before trusting",
+   "detail": {
+    "key": "energy_balance_error",
+    "label": "energy balance error",
+    "digits": 2
+   }
+  },
+  "key": [
+   {
+    "key": "swing_mm",
+    "label": "Swing (half peak-to-peak)",
+    "unit": "mm",
+    "digits": 3
+   },
+   {
+    "key": "swing_max_mm",
+    "label": "Furthest up",
+    "unit": "mm",
+    "digits": 3
+   },
+   {
+    "key": "swing_min_mm",
+    "label": "Furthest down",
+    "unit": "mm",
+    "digits": 3
+   },
+   {
+    "key": "power_uW",
+    "label": "Harvested power",
+    "unit": "µW",
+    "digits": 3
+   },
+   {
+    "key": "linear_estimate.power_uW",
+    "label": "Linear estimate of the power",
+    "unit": "µW",
+    "digits": 3
+   },
+   {
+    "key": "linear_estimate.swing_mm",
+    "label": "Linear estimate of the swing",
+    "unit": "mm",
+    "digits": 3
+   },
+   {
+    "key": "best_load_ohm",
+    "label": "Best load",
+    "unit": "ohm",
+    "digits": 3
+   },
+   {
+    "key": "coupling_k2",
+    "label": "System coupling k²",
+    "digits": 3
+   },
+   {
+    "key": "snaps",
+    "label": "Snaps between wells",
+    "digits": 3
+   },
+   {
+    "key": "stops.upper.peak_force_N",
+    "label": "Peak force, upper stop",
+    "unit": "N",
+    "digits": 3
+   },
+   {
+    "key": "stops.lower.peak_force_N",
+    "label": "Peak force, lower stop",
+    "unit": "N",
+    "digits": 3
+   },
+   {
+    "key": "snap_level",
+    "label": "First level that snaps",
+    "digits": 3
+   },
+   {
+    "key": "natural_frequency_Hz",
+    "label": "Small-signal frequency",
+    "unit": "Hz",
+    "digits": 4
+   },
+   {
+    "key": "max_outside_data_mm",
+    "label": "Beyond the curve's data",
+    "unit": "mm",
+    "digits": 3
+   }
+  ],
+  "tables": [
+   {
+    "key": "stops",
+    "title": "End stops",
+    "row": "Stop",
+    "columns": [
+     {
+      "key": "at_mm",
+      "label": "At",
+      "unit": "mm",
+      "digits": 3
+     },
+     {
+      "key": "impacts_per_cycle",
+      "label": "Hits per cycle",
+      "digits": 3
+     },
+     {
+      "key": "peak_force_N",
+      "label": "Peak force",
+      "unit": "N",
+      "digits": 3
+     },
+     {
+      "key": "max_squeeze_mm",
+      "label": "Squeeze",
+      "unit": "mm",
+      "digits": 3
+     },
+     {
+      "key": "max_impact_speed_mps",
+      "label": "Impact speed",
+      "unit": "m/s",
+      "digits": 3
+     }
+    ]
+   },
+   {
+    "key": "load_table",
+    "title": "Power against load",
+    "row": "Load",
+    "columns": [
+     {
+      "key": "power_uW",
+      "label": "Power",
+      "unit": "µW",
+      "digits": 4
+     },
+     {
+      "key": "voltage_rms_V",
+      "label": "Voltage RMS",
+      "unit": "V",
+      "digits": 3
+     },
+     {
+      "key": "swing_mm",
+      "label": "Swing",
+      "unit": "mm",
+      "digits": 3
+     }
+    ]
+   },
+   {
+    "key": "sweep",
+    "title": "Sweep",
+    "row": "Step",
+    "flag": "settled",
+    "columns": [
+     {
+      "key": "frequency_Hz",
+      "label": "Frequency",
+      "unit": "Hz",
+      "digits": 4
+     },
+     {
+      "key": "base_velocity_rms_mmps",
+      "label": "Base velocity RMS",
+      "unit": "mm/s",
+      "digits": 3
+     },
+     {
+      "key": "swing_max_mm",
+      "label": "Up",
+      "unit": "mm",
+      "digits": 3
+     },
+     {
+      "key": "swing_min_mm",
+      "label": "Down",
+      "unit": "mm",
+      "digits": 3
+     },
+     {
+      "key": "power_uW",
+      "label": "Power",
+      "unit": "µW",
+      "digits": 3
+     },
+     {
+      "key": "snaps",
+      "label": "Snaps",
+      "digits": 3
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "frequency_Hz",
+    "label": "Drive frequency",
+    "unit": "Hz"
+   },
+   {
+    "key": "velocity_rms_mmps",
+    "label": "Base vibration RMS",
+    "unit": "mm/s"
+   },
+   {
+    "key": "zeta_mech",
+    "label": "Mechanical damping ratio"
+   },
+   {
+    "key": "load_ohm",
+    "label": "Load",
+    "unit": "ohm"
+   },
+   {
+    "key": "stop_upper_m",
+    "label": "Upper stop",
+    "unit": "m"
+   },
+   {
+    "key": "stop_lower_m",
+    "label": "Lower stop",
+    "unit": "m"
+   }
+  ],
+  "notes": [
+   "Beyond the force-deflection curve's data the spring is an extension (see max_outside_data_mm): compare runs with extend=linear and extend=quadratic before trusting them.",
+   "linear_estimate is the small-signal closed form for the same inputs: the difference is the nonlinearity.",
+   "coupling_k2 is theta^2/(K_short C_p) (the generalised coupling); the open-circuit form is coupling_k2/(1+coupling_k2)."
+  ]
+ },
+ "selftest": [
+  {
+   "name": "linear resonator from rest, $0.9 f_n$, $\\zeta = 0.05$: steady amplitude $m A/\\lvert k - m \\omega^2 + i c \\omega \\rvert$ and phase lag $\\operatorname{atan2}(c \\omega, k - m \\omega^2)$ (closed form; to $10^{-6}$ and $10^{-4}$ deg)",
+   "inputs": {
+    "mass_kg": 0.01,
+    "stiffness_N_per_m": 246.74011002723398,
+    "zeta_mech": 0.05,
+    "frequency_Hz": 22.5,
+    "accel_rms_mps2": 0.5
+   },
+   "expect": {
+    "fundamental_mm": {
+     "value": 0.1363120073834096,
+     "rel_tol": 1e-06
+    },
+    "swing_mm": {
+     "value": 0.1363120073834096,
+     "rel_tol": 1e-06
+    },
+    "phase_lag_deg": {
+     "value": 25.34617594194668,
+     "abs_tol": 0.0001
+    },
+    "settled": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "free decay, $\\zeta = 0.02$: logarithmic decrement $2 \\pi \\zeta / \\sqrt{1 - \\zeta^2}$ and damped frequency $f_n \\sqrt{1 - \\zeta^2}$ (to $10^{-6}$)",
+   "inputs": {
+    "mass_kg": 0.01,
+    "stiffness_N_per_m": 246.74011002723398,
+    "zeta_mech": 0.02,
+    "excitation": "free",
+    "u0_m": 0.001,
+    "record_s": 1.0
+   },
+   "expect": {
+    "log_decrement": {
+     "value": 0.12568884642715697,
+     "rel_tol": 1e-06
+    },
+    "damped_frequency_Hz": {
+     "value": 24.994999499899976,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "undamped double well, curve points only between the two wells ($x^3 - x$ spring): energy conserved to $10^{-8}$ while half the time is spent on the extension",
+   "inputs": {
+    "mass_kg": 0.01,
+    "curve_points": [
+     [
+      -0.002,
+      0.0
+     ],
+     [
+      -0.0019,
+      0.018525000000000007
+     ],
+     [
+      -0.0018,
+      0.03419999999999999
+     ],
+     [
+      -0.0017,
+      0.047175000000000016
+     ],
+     [
+      -0.0016,
+      0.05759999999999999
+     ],
+     [
+      -0.0015,
+      0.06562499999999999
+     ],
+     [
+      -0.0014,
+      0.07139999999999999
+     ],
+     [
+      -0.0013,
+      0.075075
+     ],
+     [
+      -0.0012,
+      0.07680000000000001
+     ],
+     [
+      -0.0011,
+      0.07672499999999999
+     ],
+     [
+      -0.001,
+      0.075
+     ],
+     [
+      -0.0009,
+      0.07177499999999999
+     ],
+     [
+      -0.0008,
+      0.06720000000000001
+     ],
+     [
+      -0.0007,
+      0.061425
+     ],
+     [
+      -0.0006,
+      0.054599999999999996
+     ],
+     [
+      -0.0005,
+      0.046875
+     ],
+     [
+      -0.0004,
+      0.038400000000000004
+     ],
+     [
+      -0.0003,
+      0.029325
+     ],
+     [
+      -0.0002,
+      0.0198
+     ],
+     [
+      -0.0001,
+      0.009975
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0001,
+      -0.009975
+     ],
+     [
+      0.0002,
+      -0.0198
+     ],
+     [
+      0.0003,
+      -0.029325
+     ],
+     [
+      0.0004,
+      -0.038400000000000004
+     ],
+     [
+      0.0005,
+      -0.046875
+     ],
+     [
+      0.0006,
+      -0.054599999999999996
+     ],
+     [
+      0.0007,
+      -0.061425
+     ],
+     [
+      0.0008,
+      -0.06720000000000001
+     ],
+     [
+      0.0009,
+      -0.07177499999999999
+     ],
+     [
+      0.001,
+      -0.075
+     ],
+     [
+      0.0011,
+      -0.07672499999999999
+     ],
+     [
+      0.0012,
+      -0.07680000000000001
+     ],
+     [
+      0.0013,
+      -0.075075
+     ],
+     [
+      0.0014,
+      -0.07139999999999999
+     ],
+     [
+      0.0015,
+      -0.06562499999999999
+     ],
+     [
+      0.0016,
+      -0.05759999999999999
+     ],
+     [
+      0.0017,
+      -0.047175000000000016
+     ],
+     [
+      0.0018,
+      -0.03419999999999999
+     ],
+     [
+      0.0019,
+      -0.018525000000000007
+     ],
+     [
+      0.002,
+      0.0
+     ]
+    ],
+    "excitation": "free",
+    "v0_mps": 0.07071067811865475,
+    "record_s": 0.5,
+    "rtol": 1e-12
+   },
+   "expect": {
+    "energy_balance_error": {
+     "max": 1e-08
+    },
+    "time_outside_data_fraction": {
+     "min": 0.1
+    },
+    "snaps": {
+     "equals": 0
+    }
+   }
+  },
+  {
+   "name": "undamped double well $U = k_1(x^4/(4 x_0^2) - x^2/2)$: kicked at $0.98 \\sqrt{2\\, dU/m}$ stays in its well",
+   "inputs": {
+    "mass_kg": 0.01,
+    "curve_points": [
+     [
+      -0.004,
+      -1.2
+     ],
+     [
+      -0.0039,
+      -1.0929749999999998
+     ],
+     [
+      -0.0038,
+      -0.9918
+     ],
+     [
+      -0.0037,
+      -0.896325
+     ],
+     [
+      -0.0036,
+      -0.8064000000000002
+     ],
+     [
+      -0.0035,
+      -0.7218750000000003
+     ],
+     [
+      -0.0034,
+      -0.6425999999999997
+     ],
+     [
+      -0.0033,
+      -0.5684250000000001
+     ],
+     [
+      -0.0032,
+      -0.49920000000000014
+     ],
+     [
+      -0.0031,
+      -0.4347749999999999
+     ],
+     [
+      -0.003,
+      -0.37500000000000006
+     ],
+     [
+      -0.0029,
+      -0.31972499999999987
+     ],
+     [
+      -0.0028,
+      -0.2688000000000001
+     ],
+     [
+      -0.0027,
+      -0.22207500000000005
+     ],
+     [
+      -0.0026,
+      -0.17939999999999995
+     ],
+     [
+      -0.0025,
+      -0.14062500000000008
+     ],
+     [
+      -0.0024,
+      -0.10559999999999997
+     ],
+     [
+      -0.0023,
+      -0.07417499999999998
+     ],
+     [
+      -0.0022,
+      -0.04620000000000006
+     ],
+     [
+      -0.0021,
+      -0.021524999999999975
+     ],
+     [
+      -0.002,
+      0.0
+     ],
+     [
+      -0.0019,
+      0.018525000000000007
+     ],
+     [
+      -0.0018,
+      0.03419999999999999
+     ],
+     [
+      -0.0017,
+      0.047175000000000016
+     ],
+     [
+      -0.0016,
+      0.05759999999999999
+     ],
+     [
+      -0.0015,
+      0.06562499999999999
+     ],
+     [
+      -0.0014,
+      0.07139999999999999
+     ],
+     [
+      -0.0013,
+      0.075075
+     ],
+     [
+      -0.0012,
+      0.07680000000000001
+     ],
+     [
+      -0.0011,
+      0.07672499999999999
+     ],
+     [
+      -0.001,
+      0.075
+     ],
+     [
+      -0.0009,
+      0.07177499999999999
+     ],
+     [
+      -0.0008,
+      0.06720000000000001
+     ],
+     [
+      -0.0007,
+      0.061425
+     ],
+     [
+      -0.0006,
+      0.054599999999999996
+     ],
+     [
+      -0.0005,
+      0.046875
+     ],
+     [
+      -0.0004,
+      0.038400000000000004
+     ],
+     [
+      -0.0003,
+      0.029325
+     ],
+     [
+      -0.0002,
+      0.0198
+     ],
+     [
+      -0.0001,
+      0.009975
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0001,
+      -0.009975
+     ],
+     [
+      0.0002,
+      -0.0198
+     ],
+     [
+      0.0003,
+      -0.029325
+     ],
+     [
+      0.0004,
+      -0.038400000000000004
+     ],
+     [
+      0.0005,
+      -0.046875
+     ],
+     [
+      0.0006,
+      -0.054599999999999996
+     ],
+     [
+      0.0007,
+      -0.061425
+     ],
+     [
+      0.0008,
+      -0.06720000000000001
+     ],
+     [
+      0.0009,
+      -0.07177499999999999
+     ],
+     [
+      0.001,
+      -0.075
+     ],
+     [
+      0.0011,
+      -0.07672499999999999
+     ],
+     [
+      0.0012,
+      -0.07680000000000001
+     ],
+     [
+      0.0013,
+      -0.075075
+     ],
+     [
+      0.0014,
+      -0.07139999999999999
+     ],
+     [
+      0.0015,
+      -0.06562499999999999
+     ],
+     [
+      0.0016,
+      -0.05759999999999999
+     ],
+     [
+      0.0017,
+      -0.047175000000000016
+     ],
+     [
+      0.0018,
+      -0.03419999999999999
+     ],
+     [
+      0.0019,
+      -0.018525000000000007
+     ],
+     [
+      0.002,
+      0.0
+     ],
+     [
+      0.0021,
+      0.021524999999999975
+     ],
+     [
+      0.0022,
+      0.04620000000000006
+     ],
+     [
+      0.0023,
+      0.07417499999999998
+     ],
+     [
+      0.0024,
+      0.10559999999999997
+     ],
+     [
+      0.0025,
+      0.14062500000000008
+     ],
+     [
+      0.0026,
+      0.17939999999999995
+     ],
+     [
+      0.0027,
+      0.22207500000000005
+     ],
+     [
+      0.0028,
+      0.2688000000000001
+     ],
+     [
+      0.0029,
+      0.31972499999999987
+     ],
+     [
+      0.003,
+      0.37500000000000006
+     ],
+     [
+      0.0031,
+      0.4347749999999999
+     ],
+     [
+      0.0032,
+      0.49920000000000014
+     ],
+     [
+      0.0033,
+      0.5684250000000001
+     ],
+     [
+      0.0034,
+      0.6425999999999997
+     ],
+     [
+      0.0035,
+      0.7218750000000003
+     ],
+     [
+      0.0036,
+      0.8064000000000002
+     ],
+     [
+      0.0037,
+      0.896325
+     ],
+     [
+      0.0038,
+      0.9918
+     ],
+     [
+      0.0039,
+      1.0929749999999998
+     ],
+     [
+      0.004,
+      1.2
+     ]
+    ],
+    "excitation": "free",
+    "v0_mps": 0.13859292911256332,
+    "record_s": 0.5,
+    "rtol": 1e-12
+   },
+   "expect": {
+    "snaps": {
+     "equals": 0
+    },
+    "stays_in_well": {
+     "equals": true
+    },
+    "energy_balance_error": {
+     "max": 1e-08
+    }
+   }
+  },
+  {
+   "name": "the same well kicked at $1.02 \\sqrt{2\\, dU/m}$ snaps across",
+   "inputs": {
+    "mass_kg": 0.01,
+    "curve_points": [
+     [
+      -0.004,
+      -1.2
+     ],
+     [
+      -0.0039,
+      -1.0929749999999998
+     ],
+     [
+      -0.0038,
+      -0.9918
+     ],
+     [
+      -0.0037,
+      -0.896325
+     ],
+     [
+      -0.0036,
+      -0.8064000000000002
+     ],
+     [
+      -0.0035,
+      -0.7218750000000003
+     ],
+     [
+      -0.0034,
+      -0.6425999999999997
+     ],
+     [
+      -0.0033,
+      -0.5684250000000001
+     ],
+     [
+      -0.0032,
+      -0.49920000000000014
+     ],
+     [
+      -0.0031,
+      -0.4347749999999999
+     ],
+     [
+      -0.003,
+      -0.37500000000000006
+     ],
+     [
+      -0.0029,
+      -0.31972499999999987
+     ],
+     [
+      -0.0028,
+      -0.2688000000000001
+     ],
+     [
+      -0.0027,
+      -0.22207500000000005
+     ],
+     [
+      -0.0026,
+      -0.17939999999999995
+     ],
+     [
+      -0.0025,
+      -0.14062500000000008
+     ],
+     [
+      -0.0024,
+      -0.10559999999999997
+     ],
+     [
+      -0.0023,
+      -0.07417499999999998
+     ],
+     [
+      -0.0022,
+      -0.04620000000000006
+     ],
+     [
+      -0.0021,
+      -0.021524999999999975
+     ],
+     [
+      -0.002,
+      0.0
+     ],
+     [
+      -0.0019,
+      0.018525000000000007
+     ],
+     [
+      -0.0018,
+      0.03419999999999999
+     ],
+     [
+      -0.0017,
+      0.047175000000000016
+     ],
+     [
+      -0.0016,
+      0.05759999999999999
+     ],
+     [
+      -0.0015,
+      0.06562499999999999
+     ],
+     [
+      -0.0014,
+      0.07139999999999999
+     ],
+     [
+      -0.0013,
+      0.075075
+     ],
+     [
+      -0.0012,
+      0.07680000000000001
+     ],
+     [
+      -0.0011,
+      0.07672499999999999
+     ],
+     [
+      -0.001,
+      0.075
+     ],
+     [
+      -0.0009,
+      0.07177499999999999
+     ],
+     [
+      -0.0008,
+      0.06720000000000001
+     ],
+     [
+      -0.0007,
+      0.061425
+     ],
+     [
+      -0.0006,
+      0.054599999999999996
+     ],
+     [
+      -0.0005,
+      0.046875
+     ],
+     [
+      -0.0004,
+      0.038400000000000004
+     ],
+     [
+      -0.0003,
+      0.029325
+     ],
+     [
+      -0.0002,
+      0.0198
+     ],
+     [
+      -0.0001,
+      0.009975
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0001,
+      -0.009975
+     ],
+     [
+      0.0002,
+      -0.0198
+     ],
+     [
+      0.0003,
+      -0.029325
+     ],
+     [
+      0.0004,
+      -0.038400000000000004
+     ],
+     [
+      0.0005,
+      -0.046875
+     ],
+     [
+      0.0006,
+      -0.054599999999999996
+     ],
+     [
+      0.0007,
+      -0.061425
+     ],
+     [
+      0.0008,
+      -0.06720000000000001
+     ],
+     [
+      0.0009,
+      -0.07177499999999999
+     ],
+     [
+      0.001,
+      -0.075
+     ],
+     [
+      0.0011,
+      -0.07672499999999999
+     ],
+     [
+      0.0012,
+      -0.07680000000000001
+     ],
+     [
+      0.0013,
+      -0.075075
+     ],
+     [
+      0.0014,
+      -0.07139999999999999
+     ],
+     [
+      0.0015,
+      -0.06562499999999999
+     ],
+     [
+      0.0016,
+      -0.05759999999999999
+     ],
+     [
+      0.0017,
+      -0.047175000000000016
+     ],
+     [
+      0.0018,
+      -0.03419999999999999
+     ],
+     [
+      0.0019,
+      -0.018525000000000007
+     ],
+     [
+      0.002,
+      0.0
+     ],
+     [
+      0.0021,
+      0.021524999999999975
+     ],
+     [
+      0.0022,
+      0.04620000000000006
+     ],
+     [
+      0.0023,
+      0.07417499999999998
+     ],
+     [
+      0.0024,
+      0.10559999999999997
+     ],
+     [
+      0.0025,
+      0.14062500000000008
+     ],
+     [
+      0.0026,
+      0.17939999999999995
+     ],
+     [
+      0.0027,
+      0.22207500000000005
+     ],
+     [
+      0.0028,
+      0.2688000000000001
+     ],
+     [
+      0.0029,
+      0.31972499999999987
+     ],
+     [
+      0.003,
+      0.37500000000000006
+     ],
+     [
+      0.0031,
+      0.4347749999999999
+     ],
+     [
+      0.0032,
+      0.49920000000000014
+     ],
+     [
+      0.0033,
+      0.5684250000000001
+     ],
+     [
+      0.0034,
+      0.6425999999999997
+     ],
+     [
+      0.0035,
+      0.7218750000000003
+     ],
+     [
+      0.0036,
+      0.8064000000000002
+     ],
+     [
+      0.0037,
+      0.896325
+     ],
+     [
+      0.0038,
+      0.9918
+     ],
+     [
+      0.0039,
+      1.0929749999999998
+     ],
+     [
+      0.004,
+      1.2
+     ]
+    ],
+    "excitation": "free",
+    "v0_mps": 0.14424978336205568,
+    "record_s": 0.5,
+    "rtol": 1e-12
+   },
+   "expect": {
+    "snaps": {
+     "min": 1
+    },
+    "stays_in_well": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "isolated impact on a stop ($K = 10^4\\,\\mathrm{N/m}$, $e = 0.5$, 0.1 m/s): rebound ratio, contact time and peak force of the push-only spring-dashpot (closed form, to $10^{-6}$ / $10^{-6}$ / $10^{-5}$)",
+   "inputs": {
+    "mass_kg": 0.01,
+    "stiffness_N_per_m": 1e-06,
+    "excitation": "free",
+    "v0_mps": 0.1,
+    "record_s": 0.03,
+    "stop_upper_m": 0.001,
+    "stop_stiffness_N_per_m": 10000.0,
+    "stop_restitution": 0.5
+   },
+   "expect": {
+    "stops.upper.restitution_measured": {
+     "value": 0.5,
+     "rel_tol": 1e-06
+    },
+    "stops.upper.contact_time_s": {
+     "value": 0.002715289194631176,
+     "rel_tol": 1e-06
+    },
+    "stops.upper.peak_force_N": {
+     "value": 0.8103674245090442,
+     "rel_tol": 1e-05
+    },
+    "stops.upper.impacts": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "half-sine shock (10 $\\mathrm{m/s^2}$, 2 ms) on an undamped linear spring at 25 Hz: residual swing = $\\lvert (u, u'/\\omega) \\rvert$ at the pulse's end, from the exact forced solution (to $10^{-6}$)",
+   "inputs": {
+    "mass_kg": 0.01,
+    "stiffness_N_per_m": 246.74011002723398,
+    "excitation": "shock",
+    "shock_peak_mps2": 10.0,
+    "shock_duration_s": 0.002,
+    "record_s": 0.2
+   },
+   "expect": {
+    "swing_max_mm": {
+     "value": 0.08086767817279662,
+     "rel_tol": 1e-06
+    },
+    "swing_min_mm": {
+     "value": -0.08086767817279662,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "ideal matched transducer at resonance: $P = m A^2 / (16 \\zeta \\omega_n)$ (Williams and Yates 1996; as resonator)",
+   "inputs": {
+    "mass_kg": 0.01,
+    "stiffness_N_per_m": 246.74011002723398,
+    "zeta_mech": 0.01,
+    "zeta_elec": "matched",
+    "frequency_Hz": 25.0,
+    "accel_rms_mps2": 0.5
+   },
+   "expect": {
+    "power_uW": {
+     "value": 198.94367886486918,
+     "rel_tol": 1e-05
+    }
+   }
+  },
+  {
+   "name": "linear piezoelectric harvester at resonance, load $1/(\\omega C_p)$: power $\\lvert V \\rvert^2/(2R)$ from the frequency response of the lumped pair (to $10^{-5}$)",
+   "inputs": {
+    "mass_kg": 0.01,
+    "stiffness_N_per_m": 246.74011002723398,
+    "theta_N_per_V": 0.0003,
+    "capacitance_F": 2e-08,
+    "frequency_Hz": 25.0,
+    "accel_rms_mps2": 0.5,
+    "zeta_mech": 0.01,
+    "load_ohm": 318309.8861837907
+   },
+   "expect": {
+    "power_load_uW": {
+     "value": 155.87727804517567,
+     "rel_tol": 1e-05
+    }
+   }
+  },
+  {
+   "name": "linear piezoelectric harvester, best load found by the time-domain search: $R_{\\mathrm{opt}}^2 = (a^2+b^2)/((b \\omega C_p)^2 + (a \\omega C_p + \\omega \\theta^2)^2)$ from $dP/dR = 0$, and its power (to $10^{-3}$, $10^{-5}$)",
+   "inputs": {
+    "mass_kg": 0.01,
+    "stiffness_N_per_m": 246.74011002723398,
+    "theta_N_per_V": 0.0003,
+    "capacitance_F": 2e-08,
+    "frequency_Hz": 25.0,
+    "accel_rms_mps2": 0.5,
+    "zeta_mech": 0.03,
+    "load_ohm": "best"
+   },
+   "expect": {
+    "best_load_ohm": {
+     "value": 304551.3300734796,
+     "rel_tol": 0.001
+    },
+    "best_power_uW": {
+     "value": 29.881567223667922,
+     "rel_tol": 1e-05
+    }
+   }
+  }
+ ]
+}

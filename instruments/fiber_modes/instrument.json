@@ -1,0 +1,181 @@
+{
+ "name": "fiber_modes",
+ "version": "0.1.1",
+ "summary": "Step-index optical fibre (weakly guiding LP modes) and symmetric slab waveguide: numerical aperture, $V$ number, single-mode cutoff wavelength, every guided mode with its cutoff and effective index from the exact characteristic equation (Bessel $J$ and $K$ computed, no tables), LP01 mode-field diameter by Marcuse's fit; slab TE and TM modes.",
+ "command": [
+  "{dir}/bin/bench-fiber-modes"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-fiber-modes"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "geometry": { "type": "string", "enum": ["fiber", "slab"], "default": "fiber", "description": "fiber: step-index circular core of radius core_radius_um; slab: symmetric planar core of full thickness slab_thickness_um." },
+   "n_core": { "type": "number", "default": 1.4492, "minimum": 1.0, "maximum": 4.5, "unit": "1", "description": "Core refractive index at the wavelength." },
+   "n_clad": { "type": "number", "default": 1.444, "minimum": 1.0, "maximum": 4.5, "unit": "1", "description": "Cladding refractive index at the wavelength (must be below n_core)." },
+   "wavelength_nm": { "type": "number", "default": 1550, "minimum": 100, "maximum": 20000, "unit": "nm", "description": "Vacuum wavelength." },
+   "core_radius_um": { "type": "number", "default": 4.1, "minimum": 0.05, "maximum": 1000, "unit": "um", "description": "Fibre core radius $a$ (half the core diameter). Used when geometry = fiber." },
+   "slab_thickness_um": { "type": "number", "default": 1.0, "minimum": 0.01, "maximum": 1000, "unit": "um", "description": "Full core thickness $d$ of the slab. Used when geometry = slab; $V = (\\pi d / \\lambda)\\,\\mathrm{NA}$." }
+  }
+ },
+ "outputs": {
+  "geometry": { "description": "fiber or slab" },
+  "numerical_aperture": { "unit": "1", "description": "$\\sqrt{n_{\\mathrm{core}}^2 - n_{\\mathrm{clad}}^2}$" },
+  "acceptance_half_angle_deg": { "unit": "deg", "description": "$\\arcsin(\\mathrm{NA})$, launch from air" },
+  "index_contrast_percent": { "unit": "%", "description": "$\\Delta = (n_1^2 - n_2^2) / (2 n_1^2)$" },
+  "v_number": { "unit": "1", "description": "fibre: $2 \\pi a\\,\\mathrm{NA} / \\lambda$; slab: $\\pi d\\,\\mathrm{NA} / \\lambda$" },
+  "single_mode": { "description": "fibre: $V < j_{01} = 2.405$; slab: $V \\le \\pi/2$ (one TE and one TM mode)" },
+  "lp11_cutoff_V": { "unit": "1", "description": "first zero of $J_0$, computed" },
+  "cutoff_wavelength_nm": { "unit": "nm", "description": "longest wavelength at which the second mode is guided" },
+  "lp_mode_count": { "unit": "1", "description": "guided LP modes (null above $V = 150$)" },
+  "mode_count": { "unit": "1", "description": "fibre: guided modes counting polarisations and orientations; slab: TE plus TM" },
+  "mode_count_estimate": { "unit": "1", "description": "$V^2/2$, the large-$V$ estimate" },
+  "u_lp01": { "unit": "1" },
+  "w_lp01": { "unit": "1" },
+  "b_lp01": { "unit": "1", "description": "normalised propagation constant $(n_{\\mathrm{eff}}^2 - n_2^2) / (n_1^2 - n_2^2)$" },
+  "neff_lp01": { "unit": "1" },
+  "beta_lp01_per_um": { "unit": "1/um" },
+  "core_power_fraction_lp01": { "unit": "1" },
+  "b_lp11": { "unit": "1" },
+  "neff_lp11": { "unit": "1" },
+  "mode_field_diameter_um": { "unit": "um", "description": "LP01, Marcuse fit, given for $0.8 \\le V \\le 2.5$ only" },
+  "mfd_over_core_diameter": { "unit": "1" },
+  "te_mode_count": { "unit": "1" },
+  "tm_mode_count": { "unit": "1" },
+  "b_te0": { "unit": "1" },
+  "neff_te0": { "unit": "1" },
+  "beta_te0_per_um": { "unit": "1/um" },
+  "b_tm0": { "unit": "1" },
+  "neff_tm0": { "unit": "1" },
+  "modes": { "units": { "*.l": "1", "*.m": "1", "*.cutoff_V": "1", "*.b": "1", "*.n_eff": "1", "*.b_tm": "1", "*.n_eff_tm": "1", "*.core_power_fraction": "1", "*.degeneracy": "1" }, "description": "the first 12 guided modes, highest $n_{\\mathrm{eff}}$ first; out/modes.csv holds all" },
+  "convention": { "description": "the $V$ and mode-count conventions used, in words" },
+  "warnings": { "description": "list of plain-language warnings" },
+  "modes_listed": { "unit": "1", "description": "rows of the modes table kept in the readings. Files: out/modes.csv (every guided mode), out/dispersion.csv (fundamental mode against wavelength, 0.5 to 2 times the input), out/field_lp01.csv (fibre: LP01 radial field and the Marcuse Gaussian)" }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "fibre closed forms: $\\mathrm{NA} = \\sqrt{1.45^2 - 1.44^2} = 0.17$, $V = 2 \\pi a\\,\\mathrm{NA} / \\lambda$, LP11 cutoff at $j_{01} = 2.404825557695773$ (Abramowitz & Stegun Table 9.5), cutoff wavelength $2 \\pi a\\,\\mathrm{NA} / j_{01}$; rel $10^{-9}$ (bisection to machine precision)",
+   "inputs": { "geometry": "fiber", "n_core": 1.45, "n_clad": 1.44, "wavelength_nm": 1550, "core_radius_um": 3.0 },
+   "expect": {
+    "numerical_aperture": { "value": 0.17, "rel_tol": 1e-12 },
+    "acceptance_half_angle_deg": { "value": 9.787819056713978, "rel_tol": 1e-12 },
+    "v_number": { "value": 2.0673706494590895, "rel_tol": 1e-12 },
+    "lp11_cutoff_V": { "value": 2.404825557695773, "rel_tol": 1e-9 },
+    "cutoff_wavelength_nm": { "value": 1332.4976925694214, "rel_tol": 1e-9 },
+    "single_mode": { "equals": true },
+    "lp_mode_count": { "equals": 1 },
+    "mode_count": { "equals": 2 }
+   }
+  },
+  {
+   "name": "Marcuse (1977) mode-field fit $w_0/a = 0.65 + 1.619 V^{-1.5} + 2.879 V^{-6}$ at $V = 2.06737$, $a = 3\\,\\mu\\mathrm{m}$: $\\mathrm{MFD} = 7.389163480\\,\\mu\\mathrm{m}$, rel $10^{-9}$ (closed form); LP01 $n_{\\mathrm{eff}}$ lies between $n_2 = 1.44$ and $n_1 = 1.45$",
+   "inputs": { "geometry": "fiber", "n_core": 1.45, "n_clad": 1.44, "wavelength_nm": 1550, "core_radius_um": 3.0 },
+   "expect": {
+    "mode_field_diameter_um": { "value": 7.389163479952657, "rel_tol": 1e-9 },
+    "neff_lp01": { "min": 1.44, "max": 1.45 },
+    "b_lp01": { "min": 0.0, "max": 1.0 }
+   }
+  },
+  {
+   "name": "LP mode count from Bessel zeros (Abramowitz & Stegun Table 9.5): $V = 5.130$, just below $j_{21} = 5.135622$, guides LP01 LP11 LP21 LP02 = 4 LP modes, 12 with polarisations; LP21 and LP02 cut off at $j_{11} = 3.831705970207512$, rel $10^{-9}$",
+   "inputs": { "geometry": "fiber", "n_core": 1.45, "n_clad": 1.44, "wavelength_nm": 1000, "core_radius_um": 4.802784980243105 },
+   "expect": {
+    "lp_mode_count": { "equals": 4 },
+    "mode_count": { "equals": 12 },
+    "single_mode": { "equals": false },
+    "modes.LP21.cutoff_V": { "value": 3.831705970207512, "rel_tol": 1e-9 },
+    "modes.LP02.cutoff_V": { "value": 3.831705970207512, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "LP31 appears above $j_{21} = 5.135622301840683$ (Abramowitz & Stegun Table 9.5): $V = 5.140$ guides 5 LP modes, 16 with polarisations; LP31 cutoff rel $10^{-9}$",
+   "inputs": { "geometry": "fiber", "n_core": 1.45, "n_clad": 1.44, "wavelength_nm": 1000, "core_radius_um": 4.812146896096486 },
+   "expect": {
+    "lp_mode_count": { "equals": 5 },
+    "mode_count": { "equals": 16 },
+    "modes.LP31.cutoff_V": { "value": 5.135622301840683, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "LP01 $b$ at $V = 2$ against the Rudolph-Neumann approximation $b = (1.1428 - 0.996/V)^2 = 0.415767$ (Jeunhomme, Single-Mode Fiber Optics; accurate to 0.2 % for $1.5 < V < 2.5$, so rel_tol $2 \\times 10^{-3}$: the reference, not the solver, is approximate)",
+   "inputs": { "geometry": "fiber", "n_core": 1.45, "n_clad": 1.44, "wavelength_nm": 1000, "core_radius_um": 1.8724110951987685 },
+   "expect": {
+    "v_number": { "value": 2.0, "rel_tol": 1e-12 },
+    "b_lp01": { "value": 0.41576704, "rel_tol": 2e-3 }
+   }
+  },
+  {
+   "name": "symmetric slab TE0 exact: $V = \\pi d\\,\\mathrm{NA} / \\lambda = 2 \\pi/3$ solves $\\tan u = w/u$ at $u = \\pi/3$, $w = \\sqrt{3}\\, \\pi/3$, so $b = 3/4$ and $n_{\\mathrm{eff}} = \\sqrt{1.44 + 0.75 \\cdot 0.81}$; TE count $\\lceil V/(\\pi/2) \\rceil = 2$; single-mode cutoff $\\lambda = 2 d\\,\\mathrm{NA} = 1200\\,\\mathrm{nm}$; rel $10^{-9}$",
+   "inputs": { "geometry": "slab", "n_core": 1.5, "n_clad": 1.2, "wavelength_nm": 900, "slab_thickness_um": 0.6666666666666666 },
+   "expect": {
+    "v_number": { "value": 2.0943951023931957, "rel_tol": 1e-12 },
+    "b_te0": { "value": 0.75, "rel_tol": 1e-9 },
+    "neff_te0": { "value": 1.4309088021254184, "rel_tol": 1e-9 },
+    "te_mode_count": { "equals": 2 },
+    "mode_count": { "equals": 4 },
+    "cutoff_wavelength_nm": { "value": 1200.0, "rel_tol": 1e-12 },
+    "single_mode": { "equals": false }
+   }
+  },
+  {
+   "name": "symmetric slab TM0 exact: $\\tan u = \\rho w/u$ with $\\rho = (n_1/n_2)^2 = 1.5625$ has root $u = \\pi/4$, $w = u/\\rho$ at $V = (\\pi/4) \\sqrt{1 + 1/\\rho^2}$, so $b = 1/(1 + \\rho^2) = 0.2905788876$; one TE and one TM mode ($V = 0.9325 < \\pi/2$); rel $10^{-9}$",
+   "inputs": { "geometry": "slab", "n_core": 1.5, "n_clad": 1.2, "wavelength_nm": 900, "slab_thickness_um": 0.2968164415931166 },
+   "expect": {
+    "v_number": { "value": 0.932476352373599, "rel_tol": 1e-12 },
+    "b_tm0": { "value": 0.2905788876276958, "rel_tol": 1e-9 },
+    "te_mode_count": { "equals": 1 },
+    "single_mode": { "equals": true }
+   }
+  }
+ ],
+ "present": {
+  "title": "Fibre and slab waveguide modes",
+  "verdict": {
+   "ok": "single_mode",
+   "warnings": "warnings",
+   "pass": "Single-mode at this wavelength",
+   "fail": "Multimode at this wavelength",
+   "detail": { "key": "v_number", "label": "V number", "digits": 4 }
+  },
+  "key": [
+   { "key": "v_number", "label": "V number", "digits": 4 },
+   { "key": "numerical_aperture", "label": "Numerical aperture", "digits": 4 },
+   { "key": "cutoff_wavelength_nm", "label": "Single-mode cutoff wavelength", "unit": "nm", "digits": 1 },
+   { "key": "mode_count", "label": "Guided modes (with polarisations)", "digits": 0 },
+   { "key": "neff_lp01", "label": "LP01 effective index", "digits": 6 },
+   { "key": "mode_field_diameter_um", "label": "LP01 mode-field diameter (Marcuse)", "unit": "um", "digits": 2 },
+   { "key": "neff_te0", "label": "TE0 effective index", "digits": 6 },
+   { "key": "neff_tm0", "label": "TM0 effective index", "digits": 6 }
+  ],
+  "tables": [
+   {
+    "key": "modes",
+    "title": "Guided modes, highest effective index first",
+    "row": "Mode",
+    "columns": [
+     { "key": "cutoff_V", "label": "Cutoff V", "digits": 4 },
+     { "key": "b", "label": "b", "digits": 5 },
+     { "key": "n_eff", "label": "n_eff", "digits": 6 },
+     { "key": "core_power_fraction", "label": "Power in core", "digits": 3 },
+     { "key": "degeneracy", "label": "Degeneracy", "digits": 0 },
+     { "key": "n_eff_tm", "label": "n_eff TM", "digits": 6 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "wavelength_nm", "label": "Wavelength", "unit": "nm" },
+   { "key": "core_radius_um", "label": "Core radius", "unit": "um" },
+   { "key": "n_core", "label": "Core index" },
+   { "key": "n_clad", "label": "Cladding index" },
+   { "key": "slab_thickness_um", "label": "Slab thickness", "unit": "um" }
+  ],
+  "notes": [
+   "Fibre modes are the weakly guiding LP modes (Gloge 1971): good for index contrast of about 1 % or less.",
+   "Mode-field diameter is Marcuse's fit, about 1 % accurate for 1.2 < V < 2.4; it is left blank outside 0.8 to 2.5."
+  ]
+ }
+}

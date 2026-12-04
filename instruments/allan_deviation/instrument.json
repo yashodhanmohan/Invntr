@@ -1,0 +1,166 @@
+{
+ "name": "allan_deviation",
+ "version": "0.1.1",
+ "summary": "Overlapping Allan deviation of a rate (frequency) or phase time series at logarithmically spaced averaging times: white-noise, bias-instability, random-walk and drift regions from a non-negative power-law fit, the random-walk coefficient, the minimum and its averaging time, the log-log slope; curve as csv. Takes measured samples or synthesises a seeded series.",
+ "command": [
+  "{dir}/bin/bench-allan-deviation"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-allan-deviation"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.2,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "kind": { "type": "string", "enum": ["frequency", "phase"], "default": "frequency", "description": "frequency: the samples are a rate (gyro deg/s, fractional frequency, sensor reading); phase: the samples are its time integral (time error, angle), in unit times seconds." },
+   "values": { "type": "array", "items": { "type": "number" }, "default": [], "unit_from": "unit", "maxItems": 2000000, "description": "Equally spaced samples, oldest first. Leave empty and set synth_n to synthesise a series instead." },
+   "sample_interval_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 1e9, "default": 1.0, "unit": "s", "description": "Time between samples ($\\tau_0$)." },
+   "unit": { "type": "string", "default": "1", "description": "Unit of the rate samples (deg/s, Hz, 1 for fractional frequency). Every deviation is reported in it." },
+   "points_per_decade": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10, "unit": "1", "description": "Averaging times per decade (logarithmic spacing, whole multiples of $\\tau_0$)." },
+   "max_tau_fraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.5, "default": 0.2, "unit": "1", "description": "Longest averaging time as a share of the record (0.5 is the estimator's limit; past 0.2 the points are very uncertain)." },
+   "tau_query_s": { "type": "number", "exclusiveMinimum": 0, "unit": "s", "description": "Optional: one averaging time to read the deviation at (snapped to a whole number of samples)." },
+   "synth_n": { "type": "integer", "minimum": 0, "maximum": 2000000, "default": 0, "unit": "1", "description": "Number of synthetic rate samples (0: use values)." },
+   "synth_white_sd": { "type": "number", "minimum": 0, "default": 1.0, "unit_from": "unit", "description": "Synthetic: standard deviation of the white noise per sample." },
+   "synth_walk_step_sd": { "type": "number", "minimum": 0, "default": 0.0, "unit_from": "unit", "description": "Synthetic: standard deviation of each random-walk step (one step per sample)." },
+   "synth_drift_per_sample": { "type": "number", "default": 0.0, "unit_from": "unit", "description": "Synthetic: linear drift of the rate, per sample." },
+   "synth_offset": { "type": "number", "default": 0.0, "unit_from": "unit", "description": "Synthetic: constant offset (does not change the deviation)." },
+   "seed": { "type": "integer", "minimum": 0, "maximum": 9007199254740992, "default": 1, "unit": "1", "description": "Synthetic: generator seed (xoshiro256**); the same seed gives the same series." }
+  }
+ },
+ "outputs": {
+  "source": { "description": "values or synthetic" },
+  "kind": {},
+  "unit": { "description": "the unit every deviation is in" },
+  "sample_count": { "unit": "1" },
+  "record_length_s": { "unit": "s" },
+  "tau_count": { "unit": "1" },
+  "tau_min_s": { "unit": "s" },
+  "tau_max_s": { "unit": "s" },
+  "adev_tau0": { "unit_from": "unit", "description": "Allan deviation at one sample interval" },
+  "adev_min": { "unit_from": "unit", "description": "smallest Allan deviation on the curve" },
+  "tau_at_min_s": { "unit": "s" },
+  "adev_min_rel_error": { "unit": "1", "description": "$1\\sigma$ relative sampling error of adev_min" },
+  "adev_max": { "unit_from": "unit" },
+  "adev_at_query": { "unit_from": "unit" },
+  "query_tau_s": { "unit": "s" },
+  "minimum_location": { "description": "interior, shortest_tau, longest_tau, single_tau or flat_zero" },
+  "minimum_resolved": { "description": "an interior minimum with a fall before and a rise after it beyond $2\\sigma$" },
+  "loglog_slope": { "unit": "1", "description": "weighted slope of $\\log$ ADEV against $\\log \\tau$ over the whole curve" },
+  "white_noise_coefficient": { "description": "No unit the kernel can check (unit $\\mathrm{s^{0.5}}$ is not a whole power). $N$ (angle/velocity random walk), unit $\\mathrm{s^{0.5}}$; reported as the white term's ADEV at $\\tau = 1\\,\\mathrm{s}$" },
+  "bias_instability": { "unit_from": "unit", "description": "$B$, the flicker floor is $0.664 B$" },
+  "random_walk_coefficient": { "description": "No unit the kernel can check (unit $\\mathrm{s^{-0.5}}$ is not a whole power). $K$ (rate random walk), unit $\\mathrm{s^{-0.5}}$; reported as its number in the unit of the samples" },
+  "drift_rate": { "description": "No unit declared (unit/s cannot be formed from a free-text unit). $R$ (rate ramp), unit/s; reported as its number in the unit of the samples" },
+  "regions": { "units": { "*.slope": "1", "*.tau_from_s": "s", "*.tau_to_s": "s", "*.points": "1" }, "description": "per noise term: slope, whether it dominates anywhere, coefficient (true dimension in coefficient_unit), the averaging times where it dominates" },
+  "curve": { "units": { "tau_s": "s", "adev": { "unit_from": "unit" }, "rel_error": "1" } },
+  "warnings": {}
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "linear rate drift $y = a t$ ($a = 0.004\\,\\mathrm{/s}$, $\\tau_0 = 0.5\\,\\mathrm{s}$): $\\mathrm{ADEV} = a \\tau / \\sqrt{2}$ exactly (IEEE Std 952 ramp term), $R = a$, slope $+1$; closed form, rel $10^{-9}$",
+   "inputs": { "synth_n": 1000, "synth_white_sd": 0, "synth_drift_per_sample": 0.002, "sample_interval_s": 0.5, "tau_query_s": 10 },
+   "expect": {
+    "adev_at_query": { "value": 0.028284271247461901, "rel_tol": 1e-9 },
+    "adev_tau0": { "value": 0.0014142135623730951, "rel_tol": 1e-9 },
+    "drift_rate": { "value": 0.004, "rel_tol": 1e-9 },
+    "loglog_slope": { "value": 1.0, "abs_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "constant signal 3.25: every Allan deviation is 0 by definition (differences of equal averages); exact",
+   "inputs": { "values": [3.25, 3.25, 3.25, 3.25, 3.25, 3.25, 3.25, 3.25, 3.25, 3.25, 3.25, 3.25] },
+   "expect": {
+    "adev_tau0": { "value": 0.0, "abs_tol": 1e-15 },
+    "adev_max": { "value": 0.0, "abs_tol": 1e-15 },
+    "minimum_location": { "equals": "flat_zero" }
+   }
+  },
+  {
+   "name": "alternating $+1, -1$ (20 samples, $\\tau_0 = 1\\,\\mathrm{s}$), by hand from the definition: $m$-averages are $\\pm 1/m$ (odd $m$) or 0 (even $m$), so $\\mathrm{ADEV}(m \\tau_0) = \\sqrt{2}/m$ for odd $m$, 0 for even $m$; $\\mathrm{ADEV}(1\\,\\mathrm{s}) = \\sqrt{2}$, $\\mathrm{ADEV}(3\\,\\mathrm{s}) = \\sqrt{2}/3$, $\\mathrm{ADEV}(2\\,\\mathrm{s}) = 0$; exact, rel $10^{-9}$",
+   "inputs": { "values": [1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1], "sample_interval_s": 1.0, "tau_query_s": 3 },
+   "expect": {
+    "adev_tau0": { "value": 1.4142135623730951, "rel_tol": 1e-9 },
+    "adev_at_query": { "value": 0.47140452079103168, "rel_tol": 1e-9 },
+    "adev_min": { "value": 0.0, "abs_tol": 1e-15 },
+    "tau_at_min_s": { "value": 2.0, "abs_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "phase input $x = t^2/2$ (rate $y = t$, $a = 1\\,\\mathrm{/s}$), 11 samples: second difference of $x$ is $a \\tau^2$, so $\\mathrm{ADEV} = \\tau / \\sqrt{2}$ exactly; $\\mathrm{ADEV}(1\\,\\mathrm{s}) = 0.7071068$, $\\mathrm{ADEV}(4\\,\\mathrm{s}) = 2.8284271$, $R = 1$; closed form, rel $10^{-9}$",
+   "inputs": { "kind": "phase", "values": [0, 0.5, 2, 4.5, 8, 12.5, 18, 24.5, 32, 40.5, 50], "tau_query_s": 4 },
+   "expect": {
+    "adev_tau0": { "value": 0.70710678118654752, "rel_tol": 1e-9 },
+    "adev_at_query": { "value": 2.8284271247461901, "rel_tol": 1e-9 },
+    "drift_rate": { "value": 1.0, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "white rate noise $s = 2$, $10^5$ samples, seed 7: $\\mathrm{AVAR} = s^2 \\tau_0/\\tau$, so $\\mathrm{ADEV}(\\tau_0) = s = 2$, slope $-1/2$, $N = s \\sqrt{\\tau_0} = 2$; statistical: rel 1.5 % on $\\mathrm{ADEV}(\\tau_0)$ is $\\sim 5\\sigma$ of its 0.32 % sampling error, slope $\\pm 0.03$ and $N$ 2 % cover the fit's pooled sampling error",
+   "inputs": { "synth_n": 100000, "synth_white_sd": 2.0, "seed": 7 },
+   "expect": {
+    "adev_tau0": { "value": 2.0, "rel_tol": 0.015 },
+    "loglog_slope": { "value": -0.5, "abs_tol": 0.03 },
+    "white_noise_coefficient": { "value": 2.0, "rel_tol": 0.02 }
+   }
+  },
+  {
+   "name": "rate random walk, step sd $q = 0.01$ per sample, $10^5$ samples, seed 11: exact discrete $\\mathrm{AVAR} = q^2 (2m^2+1)/(6m)$ (worked from the definition), so $\\mathrm{ADEV}(1\\,\\mathrm{s}) = q/\\sqrt{2} = 0.00707107$, $\\mathrm{ADEV}(10\\,\\mathrm{s}) = q \\sqrt{201/60} = 0.0183030$, $K = q/\\sqrt{\\tau_0} = 0.01$; statistical: 1.5 % / 3 % are $\\sim 5\\sigma$ of the 0.22 % / 0.7 % sampling errors, $K$ 5 % because the fit pools long-$\\tau$ points with errors of several %",
+   "inputs": { "synth_n": 100000, "synth_white_sd": 0.0, "synth_walk_step_sd": 0.01, "seed": 11, "tau_query_s": 10 },
+   "expect": {
+    "adev_tau0": { "value": 0.0070710678118654752, "rel_tol": 0.015 },
+    "adev_at_query": { "value": 0.018303005217723125, "rel_tol": 0.03 },
+    "random_walk_coefficient": { "value": 0.01, "rel_tol": 0.05 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Allan deviation",
+  "verdict": {
+   "ok": "minimum_resolved",
+   "warnings": "warnings",
+   "pass": "The curve has a resolved minimum (the bias-instability floor)",
+   "fail": "No resolved minimum on this record",
+   "detail": { "key": "adev_min", "label": "minimum ADEV", "digits": 4 }
+  },
+  "key": [
+   { "key": "unit", "label": "Unit of the deviations" },
+   { "key": "adev_min", "label": "Minimum Allan deviation", "digits": 4 },
+   { "key": "tau_at_min_s", "label": "Averaging time at the minimum", "unit": "s", "digits": 4 },
+   { "key": "adev_tau0", "label": "ADEV at one sample interval", "digits": 4 },
+   { "key": "white_noise_coefficient", "label": "White-noise coefficient N (unit·√s)", "digits": 4 },
+   { "key": "bias_instability", "label": "Bias instability B", "digits": 4 },
+   { "key": "random_walk_coefficient", "label": "Random-walk coefficient K (unit/√s)", "digits": 4 },
+   { "key": "drift_rate", "label": "Drift rate R (unit/s)", "digits": 4 },
+   { "key": "loglog_slope", "label": "Overall log-log slope", "digits": 3 },
+   { "key": "sample_count", "label": "Samples", "digits": 7 },
+   { "key": "record_length_s", "label": "Record length", "unit": "s", "digits": 5 }
+  ],
+  "tables": [
+   {
+    "key": "regions",
+    "title": "Noise terms (power-law fit to the variance)",
+    "row": "Term",
+    "flag": "seen",
+    "columns": [
+     { "key": "slope", "label": "ADEV slope", "digits": 2 },
+     { "key": "coefficient", "label": "Coefficient", "digits": 4 },
+     { "key": "coefficient_unit", "label": "Dimension" },
+     { "key": "tau_from_s", "label": "Dominates from", "unit": "s", "digits": 4 },
+     { "key": "tau_to_s", "label": "to", "unit": "s", "digits": 4 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "sample_interval_s", "label": "Sample interval", "unit": "s" },
+   { "key": "unit", "label": "Unit of the samples" },
+   { "key": "points_per_decade", "label": "Points per decade" },
+   { "key": "max_tau_fraction", "label": "Longest tau / record" },
+   { "key": "tau_query_s", "label": "Read ADEV at", "unit": "s" }
+  ],
+  "notes": [
+   "Sampling error per point: 1/sqrt(2(N/m - 1)), conservative for the overlapping estimator; out/allan.csv carries it with the curve.",
+   "Coefficients are numbers in the unit of the samples times s^0.5 (N), s^-0.5 (K) or 1/s (R)."
+  ]
+ }
+}

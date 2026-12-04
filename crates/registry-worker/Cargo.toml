@@ -1,0 +1,25 @@
+[package]
+name = "invntr-registry-worker"
+version = "0.1.0"
+edition = "2021"
+description = "The Invntr instrument registry as a Cloudflare Worker (D1 + R2). Every rule comes from invntr-registry-core."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+worker = { version = "=0.8.5", features = ["d1"] }
+serde_json = "1"
+invntr-registry-core = { path = "../registry-core" }
+getrandom = { version = "0.2", features = ["js"] }
+url = "2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+
+# Built on its own for wasm32 by worker-build; not part of the kernel's workspace.
+[workspace]

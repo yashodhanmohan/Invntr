@@ -1,0 +1,94 @@
+# Provenance
+
+Every open-source source this repository read, ported or copied. Ported and copied files carry a header tag:
+`// Provenance: <project> <path> @ <commit> (<SPDX>), ported`.
+
+| Date | Project | Licence (SPDX) | URL @ commit or tag | What (read / ported / copied) | Our files |
+|---|---|---|---|---|---|
+| 2026-11-18 | Palabos, Python cylinder-flow teaching example (Jonas Latt) | GPL-3.0-or-later (to confirm against the file header) | https://palabos.unige.ch, no specific commit: recalled, not fetched | read: the inlet / outlet scheme (outflow copy, velocity inlet with density from the populations, non-equilibrium bounce-back on the inlet column) | `instruments/channel2d/run.py` (written fresh) |
+| 2026-11-21 | SolidCraft (tangency-labs) | Apache-2.0 | https://github.com/tangency-labs/solidcraft @ 476a0e6f1fbeab1e30270c6af95ef72705751f45, `crates/viewport-gpu/shaders/viewport.wgsl` | ported: `sky_lit`, `finished` (split-sum metal/dielectric mix), `pbr_neutral`, the silhouette term of `solid`, `occlusion_term`, the analytic studio of the reflections mode; Z up turned to Y up; their prefiltered HDR maps and DFG table replaced by the analytic studio and Karis's fit; AO moved to its own pass with a blur | `crates/view/src/view.wgsl`, `crates/view/src/render.rs` |
+| 2026-11-21 | SolidCraft (Tangency Labs); its kernel solidcore, a Rust port of SMLib / SM_API from NVIDIA's USD BRep | MIT OR Apache-2.0; Apache-2.0 | https://github.com/tangency-labs/solidcraft release v0.45.0, asset `solidcraft-cli-0.45.0-macos-universal.zip` (sha256 485db24e...96f02; arm64 slice b63e8b78...24cc) | wrapped, not copied: the CLI binary is fetched by `instruments/solid/install.sh` into a git-ignored `bin/` and run as a program | `instruments/solid/` |
+
+| 2026-11-21 | MIL-HDBK-5J, Metallic Materials and Elements for Aerospace Vehicle Structures (US DoD, 31 Jan 2003) | US Government work; cover: "Distribution Statement A. Approved for public release; distribution is unlimited" | read from an everyspec.com copy (the primary host, DLA ASSIST, needs a login); master's call: kept, because the release statement is printed on the document itself; check against an official copy when one is at hand | data transcribed as printed, page cited per value: AISI 301 (five tempers), 6061-T6 (sheet, drawn tube, extrusion, S-N law), 7075-T6, Ti-6Al-4V | `instruments/material/library.json` |
+| 2026-11-21 | NASA TN D-2899, Illg and Castle, July 1965 (NTRS 19650019034) | US Government work; NTRS: public, government public use permitted | https://ntrs.nasa.gov/citations/19650019034 | data transcribed: AISI 301 50 % cold reduced, Table I and the 35 unnotched fatigue points of Table IV(d) | `instruments/material/library.json` |
+| 2026-11-21 | Shigley's Mechanical Engineering Design, 8th ed., chapter 7 (publisher's free sample chapter) | copyrighted: read only | highered.mheducation.com sample chapter 7 | formulas used (surface, size and reliability factors); a selftest reproduces the numbers of Example 7-1, not its text; two limits (the size factor's range, the 1400 MPa cap on 0.5 S_ut) are from the agent's recall, to be checked against a page | `instruments/material/run.py`, `instrument.json` |
+
+| 2026-11-22 | gmsh 4.14.0 (Python wheel; includes OpenCASCADE 7.8, LGPL-2.1 with the OCCT exception by the agent's recall); scikit-fem 11.0.0; PyAMG 5.2.1 | GPL-2.0-or-later; BSD-3-Clause; MIT (read from the wheels' metadata) | https://gmsh.info; https://github.com/kinnala/scikit-fem; https://github.com/pyamg/pyamg | wrapped, unmodified, as pinned wheels run in a separate process (`uv run --script`): geometry, STEP, meshing; element assembly; the solver's preconditioner | `instruments/fea3d/` |
+
+| 2026-11-22 | Halvorsen, "Fundamental issues in nonlinear wideband-vibration energy harvesting", arXiv:1603.01909 | arXiv licence: read only | https://arxiv.org/abs/1603.01909 | read: the lumped piezoelectric harvester equations (eqs. 1-5, 9), written fresh; admission checks its power formula | `instruments/dynamics/run.py` |
+| 2026-11-22 | PVDF and PZT-5A constants: Micromachines 15 (2024) 274, Table 2; Sensors 11 (2011) 7285, Table 5 (both CC BY, by the agent's reading); J. Mater. Chem. A (2017) doi 10.1039/c6ta09590a | CC BY; CC BY; not checked | PubMed Central pages cited in `instruments/dynamics/NOTES.md` | numbers only, as stated assumptions of the HV-1 case | `instruments/dynamics/hv1/patch_constants.py` |
+| 2026-11-22 | PZT-5A constants and density: Sensors 11 (2011) 7285, Tables 2 and 5; PVDF constants and density: Micromachines 15 (2024) 274, Table 2; PVDF permittivity: J. Mater. Chem. A (2017) doi 10.1039/c6ta09590a | CC BY; CC BY; not checked | https://pmc.ncbi.nlm.nih.gov/articles/PMC3231675/ , https://pmc.ncbi.nlm.nih.gov/articles/PMC10891705/ | numbers with citation: the two built-in patch materials | `instruments/transducer/run.py` |
+| 2026-11-22 | Machu, Rubes, Sevecek, Hadas, Sensors 21 (2021) 6759: a PZT-5A bimorph's and a PVDF unimorph's geometry and materials (Tables 1-2), the unimorph's measured resonance (section 3.3) | CC BY 4.0 | https://pmc.ncbi.nlm.nih.gov/articles/PMC8539789/ | numbers with citation: two admission cases | `instruments/transducer/instrument.json` |
+| 2026-11-22 | Erturk and Inman, Smart Mater. Struct. 18 (2009) 025009: a bimorph's published resonances | (c) IOP, free to read on the author's lab site: read only | doi 10.1088/0964-1726/18/2/025009 | compared with in the agent's lab (agreement within 0.4 %); the figures are not kept (the master removed the two cases that held them) | none |
+| 2026-11-22 | SciPy 1.16.1 (`linalg.eigh`, `optimize.brentq`), NumPy 2.3.2 | BSD-3-Clause | PyPI wheels, pinned | used as dependencies | `instruments/transducer/run.py` |
+| 2026-11-23 | ngspice 47 (the simulator; built from the source tarball `ng-spice-rework/47/ngspice-47.tar.gz`, pinned by sha256 in `install.sh`, into a git-ignored `bin/`; not committed) | Modified BSD for the code used (`bin/COPYING` lists the exceptions) | https://ngspice.sourceforge.io | called as a program | `instruments/circuit/install.sh`, `run.py` |
+| 2026-11-23 | The BAS70 diode model card, from ngspice's own example `examples/tclspice/tcl-testbench3/FB14.cir` | in the ngspice tree under its licence; the card's first author is not stated there | same tarball | copied as the library part `BAS70` | `instruments/circuit/run.py` |
+| 2026-11-23 | Two diode makers' datasheets (BAT54, BAS416), read for the HV-1 electrical case | vendor datasheets: read only | cited in the case file | figures used in the agent's and the master's labs only; the case files were moved out of the repository (`lab/w6-hv1/`) | none |
+
+
+## Absorbed app crates
+
+Crates copied from the SciCraft app repositories (our own code). Each copy keeps its tests; the
+source repository and commit are in the copy's commit message and here.
+
+| Date | Crate here | From | Commit | Tests (app → bench) |
+|---|---|---|---|---|
+| 2026-11-18 | `crates/chem` (`bench-chem`) | PotionCraft `crates/chem` (`potioncraft-chem`) | 8e65d5e | 88 → 88 |
+| 2026-11-18 | `crates/fea` (`bench-fea`) | ForgeCraft `crates/fea` | bd7bfda9 | 57 → 57 |
+| 2026-11-18 | `crates/nmr`, `crates/depict` | PotionCraft `crates/nmr`, `crates/depict` | 8e65d5e | 48 → 48 |
+| 2026-11-18 | `crates/core`, `crates/bio`, `crates/formats`, with `tests/corpus`, `tests/oracle` | LifeCraft `crates/core`, `crates/bio`, `crates/formats`, `tests/` | a309dbf | 504 → 504 |
+| 2026-11-18 | `crates/life-engine`, `crates/life-automation`, with `docs/life/roadmap-5-year.md` | LifeCraft `crates/engine`, `crates/automation`, `docs/roadmap-5-year.md` | a309dbf | 238 → 238 (with PotionCraft's two engines below: 288 → 288) |
+| 2026-11-18 | `crates/potion-engine`, `crates/potion-automation` | PotionCraft `crates/engine`, `crates/automation` | 8e65d5e | 50 → 50 |
+| 2026-11-18 | `crates/draft-{color,geom,dxf,dwg,doc,constraints,fonts,render,engine,io,mcp,cli}` (`bench-draft-*`), with `examples/draft/apartment.dxf`, `docs/draft/control-protocol.md` | DraftCore `crates/*`, `apps/cadcraft-cli` (CADCraft a3d9348f plus the family's fixes) | ef4dfddf | (see below) |
+| 2026-11-18 | `crates/forge-cad` | ForgeCraft `crates/cad` | bd7bfda9 | |
+| 2026-11-18 | `crates/forge-draft`: `fea.rs`, `fea/`, `cadview.rs` | ForgeCraft `crates/engine/src/cmd/{fea,cadview}` | bd7bfda9 | 27 → 27 |
+| 2026-11-18 | `crates/mason-{scene,rules,flow}` | MasonCraft `crates/{scene,rules,flow}` | 483989c | |
+| 2026-11-18 | `crates/mason-draft`: `site.rs`, `rules.rs`, `flow.rs`, `program.rs`, `tests/*_commands.rs` | MasonCraft `crates/engine/src/cmd/*`, `crates/engine/tests/it/*_commands.rs` | 483989c | 31 → 31 |
+
+### Local changes to the drafting crates
+
+The Bench's drafting crates are DraftCore's, renamed, with two additions (both small, both marked
+in the code):
+
+1. `draft-engine` `DocState::app` ([`AppData`]): per-drawing state for command crates outside the
+   engine. ForgeCraft's FEA study lives there instead of in a field of the engine.
+2. `draft-doc` `site_rules`, `site_flows`, `site_program` and their DXF records in `draft-io`
+   (MasonCraft's site data). Written as `CADCRAFT_RULES` / `_FLOWS` / `_PROGRAM`; drawings MasonCraft
+   saved under `MASONCRAFT_*` still open with their data.
+
+Drawings the Bench writes name the application `CADCRAFT`, as DraftCore does. ForgeCraft and
+MasonCraft wrote `FORGECRAFT` / `MASONCRAFT`: their own data in older drawings (constraints, layer
+states, plot styles) is not read back by the Bench, except MasonCraft's site data above.
+
+### App edits to the shared drafting files, checked file by file
+
+Each app file was three-way merged into DraftCore (base: the app's fork point, `a3d9348f` for
+MasonCraft and `865fa9a` for ForgeCraft; names normalised). 80 MasonCraft and 63 ForgeCraft files
+carry edits DraftCore lacks. With formatting and import order ignored (the rename re-sorts imports;
+the apps' rustfmt line width differs), they fall into:
+
+- **Ported here** (in both apps, newer than DraftCore): Thai and other ligature glyphs keep all their
+  characters (`draft-fonts` `complex.rs`, `lib.rs` `TextGlyph::tail`, `ttf.rs`; `draft-io` `pdf.rs`),
+  with the tests `draft-io/tests/pdf_text.rs`, `tests/support/pdf_read.rs`, `draft-mcp/src/tests.rs`
+  the macOS fixes to `draft-engine/tests/read_file_unicode.rs` and the CLI's `tests/it/usage.rs`,
+  and `tests/it/mcp_connect.rs`. The three macOS failures DraftCore has (Thai marks, non-Unicode
+  names twice) pass here.
+- **Moved to the app crates:** command registration and FEA state (ForgeCraft: `cmd.rs`, `lib.rs`,
+  `doc_state.rs`, engine `Cargo.toml`); site data (MasonCraft: `doc`, `io`, above); MasonCraft's
+  sample site drawing (`sample.rs` `site()`, now `bench-mason-draft::sample`).
+- **Not taken, on purpose:**
+  - features the apps removed from their copies that DraftCore keeps: REFEDIT's working set
+    (`props.rs`, `oops.rs`, `select.rs` …), drawing compare export, GD&T tolerance frames
+    (`draw.rs`), AutoLISP (ForgeCraft's rewritten tests);
+  - MasonCraft's older form of the table data-link fix (`table/breaks.rs`), which DraftCore has in
+    the family form;
+  - app names in text and file markers (`MASONCRAFT_*`, "MasonCraft Stroke").
+
+### The window (2026-11-18)
+
+| Date | Crate here | From | Commit | Note |
+|---|---|---|---|---|
+| 2026-11-18 | `crates/view/src/render.rs` | ForgeCraft `crates/ui-egui/src/view3d.rs` (our own, MIT OR Apache-2.0) | bd7bfda9 | ported: the off-screen target, vertex layout, face and edge shading; the perspective camera, MSAA and headless readback are new |
+| 2026-11-18 | `instruments/molecule3d` | uses RDKit (BSD-3-Clause) as a dependency, through `uv` | rdkit 2025.3.6 | not copied |
+| 2026-11-24 | Anastasio & Marchesiello, "Vibration dataset of a cantilever beam with gap nonlinearity", Politecnico di Torino, Zenodo doi 10.5281/zenodo.19205934 v1.0 | CC BY 4.0 | https://zenodo.org/records/19205934 (data.zip md5 84b170221d9908fa430eeb5f64061b7d) | raw CSVs read in the ignored lab only; Table 1 geometry and masses used as inputs | `instruments/measure`, `src/calibrate.rs` named case |
+| 2026-11-24 | SciPy 1.16.1, NumPy 2.3.2, matplotlib 3.10.0 | BSD-3 / BSD-3 / PSF-style | PyPI, pinned | wrapped | `instruments/measure/run.py` |

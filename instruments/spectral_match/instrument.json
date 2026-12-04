@@ -1,0 +1,70 @@
+{
+ "name": "spectral_match",
+ "version": "0.1.1",
+ "summary": "Computes greedy-matched cosine similarity, mass-shifted modified (analog) cosine similarity, and peak-count & intensity-weighted spectral coverage between two MS2 spectra.",
+ "command": [
+  "{dir}/bin/bench-spectral-match"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-spectral-match"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "query_peaks": { "type": "array" },
+   "ref_peaks": { "type": "array" },
+   "tol_da": { "type": "number", "unit": "Da", "default": 0.01 },
+   "query_precursor_mz": { "type": "number", "unit": "1" },
+   "ref_precursor_mz": { "type": "number", "unit": "1" }
+  },
+  "required": ["query_peaks", "ref_peaks"]
+ },
+ "outputs": {
+  "cosine_similarity": { "unit": "1" },
+  "modified_cosine": { "unit": "1" },
+  "matched_peaks": { "unit": "1" },
+  "peak_coverage": { "unit": "1" },
+  "intensity_coverage": { "unit": "1" }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "identical spectra give cosine 1.0 and 100% coverage",
+   "inputs": {
+    "query_peaks": [[100.0, 50.0], [150.0, 100.0], [200.0, 25.0]],
+    "ref_peaks": [[100.0, 50.0], [150.0, 100.0], [200.0, 25.0]]
+   },
+   "expect": {
+    "cosine_similarity": { "value": 1.0, "abs_tol": 1e-9 },
+    "peak_coverage": { "value": 1.0, "abs_tol": 1e-9 },
+    "intensity_coverage": { "value": 1.0, "abs_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "$\\mathrm{CH_2}$-shifted analog (+14.01565 Da) has cosine 0.0 but modified cosine 1.0",
+   "inputs": {
+    "query_peaks": [[114.01565, 50.0], [164.01565, 100.0]],
+    "ref_peaks": [[100.0, 50.0], [150.0, 100.0]],
+    "query_precursor_mz": 214.01565,
+    "ref_precursor_mz": 200.0,
+    "tol_da": 0.005
+   },
+   "expect": {
+    "cosine_similarity": { "value": 0.0, "abs_tol": 1e-9 },
+    "modified_cosine": { "value": 1.0, "abs_tol": 1e-9 }
+   }
+  }
+ ],
+ "present": {
+  "title": "MS2 spectral similarity & coverage",
+  "key": [
+   { "key": "cosine_similarity", "label": "Cosine", "digits": 4 },
+   { "key": "modified_cosine", "label": "Modified cosine", "digits": 4 },
+   { "key": "matched_peaks", "label": "Matched peaks", "digits": 4 },
+   { "key": "intensity_coverage", "label": "Intensity coverage", "digits": 3 }
+  ],
+  "inputs": ["tol_da", "query_precursor_mz", "ref_precursor_mz"]
+ }
+}

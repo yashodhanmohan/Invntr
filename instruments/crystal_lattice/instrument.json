@@ -1,0 +1,1440 @@
+{
+ "name": "crystal_lattice",
+ "version": "0.1.1",
+ "summary": "Crystallography of one unit cell, any of the seven crystal systems: cell volume and reciprocal cell, the spacing $d$ of any plane $(hkl)$, its Bragg angle at a wavelength, which reflections the centring (P, I, F, A, B, C, R) or the diamond and hcp structures extinguish, the theoretical density from the atoms in the cell, and for sc, bcc, fcc, hcp and diamond the nearest-neighbour distance, coordination number and hard-sphere packing fraction found from the atom positions. Writes the powder line positions and multiplicities as a csv. No intensities: no structure factors or scattering factors.",
+ "command": [
+  "{dir}/bin/bench-crystal-lattice"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-crystal-lattice"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "structure": {
+    "type": "string",
+    "enum": [
+     "custom",
+     "sc",
+     "bcc",
+     "fcc",
+     "hcp",
+     "diamond"
+    ],
+    "default": "custom",
+    "description": "A one-element structure fixes system, centring and atom positions; custom takes them from system and centring."
+   },
+   "system": {
+    "type": "string",
+    "enum": [
+     "cubic",
+     "tetragonal",
+     "orthorhombic",
+     "hexagonal",
+     "trigonal",
+     "monoclinic",
+     "triclinic"
+    ],
+    "default": "cubic",
+    "description": "Crystal system. trigonal means rhombohedral axes ($a$, $\\alpha$); monoclinic has unique axis $b$."
+   },
+   "centring": {
+    "type": "string",
+    "enum": [
+     "P",
+     "I",
+     "F",
+     "A",
+     "B",
+     "C",
+     "R"
+    ],
+    "default": "P",
+    "description": "Lattice centring; R is a rhombohedral lattice on hexagonal axes, obverse setting."
+   },
+   "a_A": {
+    "type": "number",
+    "unit": "Å",
+    "exclusiveMinimum": 0,
+    "maximum": 10000.0,
+    "description": "Cell edge $a$."
+   },
+   "b_A": {
+    "type": "number",
+    "unit": "Å",
+    "exclusiveMinimum": 0,
+    "maximum": 10000.0,
+    "description": "Cell edge $b$; leave out where the system fixes it."
+   },
+   "c_A": {
+    "type": "number",
+    "unit": "Å",
+    "exclusiveMinimum": 0,
+    "maximum": 10000.0,
+    "description": "Cell edge $c$; leave out where the system fixes it. For hcp, left out means the ideal $\\sqrt{8/3}\\, a$."
+   },
+   "alpha_deg": {
+    "type": "number",
+    "unit": "deg",
+    "exclusiveMinimum": 0,
+    "exclusiveMaximum": 180,
+    "description": "Cell angle $\\alpha$; leave out where the system fixes it."
+   },
+   "beta_deg": {
+    "type": "number",
+    "unit": "deg",
+    "exclusiveMinimum": 0,
+    "exclusiveMaximum": 180,
+    "description": "Cell angle $\\beta$; leave out where the system fixes it."
+   },
+   "gamma_deg": {
+    "type": "number",
+    "unit": "deg",
+    "exclusiveMinimum": 0,
+    "exclusiveMaximum": 180,
+    "description": "Cell angle $\\gamma$; leave out where the system fixes it."
+   },
+   "hkl": {
+    "type": "array",
+    "default": [
+     [
+      1,
+      1,
+      1
+     ]
+    ],
+    "maxItems": 500,
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": -1000,
+      "maximum": 1000
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "description": "Planes to report, as $[h, k, l]$ triples. The first one feeds d_A and two_theta_deg.",
+    "minItems": 1
+   },
+   "wavelength_A": {
+    "type": "number",
+    "unit": "Å",
+    "default": 1.5406,
+    "exclusiveMinimum": 0,
+    "maximum": 100,
+    "description": "Radiation wavelength; the default is Cu $K\\alpha_1$."
+   },
+   "two_theta_max_deg": {
+    "type": "number",
+    "unit": "deg",
+    "default": 120,
+    "exclusiveMinimum": 0,
+    "maximum": 180,
+    "description": "Upper end of the powder pattern."
+   },
+   "molar_mass_g_per_mol": {
+    "type": "number",
+    "unit": "g/mol",
+    "exclusiveMinimum": 0,
+    "maximum": 10000000.0,
+    "description": "Molar mass of one formula unit (one atom for the named structures); gives the density."
+   },
+   "formula_units": {
+    "type": "number",
+    "unit": "1",
+    "exclusiveMinimum": 0,
+    "maximum": 1000000.0,
+    "description": "Formula units per cell ($Z$), for a custom cell with molar_mass_g_per_mol."
+   },
+   "atoms": {
+    "type": "array",
+    "maxItems": 200,
+    "items": {
+     "type": "object",
+     "properties": {
+      "label": {
+       "type": "string"
+      },
+      "count": {
+       "type": "number",
+       "unit": "1",
+       "exclusiveMinimum": 0
+      },
+      "molar_mass_g_per_mol": {
+       "type": "number",
+       "unit": "g/mol",
+       "exclusiveMinimum": 0
+      }
+     },
+     "required": [
+      "count",
+      "molar_mass_g_per_mol"
+     ]
+    },
+    "description": "The cell contents instead of molar_mass_g_per_mol: atoms per cell of each kind with their molar masses."
+   }
+  },
+  "required": [
+   "a_A"
+  ]
+ },
+ "outputs": {
+  "a_A": {
+   "unit": "Å"
+  },
+  "b_A": {
+   "unit": "Å"
+  },
+  "c_A": {
+   "unit": "Å"
+  },
+  "alpha_deg": {
+   "unit": "deg"
+  },
+  "beta_deg": {
+   "unit": "deg"
+  },
+  "gamma_deg": {
+   "unit": "deg"
+  },
+  "c_over_a": {
+   "unit": "1"
+  },
+  "volume_A3": {
+   "unit": "Å^3"
+  },
+  "reciprocal": {
+   "description": "Reciprocal cell (crystallographers' convention, no $2\\pi$).",
+   "units": {
+    "a_star_per_A": "1/Å",
+    "b_star_per_A": "1/Å",
+    "c_star_per_A": "1/Å",
+    "alpha_star_deg": "deg",
+    "beta_star_deg": "deg",
+    "gamma_star_deg": "deg"
+   }
+  },
+  "atoms_per_cell": {
+   "unit": "1"
+  },
+  "formula_units": {
+   "unit": "1"
+  },
+  "mass_per_cell_g_per_mol": {
+   "unit": "g/mol",
+   "description": "Mass of one mole of cells."
+  },
+  "density_g_per_cm3": {
+   "unit": "g/cm^3",
+   "description": "Theoretical (X-ray) density; null without masses."
+  },
+  "nearest_neighbour_A": {
+   "unit": "Å",
+   "description": "Named structures only."
+  },
+  "atomic_radius_A": {
+   "unit": "Å",
+   "description": "Half the nearest-neighbour distance."
+  },
+  "coordination_number": {
+   "unit": "1",
+   "description": "Atoms at exactly the nearest-neighbour distance. A real hcp metal ($c/a$ not $\\sqrt{8/3}$) gives 6, not the 12 of the ideal cell."
+  },
+  "packing_fraction": {
+   "unit": "1",
+   "description": "Equal hard spheres touching at the nearest-neighbour distance."
+  },
+  "wavelength_A": {
+   "unit": "Å"
+  },
+  "d_min_A": {
+   "unit": "Å",
+   "description": "Smallest spacing reachable below two_theta_max_deg."
+  },
+  "d_A": {
+   "unit": "Å",
+   "description": "Spacing of the first plane in hkl."
+  },
+  "two_theta_deg": {
+   "unit": "deg",
+   "description": "Bragg $2\\theta$ of the first plane in hkl; null when $\\lambda > 2d$."
+  },
+  "allowed": {
+   "description": "Whether the first plane in hkl survives the reflection rule."
+  },
+  "reflections": {
+   "description": "One row per plane in hkl; also out/reflections.csv.",
+   "units": {
+    "*.d_A": "Å",
+    "*.theta_deg": "deg",
+    "*.two_theta_deg": "deg",
+    "*.h": "1",
+    "*.k": "1",
+    "*.l": "1"
+   }
+  },
+  "n_lines": {
+   "unit": "1",
+   "description": "Powder lines below two_theta_max_deg."
+  },
+  "first_line_two_theta_deg": {
+   "unit": "deg"
+  },
+  "lines": {
+   "description": "First 40 powder lines; all of them in out/powder_pattern.csv. Planes sharing one d (333 and 511) are one line, named after one of them, multiplicities added.",
+   "units": {
+    "*.d_A": "Å",
+    "*.two_theta_deg": "deg",
+    "*.multiplicity": "1",
+    "*.lorentz_polarisation": "1",
+    "*.h": "1",
+    "*.k": "1",
+    "*.l": "1"
+   }
+  },
+  "pattern_complete": {
+   "description": "False when the index limit of 40 cut the pattern short, or it has no line."
+  }
+ },
+ "replay_rel_tol": 1e-09,
+ "selftest": [
+  {
+   "name": "silicon, diamond cubic $a = 5.4310$ A at Cu $K\\alpha_1$ 1.5406 A: closed forms $d = a/\\sqrt{h^2+k^2+l^2}$ ($d_{111} = 3.1356$ A), Bragg $2\\theta = 2 \\arcsin(\\lambda/2d)$ ($28.44^\\circ$), packing $\\pi \\sqrt{3}/16 = 0.34009$, neighbour $a \\sqrt{3}/4$; diamond rule: 200 and 222 absent, so the lines run 111 ($\\times 8$), 220 ($\\times 12$), 311 ($\\times 24$) (rel $10^{-9}$)",
+   "inputs": {
+    "structure": "diamond",
+    "a_A": 5.431,
+    "hkl": [
+     [
+      1,
+      1,
+      1
+     ],
+     [
+      2,
+      0,
+      0
+     ],
+     [
+      2,
+      2,
+      2
+     ],
+     [
+      4,
+      0,
+      0
+     ]
+    ],
+    "two_theta_max_deg": 60
+   },
+   "expect": {
+    "d_A": {
+     "value": 3.135589311968858,
+     "rel_tol": 1e-09
+    },
+    "two_theta_deg": {
+     "value": 28.442101638040686,
+     "rel_tol": 1e-09
+    },
+    "volume_A3": {
+     "value": 160.191477991,
+     "rel_tol": 1e-09
+    },
+    "packing_fraction": {
+     "value": 0.3400873807939158,
+     "rel_tol": 1e-09
+    },
+    "nearest_neighbour_A": {
+     "value": 2.351691983976643,
+     "rel_tol": 1e-09
+    },
+    "coordination_number": {
+     "equals": 4
+    },
+    "atoms_per_cell": {
+     "value": 8.0,
+     "rel_tol": 1e-09
+    },
+    "reflections.0.allowed": {
+     "equals": true
+    },
+    "reflections.1.allowed": {
+     "equals": false
+    },
+    "reflections.2.allowed": {
+     "equals": false
+    },
+    "reflections.3.allowed": {
+     "equals": true
+    },
+    "reflections.3.d_A": {
+     "value": 1.35775,
+     "rel_tol": 1e-09
+    },
+    "n_lines": {
+     "equals": 3
+    },
+    "lines.0.name": {
+     "equals": "111"
+    },
+    "lines.0.multiplicity": {
+     "equals": 8
+    },
+    "lines.1.name": {
+     "equals": "220"
+    },
+    "lines.1.multiplicity": {
+     "equals": 12
+    },
+    "lines.1.two_theta_deg": {
+     "value": 47.30229418789582,
+     "rel_tol": 1e-09
+    },
+    "lines.2.name": {
+     "equals": "311"
+    },
+    "lines.2.multiplicity": {
+     "equals": 24
+    },
+    "lines.2.two_theta_deg": {
+     "value": 56.121812464542835,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "copper, fcc $a = 3.6149$ A, $M = 63.546$ g/mol: density $4M/(N_A a^3) = 8.935\\,\\mathrm{g/cm^3}$, packing $\\pi/(3 \\sqrt{2}) = 0.74048$, neighbour $a/\\sqrt{2}$, 12 neighbours; F rule (all odd or all even): 100 and 110 absent, 111 and 200 present (rel $10^{-9}$)",
+   "inputs": {
+    "structure": "fcc",
+    "a_A": 3.6149,
+    "molar_mass_g_per_mol": 63.546,
+    "hkl": [
+     [
+      1,
+      1,
+      1
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      2,
+      0,
+      0
+     ]
+    ]
+   },
+   "expect": {
+    "density_g_per_cm3": {
+     "value": 8.935285713514714,
+     "rel_tol": 1e-09
+    },
+    "packing_fraction": {
+     "value": 0.7404804896930609,
+     "rel_tol": 1e-09
+    },
+    "nearest_neighbour_A": {
+     "value": 2.5561203033112503,
+     "rel_tol": 1e-09
+    },
+    "coordination_number": {
+     "equals": 12
+    },
+    "atoms_per_cell": {
+     "value": 4.0,
+     "rel_tol": 1e-09
+    },
+    "d_A": {
+     "value": 2.087063488093578,
+     "rel_tol": 1e-09
+    },
+    "reflections.0.allowed": {
+     "equals": true
+    },
+    "reflections.1.allowed": {
+     "equals": false
+    },
+    "reflections.2.allowed": {
+     "equals": false
+    },
+    "reflections.3.allowed": {
+     "equals": true
+    },
+    "reflections.3.two_theta_deg": {
+     "value": 50.45082010312029,
+     "rel_tol": 1e-09
+    },
+    "lines.0.name": {
+     "equals": "111"
+    },
+    "lines.0.multiplicity": {
+     "equals": 8
+    },
+    "lines.1.name": {
+     "equals": "200"
+    },
+    "lines.1.multiplicity": {
+     "equals": 6
+    }
+   }
+  },
+  {
+   "name": "alpha iron, bcc $a = 2.8665$ A, $M = 55.845$ g/mol: density $2M/(N_A a^3) = 7.874\\,\\mathrm{g/cm^3}$, packing $\\pi \\sqrt{3}/8 = 0.68017$, neighbour $a \\sqrt{3}/2$, 8 neighbours; I rule ($h+k+l$ even): 100 and 111 absent, 110 and 200 present (rel $10^{-9}$)",
+   "inputs": {
+    "structure": "bcc",
+    "a_A": 2.8665,
+    "molar_mass_g_per_mol": 55.845,
+    "hkl": [
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      1
+     ],
+     [
+      2,
+      0,
+      0
+     ]
+    ]
+   },
+   "expect": {
+    "density_g_per_cm3": {
+     "value": 7.874220103783389,
+     "rel_tol": 1e-09
+    },
+    "packing_fraction": {
+     "value": 0.6801747615878316,
+     "rel_tol": 1e-09
+    },
+    "nearest_neighbour_A": {
+     "value": 2.4824618199480932,
+     "rel_tol": 1e-09
+    },
+    "coordination_number": {
+     "equals": 8
+    },
+    "d_A": {
+     "value": 2.026921588271238,
+     "rel_tol": 1e-09
+    },
+    "two_theta_deg": {
+     "value": 44.67163127768449,
+     "rel_tol": 1e-09
+    },
+    "reflections.0.allowed": {
+     "equals": true
+    },
+    "reflections.1.allowed": {
+     "equals": false
+    },
+    "reflections.2.allowed": {
+     "equals": false
+    },
+    "reflections.3.allowed": {
+     "equals": true
+    },
+    "lines.0.name": {
+     "equals": "110"
+    },
+    "lines.0.multiplicity": {
+     "equals": 12
+    }
+   }
+  },
+  {
+   "name": "simple cubic $a = 3$ A: packing $\\pi/6 = 0.52360$, neighbour $a$, 6 neighbours, one atom per cell, every reflection present, first line 100 ($\\times 6$) at $2 \\arcsin(\\lambda/2a)$ (rel $10^{-9}$)",
+   "inputs": {
+    "structure": "sc",
+    "a_A": 3.0,
+    "hkl": [
+     [
+      1,
+      0,
+      0
+     ]
+    ]
+   },
+   "expect": {
+    "packing_fraction": {
+     "value": 0.5235987755982988,
+     "rel_tol": 1e-09
+    },
+    "nearest_neighbour_A": {
+     "value": 3.0,
+     "rel_tol": 1e-09
+    },
+    "coordination_number": {
+     "equals": 6
+    },
+    "atoms_per_cell": {
+     "value": 1.0,
+     "rel_tol": 1e-09
+    },
+    "volume_A3": {
+     "value": 27.0,
+     "rel_tol": 1e-09
+    },
+    "allowed": {
+     "equals": true
+    },
+    "two_theta_deg": {
+     "value": 29.756587406836605,
+     "rel_tol": 1e-09
+    },
+    "lines.0.name": {
+     "equals": "100"
+    },
+    "lines.0.multiplicity": {
+     "equals": 6
+    }
+   }
+  },
+  {
+   "name": "ideal hcp $a = 3.2094$ A, $c$ left out: $c/a = \\sqrt{8/3}$, packing $\\pi/(3 \\sqrt{2}) = 0.74048$ (same as fcc), 12 neighbours at $a$, volume $(\\sqrt{3}/2)\\, a^2 c$; 001 absent ($l$ odd, $h+2k = 3n$), 002 at $c/2$, 100 at $a \\sqrt{3}/2$, 101 present from $1/d^2 = 4(h^2+hk+k^2)/(3a^2) + l^2/c^2$ (rel $10^{-9}$)",
+   "inputs": {
+    "structure": "hcp",
+    "a_A": 3.2094,
+    "hkl": [
+     [
+      0,
+      0,
+      2
+     ],
+     [
+      0,
+      0,
+      1
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      1
+     ]
+    ]
+   },
+   "expect": {
+    "c_over_a": {
+     "value": 1.632993161855452,
+     "rel_tol": 1e-09
+    },
+    "packing_fraction": {
+     "value": 0.7404804896930609,
+     "rel_tol": 1e-09
+    },
+    "nearest_neighbour_A": {
+     "value": 3.2094,
+     "rel_tol": 1e-09
+    },
+    "coordination_number": {
+     "equals": 12
+    },
+    "volume_A3": {
+     "value": 46.750530423583655,
+     "rel_tol": 1e-09
+    },
+    "d_A": {
+     "value": 2.620464126829444,
+     "rel_tol": 1e-09
+    },
+    "reflections.0.allowed": {
+     "equals": true
+    },
+    "reflections.1.allowed": {
+     "equals": false
+    },
+    "reflections.2.d_A": {
+     "value": 2.779421930905777,
+     "rel_tol": 1e-09
+    },
+    "reflections.3.d_A": {
+     "value": 2.4554864434865733,
+     "rel_tol": 1e-09
+    },
+    "reflections.3.allowed": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "triclinic $4 \\times 5 \\times 6$ A with all angles $90^\\circ$: the triclinic volume formula reduces to $abc = 120\\,\\mathrm{A^3}$ and $d_{123}$ to $1/\\sqrt{1/a^2 + 4/b^2 + 9/c^2}$ (rel $10^{-9}$)",
+   "inputs": {
+    "system": "triclinic",
+    "a_A": 4,
+    "b_A": 5,
+    "c_A": 6,
+    "alpha_deg": 90,
+    "beta_deg": 90,
+    "gamma_deg": 90,
+    "hkl": [
+     [
+      1,
+      2,
+      3
+     ]
+    ]
+   },
+   "expect": {
+    "volume_A3": {
+     "value": 120.0,
+     "rel_tol": 1e-09
+    },
+    "d_A": {
+     "value": 1.454785934906616,
+     "rel_tol": 1e-09
+    },
+    "reciprocal.a_star_per_A": {
+     "value": 0.25,
+     "rel_tol": 1e-09
+    },
+    "reciprocal.gamma_star_deg": {
+     "value": 90.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "rhombohedral cell $a = 2.5$ A, $\\alpha = 60^\\circ$ (the primitive cell of fcc with cube edge $a \\sqrt{2}$): volume $a^3/\\sqrt{2}$, a quarter of the cube; its 111 and 100 planes are both cube $\\{111\\}$ planes, $d = a \\sqrt{2/3}$ (rel $10^{-9}$)",
+   "inputs": {
+    "system": "trigonal",
+    "a_A": 2.5,
+    "alpha_deg": 60,
+    "hkl": [
+     [
+      1,
+      1,
+      1
+     ],
+     [
+      1,
+      0,
+      0
+     ]
+    ]
+   },
+   "expect": {
+    "volume_A3": {
+     "value": 11.048543456039804,
+     "rel_tol": 1e-09
+    },
+    "d_A": {
+     "value": 2.041241452319315,
+     "rel_tol": 1e-09
+    },
+    "reflections.1.d_A": {
+     "value": 2.041241452319315,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "monoclinic $5 \\times 6 \\times 7$ A, $\\beta = 110^\\circ$: volume $abc \\sin\\beta$, $d_{100} = a \\sin\\beta$, $d_{010} = b$, $d_{001} = c \\sin\\beta$, $\\beta^* = 180^\\circ - \\beta$ (rel $10^{-9}$)",
+   "inputs": {
+    "system": "monoclinic",
+    "a_A": 5.0,
+    "b_A": 6.0,
+    "c_A": 7.0,
+    "beta_deg": 110.0,
+    "hkl": [
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      0,
+      1
+     ]
+    ]
+   },
+   "expect": {
+    "volume_A3": {
+     "value": 197.33545036504077,
+     "rel_tol": 1e-09
+    },
+    "d_A": {
+     "value": 4.698463103929543,
+     "rel_tol": 1e-09
+    },
+    "reflections.1.d_A": {
+     "value": 6.0,
+     "rel_tol": 1e-09
+    },
+    "reflections.2.d_A": {
+     "value": 6.5778483455013586,
+     "rel_tol": 1e-09
+    },
+    "reciprocal.beta_star_deg": {
+     "value": 70.0,
+     "rel_tol": 1e-09
+    },
+    "reciprocal.a_star_per_A": {
+     "value": 0.2128355544951824,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "hexagonal $a = 3$ A, $c = 5$ A: volume $(\\sqrt{3}/2)\\, a^2 c$, $d_{110} = a/2$, $d_{112}$ from $1/d^2 = 4(h^2+hk+k^2)/(3a^2) + l^2/c^2$, $a^* = 2/(a \\sqrt{3})$, $\\gamma^* = 60^\\circ$ (rel $10^{-9}$)",
+   "inputs": {
+    "system": "hexagonal",
+    "a_A": 3.0,
+    "c_A": 5.0,
+    "hkl": [
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      1,
+      2
+     ]
+    ]
+   },
+   "expect": {
+    "volume_A3": {
+     "value": 38.97114317029974,
+     "rel_tol": 1e-09
+    },
+    "d_A": {
+     "value": 1.5,
+     "rel_tol": 1e-09
+    },
+    "reflections.1.d_A": {
+     "value": 1.2862393885688164,
+     "rel_tol": 1e-09
+    },
+    "reciprocal.a_star_per_A": {
+     "value": 0.3849001794597505,
+     "rel_tol": 1e-09
+    },
+    "reciprocal.gamma_star_deg": {
+     "value": 60.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "copper as an R lattice on hexagonal axes ($a = a_c/\\sqrt{2}$, $c = a_c \\sqrt{3}$, $Z = 3$, $a_c = 3.6149$ A): the same crystal as the fcc case, so density $4M/(N_A a_c^3) = 8.935\\,\\mathrm{g/cm^3}$, volume $3 a_c^3/4$, lines $a_c/\\sqrt{3}$ ($\\times 8$) then $a_c/2$ ($\\times 6$); R rule $-h+k+l = 3n$: 001, 002, 100 absent, 003 and 101 present (rel $10^{-9}$)",
+   "inputs": {
+    "system": "hexagonal",
+    "centring": "R",
+    "a_A": 2.5561203033112503,
+    "c_A": 6.261190464280734,
+    "molar_mass_g_per_mol": 63.546,
+    "formula_units": 3,
+    "hkl": [
+     [
+      0,
+      0,
+      3
+     ],
+     [
+      0,
+      0,
+      1
+     ],
+     [
+      0,
+      0,
+      2
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      1
+     ]
+    ]
+   },
+   "expect": {
+    "density_g_per_cm3": {
+     "value": 8.935285713514714,
+     "rel_tol": 1e-09
+    },
+    "volume_A3": {
+     "value": 35.42828476196175,
+     "rel_tol": 1e-09
+    },
+    "d_A": {
+     "value": 2.087063488093578,
+     "rel_tol": 1e-09
+    },
+    "reflections.0.allowed": {
+     "equals": true
+    },
+    "reflections.1.allowed": {
+     "equals": false
+    },
+    "reflections.2.allowed": {
+     "equals": false
+    },
+    "reflections.3.allowed": {
+     "equals": false
+    },
+    "reflections.4.allowed": {
+     "equals": true
+    },
+    "reflections.4.d_A": {
+     "value": 2.087063488093578,
+     "rel_tol": 1e-09
+    },
+    "lines.0.d_A": {
+     "value": 2.087063488093578,
+     "rel_tol": 1e-09
+    },
+    "lines.0.multiplicity": {
+     "equals": 8
+    },
+    "lines.1.d_A": {
+     "value": 1.80745,
+     "rel_tol": 1e-09
+    },
+    "lines.1.multiplicity": {
+     "equals": 6
+    }
+   }
+  },
+  {
+   "name": "A-centred orthorhombic $4 \\times 5 \\times 6$ A: the extra lattice point at $(0, 1/2, 1/2)$ gives the structure factor $1 + \\exp(i \\pi (k+l))$, zero when $k+l$ is odd, so 010, 001, 110, 101, 1 -2 3 are absent; the lines run 100 ($\\times 2$, $d = 4$ A), 011 ($\\times 4$, $d$ from $1/d^2 = h^2/a^2 + k^2/b^2 + l^2/c^2$), 002 ($\\times 2$, $d = 3$ A) (rel $10^{-9}$)",
+   "inputs": {
+    "system": "orthorhombic",
+    "centring": "A",
+    "a_A": 4.0,
+    "b_A": 5.0,
+    "c_A": 6.0,
+    "hkl": [
+     [
+      1,
+      1,
+      1
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      0,
+      1
+     ],
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      0,
+      1
+     ],
+     [
+      0,
+      1,
+      1
+     ],
+     [
+      1,
+      -2,
+      3
+     ]
+    ]
+   },
+   "expect": {
+    "d_A": {
+     "value": 2.770542579237661,
+     "rel_tol": 1e-09
+    },
+    "allowed": {
+     "equals": true
+    },
+    "reflections.0.allowed": {
+     "equals": true
+    },
+    "reflections.1.allowed": {
+     "equals": true
+    },
+    "reflections.2.allowed": {
+     "equals": false
+    },
+    "reflections.3.allowed": {
+     "equals": false
+    },
+    "reflections.4.allowed": {
+     "equals": false
+    },
+    "reflections.5.allowed": {
+     "equals": false
+    },
+    "reflections.6.allowed": {
+     "equals": true
+    },
+    "reflections.7.allowed": {
+     "equals": false
+    },
+    "lines.0.name": {
+     "equals": "100"
+    },
+    "lines.0.multiplicity": {
+     "equals": 2
+    },
+    "lines.0.d_A": {
+     "value": 4.0,
+     "rel_tol": 1e-09
+    },
+    "lines.0.two_theta_deg": {
+     "value": 22.20619307666478,
+     "rel_tol": 1e-09
+    },
+    "lines.1.name": {
+     "equals": "011"
+    },
+    "lines.1.multiplicity": {
+     "equals": 4
+    },
+    "lines.1.d_A": {
+     "value": 3.8411063979868794,
+     "rel_tol": 1e-09
+    },
+    "lines.2.name": {
+     "equals": "002"
+    },
+    "lines.2.d_A": {
+     "value": 3.0,
+     "rel_tol": 1e-09
+    },
+    "lines.2.multiplicity": {
+     "equals": 2
+    }
+   }
+  },
+  {
+   "name": "B-centred orthorhombic $4 \\times 5 \\times 6$ A: the extra lattice point at $(1/2, 0, 1/2)$ gives the structure factor $1 + \\exp(i \\pi (h+l))$, zero when $h+l$ is odd, so 100, 001, 110, 011 are absent; the lines run 010 ($\\times 2$, $d = 5$ A), 101 ($\\times 4$, $d$ from $1/d^2 = h^2/a^2 + k^2/b^2 + l^2/c^2$), 002 ($\\times 2$, $d = 3$ A) (rel $10^{-9}$)",
+   "inputs": {
+    "system": "orthorhombic",
+    "centring": "B",
+    "a_A": 4.0,
+    "b_A": 5.0,
+    "c_A": 6.0,
+    "hkl": [
+     [
+      1,
+      1,
+      1
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      0,
+      1
+     ],
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      0,
+      1
+     ],
+     [
+      0,
+      1,
+      1
+     ],
+     [
+      1,
+      -2,
+      3
+     ]
+    ]
+   },
+   "expect": {
+    "d_A": {
+     "value": 2.770542579237661,
+     "rel_tol": 1e-09
+    },
+    "allowed": {
+     "equals": true
+    },
+    "reflections.0.allowed": {
+     "equals": true
+    },
+    "reflections.1.allowed": {
+     "equals": false
+    },
+    "reflections.2.allowed": {
+     "equals": true
+    },
+    "reflections.3.allowed": {
+     "equals": false
+    },
+    "reflections.4.allowed": {
+     "equals": false
+    },
+    "reflections.5.allowed": {
+     "equals": true
+    },
+    "reflections.6.allowed": {
+     "equals": false
+    },
+    "reflections.7.allowed": {
+     "equals": true
+    },
+    "lines.0.name": {
+     "equals": "010"
+    },
+    "lines.0.multiplicity": {
+     "equals": 2
+    },
+    "lines.0.d_A": {
+     "value": 5.0,
+     "rel_tol": 1e-09
+    },
+    "lines.0.two_theta_deg": {
+     "value": 17.72456683025567,
+     "rel_tol": 1e-09
+    },
+    "lines.1.name": {
+     "equals": "101"
+    },
+    "lines.1.multiplicity": {
+     "equals": 4
+    },
+    "lines.1.d_A": {
+     "value": 3.328201177351375,
+     "rel_tol": 1e-09
+    },
+    "lines.2.name": {
+     "equals": "002"
+    },
+    "lines.2.d_A": {
+     "value": 3.0,
+     "rel_tol": 1e-09
+    },
+    "lines.2.multiplicity": {
+     "equals": 2
+    }
+   }
+  },
+  {
+   "name": "C-centred orthorhombic $4 \\times 5 \\times 6$ A: the extra lattice point at $(1/2, 1/2, 0)$ gives the structure factor $1 + \\exp(i \\pi (h+k))$, zero when $h+k$ is odd, so 100, 010, 101, 011, 1 -2 3 are absent; the lines run 001 ($\\times 2$, $d = 6$ A), 110 ($\\times 4$, $d$ from $1/d^2 = h^2/a^2 + k^2/b^2 + l^2/c^2$), 002 ($\\times 2$, $d = 3$ A) (rel $10^{-9}$)",
+   "inputs": {
+    "system": "orthorhombic",
+    "centring": "C",
+    "a_A": 4.0,
+    "b_A": 5.0,
+    "c_A": 6.0,
+    "hkl": [
+     [
+      1,
+      1,
+      1
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      0,
+      1
+     ],
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      0,
+      1
+     ],
+     [
+      0,
+      1,
+      1
+     ],
+     [
+      1,
+      -2,
+      3
+     ]
+    ]
+   },
+   "expect": {
+    "d_A": {
+     "value": 2.770542579237661,
+     "rel_tol": 1e-09
+    },
+    "allowed": {
+     "equals": true
+    },
+    "reflections.0.allowed": {
+     "equals": true
+    },
+    "reflections.1.allowed": {
+     "equals": false
+    },
+    "reflections.2.allowed": {
+     "equals": false
+    },
+    "reflections.3.allowed": {
+     "equals": true
+    },
+    "reflections.4.allowed": {
+     "equals": true
+    },
+    "reflections.5.allowed": {
+     "equals": false
+    },
+    "reflections.6.allowed": {
+     "equals": false
+    },
+    "reflections.7.allowed": {
+     "equals": false
+    },
+    "lines.0.name": {
+     "equals": "001"
+    },
+    "lines.0.multiplicity": {
+     "equals": 2
+    },
+    "lines.0.d_A": {
+     "value": 6.0,
+     "rel_tol": 1e-09
+    },
+    "lines.0.two_theta_deg": {
+     "value": 14.7523626220737,
+     "rel_tol": 1e-09
+    },
+    "lines.1.name": {
+     "equals": "110"
+    },
+    "lines.1.multiplicity": {
+     "equals": 4
+    },
+    "lines.1.d_A": {
+     "value": 3.123475237772121,
+     "rel_tol": 1e-09
+    },
+    "lines.2.name": {
+     "equals": "002"
+    },
+    "lines.2.d_A": {
+     "value": 3.0,
+     "rel_tol": 1e-09
+    },
+    "lines.2.multiplicity": {
+     "equals": 2
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Crystal lattice",
+  "verdict": {
+   "ok": "pattern_complete",
+   "warnings": "warnings",
+   "pass": "Powder pattern complete to the angle asked for",
+   "fail": "Powder pattern is cut short or empty",
+   "detail": {
+    "key": "n_lines",
+    "label": "powder lines",
+    "digits": 4
+   }
+  },
+  "key": [
+   {
+    "key": "system",
+    "label": "System"
+   },
+   {
+    "key": "reflection_rule",
+    "label": "Reflection rule"
+   },
+   {
+    "key": "volume_A3",
+    "label": "Cell volume",
+    "unit": "Å³",
+    "digits": 6
+   },
+   {
+    "key": "density_g_per_cm3",
+    "label": "Density",
+    "unit": "g/cm³",
+    "digits": 5
+   },
+   {
+    "key": "packing_fraction",
+    "label": "Packing fraction",
+    "digits": 5
+   },
+   {
+    "key": "nearest_neighbour_A",
+    "label": "Nearest neighbour",
+    "unit": "Å",
+    "digits": 5
+   },
+   {
+    "key": "coordination_number",
+    "label": "Neighbours"
+   },
+   {
+    "key": "d_A",
+    "label": "d of first plane",
+    "unit": "Å",
+    "digits": 5
+   },
+   {
+    "key": "two_theta_deg",
+    "label": "2θ of first plane",
+    "unit": "deg",
+    "digits": 5
+   },
+   {
+    "key": "first_line",
+    "label": "First powder line"
+   },
+   {
+    "key": "first_line_two_theta_deg",
+    "label": "First line 2θ",
+    "unit": "deg",
+    "digits": 5
+   }
+  ],
+  "tables": [
+   {
+    "key": "reflections",
+    "title": "Planes asked for",
+    "row": "hkl",
+    "flag": "allowed",
+    "columns": [
+     {
+      "key": "name",
+      "label": "hkl"
+     },
+     {
+      "key": "d_A",
+      "label": "d (Å)",
+      "digits": 5
+     },
+     {
+      "key": "two_theta_deg",
+      "label": "2θ (deg)",
+      "digits": 5
+     }
+    ]
+   },
+   {
+    "key": "lines",
+    "title": "Powder lines",
+    "row": "Line",
+    "columns": [
+     {
+      "key": "name",
+      "label": "hkl"
+     },
+     {
+      "key": "d_A",
+      "label": "d (Å)",
+      "digits": 5
+     },
+     {
+      "key": "two_theta_deg",
+      "label": "2θ (deg)",
+      "digits": 5
+     },
+     {
+      "key": "multiplicity",
+      "label": "Multiplicity"
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "a_A",
+    "label": "Cell edge a",
+    "unit": "Å"
+   },
+   {
+    "key": "structure",
+    "label": "Structure"
+   },
+   {
+    "key": "wavelength_A",
+    "label": "Wavelength",
+    "unit": "Å"
+   },
+   {
+    "key": "two_theta_max_deg",
+    "label": "Pattern up to 2θ",
+    "unit": "deg"
+   }
+  ],
+  "notes": [
+   "Line positions and multiplicities only: no intensities.",
+   "Packing fraction and neighbours are for equal hard spheres in the named structures.",
+   "Density is the theoretical value for a perfect, fully occupied cell."
+  ]
+ }
+}

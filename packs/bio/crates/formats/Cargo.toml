@@ -1,0 +1,18 @@
+[package]
+name = "bench-formats"
+description = "LifeCraft file formats: GenBank and FASTA read and write, SnapGene read, format detection, atomic writes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bench-bio = { workspace = true }
+bench-core = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+sha2 = { workspace = true }

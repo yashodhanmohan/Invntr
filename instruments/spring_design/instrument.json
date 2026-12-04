@@ -1,0 +1,234 @@
+{
+ "name": "spring_design",
+ "version": "0.1.1",
+ "summary": "Helical compression spring of round wire from wire and coil diameter, active coils, moduli, free length and load: rate, deflection, shear stress with the Wahl factor (Bergstrasser and direct-shear alongside), solid length and clash allowance by end type, buckling (critical deflection and the never-buckles free length), surge frequency, safety factor against a given allowable shear stress. Material figures are inputs; no strength table is built in.",
+ "command": [
+  "{dir}/bin/bench-spring-design"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-spring-design"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "wire_diameter_mm": { "type": "number", "unit": "mm", "default": 2.0, "minimum": 0.01, "maximum": 100, "description": "Wire diameter $d$." },
+   "mean_coil_diameter_mm": { "type": "number", "unit": "mm", "default": 16.0, "minimum": 0.02, "maximum": 5000, "description": "Mean coil diameter $D$ = outside diameter minus the wire diameter. Must exceed the wire diameter." },
+   "active_coils": { "type": "number", "unit": "1", "default": 10.0, "minimum": 0.5, "maximum": 2000, "description": "Active coils $N_a$ (the ones that deflect). Fractions allowed." },
+   "shear_modulus_GPa": { "type": "number", "unit": "GPa", "default": 79.3, "minimum": 0.01, "maximum": 1000, "description": "Shear modulus $G$ of the wire. Default: carbon spring steel." },
+   "elastic_modulus_GPa": { "type": "number", "unit": "GPa", "default": 207.0, "minimum": 0.01, "maximum": 2000, "description": "Elastic modulus $E$ of the wire, used by the buckling check only. Must exceed $G$. Default: carbon steel." },
+   "free_length_mm": { "type": "number", "unit": "mm", "default": 50.0, "minimum": 0.01, "maximum": 100000, "description": "Unloaded length $L_0$. Must exceed the solid length." },
+   "load_N": { "type": "number", "unit": "N", "default": 40.0, "minimum": 0, "maximum": 10000000, "description": "Compressive working load $F$." },
+   "end_type": { "type": "string", "enum": ["plain", "plain_ground", "squared", "squared_ground"], "default": "squared_ground", "description": "How the end coils are finished: sets total coils, solid length and pitch." },
+   "end_fixity": { "type": "string", "enum": ["fixed_fixed", "fixed_pinned", "pinned_pinned", "fixed_free"], "default": "fixed_fixed", "description": "How the ends are held, for buckling ($\\alpha$ = 0.5, 0.707, 1, 2) and surge ($(1/2)\\sqrt{k/m}$, or $1/4$ with a free end). fixed_fixed is a spring between flat parallel plates." },
+   "density_kg_per_m3": { "type": "number", "unit": "kg/m^3", "default": 7850.0, "minimum": 1, "maximum": 30000, "description": "Wire density, for the surge frequency. Default: steel." },
+   "allowable_shear_MPa": { "type": "number", "unit": "MPa", "minimum": 0.001, "maximum": 100000, "description": "Allowable shear stress of the wire (its torsional yield strength, from the datasheet). Leave out and strength is not judged." },
+   "min_safety_factor": { "type": "number", "unit": "1", "default": 1.2, "minimum": 0.01, "maximum": 100, "description": "Required allowable / Wahl shear stress at the load." },
+   "min_clash_allowance": { "type": "number", "unit": "1", "default": 0.15, "minimum": 0, "maximum": 100, "description": "Required (force at solid - load) / load: the reserve before the coils touch." },
+   "operating_frequency_Hz": { "type": "number", "unit": "Hz", "minimum": 0.000001, "maximum": 1000000, "description": "Frequency of the applied load, to compare with the surge frequency. Optional." },
+   "min_surge_ratio": { "type": "number", "unit": "1", "default": 15.0, "minimum": 1, "maximum": 1000, "description": "Required surge frequency / operating frequency (15 to 20 is the usual rule). Judged only when an operating frequency is given." }
+  },
+  "required": []
+ },
+ "outputs": {
+  "spring_index": { "unit": "1", "note": "C = D/d" },
+  "rate_N_per_mm": { "unit": "N/mm", "note": "k = G d^4 / (8 D^3 Na)" },
+  "deflection_mm": { "unit": "mm", "note": "at the load, capped at the travel to solid" },
+  "length_at_load_mm": { "unit": "mm" },
+  "wahl_factor": { "unit": "1", "note": "(4C - 1)/(4C - 4) + 0.615/C" },
+  "bergstrasser_factor": { "unit": "1", "note": "(4C + 2)/(4C - 3)" },
+  "direct_shear_factor": { "unit": "1", "note": "(2C + 1)/(2C), static loading without the curvature effect" },
+  "shear_stress_MPa": { "unit": "MPa", "note": "Wahl factor times 8 F D / (pi d^3), at the load (capped at the force at solid)" },
+  "shear_stress_uncorrected_MPa": { "unit": "MPa" },
+  "shear_stress_bergstrasser_MPa": { "unit": "MPa" },
+  "shear_stress_static_MPa": { "unit": "MPa" },
+  "total_coils": { "unit": "1" },
+  "solid_length_mm": { "unit": "mm" },
+  "pitch_mm": { "unit": "mm" },
+  "travel_to_solid_mm": { "unit": "mm" },
+  "force_at_solid_N": { "unit": "N" },
+  "shear_stress_at_solid_MPa": { "unit": "MPa", "note": "Wahl stress with the coils just touching" },
+  "clash_margin_mm": { "unit": "mm", "note": "length at load minus solid length" },
+  "clash_allowance": { "unit": "1", "note": "(force at solid - load) / load; null at zero load" },
+  "solid_at_load": { "note": "true when the load closes the coils" },
+  "buckling_slenderness": { "unit": "1", "note": "alpha L0 / D" },
+  "stable_free_length_mm": { "unit": "mm", "note": "below this free length the spring never buckles: (pi D / alpha) sqrt(2 (E - G)/(2 G + E))" },
+  "absolutely_stable": {},
+  "buckling_deflection_mm": { "unit": "mm", "note": "critical deflection; null when absolutely stable" },
+  "buckling_margin": { "unit": "1", "note": "critical deflection / deflection at load; null when absolutely stable or unloaded" },
+  "buckles": {},
+  "active_mass_g": { "unit": "g" },
+  "surge_frequency_Hz": { "unit": "Hz", "note": "first axial natural frequency of the coils" },
+  "surge_ratio": { "unit": "1", "note": "surge frequency / operating frequency; null when none given" },
+  "safety_factor": { "unit": "1", "note": "allowable / Wahl shear stress at the load; null without an allowable or a load" },
+  "safety_factor_at_solid": { "unit": "1" },
+  "energy_stored_J": { "unit": "J" },
+  "outer_diameter_mm": { "unit": "mm" },
+  "inner_diameter_mm": { "unit": "mm" },
+  "wire_length_mm": { "unit": "mm", "note": "pi D times total coils" },
+  "all_ok": { "note": "no entry in problems" },
+  "problems": { "note": "failed checks: solid at load, clash allowance, buckling, safety factor, surge ratio" },
+  "advisories": { "note": "things to look at that do not fail the design" },
+  "files": { "note": "load_curve.csv (deflection, length, force, Wahl stress from free to solid), scene.glb (the spring at its loaded length)" }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "closed forms $k = G d^4/(8 D^3 N_a)$, $K_w = (4C - 1)/(4C - 4) + 0.615/C$, $\\tau = K_w \\cdot 8FD/(\\pi d^3)$: $d = 2$, $D = 16$, $N_a = 10$, $G = 80\\,\\mathrm{GPa}$, $F = 39.0625\\,\\mathrm{N}$ give $k = 3.90625\\,\\mathrm{N/mm}$ and $y = 10\\,\\mathrm{mm}$ exactly, $C = 8$, $K_w = 31/28 + 0.615/8$, $K_B = 34/29$, $K_s = 17/16$, $\\tau = K_w \\cdot 625/\\pi\\,\\mathrm{MPa}$, energy $= k y^2/2 = 0.1953125\\,\\mathrm{J}$ ($10^{-9}$: exact arithmetic)",
+   "inputs": { "wire_diameter_mm": 2.0, "mean_coil_diameter_mm": 16.0, "active_coils": 10.0, "shear_modulus_GPa": 80.0, "free_length_mm": 50.0, "load_N": 39.0625 },
+   "expect": {
+    "rate_N_per_mm": { "value": 3.90625, "rel_tol": 1e-9 },
+    "deflection_mm": { "value": 10.0, "rel_tol": 1e-9 },
+    "spring_index": { "value": 8.0, "rel_tol": 1e-12 },
+    "wahl_factor": { "value": 1.1840178571428572, "rel_tol": 1e-9 },
+    "bergstrasser_factor": { "value": 1.1724137931034482, "rel_tol": 1e-9 },
+    "direct_shear_factor": { "value": 1.0625, "rel_tol": 1e-9 },
+    "shear_stress_uncorrected_MPa": { "value": 198.94367886486918, "rel_tol": 1e-9 },
+    "shear_stress_MPa": { "value": 235.55286834169914, "rel_tol": 1e-9 },
+    "energy_stored_J": { "value": 0.1953125, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "solid length and clash, squared and ground ends ($N_t = N_a + 2$, $L_s = d N_t$, $p = (L_0 - 2d)/N_a$): $d = 2$, $N_a = 10$, $L_0 = 50$ give $N_t = 12$, $L_s = 24\\,\\mathrm{mm}$, pitch 4.6 mm, travel 26 mm, force at solid $26k = 101.5625\\,\\mathrm{N}$; at $F = 39.0625\\,\\mathrm{N}$ length 40 mm, margin 16 mm, allowance 62.5/39.0625 = 1.6; allowable 500 MPa gives safety factor $500/(K_w \\cdot 625/\\pi)$ and $500/(K_w \\cdot 1625/\\pi)$ at solid ($10^{-9}$: exact arithmetic)",
+   "inputs": { "wire_diameter_mm": 2.0, "mean_coil_diameter_mm": 16.0, "active_coils": 10.0, "shear_modulus_GPa": 80.0, "free_length_mm": 50.0, "load_N": 39.0625, "end_type": "squared_ground", "allowable_shear_MPa": 500.0 },
+   "expect": {
+    "total_coils": { "value": 12.0, "rel_tol": 1e-12 },
+    "solid_length_mm": { "value": 24.0, "rel_tol": 1e-12 },
+    "pitch_mm": { "value": 4.6, "rel_tol": 1e-9 },
+    "travel_to_solid_mm": { "value": 26.0, "rel_tol": 1e-12 },
+    "force_at_solid_N": { "value": 101.5625, "rel_tol": 1e-9 },
+    "length_at_load_mm": { "value": 40.0, "rel_tol": 1e-9 },
+    "clash_margin_mm": { "value": 16.0, "rel_tol": 1e-9 },
+    "clash_allowance": { "value": 1.6, "rel_tol": 1e-9 },
+    "shear_stress_at_solid_MPa": { "value": 612.4374576884178, "rel_tol": 1e-9 },
+    "safety_factor": { "value": 2.122665724769214, "rel_tol": 1e-9 },
+    "safety_factor_at_solid": { "value": 0.8164098941420053, "rel_tol": 1e-9 },
+    "solid_at_load": { "equals": false },
+    "all_ok": { "equals": true }
+   }
+  },
+  {
+   "name": "textbook: Shigley, Mechanical Engineering Design, Example 10-1 (no. 16 music wire $d = 0.037\\,\\mathrm{in}$, OD 7/16 in so $D = 0.4005\\,\\mathrm{in}$, squared ends, 12.5 total turns so $N_a = 10.5$, $G = 11.85\\,\\mathrm{Mpsi}$, load 6.46 lbf, $L_0 = 2.06\\,\\mathrm{in}$), converted to SI. Book: $k = 4.13\\,\\mathrm{lbf/in}$, $y = 1.56\\,\\mathrm{in}$, $C = 10.8$, $K_B = 1.124$, $L_s = (N_t + 1) d = 0.4995\\,\\mathrm{in}$, pitch 0.186 in, stress at that load $= S_{sy} = 145.9\\,\\mathrm{kpsi}$. Tolerances 0.5 % (1 % on $y$) because the book carries three figures and rounds between steps (its $k$ is 0.35 % above the closed form); $L_s$ is exact",
+   "inputs": { "wire_diameter_mm": 0.9398, "mean_coil_diameter_mm": 10.1727, "active_coils": 10.5, "shear_modulus_GPa": 81.7028739, "elastic_modulus_GPa": 199.948, "free_length_mm": 52.324, "load_N": 28.7355, "end_type": "squared" },
+   "expect": {
+    "rate_N_per_mm": { "value": 0.723274, "rel_tol": 0.005 },
+    "deflection_mm": { "value": 39.624, "rel_tol": 0.01 },
+    "spring_index": { "value": 10.8, "rel_tol": 0.005 },
+    "bergstrasser_factor": { "value": 1.124, "rel_tol": 0.001 },
+    "total_coils": { "value": 12.5, "rel_tol": 1e-12 },
+    "solid_length_mm": { "value": 12.6873, "rel_tol": 1e-9 },
+    "pitch_mm": { "value": 4.7244, "rel_tol": 0.005 },
+    "shear_stress_bergstrasser_MPa": { "value": 1005.945, "rel_tol": 0.005 }
+   }
+  },
+  {
+   "name": "buckling closed form (Shigley eqs. 10-10 to 10-12): $E = 200$, $G = 80\\,\\mathrm{GPa}$ give $C_1 = 5/6$, $C_2 = 2\\pi^2/3$; $D = 16\\,\\mathrm{mm}$ between flat plates ($\\alpha = 0.5$): never buckles below $32\\pi\\sqrt{2/3} = 82.0832\\,\\mathrm{mm}$; $L_0 = 100\\,\\mathrm{mm}$ gives $\\lambda = 3.125$, $y_{cr} = 100\\,(5/6)\\left(1 - \\sqrt{1 - (2\\pi^2/3)/3.125^2}\\right) = 35.7358\\,\\mathrm{mm}$; load 39.0625 N deflects 10 mm so margin $= y_{cr}/10$ and no buckling ($10^{-9}$: exact arithmetic)",
+   "inputs": { "wire_diameter_mm": 2.0, "mean_coil_diameter_mm": 16.0, "active_coils": 10.0, "shear_modulus_GPa": 80.0, "elastic_modulus_GPa": 200.0, "free_length_mm": 100.0, "load_N": 39.0625, "end_fixity": "fixed_fixed" },
+   "expect": {
+    "buckling_slenderness": { "value": 3.125, "rel_tol": 1e-12 },
+    "stable_free_length_mm": { "value": 82.0831891303593, "rel_tol": 1e-9 },
+    "buckling_deflection_mm": { "value": 35.735845200863565, "rel_tol": 1e-9 },
+    "buckling_margin": { "value": 3.5735845200863565, "rel_tol": 1e-9 },
+    "absolutely_stable": { "equals": false },
+    "buckles": { "equals": false }
+   }
+  },
+  {
+   "name": "buckling, same spring on pivoted ends ($\\alpha = 1$): $\\lambda = 6.25$, never-buckles length halves to $16\\pi\\sqrt{2/3} = 41.0416\\,\\mathrm{mm}$, $y_{cr} = 100\\,(5/6)\\left(1 - \\sqrt{1 - (2\\pi^2/3)/6.25^2}\\right) = 7.34180\\,\\mathrm{mm}$, below the 10 mm deflection: buckles, verdict fails ($10^{-9}$: exact arithmetic)",
+   "inputs": { "wire_diameter_mm": 2.0, "mean_coil_diameter_mm": 16.0, "active_coils": 10.0, "shear_modulus_GPa": 80.0, "elastic_modulus_GPa": 200.0, "free_length_mm": 100.0, "load_N": 39.0625, "end_fixity": "pinned_pinned" },
+   "expect": {
+    "buckling_slenderness": { "value": 6.25, "rel_tol": 1e-12 },
+    "stable_free_length_mm": { "value": 41.04159456517965, "rel_tol": 1e-9 },
+    "buckling_deflection_mm": { "value": 7.341797275273001, "rel_tol": 1e-9 },
+    "buckles": { "equals": true },
+    "all_ok": { "equals": false }
+   }
+  },
+  {
+   "name": "textbook: Shigley eq. 10-13 and Example 10-1(g), steel springs never buckle when $L_0 < 2.63 D/\\alpha$: $E = 207$, $G = 79.3\\,\\mathrm{GPa}$, $D = 0.4005\\,\\mathrm{in} = 10.1727\\,\\mathrm{mm}$, $\\alpha = 0.5$ give the book's 2.11 in = 53.594 mm (0.5 %: the book rounds the coefficient to 2.63, the closed form gives 2.626); $L_0 = 50\\,\\mathrm{mm}$ is below it, so absolutely stable",
+   "inputs": { "wire_diameter_mm": 0.9398, "mean_coil_diameter_mm": 10.1727, "active_coils": 10.5, "shear_modulus_GPa": 79.3, "elastic_modulus_GPa": 207.0, "free_length_mm": 50.0, "load_N": 10.0, "end_type": "squared", "end_fixity": "fixed_fixed" },
+   "expect": {
+    "stable_free_length_mm": { "value": 53.594, "rel_tol": 0.005 },
+    "absolutely_stable": { "equals": true },
+    "buckles": { "equals": false }
+   }
+  },
+  {
+   "name": "surge closed form $f = (1/2)\\sqrt{k/m} = d/(2\\pi D^2 N_a)\\,\\sqrt{G/(2\\rho)}$, $m = \\rho \\pi^2 d^2 D N_a/4$: $d = 2\\,\\mathrm{mm}$, $D = 16\\,\\mathrm{mm}$, $N_a = 10$, $G = 81\\,\\mathrm{GPa}$, $\\rho = 8000\\,\\mathrm{kg/m^3}$ give $\\sqrt{G/(2\\rho)} = 2250\\,\\mathrm{m/s}$ exactly, $f = 878.90625/\\pi = 279.76455\\,\\mathrm{Hz}$, $m = 1.28\\pi^2 = 12.63309\\,\\mathrm{g}$; drive at 10 Hz gives ratio $f/10$ ($10^{-9}$: exact arithmetic)",
+   "inputs": { "wire_diameter_mm": 2.0, "mean_coil_diameter_mm": 16.0, "active_coils": 10.0, "shear_modulus_GPa": 81.0, "elastic_modulus_GPa": 207.0, "density_kg_per_m3": 8000.0, "free_length_mm": 50.0, "load_N": 20.0, "end_fixity": "fixed_fixed", "operating_frequency_Hz": 10.0 },
+   "expect": {
+    "surge_frequency_Hz": { "value": 279.7645484037223, "rel_tol": 1e-9 },
+    "active_mass_g": { "value": 12.63309363339438, "rel_tol": 1e-9 },
+    "surge_ratio": { "value": 27.97645484037223, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "surge with one end free, $f = (1/4)\\sqrt{k/m}$: half the two-plate value, $439.453125/\\pi = 139.88227\\,\\mathrm{Hz}$ ($10^{-9}$: exact arithmetic)",
+   "inputs": { "wire_diameter_mm": 2.0, "mean_coil_diameter_mm": 16.0, "active_coils": 10.0, "shear_modulus_GPa": 81.0, "elastic_modulus_GPa": 207.0, "density_kg_per_m3": 8000.0, "free_length_mm": 30.0, "load_N": 5.0, "end_fixity": "fixed_free" },
+   "expect": {
+    "surge_frequency_Hz": { "value": 139.88227420186115, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "surge check: the two-plate spring above ($f = 878.90625/\\pi\\,\\mathrm{Hz}$) driven at 20 Hz gives ratio $43.9453125/\\pi = 13.98823 < 15$, so the verdict fails on resonance alone ($10^{-9}$: exact arithmetic)",
+   "inputs": { "wire_diameter_mm": 2.0, "mean_coil_diameter_mm": 16.0, "active_coils": 10.0, "shear_modulus_GPa": 81.0, "elastic_modulus_GPa": 207.0, "density_kg_per_m3": 8000.0, "free_length_mm": 50.0, "load_N": 20.0, "end_fixity": "fixed_fixed", "operating_frequency_Hz": 20.0, "min_surge_ratio": 15.0 },
+   "expect": {
+    "surge_ratio": { "value": 13.988227420186115, "rel_tol": 1e-9 },
+    "all_ok": { "equals": false }
+   }
+  },
+  {
+   "name": "overload: $F = 150\\,\\mathrm{N}$ exceeds the force at solid 101.5625 N (same spring as the first case), so the spring is solid: deflection capped at the travel 26 mm, length $= L_s = 24\\,\\mathrm{mm}$, clash margin 0, allowance $(101.5625 - 150)/150 = -0.3229166667$, verdict fails",
+   "inputs": { "wire_diameter_mm": 2.0, "mean_coil_diameter_mm": 16.0, "active_coils": 10.0, "shear_modulus_GPa": 80.0, "free_length_mm": 50.0, "load_N": 150.0 },
+   "expect": {
+    "solid_at_load": { "equals": true },
+    "deflection_mm": { "value": 26.0, "rel_tol": 1e-9 },
+    "length_at_load_mm": { "value": 24.0, "rel_tol": 1e-9 },
+    "clash_margin_mm": { "value": 0.0, "abs_tol": 1e-9 },
+    "clash_allowance": { "value": -0.3229166666666667, "rel_tol": 1e-9 },
+    "shear_stress_MPa": { "value": 612.4374576884178, "rel_tol": 1e-9 },
+    "all_ok": { "equals": false }
+   }
+  }
+ ],
+ "present": {
+  "title": "Helical compression spring",
+  "verdict": {
+   "ok": "all_ok",
+   "warnings": "problems",
+   "pass": "Passes every check that was judged (strength needs an allowable stress, surge an operating frequency)",
+   "fail": "Fails {n} of its checks",
+   "detail": { "key": "safety_factor", "label": "safety factor at load", "digits": 3 }
+  },
+  "key": [
+   { "key": "rate_N_per_mm", "label": "Rate", "unit": "N/mm", "digits": 4 },
+   { "key": "deflection_mm", "label": "Deflection at load", "unit": "mm", "digits": 4 },
+   { "key": "length_at_load_mm", "label": "Length at load", "unit": "mm", "digits": 4 },
+   { "key": "shear_stress_MPa", "label": "Shear stress (Wahl)", "unit": "MPa", "digits": 4 },
+   { "key": "safety_factor", "label": "Safety factor at load", "digits": 3 },
+   { "key": "spring_index", "label": "Spring index C = D/d", "digits": 3 },
+   { "key": "solid_length_mm", "label": "Solid length", "unit": "mm", "digits": 4 },
+   { "key": "clash_allowance", "label": "Clash allowance (reserve / load)", "digits": 3 },
+   { "key": "force_at_solid_N", "label": "Force at solid", "unit": "N", "digits": 4 },
+   { "key": "buckling_deflection_mm", "label": "Buckles at a deflection of", "unit": "mm", "digits": 4 },
+   { "key": "stable_free_length_mm", "label": "Never buckles below a free length of", "unit": "mm", "digits": 4 },
+   { "key": "surge_frequency_Hz", "label": "Surge frequency", "unit": "Hz", "digits": 4 },
+   { "key": "surge_ratio", "label": "Surge / operating frequency", "digits": 3 }
+  ],
+  "levers": [
+   { "key": "wire_diameter_mm", "label": "Wire diameter", "unit": "mm" },
+   { "key": "mean_coil_diameter_mm", "label": "Mean coil diameter", "unit": "mm" },
+   { "key": "active_coils", "label": "Active coils" },
+   { "key": "free_length_mm", "label": "Free length", "unit": "mm" },
+   { "key": "load_N", "label": "Load", "unit": "N" },
+   { "key": "allowable_shear_MPa", "label": "Allowable shear stress", "unit": "MPa" },
+   { "key": "operating_frequency_Hz", "label": "Operating frequency", "unit": "Hz" }
+  ],
+  "notes": [
+   "Stress is the Wahl-corrected torsional stress at the inside of the coil; for a purely static load the direct-shear figure applies.",
+   "G, E, density and the allowable stress are inputs: take them from the wire's datasheet.",
+   "Past the force at solid the coils carry the extra load in contact: deflection and stress are reported at solid."
+  ]
+ }
+}

@@ -1,0 +1,153 @@
+{
+ "name": "molecule3d",
+ "version": "0.1.0",
+ "summary": "Molecules in 3D from SMILES (one per line, optional name after a space): an RDKit ETKDG conformer minimised with MMFF94 (UFF when MMFF lacks parameters), seeded so replays agree. Readings: energy (kcal/mol), atom counts, heavy-atom bond lengths, ring planarity. Files: scene.glb (ball and stick, angstroms), molecules3d.sdf (3D coordinates).",
+ "command": [
+  "{dir}/bin/bench-molecule3d"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-molecule3d"
+ ],
+ "timeout_s": 300,
+ "estimate_s": 3,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "smiles": {
+    "type": "string",
+    "description": "SMILES, one per line; an optional name follows after a space."
+   },
+   "forcefield": {
+    "type": "string",
+    "enum": [
+     "mmff",
+     "uff"
+    ],
+    "default": "mmff"
+   },
+   "seed": {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 2147483647,
+    "default": 42
+   },
+   "max_iterations": {
+    "type": "integer",
+    "minimum": 10,
+    "maximum": 100000,
+    "default": 2000
+   }
+  },
+  "required": [
+   "smiles"
+  ]
+ },
+ "outputs": {
+  "energy_kcal_mol": {
+   "unit": "kcal/mol"
+  },
+  "heavy_bond_mean": {
+   "unit": "\u00c5"
+  },
+  "planarity_rms": {
+   "unit": "\u00c5"
+  },
+  "scene.glb": {},
+  "molecules3d.sdf": {},
+  "heavy_bond_min": {
+   "unit": "\u00c5"
+  },
+  "heavy_bond_max": {
+   "unit": "\u00c5"
+  }
+ },
+ "replay_rel_tol": 1e-09,
+ "selftest": [
+  {
+   "name": "ethane: the C-C bond is a single bond, 1.50-1.55 \u00c5 after MMFF94; 8 atoms with hydrogens",
+   "inputs": {
+    "smiles": "CC ethane"
+   },
+   "expect": {
+    "atoms": {
+     "equals": 8
+    },
+    "heavy_bond_min": {
+     "min": 1.5,
+     "max": 1.55
+    }
+   }
+  },
+  {
+   "name": "benzene: a flat ring (heavy atoms within 0.01 \u00c5 of one plane), C-C 1.38-1.41 \u00c5",
+   "inputs": {
+    "smiles": "c1ccccc1 benzene"
+   },
+   "expect": {
+    "planarity_rms": {
+     "max": 0.01
+    },
+    "heavy_bond_min": {
+     "min": 1.38,
+     "max": 1.41
+    },
+    "heavy_bond_max": {
+     "min": 1.38,
+     "max": 1.41
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Molecules in 3D",
+  "key": [
+   {
+    "key": "count",
+    "label": "Molecules",
+    "digits": 4
+   }
+  ],
+  "tables": [
+   {
+    "key": "molecules",
+    "title": "Molecules",
+    "row": "Molecule",
+    "columns": [
+     {
+      "key": "atoms",
+      "label": "Atoms",
+      "digits": 4
+     },
+     {
+      "key": "energy_kcal_mol",
+      "label": "Energy",
+      "unit": "kcal/mol",
+      "digits": 4
+     },
+     {
+      "key": "heavy_bond_mean",
+      "label": "Mean bond",
+      "unit": "\u00c5",
+      "digits": 3
+     },
+     {
+      "key": "planarity_rms",
+      "label": "Out of plane",
+      "unit": "\u00c5",
+      "digits": 2
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "smiles",
+    "label": "SMILES (one per line, name after a space)"
+   },
+   {
+    "key": "forcefield",
+    "label": "Force field"
+   }
+  ]
+ }
+}

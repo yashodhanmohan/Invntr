@@ -1,0 +1,19 @@
+[package]
+name = "bench-instr-potion"
+description = "Bench instrument: PotionCraft's chemistry engine, driven by command batches"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "bench-potion"
+path = "src/main.rs"
+
+[dependencies]
+bench-potion-automation = { workspace = true }
+bench-potion-engine = { workspace = true }
+bench-protocol = { workspace = true }
+serde_json = { workspace = true }

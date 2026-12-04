@@ -1,0 +1,919 @@
+{
+ "name": "transducer",
+ "version": "0.1.1",
+ "summary": "A cantilever with a tip mass and bonded piezoelectric patches (31 mode) reduced to the one-mass numbers dynamics takes, referred to the motion of the tip mass's centre: force per volt ($\\theta$), clamped capacitance, short-circuit stiffness, effective and forcing mass, coupling $k^2$, short- and open-circuit frequencies; the beam's worst bending stress and each patch's peak strain per mm of motion, judged at a swing against a strain limit. Stepped Euler-Bernoulli beam (composite section per piece: neutral axis, EI), cubic finite elements, first mode with the tip mass or the static tip-load shape; series or parallel wiring; optional bond layer; length tuned to a frequency. Built-in PZT-5A and PVDF constants (CC BY sources). Files: shape.csv, scene.glb (the beam, patches and mass deflected, coloured by surface strain).",
+ "command": [
+  "{dir}/bin/bench-transducer"
+ ],
+ "timeout_s": 120,
+ "estimate_s": 2,
+ "hash_files": [
+  "{dir}/bin/bench-transducer"
+ ],
+ "inputs": {
+  "type": "object",
+  "required": [
+   "beam_E_Pa",
+   "beam_thickness_m",
+   "beam_width_m",
+   "beam_density_kg_per_m3",
+   "length_m"
+  ],
+  "properties": {
+   "beam_E_Pa": {
+    "type": "number",
+    "unit": "Pa"
+   },
+   "beam_thickness_m": {
+    "type": "number",
+    "unit": "m"
+   },
+   "beam_width_m": {
+    "type": "number",
+    "unit": "m"
+   },
+   "beam_density_kg_per_m3": {
+    "type": "number",
+    "unit": "kg/m^3"
+   },
+   "length_m": {
+    "type": "number",
+    "unit": "m",
+    "description": "Free length, clamp to the beam's end (the start value when tune_length_to_Hz is given)."
+   },
+   "tip_mass_kg": {
+    "type": "number",
+    "unit": "kg",
+    "default": 0
+   },
+   "tip_offset_m": {
+    "type": "number",
+    "unit": "m",
+    "default": 0,
+    "description": "How far the tip mass's centre sits beyond the beam's end (rigidly attached). Readings per mm refer to that centre's motion."
+   },
+   "tip_inertia_kg_m2": {
+    "type": "number",
+    "unit": "kg m^2",
+    "default": 0,
+    "description": "Rotary inertia of the tip mass about its centre."
+   },
+   "patches": {
+    "type": "array",
+    "default": [],
+    "items": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "material": {
+       "type": "string",
+       "enum": [
+        "PZT-5A",
+        "PVDF",
+        "custom"
+       ],
+       "default": "custom",
+       "description": "Built-in constants (PZT-5A: Sensors 11 (2011) 7285 Tables 2 and 5; PVDF: Micromachines 15 (2024) 274 Table 2; both CC BY), any field below overrides them."
+      },
+      "d31_C_per_N": {
+       "type": "number",
+       "unit": "C/N"
+      },
+      "E_Pa": {
+       "type": "number",
+       "unit": "Pa",
+       "description": "Short-circuit modulus along the beam (or s11E_m2_per_N)."
+      },
+      "s11E_m2_per_N": {
+       "type": "number",
+       "unit": "m^2/N"
+      },
+      "eps33T_F_per_m": {
+       "type": "number",
+       "unit": "F/m",
+       "description": "Free (constant-stress) permittivity; the clamped value used is eps33T - d31^2 E."
+      },
+      "eps33S_F_per_m": {
+       "type": "number",
+       "unit": "F/m",
+       "description": "Or the clamped (beam, constant-strain) permittivity directly."
+      },
+      "density_kg_per_m3": {
+       "type": "number",
+       "unit": "kg/m^3"
+      },
+      "thickness_m": {
+       "type": "number",
+       "unit": "m"
+      },
+      "width_m": {
+       "type": "number",
+       "unit": "m"
+      },
+      "length_m": {
+       "type": "number",
+       "unit": "m"
+      },
+      "start_m": {
+       "type": "number",
+       "unit": "m",
+       "default": 0,
+       "description": "Distance of the patch's near end from the clamp."
+      },
+      "face": {
+       "type": "string",
+       "enum": [
+        "top",
+        "bottom",
+        "both"
+       ],
+       "default": "top",
+       "description": "both: the same patch on each face, opposite."
+      },
+      "count": {
+       "type": "integer",
+       "default": 1,
+       "minimum": 1,
+       "description": "Identical patches side by side across the width."
+      }
+     }
+    }
+   },
+   "wiring": {
+    "type": "string",
+    "enum": [
+     "parallel",
+     "series"
+    ],
+    "default": "parallel",
+    "description": "How every patch layer is connected (polarities taken to add)."
+   },
+   "bond_thickness_m": {
+    "type": "number",
+    "unit": "m",
+    "default": 0,
+    "description": "An adhesive layer under every patch (perfectly bonded, carries load)."
+   },
+   "bond_E_Pa": {
+    "type": "number",
+    "unit": "Pa",
+    "default": 3000000000.0
+   },
+   "bond_density_kg_per_m3": {
+    "type": "number",
+    "unit": "kg/m^3",
+    "default": 1200
+   },
+   "shape": {
+    "type": "string",
+    "enum": [
+     "mode",
+     "static"
+    ],
+    "default": "mode",
+    "description": "Shape the lumped constants are taken over: the first mode with the tip mass, or the static shape under a force at the mass's centre. Both are reported."
+   },
+   "elements": {
+    "type": "integer",
+    "default": 240,
+    "minimum": 20
+   },
+   "tune_length_to_Hz": {
+    "type": "number",
+    "unit": "Hz",
+    "description": "Find the free length that gives this short-circuit frequency (patches stay where they are)."
+   },
+   "tune_length_range_m": {
+    "type": "array",
+    "unit": "m",
+    "description": "[shortest, longest] searched; default half to twice length_m."
+   },
+   "swing_mm": {
+    "type": "number",
+    "unit": "mm",
+    "description": "Motion amplitude of the mass's centre (e.g. @run:swing_mm from dynamics): stress and strain at it."
+   },
+   "strain_limit": {
+    "type": "number",
+    "unit": "1",
+    "description": "The patch's allowed peak strain (judged when swing_mm is given)."
+   },
+   "base_velocity_rms_mmps": {
+    "type": "number",
+    "unit": "mm/s",
+    "description": "The base vibration: returns dynamics.velocity_rms_mmps scaled by forcing_ratio, so dynamics' one mass is forced as the beam is."
+   }
+  }
+ },
+ "outputs": {
+  "length_m": {
+   "unit": "m"
+  },
+  "theta_N_per_V": {
+   "unit": "N/V"
+  },
+  "capacitance_F": {
+   "unit": "F"
+  },
+  "stiffness_N_per_m": {
+   "unit": "N/m"
+  },
+  "effective_mass_kg": {
+   "unit": "kg"
+  },
+  "beam_share_kg": {
+   "unit": "kg"
+  },
+  "forcing_mass_kg": {
+   "unit": "kg",
+   "description": "$\\int \\rho A \\phi + M_{\\mathrm{tip}}$: the mass the base acceleration pushes"
+  },
+  "forcing_ratio": {
+   "unit": "1"
+  },
+  "coupling_k2": {
+   "unit": "1",
+   "description": "$\\theta^2/(K C)$, as dynamics' coupling_k2"
+  },
+  "sc_frequency_Hz": {
+   "unit": "Hz"
+  },
+  "oc_frequency_Hz": {
+   "unit": "Hz"
+  },
+  "frequency_split_pct": {
+   "unit": "%"
+  },
+  "static_stiffness_N_per_m": {
+   "unit": "N/m"
+  },
+  "second_mode_Hz": {
+   "unit": "Hz"
+  },
+  "stress_per_mm_MPa": {
+   "unit": "MPa/mm",
+   "description": "beam outer fibre, worst point, per mm of the mass's motion, patches bonded perfectly"
+  },
+  "stress_per_mm_bare_MPa": {
+   "unit": "MPa/mm",
+   "description": "the same moment on the bare beam section: the bound when shear lag leaves the beam bare near patch ends and at the clamp (what fatigue gets)"
+  },
+  "stress_bare_peak_at_mm": {
+   "unit": "mm"
+  },
+  "stress_at_swing_bare_MPa": {
+   "unit": "MPa"
+  },
+  "stress_peak_at_mm": {
+   "unit": "mm"
+  },
+  "patch_strain_per_mm": {
+   "unit": "1/mm"
+  },
+  "beam_mass_kg": {
+   "unit": "kg"
+  },
+  "tip_mass_kg": {
+   "unit": "kg"
+  },
+  "swing_mm": {
+   "unit": "mm"
+  },
+  "stress_at_swing_MPa": {
+   "unit": "MPa"
+  },
+  "patch_strain_at_swing": {
+   "unit": "1"
+  },
+  "strain_limit": {
+   "unit": "1"
+  },
+  "strain_ok": {},
+  "ok": {},
+  "warnings": {},
+  "tuned_to_Hz": {
+   "unit": "Hz"
+  },
+  "patches": {
+   "description": "per patch layer (name_face): $\\theta$, capacitance, $k_{31}^2$, clamped permittivity, $e_{31}$, strain per mm, strain at the swing, ok",
+   "units": {
+    "*.theta_N_per_V": "N/V",
+    "*.capacitance_F": "F",
+    "*.k31_sq": "1",
+    "*.eps33S_F_per_m": "F/m",
+    "*.e31_C_per_m2": "C/m^2",
+    "*.strain_per_mm": "1/mm",
+    "*.strain_at_swing": "1",
+    "*.start_mm": "mm",
+    "*.end_mm": "mm",
+    "*.thickness_mm": "mm",
+    "*.strain_peak_at_mm": "mm",
+    "*.count": "1"
+   }
+  },
+  "sections": {
+   "description": "per piece of constant layup: from, to, neutral axis from the beam's bottom face, EI, mass per length",
+   "units": {
+    "*.from_mm": "mm",
+    "*.to_mm": "mm",
+    "*.neutral_axis_mm": "mm",
+    "*.EI_Nm2": "N m^2",
+    "*.mass_per_m_kg": "kg/m"
+   }
+  },
+  "other_shape": {
+   "description": "the same constants over the other shape",
+   "units": {
+    "sc_frequency_Hz": "Hz",
+    "oc_frequency_Hz": "Hz",
+    "effective_mass_kg": "kg",
+    "stiffness_N_per_m": "N/m",
+    "theta_N_per_V": "N/V",
+    "coupling_k2": "1",
+    "frequency_difference_pct": "%"
+   }
+  },
+  "dynamics": {
+   "description": "for dynamics, by reference: @run:dynamics.theta_N_per_V and so on",
+   "units": {
+    "theta_N_per_V": "N/V",
+    "capacitance_F": "F",
+    "stiffness_N_per_m": "N/m",
+    "mass_kg": "kg",
+    "velocity_rms_mmps": "mm/s"
+   }
+  },
+  "fatigue": {
+   "description": "for fatigue: @run:fatigue.alternating_per_mm_MPa (the bare-section bound; alternating_per_mm_bonded_MPa with a perfect bond)",
+   "units": {
+    "alternating_per_mm_MPa": "MPa/mm",
+    "alternating_per_mm_bonded_MPa": "MPa/mm"
+   }
+  },
+  "scene": {
+   "units": {
+    "triangles": "1",
+    "drawn_swing_mm": "mm",
+    "legend_max_ue": "1"
+   }
+  },
+  "shape.csv": {
+   "columns": [
+    "x_mm",
+    "w_per_unit",
+    "slope_per_m",
+    "curvature_per_m2_start",
+    "curvature_per_m2_end",
+    "beam_stress_MPa_per_mm"
+   ]
+  },
+  "scene.glb": {}
+ },
+ "replay_rel_tol": 1e-07,
+ "selftest": [
+  {
+   "name": "bare cantilever, static tip-load shape: $K = 3EI/L^3 = 500\\,\\mathrm{N/m}$, effective mass $M_t + \\frac{33}{140} m L$, forcing mass $M_t + \\frac{3}{8} m L$, root stress $3EI/L^3 \\times 1\\,\\mathrm{mm} \\times L \\times (h/2)/I = 30$ MPa per mm (tolerance $10^{-6}$: the stiffness solve's round-off at 240 elements)",
+   "inputs": {
+    "beam_E_Pa": 200000000000.0,
+    "beam_thickness_m": 0.001,
+    "beam_width_m": 0.01,
+    "beam_density_kg_per_m3": 7800,
+    "length_m": 0.1,
+    "tip_mass_kg": 0.01,
+    "shape": "static"
+   },
+   "expect": {
+    "stiffness_N_per_m": {
+     "value": 500.0,
+     "rel_tol": 1e-06
+    },
+    "effective_mass_kg": {
+     "value": 0.01183857142857143,
+     "rel_tol": 1e-06
+    },
+    "forcing_mass_kg": {
+     "value": 0.012925,
+     "rel_tol": 1e-06
+    },
+    "stress_per_mm_MPa": {
+     "value": 30.0,
+     "rel_tol": 1e-06
+    },
+    "stress_per_mm_bare_MPa": {
+     "value": 30.0,
+     "rel_tol": 1e-06
+    },
+    "static_stiffness_N_per_m": {
+     "value": 500.0,
+     "rel_tol": 1e-06
+    },
+    "beam_mass_kg": {
+     "value": 0.0078,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "bare cantilever, first mode, no tip mass: $f = 1.87510407^2/(2\\pi)\\,\\sqrt{EI/(m L^4)} = 81.799\\,\\mathrm{Hz}$, modal mass at the tip $m L/4$ (tolerance $10^{-5}$: mesh)",
+   "inputs": {
+    "beam_E_Pa": 200000000000.0,
+    "beam_thickness_m": 0.001,
+    "beam_width_m": 0.01,
+    "beam_density_kg_per_m3": 7800,
+    "length_m": 0.1
+   },
+   "expect": {
+    "sc_frequency_Hz": {
+     "value": 81.79899303939175,
+     "rel_tol": 1e-05
+    },
+    "effective_mass_kg": {
+     "value": 0.00195,
+     "rel_tol": 1e-05
+    },
+    "stiffness_N_per_m": {
+     "value": 515.0984736799686,
+     "rel_tol": 1e-05
+    }
+   }
+  },
+  {
+   "name": "cantilever with a point tip mass, first mode: root of $1 + \\cos l \\cosh l + \\mu l (\\cos l \\sinh l - \\sin l \\cosh l) = 0$, $\\mu = 1.282$, $l = 1.18550$, $f = 32.6967\\,\\mathrm{Hz}$ (tolerance $10^{-6}$)",
+   "inputs": {
+    "beam_E_Pa": 200000000000.0,
+    "beam_thickness_m": 0.001,
+    "beam_width_m": 0.01,
+    "beam_density_kg_per_m3": 7800,
+    "length_m": 0.1,
+    "tip_mass_kg": 0.01
+   },
+   "expect": {
+    "sc_frequency_Hz": {
+     "value": 32.696652149411555,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "two-layer section over the whole length (steel 1 mm + piezo 0.5 mm, $E$ 66 GPa), static shape: neutral axis and EI of the two-layer section, $K = 3EI/L^3$, $\\theta = |e_{31}|\\,b\\,(z_p - z_n) \\times 3/(2L)$ (slope difference of the tip-load shape), $C = \\varepsilon_{33}^S b L/h_p$",
+   "inputs": {
+    "beam_E_Pa": 200000000000.0,
+    "beam_thickness_m": 0.001,
+    "beam_width_m": 0.01,
+    "beam_density_kg_per_m3": 7800,
+    "length_m": 0.1,
+    "shape": "static",
+    "patches": [
+     {
+      "material": "custom",
+      "E_Pa": 66000000000.0,
+      "d31_C_per_N": -1.9e-10,
+      "eps33S_F_per_m": 1.32812817192e-08,
+      "density_kg_per_m3": 7800,
+      "thickness_m": 0.0005,
+      "width_m": 0.01,
+      "length_m": 0.1
+     }
+    ]
+   },
+   "expect": {
+    "sections.S1.neutral_axis_mm": {
+     "value": 0.6062231759656652,
+     "rel_tol": 1e-12
+    },
+    "sections.S1.EI_Nm2": {
+     "value": 0.33287643061516453,
+     "rel_tol": 1e-12
+    },
+    "stiffness_N_per_m": {
+     "value": 998.6292918454933,
+     "rel_tol": 1e-06
+    },
+    "theta_N_per_V": {
+     "value": 0.0012109442060085833,
+     "rel_tol": 1e-06
+    },
+    "capacitance_F": {
+     "value": 2.6562563438400005e-08,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "stepped beam: a PZT-5A patch (built-in constants) $8 \\times 15 \\times 0.2$ mm from 5 mm on a 0.5 mm steel strip, tip load: compliance and the patch's slope difference by integrating $M/EI$ piecewise (quadrature), $\\theta$ and $C$ by hand, root stress $K \\times 1\\,\\mathrm{mm} \\times L \\times (h/2)/I$ on the bare root (tolerance $10^{-6}$)",
+   "inputs": {
+    "beam_E_Pa": 200000000000.0,
+    "beam_thickness_m": 0.0005,
+    "beam_width_m": 0.01,
+    "beam_density_kg_per_m3": 7800,
+    "length_m": 0.05,
+    "tip_mass_kg": 0.005,
+    "shape": "static",
+    "patches": [
+     {
+      "material": "PZT-5A",
+      "thickness_m": 0.0002,
+      "width_m": 0.008,
+      "length_m": 0.015,
+      "start_m": 0.005
+     }
+    ]
+   },
+   "expect": {
+    "sections.S2.neutral_axis_mm": {
+     "value": 0.28111111111111114,
+     "rel_tol": 1e-12
+    },
+    "sections.S2.EI_Nm2": {
+     "value": 0.03204742547425475,
+     "rel_tol": 1e-12
+    },
+    "stiffness_N_per_m": {
+     "value": 609.3918541899549,
+     "rel_tol": 1e-06
+    },
+    "theta_N_per_V": {
+     "value": 0.0002845166338132887,
+     "rel_tol": 1e-06
+    },
+    "capacitance_F": {
+     "value": 7.930207317073169e-09,
+     "rel_tol": 1e-12
+    },
+    "stress_per_mm_MPa": {
+     "value": 73.12702250279459,
+     "rel_tol": 1e-06
+    },
+    "stress_peak_at_mm": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    },
+    "stress_per_mm_bare_MPa": {
+     "value": 73.12702250279459,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "a PZT-5A bimorph on brass with a 12 g tip mass (geometry and materials as restated, CC BY, in Machu et al., Sensors 21 (2021) 6759, Tables 1-2) wired in parallel: capacitance $2\\varepsilon_{33}^S b L/h_p$ ($4 \\times$ the series value) while the coupling and the short-circuit frequency are the series wiring's (values pinned from this instrument's series run; that run was compared, read only, with the resonances published for this bimorph: within 0.4 %)",
+   "inputs": {
+    "beam_E_Pa": 105000000000.0,
+    "beam_thickness_m": 0.00014,
+    "beam_width_m": 0.0318,
+    "beam_density_kg_per_m3": 9000,
+    "length_m": 0.0508,
+    "tip_mass_kg": 0.012,
+    "wiring": "parallel",
+    "patches": [
+     {
+      "name": "PZT",
+      "material": "custom",
+      "E_Pa": 66000000000.0,
+      "d31_C_per_N": -1.9e-10,
+      "eps33S_F_per_m": 1.32812817192e-08,
+      "density_kg_per_m3": 7800,
+      "thickness_m": 0.00026,
+      "width_m": 0.0318,
+      "length_m": 0.0508,
+      "face": "both"
+     }
+    ]
+   },
+   "expect": {
+    "coupling_k2": {
+     "value": 0.11337638545171753,
+     "rel_tol": 1e-09
+    },
+    "sc_frequency_Hz": {
+     "value": 45.70315653874419,
+     "rel_tol": 1e-09
+    },
+    "capacitance_F": {
+     "value": 1.6503933646511117e-07,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "tune the free length of a bare cantilever to 100 Hz: $L = \\sqrt{1.8751^2/(2\\pi f)\\,\\sqrt{EI/m}} = 90.4428\\,\\mathrm{mm}$ (tolerance $10^{-5}$, mesh; the frequency hit to $10^{-7}$: eigenvalue round-off)",
+   "inputs": {
+    "beam_E_Pa": 200000000000.0,
+    "beam_thickness_m": 0.001,
+    "beam_width_m": 0.01,
+    "beam_density_kg_per_m3": 7800,
+    "length_m": 0.1,
+    "tune_length_to_Hz": 100,
+    "tune_length_range_m": [
+     0.05,
+     0.2
+    ]
+   },
+   "expect": {
+    "length_m": {
+     "value": 0.09044279575477074,
+     "rel_tol": 1e-05
+    },
+    "sc_frequency_Hz": {
+     "value": 100.0,
+     "rel_tol": 1e-07
+    }
+   }
+  },
+  {
+   "name": "a tip mass whose centre sits 20 mm beyond the end of a bare cantilever, static: a force $F$ there bends the beam by a tip force $F$ and moment $F e$, so the centre moves $F((L + e)^3 - e^3)/(3EI)$: $K = 290.698\\,\\mathrm{N/m}$; root moment $F(L + e)$: 20.930232558139533 MPa per mm (tolerance $10^{-6}$)",
+   "inputs": {
+    "beam_E_Pa": 200000000000.0,
+    "beam_thickness_m": 0.001,
+    "beam_width_m": 0.01,
+    "beam_density_kg_per_m3": 7800,
+    "length_m": 0.1,
+    "tip_mass_kg": 0.01,
+    "tip_offset_m": 0.02,
+    "shape": "static"
+   },
+   "expect": {
+    "stiffness_N_per_m": {
+     "value": 290.6976744186046,
+     "rel_tol": 1e-06
+    },
+    "stress_per_mm_MPa": {
+     "value": 20.930232558139533,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "PVDF unimorph on steel with a 2.6 g tip mass over its last 4 mm, measured first resonance 18.7 Hz (Sensors 21 (2021) 6759, CC BY: Tables 1 and 2 and section 3.3); the tip mass taken as a point at its centre on a rigid 2 mm arm (tolerance 3 %: the mass's shape is not given; as a point at the end of a 69.9 mm beam it gives 1.4 % lower)",
+   "inputs": {
+    "beam_E_Pa": 210000000000.0,
+    "beam_thickness_m": 0.0003,
+    "beam_width_m": 0.01,
+    "beam_density_kg_per_m3": 7850,
+    "length_m": 0.0679,
+    "tip_offset_m": 0.002,
+    "tip_mass_kg": 0.0026,
+    "patches": [
+     {
+      "name": "PVDF",
+      "material": "custom",
+      "E_Pa": 2000000000.0,
+      "d31_C_per_N": -1.9e-11,
+      "eps33S_F_per_m": 1.0625025375360001e-10,
+      "density_kg_per_m3": 1760,
+      "thickness_m": 0.00013,
+      "width_m": 0.01,
+      "length_m": 0.0492
+     }
+    ]
+   },
+   "expect": {
+    "sc_frequency_Hz": {
+     "value": 18.7,
+     "rel_tol": 0.03
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Piezo cantilever",
+  "verdict": {
+   "ok": "ok",
+   "warnings": "warnings",
+   "pass": "Lumped constants ready; no check failed",
+   "fail": "Patch strain over its limit",
+   "detail": {
+    "key": "coupling_k2",
+    "label": "coupling k²",
+    "digits": 3
+   }
+  },
+  "key": [
+   {
+    "key": "sc_frequency_Hz",
+    "label": "Short-circuit frequency",
+    "unit": "Hz",
+    "digits": 5
+   },
+   {
+    "key": "oc_frequency_Hz",
+    "label": "Open-circuit frequency",
+    "unit": "Hz",
+    "digits": 5
+   },
+   {
+    "key": "theta_N_per_V",
+    "label": "Force per volt θ",
+    "unit": "mN/V",
+    "scale": 1000,
+    "digits": 4
+   },
+   {
+    "key": "capacitance_F",
+    "label": "Clamped capacitance",
+    "unit": "nF",
+    "scale": 1000000000.0,
+    "digits": 4
+   },
+   {
+    "key": "stiffness_N_per_m",
+    "label": "Stiffness (short circuit)",
+    "unit": "N/m",
+    "digits": 4
+   },
+   {
+    "key": "effective_mass_kg",
+    "label": "Effective mass",
+    "unit": "g",
+    "scale": 1000,
+    "digits": 4
+   },
+   {
+    "key": "coupling_k2",
+    "label": "Coupling k²",
+    "digits": 3
+   },
+   {
+    "key": "stress_per_mm_MPa",
+    "label": "Beam stress per mm",
+    "unit": "MPa/mm",
+    "digits": 4
+   },
+   {
+    "key": "patch_strain_per_mm",
+    "label": "Patch strain per mm",
+    "unit": "µε/mm",
+    "scale": 1000000.0,
+    "digits": 4
+   },
+   {
+    "key": "stress_per_mm_bare_MPa",
+    "label": "Beam stress per mm, patch not helping",
+    "unit": "MPa/mm",
+    "digits": 4
+   },
+   {
+    "key": "stress_at_swing_MPa",
+    "label": "Beam stress at the swing",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "stress_at_swing_bare_MPa",
+    "label": "Beam stress at the swing, patch not helping",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "patch_strain_at_swing",
+    "label": "Patch strain at the swing",
+    "unit": "µε",
+    "scale": 1000000.0,
+    "digits": 4
+   },
+   {
+    "key": "length_m",
+    "label": "Free length",
+    "unit": "mm",
+    "scale": 1000,
+    "digits": 5
+   },
+   {
+    "key": "other_shape.frequency_difference_pct",
+    "label": "Other shape's frequency differs by",
+    "unit": "%",
+    "digits": 3
+   },
+   {
+    "key": "forcing_ratio",
+    "label": "Forcing / effective mass",
+    "digits": 4
+   }
+  ],
+  "tables": [
+   {
+    "key": "patches",
+    "title": "Patches",
+    "row": "Patch",
+    "flag": "ok",
+    "columns": [
+     {
+      "key": "material",
+      "label": "Material"
+     },
+     {
+      "key": "start_mm",
+      "label": "From",
+      "unit": "mm",
+      "digits": 4
+     },
+     {
+      "key": "end_mm",
+      "label": "To",
+      "unit": "mm",
+      "digits": 4
+     },
+     {
+      "key": "theta_N_per_V",
+      "label": "θ",
+      "unit": "mN/V",
+      "scale": 1000,
+      "digits": 4
+     },
+     {
+      "key": "capacitance_F",
+      "label": "C",
+      "unit": "nF",
+      "scale": 1000000000.0,
+      "digits": 4
+     },
+     {
+      "key": "strain_per_mm",
+      "label": "Strain per mm",
+      "unit": "µε/mm",
+      "scale": 1000000.0,
+      "digits": 4
+     },
+     {
+      "key": "strain_at_swing",
+      "label": "Strain at swing",
+      "unit": "µε",
+      "scale": 1000000.0,
+      "digits": 4
+     }
+    ]
+   },
+   {
+    "key": "sections",
+    "title": "Sections along the beam",
+    "row": "Piece",
+    "columns": [
+     {
+      "key": "from_mm",
+      "label": "From",
+      "unit": "mm",
+      "digits": 4
+     },
+     {
+      "key": "to_mm",
+      "label": "To",
+      "unit": "mm",
+      "digits": 4
+     },
+     {
+      "key": "layers",
+      "label": "Layers"
+     },
+     {
+      "key": "neutral_axis_mm",
+      "label": "Neutral axis",
+      "unit": "mm",
+      "digits": 4
+     },
+     {
+      "key": "EI_Nm2",
+      "label": "EI",
+      "unit": "N m²",
+      "digits": 4
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "length_m",
+    "label": "Free length",
+    "unit": "m"
+   },
+   {
+    "key": "beam_thickness_m",
+    "label": "Beam thickness",
+    "unit": "m"
+   },
+   {
+    "key": "tip_mass_kg",
+    "label": "Tip mass",
+    "unit": "kg"
+   },
+   {
+    "key": "tune_length_to_Hz",
+    "label": "Tune length to",
+    "unit": "Hz"
+   },
+   {
+    "key": "swing_mm",
+    "label": "Swing",
+    "unit": "mm"
+   },
+   {
+    "key": "wiring",
+    "label": "Wiring"
+   }
+  ],
+  "notes": [
+   "Euler-Bernoulli stepped beam, perfect bond, patches carry load, 31 mode only, electrodes cover each patch. Constants are taken over the first mode (or the static shape) scaled to unit motion of the tip mass's centre.",
+   "dynamics forces its one mass with the effective mass; the beam's own forcing mass differs by forcing_ratio."
+  ]
+ }
+}

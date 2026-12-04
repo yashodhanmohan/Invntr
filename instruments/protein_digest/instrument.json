@@ -1,0 +1,191 @@
+{
+ "name": "protein_digest",
+ "version": "0.1.1",
+ "summary": "In-silico protease digestion of one protein sequence (trypsin with the proline rule, trypsin without it, Lys-C, chymotrypsin, Glu-C, CNBr, or a custom rule) with up to 5 missed cleavages: every peptide with its positions, formula, monoisotopic and average mass and m/z at charges 1 to 3, the mass balance of the complete digest, and sequence coverage by peptides in a mass window. Masses come from element counts and IUPAC element masses, never from a residue mass table.",
+ "command": ["{dir}/bin/bench-protein-digest"],
+ "hash_files": ["{dir}/bin/bench-protein-digest"],
+ "timeout_s": 60,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "sequence": { "type": "string", "description": "Protein in one-letter code (20 standard letters, plus U and O), plain or one FASTA record; white space, digits and a final * are ignored. Up to 40000 residues." },
+   "sequence_file": { "type": "string", "format": "bench-file", "description": "A staged FASTA or plain-text file with one protein, used when sequence is empty." },
+   "protease": { "type": "string", "enum": ["trypsin", "trypsin_p", "lys_c", "chymotrypsin", "chymotrypsin_high", "glu_c", "glu_c_de", "cnbr", "none", "custom"], "default": "trypsin", "description": "trypsin: after K, R, not before P. trypsin_p: after K, R. lys_c: after K. chymotrypsin: after F, Y, W, L, not before P. chymotrypsin_high: after F, Y, W, not before P. glu_c: after E, not before P. glu_c_de: after D, E, not before P. cnbr: after M. none: the intact chain. custom: cut_after and not_before." },
+   "cut_after": { "type": "string", "default": "", "description": "protease = custom only: residues the cut follows, e.g. \"KR\"." },
+   "not_before": { "type": "string", "default": "", "description": "protease = custom only: residues that block the cut when they come next, e.g. \"P\"." },
+   "missed_cleavages": { "type": "integer", "minimum": 0, "maximum": 5, "default": 0, "unit": "1", "description": "Most cleavage sites one peptide may span uncut." },
+   "mass_min_Da": { "type": "number", "minimum": 0, "default": 500, "unit": "Da", "description": "Lower edge of the monoisotopic neutral mass window used for coverage." },
+   "mass_max_Da": { "type": "number", "minimum": 0, "default": 5000, "unit": "Da", "description": "Upper edge of the mass window (greater than mass_min_Da)." },
+   "cys": { "type": "string", "enum": ["free", "carbamidomethyl", "carboxymethyl"], "default": "free", "description": "Fixed Cys chemistry: free thiol, + $\\mathrm{C_2H_3NO}$ (iodoacetamide) or + $\\mathrm{C_2H_2O_2}$ (iodoacetic acid)." },
+   "cnbr_product": { "type": "string", "enum": ["homoserine_lactone", "homoserine", "methionine"], "default": "homoserine_lactone", "description": "protease = cnbr: what each Met cut after becomes (lactone: $-\\mathrm{CH_4S}$; homoserine: $-\\mathrm{CH_4S} + \\mathrm{H_2O}$)." }
+  }
+ },
+ "outputs": {
+  "protein_length": { "unit": "1" },
+  "protein_formula": { "unit": "1" },
+  "protein_mono_mass_Da": { "unit": "Da" },
+  "protein_avg_mass_Da": { "unit": "Da" },
+  "cleavage_sites": { "unit": "1" },
+  "n_pieces": { "unit": "1" },
+  "n_peptides": { "unit": "1" },
+  "longest_piece_length": { "unit": "1" },
+  "sum_limit_mono_mass_Da": { "unit": "Da" },
+  "sum_limit_avg_mass_Da": { "unit": "Da" },
+  "water_mono_mass_Da": { "unit": "Da" },
+  "mass_balance_residual_Da": { "unit": "Da" },
+  "n_in_window": { "unit": "1" },
+  "covered_residues": { "unit": "1" },
+  "coverage_pct": { "unit": "%" },
+  "peptides_listed": { "unit": "1" },
+  "peptides": { "units": { "*.start": "1", "*.end": "1", "*.length": "1", "*.missed_cleavages": "1", "*.mono_mass_Da": "Da", "*.avg_mass_Da": "Da", "*.mz1": "1", "*.mz2": "1", "*.mz3": "1" }, "description": "The first 200 peptides; out/peptides.csv holds all. m/z is in thomson (Da per elementary charge), written as plain numbers." },
+  "files": { "description": "out/peptides.csv (every peptide: positions, formula, masses, m/z 1-3, in window), out/coverage.csv (per residue: peptides in the window covering it)." }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "hand count, trypsin with the proline rule: MAKRPGLKFRPSKKEDRAWK cuts to MAK|RPGLK|FRPSK|K|EDR|AWK (R-P and R-P bonds kept); 2 missed cleavages give $6+5+4 = 15$ peptides; masses are hand formulas $\\times$ IUPAC element masses (closed form, rel $10^{-9}$); pieces sum to protein + 5 $\\mathrm{H_2O}$",
+   "inputs": { "sequence": "MAKRPGLKFRPSKKEDRAWK", "protease": "trypsin", "missed_cleavages": 2 },
+   "expect": {
+    "cleavage_sites": { "equals": 5 },
+    "n_pieces": { "equals": 6 },
+    "n_peptides": { "equals": 15 },
+    "limit_peptides": { "equals": ["MAK", "RPGLK", "FRPSK", "K", "EDR", "AWK"] },
+    "protein_formula": { "equals": "C109H181N35O26S" },
+    "protein_mono_mass_Da": { "value": 2428.3637722719, "rel_tol": 1e-9 },
+    "sum_limit_mono_mass_Da": { "value": 2518.41659569205, "rel_tol": 1e-9 },
+    "mass_balance_residual_Da": { "value": 0.0, "abs_tol": 1e-8 },
+    "peptides.2.sequence": { "equals": "MAKRPGLKFRPSK" },
+    "peptides.2.missed_cleavages": { "equals": 2 },
+    "peptides.2.mono_mass_Da": { "value": 1514.88677236855, "rel_tol": 1e-9 },
+    "peptides.2.mz2": { "value": 758.450662650896, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "angiotensin II DRVYIHPF intact (protease none): published formula $\\mathrm{C_{50}H_{71}N_{13}O_{12}}$; $M = 1045.534515$ Da from IUPAC element masses (closed form, rel $10^{-9}$); $[\\mathrm{M+H}]^+ = 1046.5418$, the textbook MS calibrant value (abs $10^{-4}$, 4 decimals); m/z at $z = 2, 3$ from $(M + z\\,m_p)/z$ with CODATA $m_p$; average mass from standard atomic weights",
+   "inputs": { "sequence": "DRVYIHPF", "protease": "none" },
+   "expect": {
+    "protein_formula": { "equals": "C50H71N13O12" },
+    "n_pieces": { "equals": 1 },
+    "protein_mono_mass_Da": { "value": 1045.53451478076, "rel_tol": 1e-9 },
+    "protein_avg_mass_Da": { "value": 1046.17864, "rel_tol": 1e-9 },
+    "peptides.0.mz1": { "value": 1046.5418, "abs_tol": 1e-4 },
+    "peptides.0.mz2": { "value": 523.774533857001, "rel_tol": 1e-9 },
+    "peptides.0.mz3": { "value": 349.518781393541, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "peptide count $n + (n-1) + \\cdots + (n-m)$: Lys-C on (GK)x10 gives $n = 10$ pieces, $m = 3$ gives $10+9+8+7 = 34$; GK = Gly + Lys - $\\mathrm{H_2O}$ = $\\mathrm{C_8H_{17}N_3O_3}$ and GKGK by hand formula $\\times$ IUPAC element masses (closed form, rel $10^{-9}$)",
+   "inputs": { "sequence": "GKGKGKGKGKGKGKGKGKGK", "protease": "lys_c", "missed_cleavages": 3 },
+   "expect": {
+    "cleavage_sites": { "equals": 9 },
+    "n_pieces": { "equals": 10 },
+    "n_peptides": { "equals": 34 },
+    "peptides.0.formula": { "equals": "C8H17N3O3" },
+    "peptides.0.mono_mass_Da": { "value": 203.12699141991, "rel_tol": 1e-9 },
+    "peptides.1.mono_mass_Da": { "value": 388.24341815579, "rel_tol": 1e-9 },
+    "peptides.3.sequence": { "equals": "GKGKGKGK" },
+    "mass_balance_residual_Da": { "value": 0.0, "abs_tol": 1e-8 }
+   }
+  },
+  {
+   "name": "CNBr on GAMSLMK: cuts after each Met, which becomes homoserine lactone ($-\\mathrm{CH_4S}$): GA-Hsl = $\\mathrm{C_9H_{15}N_3O_4}$, SL-Hsl = $\\mathrm{C_{13}H_{23}N_3O_5}$, K; pieces sum = $M + 2\\,\\mathrm{H_2O} - 2\\,\\mathrm{CH_4S}$ (closed form, element masses, rel $10^{-9}$)",
+   "inputs": { "sequence": "GAMSLMK", "protease": "cnbr" },
+   "expect": {
+    "n_pieces": { "equals": 3 },
+    "limit_peptides": { "equals": ["GAM", "SLM", "K"] },
+    "peptides.0.formula": { "equals": "C9H15N3O4" },
+    "peptides.0.mono_mass_Da": { "value": 229.10625597502, "rel_tol": 1e-9 },
+    "peptides.1.formula": { "equals": "C13H23N3O5" },
+    "peptides.1.mono_mass_Da": { "value": 301.16377085243, "rel_tol": 1e-9 },
+    "protein_mono_mass_Da": { "value": 736.36116776525, "rel_tol": 1e-9 },
+    "sum_limit_mono_mass_Da": { "value": 676.37555452667, "rel_tol": 1e-9 },
+    "mass_balance_residual_Da": { "value": 0.0, "abs_tol": 1e-8 }
+   }
+  },
+  {
+   "name": "hand count, chymotrypsin (after F, Y, W, L, not before P) on AFPAYGWLE: AFPAY|GW|L|E (F-P kept), 4 pieces; GW mass by hand formula $\\times$ element masses (rel $10^{-9}$)",
+   "inputs": { "sequence": "AFPAYGWLE", "protease": "chymotrypsin" },
+   "expect": {
+    "n_pieces": { "equals": 4 },
+    "limit_peptides": { "equals": ["AFPAY", "GW", "L", "E"] },
+    "peptides.1.mono_mass_Da": { "value": 261.11134135545, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "hand count, Glu-C in phosphate (after D, E, not before P) on AEPGEKDE: AEPGE|KD|E (E-P kept), 3 pieces; AEPGE by hand formula $\\times$ element masses (rel $10^{-9}$)",
+   "inputs": { "sequence": "AEPGEKDE", "protease": "glu_c_de" },
+   "expect": {
+    "n_pieces": { "equals": 3 },
+    "limit_peptides": { "equals": ["AEPGE", "KD", "E"] },
+    "peptides.0.mono_mass_Da": { "value": 501.20709221698, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "coverage by hand: of the tryptic pieces of MAKRPGLKFRPSKKEDRAWK only RPGLK (569.365 Da) and FRPSK (633.360 Da) lie in 500-700 Da, so 10 of 20 residues are covered = 50 % (exact count)",
+   "inputs": { "sequence": "MAKRPGLKFRPSKKEDRAWK", "protease": "trypsin", "mass_min_Da": 500, "mass_max_Da": 700 },
+   "expect": {
+    "n_in_window": { "equals": 2 },
+    "covered_residues": { "equals": 10 },
+    "coverage_pct": { "value": 50.0, "abs_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "carbamidomethyl Cys (iodoacetamide adds $\\mathrm{C_2H_3NO}$): ACK intact = $\\mathrm{C_{14}H_{27}N_5O_5S}$, mass by hand formula $\\times$ IUPAC element masses (closed form, rel $10^{-9}$)",
+   "inputs": { "sequence": "ACK", "protease": "none", "cys": "carbamidomethyl" },
+   "expect": {
+    "protein_formula": { "equals": "C14H27N5O5S" },
+    "protein_mono_mass_Da": { "value": 377.17329016461, "rel_tol": 1e-9 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Protein digest",
+  "verdict": {
+   "ok": "balance_ok",
+   "warnings": "warnings",
+   "pass": "Digest complete: the pieces add up to the chain plus one water per cut",
+   "fail": "Mass balance broken",
+   "detail": { "key": "coverage_pct", "label": "coverage in the mass window", "unit": "%", "digits": 1 }
+  },
+  "key": [
+   { "key": "protein_length", "label": "Residues", "digits": 0 },
+   { "key": "protein_formula", "label": "Formula" },
+   { "key": "protein_mono_mass_Da", "label": "Monoisotopic mass", "unit": "Da", "digits": 4 },
+   { "key": "protein_avg_mass_Da", "label": "Average mass", "unit": "Da", "digits": 2 },
+   { "key": "n_pieces", "label": "Pieces (complete digest)", "digits": 0 },
+   { "key": "n_peptides", "label": "Peptides with missed cleavages", "digits": 0 },
+   { "key": "n_in_window", "label": "Peptides in the mass window", "digits": 0 },
+   { "key": "coverage_pct", "label": "Sequence coverage", "unit": "%", "digits": 1 }
+  ],
+  "tables": [
+   {
+    "key": "peptides",
+    "title": "Peptides (first 200; all in out/peptides.csv)",
+    "row": "#",
+    "flag": "in_window",
+    "columns": [
+     { "key": "sequence", "label": "Peptide" },
+     { "key": "start", "label": "From", "digits": 0 },
+     { "key": "end", "label": "To", "digits": 0 },
+     { "key": "missed_cleavages", "label": "Missed", "digits": 0 },
+     { "key": "mono_mass_Da", "label": "Mono mass", "unit": "Da", "digits": 4 },
+     { "key": "mz1", "label": "m/z 1+", "digits": 4 },
+     { "key": "mz2", "label": "m/z 2+", "digits": 4 },
+     { "key": "mz3", "label": "m/z 3+", "digits": 4 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "protease", "label": "Protease" },
+   { "key": "missed_cleavages", "label": "Missed cleavages" },
+   { "key": "mass_min_Da", "label": "Window from", "unit": "Da" },
+   { "key": "mass_max_Da", "label": "Window to", "unit": "Da" },
+   { "key": "cys", "label": "Cys chemistry" }
+  ],
+  "notes": [
+   "Rows flagged are outside the mass window.",
+   "Masses: residue formulas x IUPAC element masses; m/z = (M + z m_p)/z, protons only, no other adducts or modifications beyond the Cys and CNBr options."
+  ]
+ }
+}

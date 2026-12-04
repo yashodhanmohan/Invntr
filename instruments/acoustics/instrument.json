@@ -1,0 +1,1086 @@
+{
+ "name": "acoustics",
+ "version": "0.2.1",
+ "summary": "Airborne ultrasound from arrays of piston transducers (far-field piston model, checked against the Rayleigh integral) and the radiation force on small spheres (Gor'kov's potential, checked against the exact partial-wave solution for a rigid sphere and corrected by it), plus self-consistent bead-to-bead multiple acoustic scattering (exact fluid-sphere Mie monopole+dipole partial waves, checked against Silva & Bruus 2014 secondary radiation forces and exact $4M \\times 4M$ dense linear solves). levitator: two opposed flat arrays holding drops/beads (global, nearest-trap, tiled, or full-array crystal phasing with per-column height shifts); per trap the coupled equilibrium with gravity, restoring forces, lift over weight, sideways grip, stiffness, scattering shift; frames for animation and merging; sound level outside through an enclosure wall (mass law, coincidence); evaporation ($d^2$ law) and heating. Files: traps.csv, frames.csv, field.png, scene.glb (Python: NumPy, SciPy, matplotlib).",
+ "command": [
+  "{dir}/bin/bench-acoustics"
+ ],
+ "timeout_s": 1800,
+ "estimate_s": 10,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mode": {
+    "type": "string",
+    "enum": [
+     "levitator",
+     "piston",
+     "plane_wave",
+     "exact",
+     "focus",
+     "enclosure",
+     "evaporation",
+     "scattering"
+    ],
+    "default": "levitator",
+    "description": "levitator: opposed arrays holding drops/beads (the design mode). The others are the known-answer checks (see run.py)."
+   },
+   "frequency_Hz": {
+    "type": "number",
+    "unit": "Hz",
+    "description": "Drive frequency.",
+    "default": 40000,
+    "minimum": 1000,
+    "maximum": 200000
+   },
+   "air_density_kg_m3": {
+    "type": "number",
+    "unit": "kg/m^3",
+    "description": "Density of the air.",
+    "default": 1.204
+   },
+   "sound_speed_m_s": {
+    "type": "number",
+    "unit": "m/s",
+    "description": "Speed of sound in the air.",
+    "default": 343.2
+   },
+   "array": {
+    "type": "object",
+    "description": "levitator: two flat opposed arrays of nx x ny transducers (top faces down, bottom faces up).",
+    "units": {
+     "nx": "1",
+     "ny": "1",
+     "pitch_mm": "mm",
+     "piston_radius_mm": "mm",
+     "p0_Pa_m": "Pa m",
+     "separation_mm": "mm"
+    },
+    "properties": {
+     "nx": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 16,
+      "unit": "1"
+     },
+     "ny": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 16,
+      "unit": "1"
+     },
+     "pitch_mm": {
+      "type": "number",
+      "unit": "mm",
+      "description": "Centre-to-centre spacing.",
+      "default": 10.5
+     },
+     "piston_radius_mm": {
+      "type": "number",
+      "unit": "mm",
+      "description": "Radiating radius of one transducer.",
+      "default": 4.5
+     },
+     "p0_Pa_m": {
+      "type": "number",
+      "unit": "Pa m",
+      "description": "Pressure amplitude on a transducer's axis times distance, at the drive used (e.g. 7.64 for a Murata MA40S4S at 20 Vpp square: 120 dB at 30 cm at 10 Vrms, the 40 kHz fundamental of 20 Vpp square is 9.0 Vrms).",
+      "default": 5.0
+     },
+     "separation_mm": {
+      "type": "number",
+      "unit": "mm",
+      "description": "Distance between the two arrays' faces.",
+      "default": 120.0
+     }
+    }
+   },
+   "phasing": {
+    "type": "string",
+    "enum": [
+     "global",
+     "nearest",
+     "tiles",
+     "crystal"
+    ],
+    "default": "nearest",
+    "description": "global: every transducer serves every trap; nearest: each transducer serves the trap nearest it in plan; tiles: fixed tiles of tile_n x tile_n; crystal: full-array checkerboard standing-wave crystal with optional per-column shifts (empty columns stay driven)."
+   },
+   "scattering": {
+    "type": "boolean",
+    "default": false,
+    "description": "Solve self-consistent bead-to-bead multiple acoustic scattering (monopole + dipole partial waves) and relax traps to their coupled equilibrium."
+   },
+   "scattering_model": {
+    "type": "string",
+    "enum": [
+     "mie",
+     "rayleigh"
+    ],
+    "default": "mie",
+    "description": "Partial-wave scattering coefficients: exact passive fluid-sphere Mie (mie) or small-$ka$ Rayleigh limit (rayleigh)."
+   },
+   "column_shifts_mm": {
+    "type": "array",
+    "unit": "mm",
+    "description": "crystal phasing: nx x ny array (or flat nx*ny list) of per-column vertical shifts in mm."
+   },
+   "frame_shifts_mm": {
+    "type": "array",
+    "unit": "mm",
+    "description": "crystal phasing with frames: list of nx x ny column shift matrices in mm, one per frame."
+   },
+   "scattering_ka": {
+    "type": "number",
+    "unit": "1",
+    "default": 0.05,
+    "description": "scattering mode: dimensionless sphere size $k R$."
+   },
+   "separations_lam": {
+    "type": "array",
+    "unit": "1",
+    "description": "scattering mode: pair separations in wavelengths for Silva & Bruus (2014) secondary-force check."
+   },
+   "tile_n": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 32,
+    "default": 4,
+    "unit": "1",
+    "description": "Transducers per tile side (tiles phasing, and traps: \"plate\")."
+   },
+   "trap_phase_pattern": {
+    "type": "string",
+    "enum": [
+     "zero",
+     "checker",
+     "quad"
+    ],
+    "default": "zero",
+    "description": "A phase offset per trap by its place on the tile grid (crosstalk between neighbours)."
+   },
+   "traps": {
+    "description": "\"plate\" (one trap over the centre of every tile, on the mid-plane), or a list of [x, y, z] in mm.",
+    "unit": "mm"
+   },
+   "frames": {
+    "type": "array",
+    "description": "A sequence of trap sets ([[x, y, z], ...] in mm per frame): transport and merging, analysed frame by frame.",
+    "unit": "mm"
+   },
+   "drop": {
+    "type": "object",
+    "description": "The held object (a water drop by default).",
+    "units": {
+     "radius_mm": "mm",
+     "density_kg_m3": "kg/m^3",
+     "sound_speed_m_s": "m/s",
+     "surface_tension_N_m": "N/m"
+    },
+    "properties": {
+     "radius_mm": {
+      "type": "number",
+      "unit": "mm",
+      "description": "",
+      "default": 0.5
+     },
+     "density_kg_m3": {
+      "type": "number",
+      "unit": "kg/m^3",
+      "description": "",
+      "default": 998
+     },
+     "sound_speed_m_s": {
+      "type": "number",
+      "unit": "m/s",
+      "description": "",
+      "default": 1482
+     },
+     "surface_tension_N_m": {
+      "type": "number",
+      "unit": "N/m",
+      "description": "",
+      "default": 0.0728
+     }
+    }
+   },
+   "wall": {
+    "type": "object",
+    "description": "Enclosure wall (levitator: the level outside through it; enclosure mode).",
+    "units": {
+     "thickness_mm": "mm",
+     "density_kg_m3": "kg/m^3",
+     "E_GPa": "GPa",
+     "poisson": "1",
+     "loss_factor": "1"
+    },
+    "properties": {
+     "thickness_mm": {
+      "type": "number",
+      "unit": "mm",
+      "description": "",
+      "default": 3
+     },
+     "density_kg_m3": {
+      "type": "number",
+      "unit": "kg/m^3",
+      "description": "",
+      "default": 1190
+     },
+     "E_GPa": {
+      "type": "number",
+      "unit": "GPa",
+      "description": "",
+      "default": 3.2
+     },
+     "poisson": {
+      "type": "number",
+      "unit": "1",
+      "description": "",
+      "default": 0.37
+     },
+     "loss_factor": {
+      "type": "number",
+      "unit": "1",
+      "description": "",
+      "default": 0.03
+     }
+    }
+   },
+   "observer_m": {
+    "type": "number",
+    "unit": "m",
+    "description": "Distance from the device centre at which the level outside is taken.",
+    "default": 0.3
+   },
+   "spl_limit_dB": {
+    "type": "number",
+    "unit": "dB",
+    "description": "The level allowed at the observer (set it to the rule that applies).",
+    "default": 110
+   },
+   "environment": {
+    "type": "object",
+    "units": {
+     "temperature_C": "degC",
+     "humidity": "1",
+     "sherwood": "1"
+    },
+    "properties": {
+     "temperature_C": {
+      "type": "number",
+      "unit": "degC",
+      "description": "",
+      "default": 25
+     },
+     "humidity": {
+      "type": "number",
+      "unit": "1",
+      "description": "Relative humidity, 0-1.",
+      "default": 0.5
+     },
+     "sherwood": {
+      "type": "number",
+      "unit": "1",
+      "description": "Mass-transfer Sherwood number (2: still air; streaming raises it).",
+      "default": 2
+     }
+    }
+   },
+   "heat": {
+    "type": "object",
+    "description": "Light absorbed by the drop.",
+    "units": {
+     "absorbed_W": "W",
+     "nusselt": "1",
+     "liquid_heat_capacity_J_kgK": "J/(kg K)"
+    },
+    "properties": {
+     "absorbed_W": {
+      "type": "number",
+      "unit": "W",
+      "description": "",
+      "default": 0.01
+     },
+     "nusselt": {
+      "type": "number",
+      "unit": "1",
+      "description": "",
+      "default": 2
+     },
+     "liquid_heat_capacity_J_kgK": {
+      "type": "number",
+      "unit": "J/(kg K)",
+      "description": "",
+      "default": 4182
+     }
+    }
+   },
+   "air_conductivity_W_mK": {
+    "type": "number",
+    "unit": "W/(m K)",
+    "description": "",
+    "default": 0.0262
+   },
+   "piston_radius_mm": {
+    "type": "number",
+    "unit": "mm",
+    "description": "piston, focus modes.",
+    "default": 4.5
+   },
+   "velocity_m_s": {
+    "type": "number",
+    "unit": "m/s",
+    "description": "piston mode: face velocity amplitude.",
+    "default": 1.0
+   },
+   "rings": {
+    "type": "integer",
+    "default": 120,
+    "unit": "1"
+   },
+   "sectors": {
+    "type": "integer",
+    "default": 160,
+    "unit": "1"
+   },
+   "axis_mm": {
+    "type": "array",
+    "unit": "mm"
+   },
+   "angles_deg": {
+    "type": "array",
+    "unit": "deg"
+   },
+   "far_mm": {
+    "type": "number",
+    "unit": "mm",
+    "description": "",
+    "default": 100
+   },
+   "amplitude_Pa": {
+    "type": "number",
+    "unit": "Pa",
+    "description": "plane_wave, exact: standing-wave amplitude.",
+    "default": 1000
+   },
+   "kz": {
+    "type": "number",
+    "unit": "1",
+    "description": "plane_wave: $k z$ of the sphere's centre.",
+    "default": 0.7853981633974483
+   },
+   "ka": {
+    "type": "array",
+    "unit": "1"
+   },
+   "n": {
+    "type": "integer",
+    "default": 16,
+    "unit": "1"
+   },
+   "pitch_mm": {
+    "type": "number",
+    "unit": "mm",
+    "description": "",
+    "default": 10.5
+   },
+   "p0_Pa_m": {
+    "type": "number",
+    "unit": "Pa m",
+    "description": "",
+    "default": 5
+   },
+   "separation_mm": {
+    "type": "number",
+    "unit": "mm",
+    "description": "",
+    "default": 180
+   },
+   "target_mm": {
+    "type": "array",
+    "unit": "mm"
+   },
+   "temperature_C": {
+    "type": "number",
+    "unit": "degC",
+    "description": "",
+    "default": 25
+   },
+   "humidity": {
+    "type": "number",
+    "unit": "1",
+    "description": "",
+    "default": 0.5
+   },
+   "sherwood": {
+    "type": "number",
+    "unit": "1",
+    "description": "",
+    "default": 2
+   }
+  }
+ },
+ "outputs": {
+  "transducers": {
+   "unit": "1"
+  },
+  "per_array": {
+   "unit": "1"
+  },
+  "tile_n": {
+   "unit": "1"
+  },
+  "separation_mm": {
+   "unit": "mm"
+  },
+  "p0_Pa_m": {
+   "unit": "Pa m"
+  },
+  "drop_radius_mm": {
+   "unit": "mm"
+  },
+  "drop_mass_mg": {
+   "unit": "mg"
+  },
+  "drop_weight_uN": {
+   "unit": "µN"
+  },
+  "ka": {
+   "unit": "1"
+  },
+  "gorkov_correction": {
+   "unit": "1",
+   "note": "exact rigid-sphere force over Gor'kov's at this k R (applied to every force)"
+  },
+  "f1": {
+   "unit": "1"
+  },
+  "f2": {
+   "unit": "1"
+  },
+  "traps_n": {
+   "unit": "1"
+  },
+  "min_sf_vertical": {
+   "unit": "1",
+   "note": "largest upward restoring force over the drop's weight, worst trap"
+  },
+  "min_lateral_accel_g": {
+   "unit": "1",
+   "note": "in g: the largest sideways acceleration the weakest trap can give its drop"
+  },
+  "max_aspect_ratio": {
+   "unit": "1",
+   "note": "equatorial over polar diameter, small-deformation theory"
+  },
+  "max_offset_mm": {
+   "unit": "mm"
+  },
+  "min_separation_mm": {
+   "unit": "mm"
+  },
+  "merge_separation_mm": {
+   "unit": "mm"
+  },
+  "path_min_sf_vertical": {
+   "unit": "1"
+  },
+  "path_min_lateral_accel_g": {
+   "unit": "1"
+  },
+  "path_max_offset_mm": {
+   "unit": "mm"
+  },
+  "scattering_iters": {
+   "unit": "1"
+  },
+  "scattering_max_shift_mm": {
+   "unit": "mm"
+  },
+  "scattering_max_p_ratio": {
+   "unit": "1"
+  },
+  "scattering_max_grad_ratio": {
+   "unit": "1"
+  },
+  "scattering_residual_weight": {
+   "unit": "1"
+  },
+  "passivity_err": {
+   "unit": "1"
+  },
+  "node_worst_rel_err": {
+   "unit": "1"
+  },
+  "antinode_worst_rel_err": {
+   "unit": "1"
+  },
+  "axial_to_transverse_ratio": {
+   "unit": "1"
+  },
+  "multi_solve_rel_err": {
+   "unit": "1"
+  },
+  "multi_solve_iters": {
+   "unit": "1"
+  },
+  "frames_n": {
+   "unit": "1"
+  },
+  "merge_frame": {
+   "unit": "1"
+  },
+  "spl_open_dB": {
+   "unit": "dB"
+  },
+  "spl_enclosed_dB": {
+   "unit": "dB"
+  },
+  "safety_margin_dB": {
+   "unit": "dB"
+  },
+  "spl_inside_max_dB": {
+   "unit": "dB"
+  },
+  "traps": {
+   "units": {
+    "*.x_mm": "mm",
+    "*.y_mm": "mm",
+    "*.z_mm": "mm",
+    "*.sf_vertical": "1",
+    "*.lateral_accel_g": "1",
+    "*.offset_mm": "mm",
+    "*.sag_mm": "mm",
+    "*.aspect_ratio": "1",
+    "*.node_Pa": "Pa",
+    "*.standing_amplitude_Pa": "Pa",
+    "*.trap_Hz_z": "Hz",
+    "*.scat_shift_mm": "mm"
+   }
+  },
+  "frames": {
+   "units": {
+    "*.frame": "1",
+    "*.traps": "1",
+    "*.min_sf_vertical": "1",
+    "*.min_lateral_accel_g": "1",
+    "*.max_aspect_ratio": "1",
+    "*.max_offset_mm": "mm",
+    "*.min_separation_mm": "mm",
+    "*.min_barrier_over_weight_mm": "mm",
+    "*.scattering_max_shift_mm": "mm"
+   }
+  },
+  "evaporation": {
+   "units": {
+    "vapour_pressure_kPa": "kPa",
+    "vapour_density_kg_m3": "kg/m^3",
+    "diffusivity_m2_s": "m^2/s",
+    "lifetime_s": "s",
+    "time_to_lose_10pct_s": "s"
+   }
+  },
+  "heating": {
+   "units": {
+    "steady_rise_K": "K",
+    "time_constant_s": "s",
+    "h_W_m2K": "W/(m^2 K)"
+   }
+  },
+  "vapour_pressure_kPa": {
+   "unit": "kPa"
+  },
+  "vapour_density_kg_m3": {
+   "unit": "kg/m^3"
+  },
+  "diffusivity_m2_s": {
+   "unit": "m^2/s"
+  },
+  "lifetime_s": {
+   "unit": "s"
+  },
+  "time_to_lose_10pct_s": {
+   "unit": "s"
+  },
+  "coincidence_Hz": {
+   "unit": "Hz"
+  },
+  "mass_law_dB": {
+   "unit": "dB"
+  },
+  "tl_dB": {
+   "unit": "dB"
+  },
+  "surface_density_kg_m2": {
+   "unit": "kg/m^2"
+  },
+  "force_N": {
+   "unit": "N"
+  },
+  "closed_form_N": {
+   "unit": "N"
+  },
+  "rel_err": {
+   "unit": "1"
+  },
+  "axis_worst_rel_err": {
+   "unit": "1"
+  },
+  "directivity_worst_rel_err": {
+   "unit": "1"
+  },
+  "single_focus_ratio": {
+   "unit": "1"
+  },
+  "twin_node_ratio": {
+   "unit": "1"
+  },
+  "focus_Pa": {
+   "unit": "Pa"
+  },
+  "ratio_small": {
+   "unit": "1"
+  },
+  "trap_kz": {
+   "unit": "1"
+  },
+  "trap_offset_from_node_mm": {
+   "unit": "mm"
+  },
+  "wavelength_mm": {
+   "unit": "mm"
+  },
+  "frequency_Hz": {
+   "unit": "Hz"
+  },
+  "rayleigh_distance_mm": {
+   "unit": "mm"
+  }
+ },
+ "selftest": [
+  {
+   "name": "piston, $a = 4.5\\,\\mathrm{mm}$, 40 kHz: the Rayleigh integral ($120 \\times 160$ polar cells) on the axis against the exact closed form $|p| = 2 \\rho c u_0 \\left|\\sin\\left(k \\left(\\sqrt{z^2 + a^2} - z\\right) / 2\\right)\\right|$ at 5, 20 and 100 mm ($10^{-4}$); the far-field directivity model ($A = \\rho c u_0 k a^2 / 2$) against the Rayleigh integral at 100 mm, 0-$40^\\circ$ (0.5 %: the model is the far field, 100 mm is 40 Rayleigh distances)",
+   "inputs": {
+    "mode": "piston"
+   },
+   "expect": {
+    "axis_worst_rel_err": {
+     "max": 0.0001
+    },
+    "directivity_worst_rel_err": {
+     "max": 0.005
+    }
+   }
+  },
+  {
+   "name": "plane standing wave $p = P \\cos(kz)$, $P$ 1000 Pa, a 0.3 mm water drop at $kz = \\pi/4$: Gor'kov's force by the instrument's finite differences against the closed form $\\pi k R^3 P^2 (f_1/3 + f_2/2) \\sin(2kz)/(\\rho c^2)$ (Bruus, Lab Chip 12 (2012) 1014, eq. for a standing wave) to 0.2 %; the potential's minimum at the pressure node $kz = \\pi/2$ (to 0.02 mm, the scan's spacing)",
+   "inputs": {
+    "mode": "plane_wave",
+    "drop": {
+     "radius_mm": 0.3
+    }
+   },
+   "expect": {
+    "rel_err": {
+     "max": 0.002
+    },
+    "trap_offset_from_node_mm": {
+     "value": 0,
+     "abs_tol": 0.02
+    }
+   }
+  },
+  {
+   "name": "exact partial-wave force on a rigid sphere in a standing wave: at $k a = 0.05$ it tends to Gor'kov's small-particle limit (ratio 1 to 0.5 %; the first correction is of order $(k a)^2$)",
+   "inputs": {
+    "mode": "exact",
+    "ka": [
+     0.05,
+     0.73
+    ]
+   },
+   "expect": {
+    "ratio_small": {
+     "value": 1.0,
+     "rel_tol": 0.005
+    }
+   }
+  },
+  {
+   "name": "focusing: one $16 \\times 16$ array phased by conjugation is in phase at its focus, $|P|$ = the sum of the transducers' amplitudes there ($10^{-9}$); opposed arrays with a $\\pi$ shift give an exact node at a mid-plane target ($|P|$ below $10^{-9}$ of that sum), by symmetry",
+   "inputs": {
+    "mode": "focus"
+   },
+   "expect": {
+    "single_focus_ratio": {
+     "value": 1.0,
+     "rel_tol": 1e-09
+    },
+    "twin_node_ratio": {
+     "max": 1e-09
+    }
+   }
+  },
+  {
+   "name": "wall: 6 mm glass (2500 $\\mathrm{kg/m^3}$, 70 GPa, 0.22): the coincidence frequency $c^2/(2 \\pi) \\sqrt{m/D} = 1995.3\\,\\mathrm{Hz}$ (by hand; textbooks quote about 2 kHz for 6 mm glass) and the mass law at 1 kHz, $20 \\log_{10}(f m) - 47 = 36.52\\,\\mathrm{dB}$ (closed form)",
+   "inputs": {
+    "mode": "enclosure",
+    "frequency_Hz": 1000,
+    "wall": {
+     "thickness_mm": 6,
+     "density_kg_m3": 2500,
+     "E_GPa": 70,
+     "poisson": 0.22
+    }
+   },
+   "expect": {
+    "coincidence_Hz": {
+     "value": 1995.27,
+     "rel_tol": 0.0001
+    },
+    "mass_law_dB": {
+     "value": 36.5218,
+     "abs_tol": 0.001
+    }
+   }
+  },
+  {
+   "name": "evaporation: saturation vapour pressure of water at 25 C against the CRC Handbook's table, 3.1699 kPa (0.1 %: Buck's fit); a 1 mm-radius drop at 50 % humidity, Sherwood 2: lifetime $\\rho R^2 / (\\mathrm{Sh}\\, D\\, \\Delta c) = 1698.3\\,\\mathrm{s}$ (by hand from Buck and Massman's $D = 2.178 \\times 10^{-5} (T/273.15)^{1.81}$)",
+   "inputs": {
+    "mode": "evaporation",
+    "drop": {
+     "radius_mm": 1
+    }
+   },
+   "expect": {
+    "vapour_pressure_kPa": {
+     "value": 3.1699,
+     "rel_tol": 0.001
+    },
+    "lifetime_s": {
+     "value": 1698.28,
+     "rel_tol": 0.0001
+    }
+   }
+  },
+  {
+   "name": "levitator, one trap at the centre of opposed $4 \\times 4$ arrays 60 mm apart: by symmetry the node is exactly at the target (offset 0, $|P| = 0$) and the trap holds; the Gor'kov correction equals the exact ratio at $k R = 0.366$ (between 1 at $k R \\to 0$ and 0.878 at 0.5)",
+   "inputs": {
+    "mode": "levitator",
+    "array": {
+     "nx": 4,
+     "ny": 4,
+     "separation_mm": 60,
+     "p0_Pa_m": 5
+    },
+    "drop": {
+     "radius_mm": 0.5
+    }
+   },
+   "expect": {
+    "max_offset_mm": {
+     "value": 0,
+     "abs_tol": 0.001
+    },
+    "first_trap.node_Pa": {
+     "max": 1e-06
+    },
+    "all_held": {
+     "equals": true
+    },
+    "gorkov_correction": {
+     "min": 0.878,
+     "max": 1.0
+    }
+   }
+  },
+  {
+   "name": "secondary acoustic radiation force (Silva & Bruus, Phys. Rev. E 90, 063007, 2014): two small spheres ($ka = 0.005$, $R/d \\le 0.016$) across $d = 0.05\\ldots2.0\\,\\lambda$ match exact all-range nodal dipole-dipole and antinodal monopole-monopole closed forms to $10^{-4}$; near-field axial/transverse dipole ratio approaches $-2$ (within 2% at $kd = 0.0628$); exact fluid-sphere Mie coefficients satisfy optical theorem $\\mathrm{Re}(s_n)+|s_n|^2 = 0$ to $10^{-12}$; iterative multiple-scattering solver matches exact $32 \\times 32$ dense linear solve on an 8-sphere 3D cluster to $10^{-9}$",
+   "inputs": {
+    "mode": "scattering",
+    "scattering_ka": 0.005,
+    "scattering_model": "rayleigh",
+    "separations_lam": [
+     0.05,
+     0.25,
+     0.5,
+     1.0,
+     1.5,
+     2.0
+    ]
+   },
+   "expect": {
+    "passivity_err": {
+     "max": 1e-12
+    },
+    "node_worst_rel_err": {
+     "max": 0.0001
+    },
+    "antinode_worst_rel_err": {
+     "max": 0.0001
+    },
+    "axial_to_transverse_ratio": {
+     "value": -2.0,
+     "rel_tol": 0.02
+    },
+    "multi_solve_rel_err": {
+     "max": 1e-09
+    },
+    "multi_solve_converged": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "multiple scattering at finite bead size ($ka = 0.549$, 1.5 mm EPS bead at 40 kHz): exact passive fluid-sphere Mie coefficients satisfy $\\mathrm{Re}(s_n)+|s_n|^2 = 0$ to $10^{-12}$ and iterative self-consistent multiple-scattering solver matches exact $32 \\times 32$ dense linear solve on an 8-sphere 3D cluster to $10^{-9}$",
+   "inputs": {
+    "mode": "scattering",
+    "scattering_ka": 0.549,
+    "scattering_model": "mie",
+    "drop": {
+     "radius_mm": 0.75,
+     "density_kg_m3": 25.0,
+     "sound_speed_m_s": 900.0
+    }
+   },
+   "expect": {
+    "passivity_err": {
+     "max": 1e-12
+    },
+    "multi_solve_rel_err": {
+     "max": 1e-09
+    },
+    "multi_solve_converged": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "levitator with crystal phasing and self-consistent multiple scattering on 2 adjacent EPS beads in a $6 \\times 6$ opposed array: converges, holds both beads, and records a nonzero coupled scattering shift",
+   "inputs": {
+    "mode": "levitator",
+    "array": {
+     "nx": 6,
+     "ny": 6,
+     "pitch_mm": 10.5,
+     "p0_Pa_m": 5.41,
+     "separation_mm": 60
+    },
+    "phasing": "crystal",
+    "scattering": true,
+    "scattering_model": "mie",
+    "drop": {
+     "radius_mm": 0.75,
+     "density_kg_m3": 25.0,
+     "sound_speed_m_s": 900.0
+    },
+    "traps": [
+     [
+      -5.25,
+      -5.25,
+      0.0
+     ],
+     [
+      5.25,
+      -5.25,
+      0.0
+     ]
+    ]
+   },
+   "expect": {
+    "all_held": {
+     "equals": true
+    },
+    "scattering_converged": {
+     "equals": true
+    },
+    "scattering_max_shift_mm": {
+     "min": 0.001,
+     "max": 0.5
+    },
+    "min_sf_vertical": {
+     "min": 3.0
+    }
+   }
+  }
+ ],
+ "replay_rel_tol": 1e-09,
+ "hash_files": [
+  "{dir}/bin/bench-acoustics"
+ ],
+ "present": {
+  "title": "Acoustic levitator",
+  "verdict": {
+   "ok": "all_held",
+   "pass": "Every drop held",
+   "fail": "A drop is not held"
+  },
+  "key": [
+   {
+    "key": "traps_n",
+    "label": "Drops held",
+    "digits": 3
+   },
+   {
+    "key": "min_sf_vertical",
+    "label": "Weakest trap: lift over weight",
+    "digits": 3
+   },
+   {
+    "key": "min_lateral_accel_g",
+    "label": "Weakest trap: sideways grip",
+    "unit": "g",
+    "digits": 3
+   },
+   {
+    "key": "max_aspect_ratio",
+    "label": "Flattest drop (width/height)",
+    "digits": 3
+   },
+   {
+    "key": "drop_radius_mm",
+    "label": "Drop radius",
+    "unit": "mm",
+    "digits": 3
+   },
+   {
+    "key": "transducers",
+    "label": "Transducers",
+    "digits": 4
+   },
+   {
+    "key": "gorkov_correction",
+    "label": "Size correction to Gor'kov",
+    "digits": 3
+   },
+   {
+    "key": "spl_enclosed_dB",
+    "label": "Sound outside the box",
+    "unit": "dB",
+    "digits": 3
+   },
+   {
+    "key": "safety_margin_dB",
+    "label": "Margin to the limit",
+    "unit": "dB",
+    "digits": 3
+   },
+   {
+    "key": "evaporation.lifetime_s",
+    "label": "Drop lifetime (still air)",
+    "unit": "s",
+    "digits": 3
+   },
+   {
+    "key": "merge_separation_mm",
+    "label": "Drops merge at",
+    "unit": "mm",
+    "digits": 3
+   }
+  ],
+  "tables": [
+   {
+    "key": "traps",
+    "title": "Per trap",
+    "row": "Trap",
+    "columns": [
+     {
+      "key": "x_mm",
+      "label": "x",
+      "unit": "mm",
+      "digits": 4
+     },
+     {
+      "key": "y_mm",
+      "label": "y",
+      "unit": "mm",
+      "digits": 4
+     },
+     {
+      "key": "sf_vertical",
+      "label": "Lift / weight",
+      "digits": 3
+     },
+     {
+      "key": "lateral_accel_g",
+      "label": "Grip",
+      "unit": "g",
+      "digits": 3
+     },
+     {
+      "key": "aspect_ratio",
+      "label": "Flattening",
+      "digits": 3
+     },
+     {
+      "key": "offset_mm",
+      "label": "Off target",
+      "unit": "mm",
+      "digits": 2
+     },
+     {
+      "key": "trap_Hz_z",
+      "label": "Bounce",
+      "unit": "Hz",
+      "digits": 3
+     }
+    ]
+   },
+   {
+    "key": "frames",
+    "title": "Per frame (transport, merging)",
+    "row": "Frame",
+    "columns": [
+     {
+      "key": "min_sf_vertical",
+      "label": "Weakest lift / weight",
+      "digits": 3
+     },
+     {
+      "key": "min_separation_mm",
+      "label": "Closest pair",
+      "unit": "mm",
+      "digits": 3
+     },
+     {
+      "key": "min_barrier_over_weight_mm",
+      "label": "Barrier (weight x mm)",
+      "digits": 3
+     },
+     {
+      "key": "max_aspect_ratio",
+      "label": "Flattest",
+      "digits": 3
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "array.p0_Pa_m",
+    "label": "Transducer strength",
+    "unit": "Pa m"
+   },
+   {
+    "key": "array.separation_mm",
+    "label": "Array spacing",
+    "unit": "mm"
+   },
+   {
+    "key": "tile_n",
+    "label": "Tile size"
+   },
+   {
+    "key": "drop.radius_mm",
+    "label": "Drop radius",
+    "unit": "mm"
+   }
+  ],
+  "notes": [
+   "Forces from Gor'kov's potential, corrected by the exact rigid-sphere solution at the drop's size. Reflections between the arrays and from the box are not modelled."
+  ]
+ }
+}

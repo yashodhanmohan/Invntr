@@ -1,0 +1,17 @@
+[package]
+name = "bench-potion-engine"
+description = "PotionCraft session, undo and the command registry every menu, shortcut, CLI call and agent goes through"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bench-chem = { workspace = true }
+bench-depict = { workspace = true }
+bench-nmr = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

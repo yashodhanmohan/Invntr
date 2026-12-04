@@ -1,0 +1,223 @@
+{
+ "name": "elastica",
+ "version": "0.1.1",
+ "summary": "The planar elastica, exact (no small-angle approximation): an inextensible straight beam, ends $l = L - dl$ apart, right end pinned and turned (angle control), left end pinned or clamped. Finite differences in the beam angle, Newton with a sparse Jacobian, pseudo-arclength continuation from the stable state through the moment limit to the fold where the beam snaps. Per precompression: stable angle, moment limit, angle limit, the output's extreme, energies, axial force at rest (named as buckled_beam names them). Files: curves.csv, scene.glb (the exact shapes at the critical states, mm).",
+ "command": [
+  "{dir}/bin/bench-elastica"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-elastica"
+ ],
+ "timeout_s": 600,
+ "estimate_s": 5,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "ends": {
+    "type": "string",
+    "enum": [
+     "pinned_pinned",
+     "fixed_pinned"
+    ],
+    "default": "pinned_pinned"
+   },
+   "length_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "unit": "m",
+    "default": 0.2
+   },
+   "width_m": {
+    "type": "number",
+    "minimum": 1e-09,
+    "unit": "m",
+    "default": 0.025
+   },
+   "thickness_m": {
+    "type": "number",
+    "minimum": 1e-09,
+    "unit": "m",
+    "default": 0.00025
+   },
+   "E_Pa": {
+    "type": "number",
+    "minimum": 1,
+    "unit": "Pa",
+    "default": 210000000000.0
+   },
+   "precompressions_m": {
+    "type": "array",
+    "default": [
+     0.003,
+     0.005,
+     0.0075
+    ],
+    "unit": "m"
+   },
+   "nodes": {
+    "type": "integer",
+    "minimum": 50,
+    "maximum": 20000,
+    "default": 800,
+    "description": "Grid nodes along the beam (error falls as $1/\\text{nodes}^2$)."
+   }
+  }
+ },
+ "outputs": {
+  "critical": {
+   "units": {
+    "*.p_stable": "1"
+   }
+  },
+  "curves.csv": {},
+  "scene.glb": {},
+  "EI_Nm2": {
+   "unit": "N m^2"
+  }
+ },
+ "replay_rel_tol": 1e-09,
+ "selftest": [
+  {
+   "name": "pinned-pinned Euler elastica, end slope $30^\\circ$ (exact, elliptic integrals): $dl/L = 2 - 2E(k)/K(k)$, $PL^2/EI = (2K(k))^2$, $k = \\sin(\\text{slope}/2)$",
+   "inputs": {
+    "ends": "pinned_pinned",
+    "precompressions_m": [
+     0.013513568913525065
+    ],
+    "nodes": 800
+   },
+   "expect": {
+    "critical.dl_13p5136mm.theta_stable_deg": {
+     "value": 30.0,
+     "rel_tol": 0.0001
+    },
+    "critical.dl_13p5136mm.p_stable": {
+     "value": 10.216231435665112,
+     "rel_tol": 0.0001
+    }
+   }
+  },
+  {
+   "name": "pinned-pinned Euler elastica, end slope $60^\\circ$ (exact, elliptic integrals): $dl/L = 2 - 2E(k)/K(k)$, $PL^2/EI = (2K(k))^2$, $k = \\sin(\\text{slope}/2)$",
+   "inputs": {
+    "ends": "pinned_pinned",
+    "precompressions_m": [
+     0.051796078784734606
+    ],
+    "nodes": 800
+   },
+   "expect": {
+    "critical.dl_51p7961mm.theta_stable_deg": {
+     "value": 60.0,
+     "rel_tol": 0.0001
+    },
+    "critical.dl_51p7961mm.p_stable": {
+     "value": 11.367017035003174,
+     "rel_tol": 0.0001
+    }
+   }
+  },
+  {
+   "name": "fixed-pinned, nearly straight: the axial force at rest is the Euler load $20.1907\\, EI/L^2$ ($\\tan kL = kL$)",
+   "inputs": {
+    "ends": "fixed_pinned",
+    "precompressions_m": [
+     1e-05
+    ],
+    "nodes": 800
+   },
+   "expect": {
+    "critical.dl_0p01mm.p_stable": {
+     "value": 20.19072855642663,
+     "rel_tol": 0.0002
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Elastica (exact large deflection)",
+  "key": [
+   {
+    "key": "ends",
+    "label": "Ends"
+   },
+   {
+    "key": "nodes",
+    "label": "Grid nodes",
+    "digits": 6
+   },
+   {
+    "key": "EI_Nm2",
+    "label": "Bending stiffness EI",
+    "unit": "N m\u00b2",
+    "digits": 4
+   }
+  ],
+  "tables": [
+   {
+    "key": "critical",
+    "title": "Critical points per precompression",
+    "row": "\u0394l",
+    "columns": [
+     {
+      "key": "theta_stable_deg",
+      "label": "Stable angle",
+      "unit": "\u00b0",
+      "digits": 4
+     },
+     {
+      "key": "M_in_lim_Nmm",
+      "label": "Snap moment",
+      "unit": "N mm",
+      "digits": 4
+     },
+     {
+      "key": "theta_in_lim_deg",
+      "label": "Snap angle",
+      "unit": "\u00b0",
+      "digits": 4
+     },
+     {
+      "key": "theta_out_max_deg",
+      "label": "Max output angle",
+      "unit": "\u00b0",
+      "digits": 4
+     },
+     {
+      "key": "M_stable_Nmm",
+      "label": "Holding moment",
+      "unit": "N mm",
+      "digits": 4
+     },
+     {
+      "key": "M_out_max_Nmm",
+      "label": "Max output moment",
+      "unit": "N mm",
+      "digits": 4
+     },
+     {
+      "key": "axial_force_stable_N",
+      "label": "Axial force at rest",
+      "unit": "N",
+      "digits": 4
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "ends",
+    "label": "Ends"
+   },
+   {
+    "key": "precompressions_m",
+    "label": "Precompressions",
+    "unit": "m"
+   },
+   {
+    "key": "nodes",
+    "label": "Grid nodes"
+   }
+  ]
+ }
+}

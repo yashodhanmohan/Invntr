@@ -1,0 +1,522 @@
+{
+ "name": "elastic_network",
+ "version": "0.1.1",
+ "summary": "Gaussian (GNM) and anisotropic (ANM) elastic network models on $\\mathrm{C}_\\alpha$ atoms from PDB or mmCIF text or a file: slowest modes, predicted mean-square fluctuations and B-factors, correlation with the file's B-factors and the spring constant that matches them, hinge residues of the slowest GNM mode, mode collectivity.",
+ "command": [
+  "{dir}/bin/bench-elastic-network"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-elastic-network"
+ ],
+ "timeout_s": 120,
+ "estimate_s": 0.5,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "structure_text": {
+    "type": "string",
+    "description": "PDB (fixed-column ATOM/HETATM) or mmCIF text. Only the first model is read; only CA atoms of amino acids are used."
+   },
+   "structure_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "A PDB or mmCIF file instead of structure_text."
+   },
+   "chain": {
+    "type": "string",
+    "default": "",
+    "description": "One chain ID to keep; empty keeps every chain."
+   },
+   "model": {
+    "type": "string",
+    "enum": [
+     "both",
+     "gnm",
+     "anm"
+    ],
+    "default": "both"
+   },
+   "gnm_cutoff_A": {
+    "type": "number",
+    "unit": "Å",
+    "default": 7.0,
+    "minimum": 2.0,
+    "maximum": 30.0,
+    "description": "GNM contact cutoff between CA atoms (7 to 7.3 Å is usual)."
+   },
+   "anm_cutoff_A": {
+    "type": "number",
+    "unit": "Å",
+    "default": 15.0,
+    "minimum": 2.0,
+    "maximum": 40.0,
+    "description": "ANM spring cutoff between CA atoms (13 to 15 Å is usual)."
+   },
+   "gamma_N_per_m": {
+    "type": "number",
+    "unit": "N/m",
+    "default": 1.0,
+    "minimum": 1e-06,
+    "maximum": 1000000.0,
+    "description": "Spring constant $\\gamma$ ($1\\,\\mathrm{kcal/(mol\\,\\AA^2)} = 0.6948\\,\\mathrm{N/m}$)."
+   },
+   "temperature_K": {
+    "type": "number",
+    "unit": "K",
+    "default": 300.0,
+    "minimum": 1.0,
+    "maximum": 2000.0
+   },
+   "n_modes": {
+    "type": "integer",
+    "unit": "1",
+    "default": 10,
+    "minimum": 1,
+    "maximum": 50,
+    "description": "How many slowest nonzero modes to report."
+   }
+  }
+ },
+ "outputs": {
+  "model": {
+   "unit": "1"
+  },
+  "residue_count": {
+   "unit": "1"
+  },
+  "file_bfactor_mean_A2": {
+   "unit": "Å^2"
+  },
+  "gnm_contact_count": {
+   "unit": "1"
+  },
+  "gnm_zero_modes": {
+   "unit": "1"
+  },
+  "gnm_slow_eigenvalues": {
+   "unit": "1",
+   "description": "Kirchhoff eigenvalues, in units of $\\gamma$ (dimensionless)."
+  },
+  "gnm_lambda_max": {
+   "unit": "1"
+  },
+  "gnm_eigenvalue_sum": {
+   "unit": "1"
+  },
+  "gnm_trace": {
+   "unit": "1"
+  },
+  "gnm_inverse_trace": {
+   "unit": "1"
+  },
+  "gnm_slow_collectivity": {
+   "unit": "1"
+  },
+  "gnm_mode1_collectivity": {
+   "unit": "1"
+  },
+  "gnm_fastest_mode_collectivity": {
+   "unit": "1"
+  },
+  "gnm_slow_variance_fraction": {
+   "unit": "1"
+  },
+  "gnm_hinge_indices": {
+   "unit": "1"
+  },
+  "gnm_hinge_count": {
+   "unit": "1"
+  },
+  "gnm_msf_A2": {
+   "unit": "Å^2"
+  },
+  "gnm_bfactors_A2": {
+   "unit": "Å^2"
+  },
+  "gnm_bfactor_mean_A2": {
+   "unit": "Å^2"
+  },
+  "gnm_bfactor_correlation": {
+   "unit": "1"
+  },
+  "gnm_gamma_fit_N_per_m": {
+   "unit": "N/m"
+  },
+  "anm_spring_count": {
+   "unit": "1"
+  },
+  "anm_zero_modes": {
+   "unit": "1"
+  },
+  "anm_slow_eigenvalues_N_per_m": {
+   "unit": "N/m"
+  },
+  "anm_lambda_max_N_per_m": {
+   "unit": "N/m"
+  },
+  "anm_eigenvalue_sum_N_per_m": {
+   "unit": "N/m"
+  },
+  "anm_trace_N_per_m": {
+   "unit": "N/m"
+  },
+  "anm_slow_collectivity": {
+   "unit": "1"
+  },
+  "anm_mode1_collectivity": {
+   "unit": "1"
+  },
+  "anm_fastest_mode_collectivity": {
+   "unit": "1"
+  },
+  "anm_slow_variance_fraction": {
+   "unit": "1"
+  },
+  "anm_msf_A2": {
+   "unit": "Å^2"
+  },
+  "anm_bfactors_A2": {
+   "unit": "Å^2"
+  },
+  "anm_bfactor_mean_A2": {
+   "unit": "Å^2"
+  },
+  "anm_bfactor_correlation": {
+   "unit": "1"
+  },
+  "anm_gamma_fit_N_per_m": {
+   "unit": "N/m"
+  }
+ },
+ "replay_rel_tol": 1e-09,
+ "selftest": [
+  {
+   "name": "GNM straight chain $N = 10$, nearest-neighbour contacts only: Kirchhoff = path-graph Laplacian, eigenvalues $2 - 2\\cos(k \\pi/N)$, one zero mode, trace $2(N-1) = 18$, sum of $1/\\lambda$ $(N^2-1)/6 = 16.5$, $[K^+]_{ii} = (1/N) \\sum_j \\lvert i-j \\rvert - (N^3-N)/(6N^2)$ (effective resistance, Klein-Randic 1993) so $\\langle \\Delta R_1^2 \\rangle = 3kT/\\gamma \\cdot 2.85$ and $\\langle \\Delta R_5^2 \\rangle = 3kT/\\gamma \\cdot 0.85$; mode 1 $= \\cos((i-1/2)\\pi/N)$ flips sign between residues 5 and 6 (hinge); file B set to $[K^+]_{ii}$ gives $r = 1$ and fitted $\\gamma = 8 \\pi^2 k_B T / \\mathrm{\\AA^2}$; ANM of a collinear chain: x block = the same Laplacian, y and z blocks empty: $2N+1 = 21$ zero modes. rel $10^{-9}$ (exact arithmetic up to rounding)",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  2.85           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00  2.05           C\nATOM      3  CA  ALA A   3       7.600   0.000   0.000  1.00  1.45           C\nATOM      4  CA  ALA A   4      11.400   0.000   0.000  1.00  1.05           C\nATOM      5  CA  ALA A   5      15.200   0.000   0.000  1.00  0.85           C\nATOM      6  CA  ALA A   6      19.000   0.000   0.000  1.00  0.85           C\nATOM      7  CA  ALA A   7      22.800   0.000   0.000  1.00  1.05           C\nATOM      8  CA  ALA A   8      26.600   0.000   0.000  1.00  1.45           C\nATOM      9  CA  ALA A   9      30.400   0.000   0.000  1.00  2.05           C\nATOM     10  CA  ALA A  10      34.200   0.000   0.000  1.00  2.85           C",
+    "model": "both",
+    "gnm_cutoff_A": 5.0,
+    "anm_cutoff_A": 5.0,
+    "gamma_N_per_m": 1.0,
+    "temperature_K": 300.0
+   },
+   "expect": {
+    "gnm_zero_modes": {
+     "equals": 1
+    },
+    "gnm_contact_count": {
+     "equals": 9
+    },
+    "gnm_slow_eigenvalues.0": {
+     "value": 0.09788696740969294,
+     "rel_tol": 1e-09
+    },
+    "gnm_slow_eigenvalues.1": {
+     "value": 0.3819660112501051,
+     "rel_tol": 1e-09
+    },
+    "gnm_slow_eigenvalues.4": {
+     "value": 2.0,
+     "rel_tol": 1e-09
+    },
+    "gnm_lambda_max": {
+     "value": 3.9021130325903073,
+     "rel_tol": 1e-09
+    },
+    "gnm_eigenvalue_sum": {
+     "value": 18.0,
+     "rel_tol": 1e-09
+    },
+    "gnm_trace": {
+     "value": 18.0,
+     "rel_tol": 1e-09
+    },
+    "gnm_inverse_trace": {
+     "value": 16.5,
+     "rel_tol": 1e-09
+    },
+    "gnm_hinge_indices": {
+     "equals": [
+      5,
+      6
+     ]
+    },
+    "gnm_msf_A2.0": {
+     "value": 3.5413646850000005,
+     "rel_tol": 1e-09
+    },
+    "gnm_msf_A2.4": {
+     "value": 1.056196485,
+     "rel_tol": 1e-09
+    },
+    "gnm_bfactor_correlation": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "gnm_gamma_fit_N_per_m": {
+     "value": 32.703502672223095,
+     "rel_tol": 1e-09
+    },
+    "anm_zero_modes": {
+     "equals": 21
+    },
+    "anm_slow_eigenvalues_N_per_m.0": {
+     "value": 0.09788696740969294,
+     "rel_tol": 1e-09
+    },
+    "anm_lambda_max_N_per_m": {
+     "value": 3.9021130325903073,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "two nodes, one spring ($\\gamma = 0.5\\,\\mathrm{N/m}$, 300 K): GNM eigenvalues 0 and 2, $[K^+]_{ii} = 1/4$ so $\\langle \\Delta R^2 \\rangle = 3kT/(4 \\gamma)$ and $B = 2 \\pi^2 kT/\\gamma$; ANM: five zero modes and one nonzero mode of value $2 \\gamma = 1\\,\\mathrm{N/m}$, $\\langle \\Delta R^2 \\rangle = kT/(4 \\gamma)$; a mode that moves both nodes equally has collectivity 1 (Bruschweiler 1995). rel $10^{-9}$",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\nATOM      2  CA  ALA A   2       2.000   3.000   2.000  1.00  0.00           C",
+    "model": "both",
+    "gamma_N_per_m": 0.5,
+    "temperature_K": 300.0
+   },
+   "expect": {
+    "gnm_zero_modes": {
+     "equals": 1
+    },
+    "gnm_slow_eigenvalues.0": {
+     "value": 2.0,
+     "rel_tol": 1e-09
+    },
+    "gnm_msf_A2.0": {
+     "value": 0.6212920500000001,
+     "rel_tol": 1e-09
+    },
+    "gnm_bfactors_A2.1": {
+     "value": 16.351751336111548,
+     "rel_tol": 1e-09
+    },
+    "anm_zero_modes": {
+     "equals": 5
+    },
+    "anm_spring_count": {
+     "equals": 1
+    },
+    "anm_slow_eigenvalues_N_per_m.0": {
+     "value": 1.0,
+     "rel_tol": 1e-09
+    },
+    "anm_eigenvalue_sum_N_per_m": {
+     "value": 1.0,
+     "rel_tol": 1e-09
+    },
+    "anm_msf_A2.1": {
+     "value": 0.20709735,
+     "rel_tol": 1e-09
+    },
+    "anm_mode1_collectivity": {
+     "value": 1.0,
+     "rel_tol": 1e-09
+    },
+    "gnm_mode1_collectivity": {
+     "value": 1.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "regular tetrahedron, all six edges springs ($\\gamma = 1\\,\\mathrm{N/m}$): ANM nonzero eigenvalues are those of $R R^T = 2I + (1/2) A(\\text{octahedron})$, octahedron spectrum $\\{4, 0\\,(\\times 3), -2\\,(\\times 2)\\}$, so $\\gamma \\times \\{1, 1, 2, 2, 2, 4\\}$ and exactly six zero modes; trace $= 2 \\gamma \\times 6$ springs $= 12\\,\\mathrm{N/m}$; GNM of $K_4$: eigenvalues 0, 4, 4, 4. abs $10^{-9}$",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  ALA A   1       1.500   1.500   1.500  1.00  0.00           C\nATOM      2  CA  ALA A   2       1.500  -1.500  -1.500  1.00  0.00           C\nATOM      3  CA  ALA A   3      -1.500   1.500  -1.500  1.00  0.00           C\nATOM      4  CA  ALA A   4      -1.500  -1.500   1.500  1.00  0.00           C",
+    "model": "both",
+    "gamma_N_per_m": 1.0
+   },
+   "expect": {
+    "anm_zero_modes": {
+     "equals": 6
+    },
+    "anm_rigid": {
+     "equals": true
+    },
+    "anm_slow_eigenvalues_N_per_m.0": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "anm_slow_eigenvalues_N_per_m.1": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "anm_slow_eigenvalues_N_per_m.2": {
+     "value": 2.0,
+     "abs_tol": 1e-09
+    },
+    "anm_slow_eigenvalues_N_per_m.4": {
+     "value": 2.0,
+     "abs_tol": 1e-09
+    },
+    "anm_slow_eigenvalues_N_per_m.5": {
+     "value": 4.0,
+     "abs_tol": 1e-09
+    },
+    "anm_eigenvalue_sum_N_per_m": {
+     "value": 12.0,
+     "abs_tol": 1e-09
+    },
+    "anm_trace_N_per_m": {
+     "value": 12.0,
+     "abs_tol": 1e-09
+    },
+    "gnm_zero_modes": {
+     "equals": 1
+    },
+    "gnm_slow_eigenvalues.0": {
+     "value": 4.0,
+     "abs_tol": 1e-09
+    },
+    "gnm_lambda_max": {
+     "value": 4.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "irregular non-collinear six-node cluster, every pair a spring ($\\gamma = 0.7\\,\\mathrm{N/m}$): ANM has exactly six zero modes (rigid body) and its eigenvalues sum to the trace $2 \\gamma \\times 15$ springs $= 21\\,\\mathrm{N/m}$; GNM of $K_6$: eigenvalues 0 and 6 ($\\times 5$), sum of $1/\\lambda = 5/6$, $[K^+]_{ii} = (N-1)/N^2 = 5/36$ so $\\langle \\Delta R^2 \\rangle = 3kT/\\gamma \\times 5/36$. rel $10^{-9}$",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00  0.00           C\nATOM      3  CA  ALA A   3       5.000   3.500   0.000  1.00  0.00           C\nATOM      4  CA  ALA A   4       2.000   5.500   1.500  1.00  0.00           C\nATOM      5  CA  ALA A   5      -1.500   3.000   3.000  1.00  0.00           C\nATOM      6  CA  ALA A   6       1.500   1.500   4.500  1.00  0.00           C",
+    "model": "both",
+    "gnm_cutoff_A": 8.0,
+    "anm_cutoff_A": 15.0,
+    "gamma_N_per_m": 0.7,
+    "temperature_K": 300.0
+   },
+   "expect": {
+    "anm_zero_modes": {
+     "equals": 6
+    },
+    "anm_rigid": {
+     "equals": true
+    },
+    "anm_spring_count": {
+     "equals": 15
+    },
+    "anm_eigenvalue_sum_N_per_m": {
+     "value": 21.0,
+     "rel_tol": 1e-09
+    },
+    "anm_trace_N_per_m": {
+     "value": 21.0,
+     "rel_tol": 1e-09
+    },
+    "gnm_contact_count": {
+     "equals": 15
+    },
+    "gnm_slow_eigenvalues.0": {
+     "value": 6.0,
+     "rel_tol": 1e-09
+    },
+    "gnm_lambda_max": {
+     "value": 6.0,
+     "rel_tol": 1e-09
+    },
+    "gnm_inverse_trace": {
+     "value": 0.8333333333333334,
+     "rel_tol": 1e-09
+    },
+    "gnm_msf_A2.2": {
+     "value": 0.24654446428571436,
+     "rel_tol": 1e-09
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Elastic network model (GNM / ANM)",
+  "verdict": {
+   "ok": "network_ok",
+   "warnings": "warnings",
+   "pass": "Connected network, rigid ANM (six zero modes)",
+   "fail": "Network problem: {n} warning(s)",
+   "detail": {
+    "key": "gnm_bfactor_correlation",
+    "label": "GNM vs file B-factors, r =",
+    "digits": 3
+   }
+  },
+  "key": [
+   {
+    "key": "residue_count",
+    "label": "CA nodes",
+    "digits": 0
+   },
+   {
+    "key": "gnm_bfactor_correlation",
+    "label": "GNM B-factor correlation (r)",
+    "digits": 3
+   },
+   {
+    "key": "anm_bfactor_correlation",
+    "label": "ANM B-factor correlation (r)",
+    "digits": 3
+   },
+   {
+    "key": "gnm_gamma_fit_N_per_m",
+    "label": "Spring constant matching file B (GNM)",
+    "unit": "N/m",
+    "digits": 3
+   },
+   {
+    "key": "gnm_slow_eigenvalues.0",
+    "label": "GNM slowest eigenvalue",
+    "unit": "× gamma",
+    "digits": 4
+   },
+   {
+    "key": "gnm_mode1_collectivity",
+    "label": "GNM mode 1 collectivity",
+    "digits": 3
+   },
+   {
+    "key": "gnm_hinge_residues",
+    "label": "Hinge residues (GNM mode 1)"
+   },
+   {
+    "key": "anm_zero_modes",
+    "label": "ANM zero modes",
+    "digits": 0
+   },
+   {
+    "key": "anm_slow_eigenvalues_N_per_m.0",
+    "label": "ANM slowest eigenvalue",
+    "unit": "N/m",
+    "digits": 4
+   }
+  ],
+  "levers": [
+   {
+    "key": "model",
+    "label": "Model"
+   },
+   {
+    "key": "gnm_cutoff_A",
+    "label": "GNM cutoff",
+    "unit": "Å"
+   },
+   {
+    "key": "anm_cutoff_A",
+    "label": "ANM cutoff",
+    "unit": "Å"
+   },
+   {
+    "key": "gamma_N_per_m",
+    "label": "Spring constant",
+    "unit": "N/m"
+   },
+   {
+    "key": "chain",
+    "label": "Chain"
+   }
+  ],
+  "notes": [
+   "Per-residue fluctuations, B-factors, mode shapes and hinges are in out/residues.csv; spectra in out/gnm_modes.csv and out/anm_modes.csv; slow mode shapes in out/gnm_slow_modes.csv and out/anm_slow_modes.csv.",
+   "Absolute B-factors scale as kB T / gamma: the correlation does not depend on gamma, the fitted spring constant is the one that matches the file's mean B."
+  ]
+ }
+}

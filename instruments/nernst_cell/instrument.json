@@ -1,0 +1,213 @@
+{
+ "name": "nernst_cell",
+ "version": "0.1.1",
+ "summary": "Electrochemical cell thermodynamics: two half-reactions (standard reduction potentials as inputs), electrons, activities, pH and temperature give the standard and actual cell voltage (Nernst), free energy and equilibrium constant; a temperature coefficient gives entropy, enthalpy and thermoneutral voltage; Faraday's law gives charge, mass and specific capacity for electrolysis.",
+ "command": [
+  "{dir}/bin/bench-nernst-cell"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-nernst-cell"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "e_cathode_V": { "type": "number", "default": 0.34, "minimum": -10, "maximum": 10, "unit": "V", "description": "Standard REDUCTION potential of the half-reaction that is reduced (cathode), against the standard hydrogen electrode, at reference_temperature_C. Default: $\\mathrm{Cu^{2+}/Cu}$." },
+   "e_anode_V": { "type": "number", "default": -0.76, "minimum": -10, "maximum": 10, "unit": "V", "description": "Standard REDUCTION potential of the half-reaction that is oxidised (anode), same reference. Default: $\\mathrm{Zn^{2+}/Zn}$. The cell is $E^0$ = e_cathode_V - e_anode_V; for a concentration cell give both the same value." },
+   "n_electrons": { "type": "number", "default": 2, "minimum": 1e-6, "maximum": 1000, "unit": "1", "description": "Electrons transferred in the balanced cell reaction as written." },
+   "temperature_C": { "type": "number", "default": 25, "minimum": -273.14, "maximum": 5000, "description": "Cell temperature, degrees Celsius." },
+   "reference_temperature_C": { "type": "number", "default": 25, "minimum": -273.14, "maximum": 5000, "description": "Temperature the standard potentials are tabulated at, degrees Celsius." },
+   "e_temp_coeff_mV_per_K": { "type": "number", "minimum": -100, "maximum": 100, "unit": "mV/K", "description": "Optional temperature coefficient $dE^0/dT$ of the cell. When given, $E^0$ is moved linearly from the reference temperature and $\\Delta S^0 = nF\\,dE^0/dT$, $\\Delta H^0$ and the thermoneutral voltage are reported. Left out: $E^0$ is used as given and those readings are null." },
+   "reaction_quotient": { "type": "number", "default": 1, "minimum": 0, "maximum": 1e300, "unit": "1", "description": "Reaction quotient $Q$ (products over reactants) of the cell reaction, greater than 0. Multiplied with the activity lists and the pH term when those are given too." },
+   "product_activities": { "type": "array", "default": [], "items": { "type": "number", "unit": "1" }, "description": "Activities of the products of the cell reaction (each > 0; pure solids and liquids are 1 and may be left out)." },
+   "product_powers": { "type": "array", "default": [], "items": { "type": "number", "unit": "1" }, "description": "Stoichiometric power of each product activity; empty means 1 for each." },
+   "reactant_activities": { "type": "array", "default": [], "items": { "type": "number", "unit": "1" }, "description": "Activities of the reactants of the cell reaction (each > 0)." },
+   "reactant_powers": { "type": "array", "default": [], "items": { "type": "number", "unit": "1" }, "description": "Stoichiometric power of each reactant activity; empty means 1 for each." },
+   "protons": { "type": "number", "default": 0, "minimum": -100, "maximum": 100, "unit": "1", "description": "Number of $\\mathrm{H^+}$ on the reactant side of the cell reaction as written (negative when $\\mathrm{H^+}$ is a product). With ph it adds protons $\\times$ pH to $\\log_{10} Q$; do not also list $\\mathrm{H^+}$ among the activities." },
+   "ph": { "type": "number", "default": 0, "minimum": -5, "maximum": 20, "unit": "1", "description": "pH of the solution the protons come from (0 is the standard state)." },
+   "current_A": { "type": "number", "default": 1, "minimum": 0, "maximum": 1e9, "unit": "A", "description": "Electrolysis or discharge current (magnitude)." },
+   "time_s": { "type": "number", "default": 3600, "minimum": 0, "maximum": 1e12, "unit": "s", "description": "Duration the current flows." },
+   "molar_mass_g_per_mol": { "type": "number", "default": 63.546, "minimum": 1e-6, "maximum": 1e6, "unit": "g/mol", "description": "Molar mass of the deposited, dissolved or evolved product. Default: copper." },
+   "electrons_per_product": { "type": "number", "minimum": 1e-6, "maximum": 1000, "unit": "1", "description": "Electrons per formula unit of that product ($z$ in Faraday's law). Left out: n_electrons." },
+   "current_efficiency": { "type": "number", "default": 1, "minimum": 1e-9, "maximum": 1, "unit": "1", "description": "Fraction of the charge that makes the product." }
+  },
+  "required": []
+ },
+ "outputs": {
+  "e_standard_V": { "unit": "V", "description": "Standard cell voltage at the cell temperature: e_cathode_V - e_anode_V, moved by the temperature coefficient when given." },
+  "e_cell_V": { "unit": "V", "description": "Cell voltage $E = E^0 - (RT / nF) \\ln Q$." },
+  "e_formal_at_ph_V": { "unit": "V", "description": "Cell voltage at the given pH with every other activity at 1." },
+  "nernst_slope_mV": { "unit": "mV", "description": "$RT \\ln 10 / F$: volts per decade of $Q$ for one electron." },
+  "nernst_slope_per_n_mV": { "unit": "mV", "description": "$RT \\ln 10 / (nF)$." },
+  "thermal_voltage_mV": { "unit": "mV", "description": "$RT / F$." },
+  "ph_slope_mV_per_pH": { "unit": "mV", "description": "Change of the cell voltage per pH unit: $-(\\text{protons} / n)\\,RT \\ln 10 / F$." },
+  "log10_q": { "unit": "1" },
+  "reaction_quotient": { "unit": "1", "description": "$Q$; null when outside what a double holds (read log10_q)." },
+  "dg_standard_kJ_per_mol": { "unit": "kJ/mol", "description": "$-nFE^0$." },
+  "dg_kJ_per_mol": { "unit": "kJ/mol", "description": "$-nFE$." },
+  "log10_k": { "unit": "1", "description": "$nFE^0 / (RT \\ln 10)$." },
+  "ln_k": { "unit": "1" },
+  "equilibrium_constant": { "unit": "1", "description": "$K$; null when outside what a double holds (read log10_k)." },
+  "spontaneous": { "description": "true when $E > 0$: the reaction runs as written (galvanic)." },
+  "direction": { "description": "forward, reverse or equilibrium." },
+  "ds_standard_J_per_mol_K": { "unit": "J/(mol K)", "description": "$nF\\,dE^0/dT$; null without a temperature coefficient." },
+  "dh_standard_kJ_per_mol": { "unit": "kJ/mol", "description": "$\\Delta G^0 + T \\Delta S^0$; null without a temperature coefficient." },
+  "thermoneutral_voltage_V": { "unit": "V", "description": "$-\\Delta H^0 / (nF)$; null without a temperature coefficient." },
+  "thermodynamic_efficiency": { "unit": "1", "description": "$\\Delta G^0 / \\Delta H^0$; null without a temperature coefficient." },
+  "temperature_K": { "unit": "K" },
+  "faraday_C_per_mol": { "unit": "C/mol", "description": "$e N_A$ from the exact SI values." },
+  "gas_constant_J_per_mol_K": { "unit": "J/(mol K)", "description": "$k N_A$ from the exact SI values." },
+  "charge_C": { "unit": "C" },
+  "charge_Ah": { "unit": "A h" },
+  "electrons_mol": { "unit": "mol" },
+  "product_mol": { "unit": "mol" },
+  "mass_g": { "unit": "g", "description": "$I t M \\eta / (zF)$." },
+  "specific_capacity_mAh_per_g": { "unit": "mA h/g", "description": "$zF / (3.6 M)$: theoretical capacity of the product." },
+  "reversible_energy_Wh": { "unit": "W h", "description": "$|E|$ times the charge passed: the least electrical work to drive, or the most to draw." },
+  "specific_energy_Wh_per_kg": { "unit": "W h/kg", "description": "$|E|$ times the specific capacity, per kg of product." },
+  "warnings": { "description": "Things the reader should know about how the inputs were read." }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "Daniell cell, spec known answer: $\\mathrm{Cu^{2+}/Cu}$ +0.34 V, $\\mathrm{Zn^{2+}/Zn}$ -0.76 V, $n = 2$, 25 °C $\\to E^0 = 1.10\\,\\mathrm{V}$, $\\Delta G^0 = -nFE^0 = -212.27\\,\\mathrm{kJ/mol}$, $\\log_{10} K = nFE^0/(RT \\ln 10) = 37.19$ (closed forms with exact SI $e$, $k$, $N_A$; rel $10^{-9}$)",
+   "inputs": { "e_cathode_V": 0.34, "e_anode_V": -0.76, "n_electrons": 2, "temperature_C": 25 },
+   "expect": {
+    "e_standard_V": { "value": 1.1, "abs_tol": 1e-12 },
+    "e_cell_V": { "value": 1.1, "abs_tol": 1e-12 },
+    "dg_standard_kJ_per_mol": { "value": -212.26773067128204, "rel_tol": 1e-9 },
+    "log10_k": { "value": 37.18769749367124, "rel_tol": 1e-9 },
+    "ln_k": { "value": 85.62783789169944, "rel_tol": 1e-9 },
+    "spontaneous": { "equals": true }
+   }
+  },
+  {
+   "name": "Nernst slope, spec known answer: $RT \\ln 10 / F = 59.159\\,\\mathrm{mV}$ and $RT / F = 25.693\\,\\mathrm{mV}$ at 298.15 K; $F = e N_A = 96485.33212\\,\\mathrm{C/mol}$, $R = k N_A = 8.314462618\\,\\mathrm{J/mol/K}$ (CODATA exact; rel $10^{-9}$)",
+   "inputs": { "temperature_C": 25 },
+   "expect": {
+    "nernst_slope_mV": { "value": 59.15934968478233, "rel_tol": 1e-9 },
+    "thermal_voltage_mV": { "value": 25.692579121085842, "rel_tol": 1e-9 },
+    "faraday_C_per_mol": { "value": 96485.33212331002, "rel_tol": 1e-12 },
+    "gas_constant_J_per_mol_K": { "value": 8.31446261815324, "rel_tol": 1e-12 },
+    "temperature_K": { "value": 298.15, "abs_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Concentration cell, spec known answer: same half-cell both sides, activities 1.0 (cathode) and 0.1 (anode), $n = 1$, 25 °C $\\to E^0 = 0$, $E = (RT \\ln 10/F) \\log_{10}(10) = 59.16\\,\\mathrm{mV}$ (closed form; rel $10^{-9}$)",
+   "inputs": { "e_cathode_V": 0.8, "e_anode_V": 0.8, "n_electrons": 1, "reactant_activities": [1.0], "product_activities": [0.1] },
+   "expect": {
+    "e_standard_V": { "value": 0.0, "abs_tol": 1e-12 },
+    "log10_q": { "value": -1.0, "abs_tol": 1e-12 },
+    "e_cell_V": { "value": 0.05915934968478233, "rel_tol": 1e-9 },
+    "spontaneous": { "equals": true }
+   }
+  },
+  {
+   "name": "Hydrogen electrode against SHE, spec known answer: $\\mathrm{2H^+ + 2e^- \\to H_2}$ moves -59.16 mV per pH unit; at pH 7 $E = -7 RT \\ln 10/F = -0.4141\\,\\mathrm{V}$ (closed form; rel $10^{-9}$)",
+   "inputs": { "e_cathode_V": 0.0, "e_anode_V": 0.0, "n_electrons": 2, "protons": 2, "ph": 7 },
+   "expect": {
+    "ph_slope_mV_per_pH": { "value": -59.15934968478233, "rel_tol": 1e-9 },
+    "e_cell_V": { "value": -0.4141154477934763, "rel_tol": 1e-9 },
+    "e_formal_at_ph_V": { "value": -0.4141154477934763, "rel_tol": 1e-9 },
+    "log10_q": { "value": 14.0, "abs_tol": 1e-12 },
+    "spontaneous": { "equals": false }
+   }
+  },
+  {
+   "name": "Faraday's law, spec known answer: 1 A for 1 h, $M = 63.546\\,\\mathrm{g/mol}$, $z = 2 \\to m = I t M/(zF) = 1.1855\\,\\mathrm{g}$, 3600 C = 1 Ah, 0.037311 mol of electrons (closed form; rel $10^{-9}$)",
+   "inputs": { "current_A": 1, "time_s": 3600, "molar_mass_g_per_mol": 63.546, "electrons_per_product": 2 },
+   "expect": {
+    "mass_g": { "value": 1.185494183238305, "rel_tol": 1e-9 },
+    "charge_C": { "value": 3600.0, "rel_tol": 1e-12 },
+    "charge_Ah": { "value": 1.0, "rel_tol": 1e-12 },
+    "electrons_mol": { "value": 0.03731137076254383, "rel_tol": 1e-9 },
+    "product_mol": { "value": 0.018655685381271915, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Daniell cell off standard, textbook exercise: $a(\\mathrm{Cu^{2+}}) = 0.01$, $a(\\mathrm{Zn^{2+}}) = 1$, $n = 2$, 25 °C $\\to Q = 100$, $E = 1.10 - (0.059159/2) \\times 2 = 1.0408\\,\\mathrm{V}$, $\\Delta G = -nFE = -200.85\\,\\mathrm{kJ/mol}$ (closed form; rel $10^{-9}$)",
+   "inputs": { "reactant_activities": [0.01], "product_activities": [1.0] },
+   "expect": {
+    "log10_q": { "value": 2.0, "abs_tol": 1e-12 },
+    "e_cell_V": { "value": 1.0408406503152177, "rel_tol": 1e-9 },
+    "dg_kJ_per_mol": { "value": -200.85171166621151, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Oxygen electrode at pH 7, textbook value $E^{0\\prime} = +0.815\\,\\mathrm{V}$: $\\mathrm{O_2 + 4H^+ + 4e^- \\to 2H_2O}$, $E^0 = 1.229\\,\\mathrm{V}$, protons = 4, $n = 4 \\to 1.229 - 7 \\times 0.059159 = 0.81488\\,\\mathrm{V}$, slope -59.16 mV/pH (closed form; rel $10^{-9}$)",
+   "inputs": { "e_cathode_V": 1.229, "e_anode_V": 0.0, "n_electrons": 4, "protons": 4, "ph": 7 },
+   "expect": {
+    "e_cell_V": { "value": 0.8148845522065238, "rel_tol": 1e-9 },
+    "ph_slope_mV_per_pH": { "value": -59.15934968478233, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Hydrogen-oxygen cell against thermochemical tables (CODATA key values for liquid water: $\\Delta_f G^0 = -237.13$, $\\Delta_f H^0 = -285.83\\,\\mathrm{kJ/mol}$, $\\Delta S^0 = -163.3\\,\\mathrm{J/mol/K}$; thermoneutral 1.481 V, ideal efficiency 0.83). Tolerance 0.1 % because the inputs $E^0 = 1.229\\,\\mathrm{V}$ and $dE^0/dT = -0.846\\,\\mathrm{mV/K}$ are rounded to 4 and 3 digits",
+   "inputs": { "e_cathode_V": 1.229, "e_anode_V": 0.0, "n_electrons": 2, "e_temp_coeff_mV_per_K": -0.846 },
+   "expect": {
+    "dg_standard_kJ_per_mol": { "value": -237.13, "rel_tol": 1e-3 },
+    "dh_standard_kJ_per_mol": { "value": -285.83, "rel_tol": 1e-3 },
+    "ds_standard_J_per_mol_K": { "value": -163.3, "rel_tol": 1e-3 },
+    "thermoneutral_voltage_V": { "value": 1.481, "rel_tol": 1e-3 },
+    "thermodynamic_efficiency": { "value": 0.83, "abs_tol": 1e-3 }
+   }
+  },
+  {
+   "name": "Temperature: at 80 °C the slope is $RT \\ln 10/F = 70.0725\\,\\mathrm{mV}$ ($T = 353.15\\,\\mathrm{K}$) and $E^0$ moves linearly, $1.229 - 0.000846 \\times 55 = 1.18247\\,\\mathrm{V}$; $\\Delta S^0 = nF\\,dE^0/dT = -163.2532\\,\\mathrm{J/mol/K}$ (closed forms; rel $10^{-9}$)",
+   "inputs": { "e_cathode_V": 1.229, "e_anode_V": 0.0, "n_electrons": 2, "temperature_C": 80, "e_temp_coeff_mV_per_K": -0.846 },
+   "expect": {
+    "nernst_slope_mV": { "value": 70.07252839570981, "rel_tol": 1e-9 },
+    "e_standard_V": { "value": 1.18247, "rel_tol": 1e-9 },
+    "ds_standard_J_per_mol_K": { "value": -163.25318195264055, "rel_tol": 1e-9 },
+    "dh_standard_kJ_per_mol": { "value": -285.8348825582758, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Specific capacity of lithium metal, textbook value 3860 mAh/g: $zF/(3.6 M)$ with $M = 6.94\\,\\mathrm{g/mol}$ (IUPAC abridged), $z = 1 \\to 3861.88\\,\\mathrm{mAh/g}$ (closed form; rel $10^{-9}$)",
+   "inputs": { "molar_mass_g_per_mol": 6.94, "electrons_per_product": 1 },
+   "expect": {
+    "specific_capacity_mAh_per_g": { "value": 3861.8848912628087, "rel_tol": 1e-9 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Electrochemical cell: Nernst voltage and Faraday's law",
+  "verdict": {
+   "ok": "spontaneous",
+   "warnings": "warnings",
+   "pass": "Spontaneous as written: a galvanic cell",
+   "fail": "Not spontaneous as written: it runs only with a voltage applied",
+   "detail": { "key": "e_cell_V", "label": "cell voltage", "unit": "V", "digits": 4 }
+  },
+  "key": [
+   { "key": "e_cell_V", "label": "Cell voltage E", "unit": "V", "digits": 4 },
+   { "key": "e_standard_V", "label": "Standard cell voltage E0", "unit": "V", "digits": 4 },
+   { "key": "dg_kJ_per_mol", "label": "Free energy dG = -nFE", "unit": "kJ/mol", "digits": 5 },
+   { "key": "dg_standard_kJ_per_mol", "label": "Standard free energy dG0", "unit": "kJ/mol", "digits": 5 },
+   { "key": "log10_k", "label": "log10 of the equilibrium constant", "digits": 4 },
+   { "key": "log10_q", "label": "log10 of the reaction quotient", "digits": 4 },
+   { "key": "nernst_slope_per_n_mV", "label": "Voltage per decade of Q", "unit": "mV", "digits": 4 },
+   { "key": "ph_slope_mV_per_pH", "label": "Voltage shift per pH unit", "unit": "mV", "digits": 4 },
+   { "key": "thermoneutral_voltage_V", "label": "Thermoneutral voltage", "unit": "V", "digits": 4 },
+   { "key": "mass_g", "label": "Mass of product (Faraday)", "unit": "g", "digits": 5 },
+   { "key": "charge_Ah", "label": "Charge passed", "unit": "Ah", "digits": 4 },
+   { "key": "reversible_energy_Wh", "label": "Reversible electrical energy", "unit": "Wh", "digits": 4 }
+  ],
+  "levers": [
+   { "key": "e_cathode_V", "label": "Cathode standard potential", "unit": "V" },
+   { "key": "e_anode_V", "label": "Anode standard potential", "unit": "V" },
+   { "key": "n_electrons", "label": "Electrons transferred" },
+   { "key": "temperature_C", "label": "Temperature", "unit": "degC" },
+   { "key": "ph", "label": "pH" },
+   { "key": "current_A", "label": "Current", "unit": "A" },
+   { "key": "time_s", "label": "Time", "unit": "s" }
+  ],
+  "notes": [
+   "Both half-reactions are entered as standard reduction potentials; the cell is cathode minus anode.",
+   "Activities, not concentrations: at high ionic strength the two differ and the activity coefficients are yours to supply.",
+   "The temperature coefficient moves E0 linearly: constant dS0 and dH0 over the range.",
+   "Curves: out/nernst_curve.csv (E against log10 Q) and out/ph_curve.csv (E against pH)."
+  ]
+ }
+}

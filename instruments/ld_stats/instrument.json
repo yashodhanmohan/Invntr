@@ -1,0 +1,182 @@
+{
+ "name": "ld_stats",
+ "version": "0.1.1",
+ "summary": "Linkage disequilibrium between two biallelic loci (A/a, B/b) from phased haplotype counts, or from unphased 3x3 genotype counts by EM gene counting: haplotype frequencies, $D$, Lewontin's $D'$, $r$, $r^2$, $\\chi^2$ (1 df) with its tail probability, and the decay $D_t = D_0 (1 - c)^t$ of $D$, $D'$ and $r^2$ under random mating with recombination fraction $c$.",
+ "command": [
+  "{dir}/bin/bench-ld-stats"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-ld-stats"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "n_AB": { "type": "number", "minimum": 0, "maximum": 1e12, "unit": "1", "description": "Phased data: chromosomes carrying haplotype AB. Give all four haplotype counts, or genotype_counts instead." },
+   "n_Ab": { "type": "number", "minimum": 0, "maximum": 1e12, "unit": "1", "description": "Phased data: chromosomes carrying haplotype Ab." },
+   "n_aB": { "type": "number", "minimum": 0, "maximum": 1e12, "unit": "1", "description": "Phased data: chromosomes carrying haplotype aB." },
+   "n_ab": { "type": "number", "minimum": 0, "maximum": 1e12, "unit": "1", "description": "Phased data: chromosomes carrying haplotype ab." },
+   "genotype_counts": { "type": "array", "unit": "1", "description": "Unphased data: 3x3 counts of individuals, rows AA, Aa, aa and columns BB, Bb, bb. Haplotype frequencies are the maximum-likelihood ones under random union of gametes (EM over the phase of the double heterozygotes Aa Bb)." },
+   "recomb_rate": { "type": "number", "default": 0.01, "minimum": 0, "maximum": 0.5, "unit": "1", "description": "Recombination fraction $c$ between the loci, per generation (0.5 = unlinked; about 0.01 per cM for short distances)." },
+   "generations": { "type": "integer", "default": 100, "minimum": 0, "maximum": 1000000, "unit": "1", "description": "Generations of random mating for the decay of $D$ (whole number)." },
+   "r2_threshold": { "type": "number", "default": 0.2, "minimum": 1e-12, "maximum": 1, "unit": "1", "description": "$r^2$ level for 'generations to decay to threshold'." },
+   "alpha": { "type": "number", "default": 0.05, "minimum": 1e-12, "maximum": 0.999999, "unit": "1", "description": "Significance level for the $\\chi^2$ test of $D = 0$." },
+   "em_tol": { "type": "number", "default": 1e-13, "minimum": 1e-15, "maximum": 1e-3, "unit": "1", "description": "EM stops when a step changes the haplotype frequencies by less than this." },
+   "em_max_iter": { "type": "integer", "default": 100000, "minimum": 1, "maximum": 10000000, "unit": "1", "description": "EM iteration cap per start." }
+  }
+ },
+ "outputs": {
+  "mode": { "description": "haplotypes (counts given) or genotypes_em (estimated from genotype counts)" },
+  "n_haplotypes": { "unit": "1", "description": "number of chromosomes (2 x individuals in genotype mode)" },
+  "count_AB": { "unit": "1" }, "count_Ab": { "unit": "1" }, "count_aB": { "unit": "1" }, "count_ab": { "unit": "1" },
+  "p_AB": { "unit": "1" }, "p_Ab": { "unit": "1" }, "p_aB": { "unit": "1" }, "p_ab": { "unit": "1" },
+  "p_A": { "unit": "1" }, "p_B": { "unit": "1" },
+  "D": { "unit": "1", "description": "$p_{AB} p_{ab} - p_{Ab} p_{aB} = p_{AB} - p_A p_B$" },
+  "D_max": { "unit": "1" },
+  "D_prime": { "unit": "1", "description": "Lewontin's $D / D_{max}$, signed; null when a locus is monomorphic" },
+  "D_prime_abs": { "unit": "1" },
+  "r": { "unit": "1" },
+  "r2": { "unit": "1", "description": "$D^2 / (p_A q_A p_B q_B)$" },
+  "chi_square": { "unit": "1", "description": "$n r^2$, one degree of freedom" },
+  "p_value": { "unit": "1", "description": "$\\operatorname{erfc}(\\sqrt{\\chi^2 / 2})$" },
+  "alpha": { "unit": "1" },
+  "ld_significant": { "description": "p_value $< \\alpha$" },
+  "min_expected_count": { "unit": "1" },
+  "recomb_rate": { "unit": "1" },
+  "generations": { "unit": "1" },
+  "decay_factor": { "unit": "1", "description": "$(1 - c)^t$" },
+  "D_after": { "unit": "1" },
+  "D_prime_after": { "unit": "1" },
+  "r2_after": { "unit": "1" },
+  "half_life_generations": { "unit": "1", "description": "generations for $D$ to halve: $\\ln 2 / -\\ln(1 - c)$" },
+  "r2_threshold": { "unit": "1" },
+  "generations_to_r2_threshold": { "unit": "1", "description": "generations until $r^2$ falls to r2_threshold (fractional)" },
+  "haplotypes": { "units": { "*.count": "1", "*.frequency": "1", "*.expected_count": "1" } },
+  "decay_table": { "units": { "*.generation": "1", "*.D": "1", "*.D_prime": "1", "*.r2": "1" } },
+  "n_individuals": { "unit": "1" },
+  "n_double_het": { "unit": "1" },
+  "double_het_cis_fraction": { "unit": "1" },
+  "em_iterations": { "unit": "1" },
+  "em_converged": { "description": "EM met em_tol" },
+  "em_optima": { "unit": "1" },
+  "log_likelihood": { "unit": "1" },
+  "warnings": { "description": "list of text" }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "closed form, independence: counts equal $n p_A p_B$ ($p_A = 0.6$, $p_B = 0.3$, $n = 1000$) give $D = 0$, $D' = 0$, $r^2 = 0$, $\\chi^2 = 0$, $p = 1$ (exact up to rounding, abs $10^{-12}$)",
+   "inputs": { "n_AB": 180, "n_Ab": 420, "n_aB": 120, "n_ab": 280 },
+   "expect": {
+    "D": { "value": 0.0, "abs_tol": 1e-12 },
+    "D_prime": { "value": 0.0, "abs_tol": 1e-12 },
+    "r2": { "value": 0.0, "abs_tol": 1e-12 },
+    "chi_square": { "value": 0.0, "abs_tol": 1e-9 },
+    "p_value": { "value": 1.0, "abs_tol": 1e-9 },
+    "p_A": { "value": 0.6, "rel_tol": 1e-12 },
+    "p_B": { "value": 0.3, "rel_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "closed form, complete LD: only AB (40) and ab (60) give $D' = 1$, $r^2 = 1$, $D = p_{AB} - p_A p_B = 0.4 - 0.16 = 0.24$, $\\chi^2 = n r^2 = 100$ (rel $10^{-9}$)",
+   "inputs": { "n_AB": 40, "n_Ab": 0, "n_aB": 0, "n_ab": 60 },
+   "expect": {
+    "D": { "value": 0.24, "rel_tol": 1e-9 },
+    "D_prime": { "value": 1.0, "rel_tol": 1e-9 },
+    "r2": { "value": 1.0, "rel_tol": 1e-9 },
+    "r": { "value": 1.0, "rel_tol": 1e-9 },
+    "chi_square": { "value": 100.0, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "closed form (30,20,10,40): $D = 0.3 - 0.5 \\times 0.4 = 0.1$, $D' = 0.1/\\min(0.3,0.2) = 0.5$, $r^2 = 0.01/0.06 = 1/6$, $\\chi^2 = 100/6$, decay $c = 0.1$, $t = 10$: $D_t = 0.1 \\times 0.9^{10}$, half-life $\\ln 2/-\\ln 0.9 = 6.5788134790$ (rel $10^{-9}$)",
+   "inputs": { "n_AB": 30, "n_Ab": 20, "n_aB": 10, "n_ab": 40, "recomb_rate": 0.1, "generations": 10, "r2_threshold": 0.05 },
+   "expect": {
+    "D": { "value": 0.1, "rel_tol": 1e-9 },
+    "D_prime": { "value": 0.5, "rel_tol": 1e-9 },
+    "r2": { "value": 0.16666666666666666, "rel_tol": 1e-9 },
+    "chi_square": { "value": 16.666666666666668, "rel_tol": 1e-9 },
+    "D_after": { "value": 0.03486784401, "rel_tol": 1e-9 },
+    "D_prime_after": { "value": 0.174339220050, "rel_tol": 1e-9 },
+    "r2_after": { "value": 0.02026277576509489, "rel_tol": 1e-9 },
+    "half_life_generations": { "value": 6.578813478960585, "rel_tol": 1e-9 },
+    "generations_to_r2_threshold": { "value": 5.7135863316957085, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "textbook $\\chi^2(1)$ 95% point 3.841458820694 gives $p = 0.05$: counts $0.3n, 0.2n, 0.1n, 0.4n$ with $n = 6 \\times 3.841458820694$ so $\\chi^2 = n/6$ (rel $10^{-6}$, erfc series)",
+   "inputs": { "n_AB": 6.914625877249423, "n_Ab": 4.609750584832949, "n_aB": 2.3048752924164746, "n_ab": 9.219501169665898 },
+   "expect": {
+    "chi_square": { "value": 3.841458820694124, "rel_tol": 1e-9 },
+    "p_value": { "value": 0.05, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "exact gene counting, EM on phase-unambiguous genotypes (no Aa Bb): returns the true haplotype counts AB 28, Ab 12, aB 7, ab 23 of 70 chromosomes, $D = (28 \\times 23 - 12 \\times 7)/70^2 = 560/4900$ (rel $10^{-12}$)",
+   "inputs": { "genotype_counts": [[10, 5, 0], [3, 0, 7], [0, 4, 6]] },
+   "expect": {
+    "count_AB": { "value": 28.0, "rel_tol": 1e-12 },
+    "count_Ab": { "value": 12.0, "rel_tol": 1e-12 },
+    "count_aB": { "value": 7.0, "rel_tol": 1e-12 },
+    "count_ab": { "value": 23.0, "rel_tol": 1e-12 },
+    "n_haplotypes": { "value": 70.0, "rel_tol": 1e-12 },
+    "D": { "value": 0.11428571428571428, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "MLE at exact expectation: HWE genotype counts from haplotypes (0.4,0.1,0.1,0.4), $N = 10000$, are a fixed point of EM, so EM returns them: $D = 0.15$, $D' = 0.6$, $r^2 = 0.36$, cis fraction 0.16/0.17 (rel $10^{-8}$, EM tolerance $10^{-13}$)",
+   "inputs": { "genotype_counts": [[1600, 800, 100], [800, 3400, 800], [100, 800, 1600]] },
+   "expect": {
+    "p_AB": { "value": 0.4, "rel_tol": 1e-8 },
+    "p_Ab": { "value": 0.1, "rel_tol": 1e-8 },
+    "D": { "value": 0.15, "rel_tol": 1e-8 },
+    "D_prime": { "value": 0.6, "rel_tol": 1e-8 },
+    "r2": { "value": 0.36, "rel_tol": 1e-8 },
+    "double_het_cis_fraction": { "value": 0.9411764705882353, "rel_tol": 1e-8 },
+    "em_converged": { "equals": true }
+   }
+  }
+ ],
+ "present": {
+  "title": "Linkage disequilibrium",
+  "verdict": {
+   "ok": "ld_significant",
+   "warnings": "warnings",
+   "pass": "Significant LD: chi-square rejects D = 0",
+   "fail": "No significant LD at this alpha",
+   "detail": { "key": "p_value", "label": "p-value (chi-square, 1 df)", "digits": 3 }
+  },
+  "key": [
+   { "key": "D", "label": "D", "digits": 4 },
+   { "key": "D_prime", "label": "D' (Lewontin)", "digits": 4 },
+   { "key": "r2", "label": "r²", "digits": 4 },
+   { "key": "chi_square", "label": "Chi-square (n r²)", "digits": 4 },
+   { "key": "p_value", "label": "p-value", "digits": 3 },
+   { "key": "r2_after", "label": "r² after the generations set", "digits": 4 },
+   { "key": "half_life_generations", "label": "Half-life of D", "unit": "generations", "digits": 4 },
+   { "key": "generations_to_r2_threshold", "label": "Generations to r² threshold", "unit": "generations", "digits": 4 }
+  ],
+  "tables": [
+   { "key": "haplotypes", "title": "Haplotypes", "row": "Haplotype",
+     "columns": [
+      { "key": "count", "label": "Count", "digits": 5 },
+      { "key": "frequency", "label": "Frequency", "digits": 4 },
+      { "key": "expected_count", "label": "Expected if D = 0", "digits": 5 }
+     ] },
+   { "key": "decay_table", "title": "Decay under random mating", "row": "Generation",
+     "columns": [
+      { "key": "D", "label": "D", "digits": 4 },
+      { "key": "D_prime", "label": "D'", "digits": 4 },
+      { "key": "r2", "label": "r²", "digits": 4 }
+     ] }
+  ],
+  "levers": [
+   { "key": "recomb_rate", "label": "Recombination fraction c" },
+   { "key": "generations", "label": "Generations" },
+   { "key": "r2_threshold", "label": "r² threshold" },
+   { "key": "alpha", "label": "Significance level" }
+  ],
+  "notes": ["Decay assumes random mating with no selection, drift or mutation: allele frequencies stay fixed, D and D' fall by (1 - c) per generation and r² by (1 - c)².", "Files: out/decay.csv (generation, D, D_prime, r2), out/haplotypes.csv."]
+ }
+}

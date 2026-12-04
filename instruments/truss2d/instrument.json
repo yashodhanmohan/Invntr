@@ -1,0 +1,304 @@
+{
+ "name": "truss2d",
+ "version": "0.1.1",
+ "summary": "Plane pin-jointed truss by the direct stiffness method: joints, members ($E$, $A$), supports and joint loads give member axial forces and stresses, joint displacements, support reactions and the worst utilisation against a yield stress. Linear elastic, small displacements; compression members are checked against yield only, with the Euler second moment each one needs reported.",
+ "command": [
+  "{dir}/bin/bench-truss2d"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-truss2d"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "nodes": {
+    "type": "array",
+    "description": "Joints, 2 to 400: [x, y] in metres, or {\"x_m\", \"y_m\", \"name\"}. y is up. Node numbers start at 0 in list order.",
+    "unit": "m",
+    "minItems": 2,
+    "maxItems": 400,
+    "default": [[0, 0], [4, 0], [2, 3]]
+   },
+   "members": {
+    "type": "array",
+    "description": "Members, 1 to 1500: [a, b], [a, b, A_mm2], [a, b, A_mm2, E_GPa], or {\"a\", \"b\", \"A_mm2\", \"E_GPa\", \"name\"}. Area and modulus left out take A_mm2 and E_GPa below.",
+    "units": {
+     "*.a": "1",
+     "*.b": "1",
+     "*.A_mm2": "mm^2",
+     "*.E_GPa": "GPa"
+    },
+    "minItems": 1,
+    "maxItems": 1500,
+    "default": [[0, 1], [1, 2], [0, 2]]
+   },
+   "supports": {
+    "type": "array",
+    "description": "Restraints: {\"node\": i, \"fix\": \"xy\"} is a pin, \"x\" or \"y\" a roller held in that direction. At least 3 restrained directions in all.",
+    "units": {
+     "*.node": "1"
+    },
+    "default": [{"node": 0, "fix": "xy"}, {"node": 1, "fix": "y"}]
+   },
+   "loads": {
+    "type": "array",
+    "description": "Joint loads: {\"node\": i, \"fx_kN\": .., \"fy_kN\": ..} or [node, fx_kN, fy_kN]. A weight is a negative fy_kN. Loads on one joint add up.",
+    "units": {
+     "*.node": "1",
+     "*.fx_kN": "kN",
+     "*.fy_kN": "kN"
+    },
+    "minItems": 1,
+    "default": [{"node": 2, "fx_kN": 0, "fy_kN": -10}]
+   },
+   "E_GPa": {
+    "type": "number",
+    "unit": "GPa",
+    "description": "Young's modulus of every member that does not give its own (steel about 200, aluminium about 70).",
+    "exclusiveMinimum": 0,
+    "maximum": 2000,
+    "default": 200
+   },
+   "A_mm2": {
+    "type": "number",
+    "unit": "mm^2",
+    "description": "Cross-section area of every member that does not give its own.",
+    "exclusiveMinimum": 0,
+    "maximum": 1000000,
+    "default": 1000
+   },
+   "yield_MPa": {
+    "type": "number",
+    "unit": "MPa",
+    "description": "Yield stress the utilisation |stress| / yield is taken against (a design value: divide by your material factor first).",
+    "exclusiveMinimum": 0,
+    "maximum": 5000,
+    "default": 250
+   },
+   "load_factor": {
+    "type": "number",
+    "unit": "1",
+    "description": "Multiplies every load (a partial safety factor on actions, or a sweep variable).",
+    "minimum": -1000,
+    "maximum": 1000,
+    "default": 1
+   }
+  },
+  "required": ["nodes", "members", "supports", "loads"]
+ },
+ "outputs": {
+  "n_nodes": { "unit": "1" },
+  "n_members": { "unit": "1" },
+  "n_restrained": { "unit": "1" },
+  "static_indeterminacy": { "unit": "1", "description": "members + restrained directions - 2 x joints: 0 statically determinate, >0 indeterminate." },
+  "all_ok": { "description": "true when every member's |stress| is at or below yield_MPa." },
+  "warnings": { "description": "One line per member above yield." },
+  "worst_utilisation": { "unit": "1", "description": "Largest |stress| / yield_MPa over the members." },
+  "worst_member": { "unit": "1", "description": "Index of that member (0-based, list order)." },
+  "max_tension_kN": { "unit": "kN" },
+  "max_compression_kN": { "unit": "kN", "description": "Largest compressive force, as a positive number." },
+  "max_abs_stress_MPa": { "unit": "MPa" },
+  "max_displacement_mm": { "unit": "mm" },
+  "max_displacement_node": { "unit": "1" },
+  "load_sum_x_kN": { "unit": "kN" },
+  "load_sum_y_kN": { "unit": "kN" },
+  "reaction_sum_x_kN": { "unit": "kN" },
+  "reaction_sum_y_kN": { "unit": "kN" },
+  "joint_residual_kN": { "unit": "kN", "description": "Largest out-of-balance force at a free joint, from the recovered member forces (0 up to roundoff)." },
+  "moment_residual_kN_m": { "unit": "kN m", "description": "Moment of loads plus reactions about the origin (0 up to roundoff)." },
+  "strain_energy_J": { "unit": "J" },
+  "external_work_J": { "unit": "J", "description": "Half the loads times their displacements; equals strain_energy_J (Clapeyron)." },
+  "members": {
+   "description": "One row per member, list order.",
+   "units": {
+    "*.a": "1",
+    "*.b": "1",
+    "*.length_m": "m",
+    "*.area_mm2": "mm^2",
+    "*.E_GPa": "GPa",
+    "*.force_kN": "kN",
+    "*.stress_MPa": "MPa",
+    "*.utilisation": "1",
+    "*.elongation_mm": "mm",
+    "*.euler_I_min_mm4": "mm^4"
+   }
+  },
+  "nodes": {
+   "description": "One row per joint, list order; rx_kN / ry_kN are null on a free direction.",
+   "units": {
+    "*.x_m": "m",
+    "*.y_m": "m",
+    "*.ux_mm": "mm",
+    "*.uy_mm": "mm",
+    "*.displacement_mm": "mm",
+    "*.load_x_kN": "kN",
+    "*.load_y_kN": "kN",
+    "*.rx_kN": "kN",
+    "*.ry_kN": "kN"
+   }
+  }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "single bar (textbook $N = P$, $\\sigma = P/A$, extension $PL/(EA)$): 10 kN on 2 m, 100 $\\mathrm{mm^2}$, 200 GPa $\\to$ 10 kN, 100 MPa, 1.000 mm; exact, rel $10^{-9}$ roundoff only",
+   "inputs": {
+    "nodes": [[0, 0], [2, 0]],
+    "members": [[0, 1, 100]],
+    "supports": [{"node": 0, "fix": "xy"}, {"node": 1, "fix": "y"}],
+    "loads": [{"node": 1, "fx_kN": 10}],
+    "E_GPa": 200,
+    "yield_MPa": 250
+   },
+   "expect": {
+    "members.0.force_kN": { "value": 10.0, "rel_tol": 1e-9 },
+    "members.0.stress_MPa": { "value": 100.0, "rel_tol": 1e-9 },
+    "members.0.elongation_mm": { "value": 1.0, "rel_tol": 1e-9 },
+    "nodes.1.ux_mm": { "value": 1.0, "rel_tol": 1e-9 },
+    "nodes.0.rx_kN": { "value": -10.0, "rel_tol": 1e-9 },
+    "worst_utilisation": { "value": 0.4, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "symmetric two-bar truss, apex load (textbook $N = P/(2\\sin t)$, apex deflection $PL/(2EA\\sin^2 t)$): 3-4-5 geometry $\\sin t = 0.6$, $P = 120\\,\\mathrm{kN}$, $L = 5\\,\\mathrm{m}$, $EA = 200\\,\\mathrm{GPa} \\times 1000\\,\\mathrm{mm^2} \\to N = -100\\,\\mathrm{kN}$, $v = -4.16667\\,\\mathrm{mm}$, thrust 80 kN; exact, rel $10^{-9}$",
+   "inputs": {
+    "nodes": [[-4, 0], [4, 0], [0, 3]],
+    "members": [[0, 2], [1, 2]],
+    "supports": [{"node": 0, "fix": "xy"}, {"node": 1, "fix": "xy"}],
+    "loads": [{"node": 2, "fy_kN": -120}],
+    "E_GPa": 200,
+    "A_mm2": 1000
+   },
+   "expect": {
+    "members.0.force_kN": { "value": -100.0, "rel_tol": 1e-9 },
+    "members.1.force_kN": { "value": -100.0, "rel_tol": 1e-9 },
+    "nodes.2.uy_mm": { "value": -4.166666666666667, "rel_tol": 1e-9 },
+    "nodes.2.ux_mm": { "value": 0.0, "abs_tol": 1e-9 },
+    "nodes.0.rx_kN": { "value": 80.0, "rel_tol": 1e-9 },
+    "nodes.0.ry_kN": { "value": 60.0, "rel_tol": 1e-9 },
+    "nodes.1.rx_kN": { "value": -80.0, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "determinate 3-4-5 triangle by the method of joints: pin (0,0), roller (4,0), 12 kN sideways at (0,3) $\\to$ AB +12, BC -15, AC +9 kN, reactions (-12,-9) and 9 kN, roller slides $NL/(EA) = 0.24\\,\\mathrm{mm}$; exact, rel $10^{-9}$",
+   "inputs": {
+    "nodes": [[0, 0], [4, 0], [0, 3]],
+    "members": [[0, 1], [1, 2, 500], [0, 2]],
+    "supports": [{"node": 0, "fix": "xy"}, {"node": 1, "fix": "y"}],
+    "loads": [{"node": 2, "fx_kN": 12}],
+    "E_GPa": 200,
+    "A_mm2": 1000,
+    "yield_MPa": 250
+   },
+   "expect": {
+    "members.0.force_kN": { "value": 12.0, "rel_tol": 1e-9 },
+    "members.1.force_kN": { "value": -15.0, "rel_tol": 1e-9 },
+    "members.2.force_kN": { "value": 9.0, "rel_tol": 1e-9 },
+    "members.1.stress_MPa": { "value": -30.0, "rel_tol": 1e-9 },
+    "nodes.0.rx_kN": { "value": -12.0, "rel_tol": 1e-9 },
+    "nodes.0.ry_kN": { "value": -9.0, "rel_tol": 1e-9 },
+    "nodes.1.ry_kN": { "value": 9.0, "rel_tol": 1e-9 },
+    "nodes.1.ux_mm": { "value": 0.24, "rel_tol": 1e-9 },
+    "worst_member": { "equals": 1 },
+    "worst_utilisation": { "value": 0.12, "rel_tol": 1e-9 },
+    "static_indeterminacy": { "equals": 0 }
+   }
+  },
+  {
+   "name": "reactions balance the loads (statics: $\\sum F$, $\\sum M$ about the pin) on a two-panel Warren truss, plus the top chord by the method of sections -50/3 kN; exact, rel $10^{-9}$, residuals abs $10^{-9}$ kN",
+   "inputs": {
+    "nodes": [[0, 0], [4, 0], [8, 0], [2, 3], [6, 3]],
+    "members": [[0, 1], [1, 2], [3, 4], [0, 3], [3, 1], [1, 4], [4, 2]],
+    "supports": [{"node": 0, "fix": "xy"}, {"node": 2, "fix": "y"}],
+    "loads": [{"node": 3, "fy_kN": -10}, {"node": 1, "fy_kN": -20}, {"node": 4, "fx_kN": 4, "fy_kN": -6}]
+   },
+   "expect": {
+    "reaction_sum_x_kN": { "value": -4.0, "rel_tol": 1e-9 },
+    "reaction_sum_y_kN": { "value": 36.0, "rel_tol": 1e-9 },
+    "nodes.0.rx_kN": { "value": -4.0, "rel_tol": 1e-9 },
+    "nodes.0.ry_kN": { "value": 17.5, "rel_tol": 1e-9 },
+    "nodes.2.ry_kN": { "value": 18.5, "rel_tol": 1e-9 },
+    "members.2.force_kN": { "value": -16.666666666666668, "rel_tol": 1e-9 },
+    "moment_residual_kN_m": { "value": 0.0, "abs_tol": 1e-9 },
+    "joint_residual_kN": { "value": 0.0, "abs_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "indeterminate three-bar truss (Timoshenko, Strength of Materials: $N_v = P/(1 + 2\\cos^3 a)$, $N_i = N_v \\cos^2 a$, $v = N_v L/(EA)$): $\\cos a = 0.6$, $P = 100\\,\\mathrm{kN}$, $L = 3\\,\\mathrm{m} \\to$ 69.8324, 25.1397 kN, 1.04749 mm; exact, rel $10^{-9}$",
+   "inputs": {
+    "nodes": [[0, 0], [0, 3], [-4, 3], [4, 3]],
+    "members": [[0, 1], [0, 2], [0, 3]],
+    "supports": [{"node": 1, "fix": "xy"}, {"node": 2, "fix": "xy"}, {"node": 3, "fix": "xy"}],
+    "loads": [{"node": 0, "fy_kN": -100}],
+    "E_GPa": 200,
+    "A_mm2": 1000
+   },
+   "expect": {
+    "members.0.force_kN": { "value": 69.83240223463687, "rel_tol": 1e-9 },
+    "members.1.force_kN": { "value": 25.139664804469275, "rel_tol": 1e-9 },
+    "members.2.force_kN": { "value": 25.139664804469275, "rel_tol": 1e-9 },
+    "nodes.0.uy_mm": { "value": -1.0474860335195531, "rel_tol": 1e-9 },
+    "static_indeterminacy": { "equals": 1 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Plane truss (direct stiffness)",
+  "verdict": {
+   "ok": "all_ok",
+   "warnings": "warnings",
+   "pass": "Every member is below yield",
+   "fail": "{n} member(s) above yield",
+   "detail": { "key": "worst_utilisation", "label": "worst utilisation", "digits": 3 }
+  },
+  "key": [
+   { "key": "worst_utilisation", "label": "Worst utilisation", "digits": 3 },
+   { "key": "worst_member_name", "label": "Worst member" },
+   { "key": "max_tension_kN", "label": "Largest tension", "unit": "kN", "digits": 4 },
+   { "key": "max_compression_kN", "label": "Largest compression", "unit": "kN", "digits": 4 },
+   { "key": "max_abs_stress_MPa", "label": "Largest |stress|", "unit": "MPa", "digits": 4 },
+   { "key": "max_displacement_mm", "label": "Largest joint displacement", "unit": "mm", "digits": 4 },
+   { "key": "reaction_sum_y_kN", "label": "Vertical reactions, total", "unit": "kN", "digits": 4 },
+   { "key": "static_indeterminacy", "label": "Static indeterminacy", "digits": 0 }
+  ],
+  "tables": [
+   {
+    "key": "members",
+    "title": "Member forces",
+    "row": "Member",
+    "flag": "ok",
+    "columns": [
+     { "key": "force_kN", "label": "Force (+ tension)", "unit": "kN", "digits": 4 },
+     { "key": "stress_MPa", "label": "Stress", "unit": "MPa", "digits": 4 },
+     { "key": "utilisation", "label": "Utilisation", "digits": 3 },
+     { "key": "state", "label": "State" },
+     { "key": "length_m", "label": "Length", "unit": "m", "digits": 4 },
+     { "key": "euler_I_min_mm4", "label": "Euler I needed", "unit": "mm^4", "digits": 3 }
+    ]
+   },
+   {
+    "key": "nodes",
+    "title": "Joints",
+    "row": "Joint",
+    "columns": [
+     { "key": "ux_mm", "label": "ux", "unit": "mm", "digits": 4 },
+     { "key": "uy_mm", "label": "uy", "unit": "mm", "digits": 4 },
+     { "key": "rx_kN", "label": "Reaction x", "unit": "kN", "digits": 4 },
+     { "key": "ry_kN", "label": "Reaction y", "unit": "kN", "digits": 4 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "load_factor", "label": "Load factor" },
+   { "key": "A_mm2", "label": "Default area", "unit": "mm^2" },
+   { "key": "E_GPa", "label": "Default modulus", "unit": "GPa" },
+   { "key": "yield_MPa", "label": "Yield stress", "unit": "MPa" }
+  ],
+  "notes": [
+   "Pinned joints, loads at joints, linear elastic, small displacements: members carry axial force only.",
+   "Compression members are checked against yield, not buckling: compare each one's second moment of area with 'Euler I needed' (pinned ends, no safety factor)."
+  ]
+ }
+}

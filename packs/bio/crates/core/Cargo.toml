@@ -1,0 +1,12 @@
+[package]
+name = "bench-core"
+description = "LifeCraft document model: sequence records, features and GenBank locations"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror = { workspace = true }

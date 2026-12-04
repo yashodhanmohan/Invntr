@@ -1,0 +1,211 @@
+{
+ "name": "orbit_transfer",
+ "version": "0.1.1",
+ "summary": "Impulsive orbital manoeuvres around one body (two-body, coplanar and coaxial orbits): Hohmann and bi-elliptic transfers between circular or elliptic orbits, plane change (pure, separate, or combined with the highest burn), phasing in a circular orbit; $\\Delta v$ per burn from vis-viva, coast time, propellant by the rocket equation.",
+ "command": [
+  "{dir}/bin/bench-orbit-transfer"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-orbit-transfer"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "manoeuvre": { "type": "string", "enum": ["hohmann", "bielliptic", "plane_change", "phasing"], "default": "hohmann", "description": "hohmann: two tangential burns, orbit 1 to orbit 2; bielliptic: three burns through intermediate_km; plane_change: one burn at apoapsis of orbit 1; phasing: catch a target phase_angle_deg ahead in circular orbit 1." },
+   "mu_m3_s2": { "type": "number", "unit": "m^3/s^2", "default": 3.986004418e14, "exclusiveMinimum": 0, "description": "Gravitational parameter $GM$ of the central body. Default: Earth (IERS 2010 / WGS 84 value)." },
+   "body_radius_km": { "type": "number", "unit": "km", "default": 6378.137, "minimum": 0, "description": "Radius of the central body: altitudes are measured above it, and orbits that dip below it are flagged. Default: Earth's equatorial radius (WGS 84). 0 switches the surface check off." },
+   "given": { "type": "string", "enum": ["altitude", "radius"], "default": "altitude", "description": "Whether the *_km orbit inputs are altitudes above body_radius_km or radii from the centre." },
+   "orbit1_peri_km": { "type": "number", "unit": "km", "default": 300, "minimum": 0, "description": "Periapsis of the starting orbit (altitude or radius, see given)." },
+   "orbit1_apo_km": { "type": "number", "unit": "km", "minimum": 0, "description": "Apoapsis of the starting orbit; leave out for a circular orbit." },
+   "orbit2_peri_km": { "type": "number", "unit": "km", "default": 35786, "minimum": 0, "description": "Periapsis of the target orbit. Default: geostationary altitude." },
+   "orbit2_apo_km": { "type": "number", "unit": "km", "minimum": 0, "description": "Apoapsis of the target orbit; leave out for a circular orbit." },
+   "intermediate_km": { "type": "number", "unit": "km", "minimum": 0, "description": "Far turning point of a bi-elliptic transfer, beyond both orbits. Given with hohmann, the bi-elliptic transfer is only compared." },
+   "depart_at": { "type": "string", "enum": ["auto", "periapsis", "apoapsis"], "default": "auto", "description": "Where on orbit 1 the transfer starts (apse lines aligned). auto takes the cheaper." },
+   "plane_change_deg": { "type": "number", "unit": "deg", "default": 0, "minimum": 0, "maximum": 180, "description": "Angle between the planes of orbit 1 and orbit 2." },
+   "plane_change_at": { "type": "string", "enum": ["combined", "separate"], "default": "combined", "description": "combined: with the burn at the largest radius; separate: a burn of its own at apoapsis of the slower orbit." },
+   "phase_angle_deg": { "type": "number", "unit": "deg", "default": 0, "minimum": -360, "maximum": 360, "description": "phasing: how far the target is ahead (positive) or behind (negative) along circular orbit 1." },
+   "phasing_revs": { "type": "integer", "unit": "1", "default": 1, "minimum": 1, "maximum": 1000, "description": "phasing: whole revolutions spent in the phasing orbit." },
+   "isp_s": { "type": "number", "unit": "s", "default": 320, "exclusiveMinimum": 0, "description": "Specific impulse of the engine (exhaust speed = isp_s $\\times\\, g_0$, $g_0 = 9.80665\\,\\mathrm{m/s^2}$ exact)." },
+   "initial_mass_kg": { "type": "number", "unit": "kg", "default": 1000, "exclusiveMinimum": 0, "description": "Spacecraft mass before the first burn." }
+  }
+ },
+ "outputs": {
+  "manoeuvre": {},
+  "feasible": { "description": "true when no orbit or phasing orbit dips below body_radius_km" },
+  "warnings": {},
+  "notes": {},
+  "dv_total_m_s": { "unit": "m/s" },
+  "dv_total_km_s": { "unit": "km/s" },
+  "dv1_m_s": { "unit": "m/s", "description": "first in-plane burn (a pure plane-change burn is not counted here)" },
+  "dv2_m_s": { "unit": "m/s", "description": "second in-plane burn; with a combined plane change this is the combined burn" },
+  "dv3_m_s": { "unit": "m/s", "description": "third in-plane burn (bi-elliptic), else null" },
+  "dv_plane_m_s": { "unit": "m/s", "description": "the burn that carries the plane change: the pure turn, or the whole combined burn" },
+  "burn_count": { "unit": "1" },
+  "transfer_time_s": { "unit": "s" },
+  "transfer_time_h": { "unit": "h" },
+  "depart_at": {},
+  "propellant_kg": { "unit": "kg" },
+  "final_mass_kg": { "unit": "kg" },
+  "mass_ratio": { "unit": "1" },
+  "exhaust_speed_m_s": { "unit": "m/s" },
+  "radius_ratio": { "unit": "1", "description": "larger over smaller semi-major axis of orbit 1 and the final orbit" },
+  "speed_initial_m_s": { "unit": "m/s" },
+  "period_initial_h": { "unit": "h" },
+  "period_final_h": { "unit": "h" },
+  "ratio_bielliptic_never_below": { "unit": "1", "description": "circular-to-circular radius ratio below which no bi-elliptic transfer beats Hohmann (bi-parabolic limit)" },
+  "ratio_bielliptic_always_above": { "unit": "1", "description": "radius ratio above which every bi-elliptic transfer beats Hohmann" },
+  "transfer_sma_km": { "unit": "km" },
+  "transfer_eccentricity": { "unit": "1" },
+  "hohmann_dv_m_s": { "unit": "m/s", "description": "coplanar Hohmann total (no plane change), for comparison" },
+  "bielliptic_dv_m_s": { "unit": "m/s", "description": "coplanar bi-elliptic total through intermediate_km (no plane change), for comparison" },
+  "bielliptic_saving_m_s": { "unit": "m/s" },
+  "bielliptic_cheaper": {},
+  "biparabolic_dv_m_s": { "unit": "m/s", "description": "out to infinity and back: the limit of the bi-elliptic transfer" },
+  "phasing_other_apsis_km": { "unit": "km", "description": "radius of the phasing orbit's far apsis" },
+  "phasing_period_s": { "unit": "s" },
+  "burns": {
+   "description": "per burn: radius_km, speed_before_m_s, speed_after_m_s, turn_deg, dv_m_s, propellant_kg, mass_after_kg",
+   "units": { "*.radius_km": "km", "*.speed_before_m_s": "m/s", "*.speed_after_m_s": "m/s", "*.turn_deg": "deg", "*.dv_m_s": "m/s", "*.propellant_kg": "kg", "*.mass_after_kg": "kg" }
+  },
+  "burns.csv": { "columns": ["burn", "where", "radius_km", "speed_before_m_s", "speed_after_m_s", "turn_deg", "dv_m_s", "propellant_kg", "mass_after_kg"] },
+  "trajectory.csv": { "columns": ["curve", "x_km", "y_km"] },
+  "bielliptic_sweep.csv": { "columns": ["intermediate_radius_km", "bielliptic_dv_m_s", "saving_vs_hohmann_m_s", "coast_time_h"] }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "Hohmann 300 km to geostationary, vis-viva closed form $\\Delta v_1 = \\sqrt{GM/r_1}(\\sqrt{2 r_2/(r_1+r_2)} - 1)$, $\\Delta v_2 = \\sqrt{GM/r_2}(1 - \\sqrt{2 r_1/(r_1+r_2)})$, $t = \\pi\\sqrt{a^3/GM}$ (textbook: about 3.89 km/s); rel $10^{-6}$",
+   "inputs": { "manoeuvre": "hohmann", "orbit1_peri_km": 300, "orbit2_peri_km": 35786 },
+   "expect": {
+    "dv1_m_s": { "value": 2425.7321639017478, "rel_tol": 1e-6 },
+    "dv2_m_s": { "value": 1466.8243498882434, "rel_tol": 1e-6 },
+    "dv_total_m_s": { "value": 3892.556513789991, "rel_tol": 1e-6 },
+    "transfer_time_h": { "value": 5.275058788300113, "rel_tol": 1e-6 },
+    "transfer_sma_km": { "value": 24421.137, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Tsiolkovsky rocket equation on the same Hohmann: $m_1 = m_0 \\exp(-\\Delta v/(I_{sp} g_0))$, $I_{sp}$ 300 s, $m_0$ 1000 kg, $g_0 = 9.80665$ exact; rel $10^{-6}$",
+   "inputs": { "manoeuvre": "hohmann", "orbit1_peri_km": 300, "orbit2_peri_km": 35786, "isp_s": 300, "initial_mass_kg": 1000 },
+   "expect": {
+    "final_mass_kg": { "value": 266.3081996312588, "rel_tol": 1e-6 },
+    "propellant_kg": { "value": 733.6918003687412, "rel_tol": 1e-6 },
+    "exhaust_speed_m_s": { "value": 2941.995, "rel_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "Pure plane change $28.5^\\circ$ in 300 km circular orbit, closed form $\\Delta v = 2v\\sin(\\Delta i/2)$, $v = \\sqrt{GM/r}$; rel $10^{-6}$",
+   "inputs": { "manoeuvre": "plane_change", "orbit1_peri_km": 300, "plane_change_deg": 28.5 },
+   "expect": {
+    "dv_plane_m_s": { "value": 3803.4426445564495, "rel_tol": 1e-6 },
+    "dv_total_m_s": { "value": 3803.4426445564495, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "Hohmann 300 km to GEO with $28.5^\\circ$ plane change combined at apoapsis, law of cosines $\\Delta v = \\sqrt{v_a^2 + v_c^2 - 2 v_a v_c \\cos\\Delta i}$; rel $10^{-6}$",
+   "inputs": { "manoeuvre": "hohmann", "orbit1_peri_km": 300, "orbit2_peri_km": 35786, "plane_change_deg": 28.5, "plane_change_at": "combined" },
+   "expect": {
+    "dv1_m_s": { "value": 2425.7321639017478, "rel_tol": 1e-6 },
+    "dv_plane_m_s": { "value": 1830.224567439835, "rel_tol": 1e-6 },
+    "dv_total_m_s": { "value": 4255.956731341583, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "Hohmann 300 km to GEO then separate $28.5^\\circ$ plane change in GEO, closed form $\\Delta v_1 + \\Delta v_2 + 2 v_{GEO} \\sin(\\Delta i/2)$; rel $10^{-6}$",
+   "inputs": { "manoeuvre": "hohmann", "orbit1_peri_km": 300, "orbit2_peri_km": 35786, "plane_change_deg": 28.5, "plane_change_at": "separate" },
+   "expect": {
+    "dv_total_m_s": { "value": 5406.232516267324, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "Bi-elliptic $r$ 7000 $\\to$ 105000 km via 210000 km (ratio 15), vis-viva closed form per burn and two half-ellipse times; Hohmann closed form for comparison; rel $10^{-6}$",
+   "inputs": { "manoeuvre": "bielliptic", "given": "radius", "orbit1_peri_km": 7000, "orbit2_peri_km": 105000, "intermediate_km": 210000 },
+   "expect": {
+    "dv1_m_s": { "value": 2952.1419701980267, "rel_tol": 1e-6 },
+    "dv2_m_s": { "value": 774.9593658909082, "rel_tol": 1e-6 },
+    "dv3_m_s": { "value": 301.4158343235081, "rel_tol": 1e-6 },
+    "dv_total_m_s": { "value": 4028.5171704124427, "rel_tol": 1e-6 },
+    "transfer_time_h": { "value": 135.79669225102157, "rel_tol": 1e-6 },
+    "hohmann_dv_m_s": { "value": 4046.3310413364156, "rel_tol": 1e-6 },
+    "bielliptic_cheaper": { "equals": true }
+   }
+  },
+  {
+   "name": "Bi-elliptic thresholds (Hoelker and Silber 1961; Vallado): 11.938765 = root of $x^3 - (7+4\\sqrt{2})x^2 + (3+4\\sqrt{2})x - 1$, rel $10^{-6}$; 15.58172 textbook, rel $10^{-6}$ (program uses a one-sided difference of $10^{-6}$ in $r$)",
+   "inputs": { "manoeuvre": "hohmann" },
+   "expect": {
+    "ratio_bielliptic_never_below": { "value": 11.93876547, "rel_tol": 1e-6 },
+    "ratio_bielliptic_always_above": { "value": 15.58172, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "Phasing in GEO, target $30^\\circ$ ahead, 1 rev: period $T(1 - 30/360)$, $a = r(11/12)^{2/3}$, $\\Delta v = 2|v_p - v_c|$ by vis-viva; rel $10^{-6}$",
+   "inputs": { "manoeuvre": "phasing", "orbit1_peri_km": 35786, "phase_angle_deg": 30, "phasing_revs": 1 },
+   "expect": {
+    "dv_total_m_s": { "value": 186.45486666610486, "rel_tol": 1e-6 },
+    "transfer_time_h": { "value": 21.939904987705553, "rel_tol": 1e-6 },
+    "phasing_other_apsis_km": { "value": 37411.63077012393, "rel_tol": 1e-6 },
+    "feasible": { "equals": true }
+   }
+  },
+  {
+   "name": "Same orbit to same orbit: $\\Delta v$ 0 and time 0 exactly (abs $10^{-9}$)",
+   "inputs": { "manoeuvre": "hohmann", "orbit1_peri_km": 500, "orbit2_peri_km": 500 },
+   "expect": {
+    "dv_total_m_s": { "value": 0, "abs_tol": 1e-9 },
+    "transfer_time_s": { "value": 0, "abs_tol": 1e-9 },
+    "propellant_kg": { "value": 0, "abs_tol": 1e-9 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Orbit transfer",
+  "verdict": {
+   "ok": "feasible",
+   "warnings": "warnings",
+   "pass": "Every orbit clears the body",
+   "fail": "{n} orbit(s) dip below the body's surface",
+   "detail": { "key": "dv_total_km_s", "label": "total delta-v", "unit": "km/s", "digits": 4 }
+  },
+  "key": [
+   { "key": "dv_total_km_s", "label": "Total delta-v", "unit": "km/s", "digits": 4 },
+   { "key": "dv1_m_s", "label": "Burn 1", "unit": "m/s", "digits": 1 },
+   { "key": "dv2_m_s", "label": "Burn 2", "unit": "m/s", "digits": 1 },
+   { "key": "dv3_m_s", "label": "Burn 3", "unit": "m/s", "digits": 1 },
+   { "key": "dv_plane_m_s", "label": "Plane-change burn", "unit": "m/s", "digits": 1 },
+   { "key": "transfer_time_h", "label": "Transfer time", "unit": "h", "digits": 3 },
+   { "key": "propellant_kg", "label": "Propellant", "unit": "kg", "digits": 2 },
+   { "key": "hohmann_dv_m_s", "label": "Coplanar Hohmann, for comparison", "unit": "m/s", "digits": 1 },
+   { "key": "bielliptic_saving_m_s", "label": "Coplanar bi-elliptic saving", "unit": "m/s", "digits": 2 }
+  ],
+  "tables": [
+   {
+    "key": "burns",
+    "title": "Burns",
+    "row": "Burn",
+    "columns": [
+     { "key": "radius_km", "label": "Radius", "unit": "km", "digits": 1 },
+     { "key": "speed_before_m_s", "label": "Speed before", "unit": "m/s", "digits": 1 },
+     { "key": "speed_after_m_s", "label": "Speed after", "unit": "m/s", "digits": 1 },
+     { "key": "turn_deg", "label": "Turn", "unit": "deg", "digits": 2 },
+     { "key": "dv_m_s", "label": "Delta-v", "unit": "m/s", "digits": 2 },
+     { "key": "propellant_kg", "label": "Propellant", "unit": "kg", "digits": 2 },
+     { "key": "mass_after_kg", "label": "Mass after", "unit": "kg", "digits": 2 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "manoeuvre", "label": "Manoeuvre" },
+   { "key": "orbit1_peri_km", "label": "Start orbit periapsis", "unit": "km" },
+   { "key": "orbit2_peri_km", "label": "Target orbit periapsis", "unit": "km" },
+   { "key": "intermediate_km", "label": "Bi-elliptic turning point", "unit": "km" },
+   { "key": "plane_change_deg", "label": "Plane change", "unit": "deg" },
+   { "key": "isp_s", "label": "Specific impulse", "unit": "s" }
+  ],
+  "notes": [
+   "Impulsive burns, two-body motion, coplanar orbits with aligned apse lines; no drag, no J2, no finite-burn losses."
+  ]
+ }
+}

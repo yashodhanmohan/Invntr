@@ -1,0 +1,236 @@
+{
+ "name": "huckel_mo",
+ "version": "0.1.1",
+ "summary": "Hueckel molecular-orbital theory for a conjugated $\\pi$ system given as atoms and bonds (heteroatom $h$ and $k$ optional): orbital energies $\\alpha + x \\beta$, coefficients, $\\pi$-electron energy, delocalisation energy against a localised structure, HOMO-LUMO gap, $\\pi$ charges, bond orders and free valences. Optional $\\beta$ in eV turns the gap into eV and a wavelength.",
+ "command": [
+  "{dir}/bin/bench-huckel-mo"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-huckel-mo"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.02,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "atoms": {
+    "unit": "1",
+    "description": "The $\\pi$ centres: a count of carbons (6), or a list where each item is a label (\"C\") or {\"label\": \"N\", \"h\": 0.5, \"electrons\": 1}. h sets the Coulomb integral $\\alpha_X = \\alpha + h \\beta$ (carbon 0); electrons is what the atom gives to the $\\pi$ system (0, 1 or 2). 1 to 80 centres."
+   },
+   "bonds": {
+    "type": "array",
+    "unit": "1",
+    "description": "Bonds as [i, j] with atoms numbered from 1, or [i, j, k] where $\\beta_{ij} = k \\beta$ (carbon-carbon 1). Each bond once."
+   },
+   "charge": {
+    "type": "integer",
+    "unit": "1",
+    "default": 0,
+    "minimum": -160,
+    "maximum": 160,
+    "description": "Net charge of the $\\pi$ system in elementary charges: 1 for a cation (one electron fewer), -1 for an anion."
+   },
+   "double_bonds": {
+    "type": "array",
+    "unit": "1",
+    "description": "Optional: the double bonds of the localised reference structure, as [[1,2],[3,4]]. Left out, a maximum matching of the bonds between one-electron atoms is used."
+   },
+   "beta_eV": {
+    "type": "number",
+    "minimum": -20,
+    "maximum": 20,
+    "description": "Optional: the resonance integral $\\beta$ in eV (negative, typically -2.4 to -3 for C-C). Gives the gap in eV and its wavelength. Left out, everything stays in units of $\\beta$."
+   }
+  },
+  "required": ["atoms", "bonds"]
+ },
+ "outputs": {
+  "atoms": { "unit": "1" },
+  "bonds": { "unit": "1" },
+  "pi_electrons": { "unit": "1" },
+  "orbital_x": { "unit": "1", "description": "orbital energies $E = \\alpha + x \\beta$, most bonding first ($\\beta < 0$, so larger $x$ is lower in energy)" },
+  "occupancy": { "unit": "1" },
+  "pi_energy_alpha": { "unit": "1", "description": "the $\\alpha$ part of the $\\pi$ energy: the number of $\\pi$ electrons" },
+  "pi_energy_beta": { "unit": "1", "description": "the $\\beta$ part of the $\\pi$ energy, in units of $\\beta$" },
+  "reference_energy_beta": { "unit": "1" },
+  "delocalisation_energy_beta": { "unit": "1", "description": "$\\pi$ energy minus the localised reference, in units of $\\beta$ (positive is stabilising)" },
+  "delocalisation_energy_per_electron_beta": { "unit": "1" },
+  "homo_x": { "unit": "1" },
+  "lumo_x": { "unit": "1" },
+  "homo_lumo_gap_beta": { "unit": "1", "description": "$x_{\\mathrm{HOMO}} - x_{\\mathrm{LUMO}}$, in units of $\\lvert \\beta \\rvert$; 0 for an open shell (the SOMO is both)" },
+  "unpaired_electrons": { "unit": "1" },
+  "densities": { "unit": "1" },
+  "charges": { "unit": "1", "description": "$\\pi$ charge per atom in elementary charges: electrons given minus $\\pi$ density" },
+  "largest_charge": { "unit": "1" },
+  "bond_orders": { "unit": "1", "description": "Coulson $\\pi$ bond orders, in the order of the bond list" },
+  "max_bond_order": { "unit": "1" },
+  "min_bond_order": { "unit": "1" },
+  "free_valences": { "unit": "1" },
+  "fragments": { "unit": "1" },
+  "beta_eV": { "description": "the resonance integral as given, in eV (eV is not in the kernel unit table, so no unit is declared)" },
+  "delocalisation_energy_eV": { "description": "delocalisation energy in eV (stabilisation, positive) (eV is not in the kernel unit table, so no unit is declared)" },
+  "pi_energy_beta_part_eV": { "description": "the $\\beta$ part of the $\\pi$ energy in eV (eV is not in the kernel unit table, so no unit is declared)" },
+  "homo_lumo_gap_eV": { "description": "HOMO-LUMO gap in eV (eV is not in the kernel unit table, so no unit is declared)" },
+  "gap_wavelength_nm": { "unit": "nm", "description": "$h c / (\\text{gap in eV})$, from the exact SI values of $h$, $c$ and $e$" },
+  "orbitals": { "units": { "*.x": "1", "*.occupancy": "1", "*.degeneracy": "1", "*.coefficients": "1" } },
+  "atom_table": { "units": { "*.h": "1", "*.electrons": "1", "*.density": "1", "*.charge": "1", "*.free_valence": "1", "*.reference_electrons": "1" } },
+  "bond_table": { "units": { "*.i": "1", "*.j": "1", "*.k": "1", "*.bond_order": "1" } }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "ethylene: exact $2 \\times 2$ roots $x = \\pm 1$, $E = 2 \\alpha + 2 \\beta$, bond order 1, gap $2\\lvert \\beta \\rvert$; with $\\beta = -2.7\\,\\mathrm{eV}$ the gap wavelength is $hc/(5.4\\,\\mathrm{eV}) = 229.600367\\,\\mathrm{nm}$ from exact SI $h$, $c$, $e$ (closed form, rel $10^{-6}$)",
+   "inputs": { "atoms": 2, "bonds": [[1, 2]], "beta_eV": -2.7 },
+   "expect": {
+    "orbital_x.0": { "value": 1.0, "rel_tol": 1e-6 },
+    "orbital_x.1": { "value": -1.0, "rel_tol": 1e-6 },
+    "pi_energy_beta": { "value": 2.0, "rel_tol": 1e-6 },
+    "bond_orders.0": { "value": 1.0, "rel_tol": 1e-6 },
+    "homo_lumo_gap_beta": { "value": 2.0, "rel_tol": 1e-6 },
+    "delocalisation_energy_beta": { "value": 0.0, "abs_tol": 1e-9 },
+    "gap_wavelength_nm": { "value": 229.60036746888935, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "butadiene (Coulson, linear chain $x = 2\\cos(k \\pi/5)$): $x = \\pm 1.618034$, $\\pm 0.618034$; $E = 4 \\alpha + 2 \\sqrt{5} \\beta = 4.472136$; delocalisation $2 \\sqrt{5} - 4$; bond orders $2/\\sqrt{5}$ and $1/\\sqrt{5}$; gap $\\sqrt{5} - 1$ (closed form, rel $10^{-6}$)",
+   "inputs": { "atoms": 4, "bonds": [[1, 2], [2, 3], [3, 4]] },
+   "expect": {
+    "orbital_x.0": { "value": 1.618033988749895, "rel_tol": 1e-6 },
+    "orbital_x.1": { "value": 0.6180339887498949, "rel_tol": 1e-6 },
+    "orbital_x.2": { "value": -0.6180339887498949, "rel_tol": 1e-6 },
+    "orbital_x.3": { "value": -1.618033988749895, "rel_tol": 1e-6 },
+    "pi_energy_beta": { "value": 4.47213595499958, "rel_tol": 1e-6 },
+    "delocalisation_energy_beta": { "value": 0.4721359549995796, "rel_tol": 1e-6 },
+    "bond_orders.0": { "value": 0.8944271909999159, "rel_tol": 1e-6 },
+    "bond_orders.1": { "value": 0.4472135954999579, "rel_tol": 1e-6 },
+    "homo_lumo_gap_beta": { "value": 1.2360679774997898, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "benzene (ring $x = 2\\cos(2 \\pi k/6)$): $x$ = 2, 1, 1, -1, -1, -2; $E = 6 \\alpha + 8 \\beta$; delocalisation $2 \\beta$; every bond order 2/3; no $\\pi$ charge (closed form, rel $10^{-6}$)",
+   "inputs": { "atoms": 6, "bonds": [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 1]] },
+   "expect": {
+    "orbital_x.0": { "value": 2.0, "rel_tol": 1e-6 },
+    "orbital_x.1": { "value": 1.0, "rel_tol": 1e-6 },
+    "orbital_x.2": { "value": 1.0, "rel_tol": 1e-6 },
+    "orbital_x.3": { "value": -1.0, "rel_tol": 1e-6 },
+    "orbital_x.5": { "value": -2.0, "rel_tol": 1e-6 },
+    "pi_energy_beta": { "value": 8.0, "rel_tol": 1e-6 },
+    "delocalisation_energy_beta": { "value": 2.0, "rel_tol": 1e-6 },
+    "bond_orders.0": { "value": 0.6666666666666666, "rel_tol": 1e-6 },
+    "bond_orders.2": { "value": 0.6666666666666666, "rel_tol": 1e-6 },
+    "bond_orders.5": { "value": 0.6666666666666666, "rel_tol": 1e-6 },
+    "largest_charge": { "value": 0.0, "abs_tol": 1e-9 },
+    "homo_lumo_gap_beta": { "value": 2.0, "rel_tol": 1e-6 },
+    "closed_shell": { "equals": true }
+   }
+  },
+  {
+   "name": "allyl radical (chain $x = 2\\cos(k \\pi/4)$): $x = \\sqrt{2}, 0, -\\sqrt{2}$; $E = 3 \\alpha + 2 \\sqrt{2} \\beta$; delocalisation $2 \\sqrt{2} - 2$; one unpaired electron; no $\\pi$ charge (Coulson-Rushbrooke, alternant) (closed form, rel $10^{-6}$)",
+   "inputs": { "atoms": 3, "bonds": [[1, 2], [2, 3]] },
+   "expect": {
+    "orbital_x.0": { "value": 1.4142135623730951, "rel_tol": 1e-6 },
+    "orbital_x.1": { "value": 0.0, "abs_tol": 1e-9 },
+    "orbital_x.2": { "value": -1.4142135623730951, "rel_tol": 1e-6 },
+    "pi_energy_beta": { "value": 2.8284271247461903, "rel_tol": 1e-6 },
+    "delocalisation_energy_beta": { "value": 0.8284271247461903, "rel_tol": 1e-6 },
+    "bond_orders.0": { "value": 0.7071067811865476, "rel_tol": 1e-6 },
+    "unpaired_electrons": { "equals": 1 },
+    "largest_charge": { "value": 0.0, "abs_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "allyl cation (charge +1): two electrons in the $\\sqrt{2}$ orbital $(1/2, 1/\\sqrt{2}, 1/2)$ give +1/2 on each end, 0 in the middle, bond order $1/\\sqrt{2}$, gap $\\sqrt{2}$ (closed form, rel $10^{-6}$)",
+   "inputs": { "atoms": 3, "bonds": [[1, 2], [2, 3]], "charge": 1 },
+   "expect": {
+    "charges.0": { "value": 0.5, "rel_tol": 1e-6 },
+    "charges.1": { "value": 0.0, "abs_tol": 1e-9 },
+    "charges.2": { "value": 0.5, "rel_tol": 1e-6 },
+    "bond_orders.0": { "value": 0.7071067811865476, "rel_tol": 1e-6 },
+    "homo_lumo_gap_beta": { "value": 1.4142135623730951, "rel_tol": 1e-6 },
+    "closed_shell": { "equals": true }
+   }
+  },
+  {
+   "name": "cyclobutadiene (ring $x = 2\\cos(2 \\pi k/4)$): $x$ = 2, 0, 0, -2, a degenerate non-bonding pair holding two electrons (two unpaired, Hund), $E = 4 \\alpha + 4 \\beta$, delocalisation 0, every bond order 1/2 (closed form, rel $10^{-6}$)",
+   "inputs": { "atoms": 4, "bonds": [[1, 2], [2, 3], [3, 4], [4, 1]] },
+   "expect": {
+    "orbital_x.0": { "value": 2.0, "rel_tol": 1e-6 },
+    "orbital_x.1": { "value": 0.0, "abs_tol": 1e-9 },
+    "orbital_x.2": { "value": 0.0, "abs_tol": 1e-9 },
+    "orbital_x.3": { "value": -2.0, "rel_tol": 1e-6 },
+    "pi_energy_beta": { "value": 4.0, "rel_tol": 1e-6 },
+    "delocalisation_energy_beta": { "value": 0.0, "abs_tol": 1e-9 },
+    "degenerate_frontier": { "equals": true },
+    "unpaired_electrons": { "equals": 2 },
+    "bond_orders.0": { "value": 0.5, "rel_tol": 1e-6 },
+    "bond_orders.1": { "value": 0.5, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "two-centre C=X heteroatom bond, $h = 1$, $k = 1$ (secular equation $x^2 - x - 1 = 0$): $x = (1 \\pm \\sqrt{5})/2$; $\\pi$ charge $-1/\\sqrt{5}$ on X and $+1/\\sqrt{5}$ on C; bond order $2/\\sqrt{5}$; delocalisation 0 against its own double bond (closed form, rel $10^{-6}$)",
+   "inputs": { "atoms": ["C", { "label": "X", "h": 1.0, "electrons": 1 }], "bonds": [[1, 2, 1.0]] },
+   "expect": {
+    "orbital_x.0": { "value": 1.618033988749895, "rel_tol": 1e-6 },
+    "orbital_x.1": { "value": -0.6180339887498949, "rel_tol": 1e-6 },
+    "charges.0": { "value": 0.4472135954999579, "rel_tol": 1e-6 },
+    "charges.1": { "value": -0.4472135954999579, "rel_tol": 1e-6 },
+    "bond_orders.0": { "value": 0.8944271909999159, "rel_tol": 1e-6 },
+    "delocalisation_energy_beta": { "value": 0.0, "abs_tol": 1e-9 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Hueckel $\\pi$ orbitals",
+  "verdict": {
+   "ok": "closed_shell",
+   "warnings": "warnings",
+   "pass": "Closed-shell pi system",
+   "fail": "Open shell: a partly filled frontier level",
+   "detail": { "key": "homo_lumo_gap_beta", "label": "HOMO-LUMO gap / |beta|", "digits": 4 }
+  },
+  "key": [
+   { "key": "pi_electrons", "label": "Pi electrons", "unit": "1", "digits": 0 },
+   { "key": "pi_energy_beta", "label": "Pi energy, beta part (E = n alpha + this x beta)", "unit": "beta", "digits": 4 },
+   { "key": "delocalisation_energy_beta", "label": "Delocalisation energy", "unit": "beta", "digits": 4 },
+   { "key": "homo_lumo_gap_beta", "label": "HOMO-LUMO gap", "unit": "|beta|", "digits": 4 },
+   { "key": "homo_lumo_gap_eV", "label": "HOMO-LUMO gap", "unit": "eV", "digits": 3 },
+   { "key": "gap_wavelength_nm", "label": "Gap as a wavelength", "unit": "nm", "digits": 1 },
+   { "key": "max_bond_order", "label": "Largest pi bond order", "unit": "1", "digits": 3 },
+   { "key": "largest_charge", "label": "Largest pi charge", "unit": "e", "digits": 3 }
+  ],
+  "tables": [
+   { "key": "orbitals", "title": "Orbitals (E = alpha + x beta, most bonding first)", "row": "Orbital",
+     "columns": [
+      { "key": "x", "label": "x", "digits": 4 },
+      { "key": "occupancy", "label": "Electrons", "digits": 2 },
+      { "key": "degeneracy", "label": "Degeneracy", "digits": 0 },
+      { "key": "role", "label": "Role" }
+     ] },
+   { "key": "atom_table", "title": "Atoms", "row": "Atom",
+     "columns": [
+      { "key": "h", "label": "h", "digits": 2 },
+      { "key": "density", "label": "Pi density", "digits": 4 },
+      { "key": "charge", "label": "Pi charge", "unit": "e", "digits": 4 },
+      { "key": "free_valence", "label": "Free valence", "digits": 4 }
+     ] },
+   { "key": "bond_table", "title": "Bonds", "row": "Bond",
+     "columns": [
+      { "key": "k", "label": "k", "digits": 2 },
+      { "key": "bond_order", "label": "Pi bond order", "digits": 4 },
+      { "key": "double_in_reference", "label": "Double in reference" }
+     ] }
+  ],
+  "levers": [
+   { "key": "atoms", "label": "Atoms (count or list with h, electrons)" },
+   { "key": "bonds", "label": "Bonds [i, j] or [i, j, k]" },
+   { "key": "charge", "label": "Charge", "unit": "e" },
+   { "key": "beta_eV", "label": "beta", "unit": "eV" }
+  ],
+  "notes": [
+   "Simple Hueckel theory: no overlap, no electron repulsion. Energies are in units of beta (negative), so a positive x is bonding.",
+   "Heteroatom h and k are inputs, never a built-in table.",
+   "A partly filled degenerate level shares its electrons equally; Hueckel ignores the Jahn-Teller distortion that lifts it."
+  ]
+ }
+}

@@ -1,0 +1,13 @@
+[package]
+name = "bench-scene"
+description = "3D scenes for Bench results: meshes with vertex colours, lines, a legend; glTF binary (.glb) out and in"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json = { workspace = true }
+gltf = { version = "1.4", default-features = false, features = ["import", "utils", "extras", "names"] }

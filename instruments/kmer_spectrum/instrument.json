@@ -1,0 +1,228 @@
+{
+ "name": "kmer_spectrum",
+ "version": "0.1.1",
+ "summary": "k-mer counting on DNA reads or one sequence (canonical or not, linear or circular): spectrum histogram, distinct and unique k-mers, Shannon entropy, linguistic complexity, genome-size estimate from the spectrum peak, most over-represented k-mers against a base-composition model. Reads from a list, FASTA/FASTQ text, a staged file, or a seeded shotgun simulator.",
+ "command": [
+  "{dir}/bin/bench-kmer-spectrum"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-kmer-spectrum"
+ ],
+ "timeout_s": 120,
+ "estimate_s": 1.0,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "k": { "type": "integer", "default": 21, "minimum": 1, "maximum": 31, "unit": "1", "description": "Word length in bases (packed two bits per base, so at most 31). 21 is usual for read sets." },
+   "canonical": { "type": "boolean", "default": true, "description": "Count a k-mer and its reverse complement as one (reads from both strands)." },
+   "circular": { "type": "boolean", "default": false, "description": "Read every sequence as a circle: $L$ windows instead of $L - k + 1$ (plasmids, de Bruijn sequences)." },
+   "sequences": { "type": "array", "items": { "type": "string" }, "description": "Reads or sequences as strings of A, C, G, T (U read as T; N and IUPAC codes break the k-mers that span them)." },
+   "sequence_text": { "type": "string", "description": "FASTA ('>' headers), FASTQ (four lines per read) or one read per line." },
+   "sequence_file": { "type": "string", "format": "bench-file", "description": "Staged FASTA, FASTQ or one-read-per-line file, e.g. \"@r0003/reads.fa\"." },
+   "top_n": { "type": "integer", "default": 10, "minimum": 0, "maximum": 100, "unit": "1", "description": "How many of the most frequent k-mers to list." },
+   "min_multiplicity": { "type": "integer", "default": 0, "minimum": 0, "maximum": 1000000000, "unit": "1", "description": "k-mers seen fewer times are treated as sequencing errors; 0 finds the error valley of the spectrum." },
+   "sim_genome_bp": { "type": "integer", "default": 0, "minimum": 0, "maximum": 5000000, "unit": "1", "description": "Length in base pairs of a simulated random circular genome; 0 turns the simulator off. Use it instead of giving sequences." },
+   "sim_read_bp": { "type": "integer", "default": 150, "minimum": 1, "maximum": 100000, "unit": "1", "description": "Simulated read length in base pairs." },
+   "sim_coverage": { "type": "number", "default": 30.0, "minimum": 0.001, "maximum": 10000, "unit": "1", "description": "Read bases over genome bases." },
+   "sim_error_rate": { "type": "number", "default": 0.0, "minimum": 0.0, "maximum": 0.25, "unit": "1", "description": "Chance that a simulated base is read wrong (uniform substitution)." },
+   "sim_seed": { "type": "integer", "default": 1, "minimum": 0, "maximum": 4000000000, "unit": "1", "description": "Seed of the SplitMix64 draws: the same seed gives the same reads." },
+   "sim_both_strands": { "type": "boolean", "default": true, "description": "Half the simulated reads come from the reverse strand." }
+  }
+ },
+ "outputs": {
+  "k": { "unit": "1" },
+  "sequences": { "unit": "1" },
+  "total_bases": { "unit": "1", "description": "bases read (base pairs)" },
+  "gc_fraction": { "unit": "1" },
+  "windows": { "unit": "1", "description": "sum over sequences of $L - k + 1$ ($L$ when circular)" },
+  "total_kmers": { "unit": "1", "description": "windows counted (those with no ambiguous base)" },
+  "skipped_kmers": { "unit": "1" },
+  "short_sequences": { "unit": "1" },
+  "possible_kmers": { "unit": "1", "description": "$4^k$, or the canonical count $(4^k + 4^{k/2})/2$ for even $k$ and $4^k/2$ for odd $k$" },
+  "distinct_kmers": { "unit": "1" },
+  "unique_kmers": { "unit": "1", "description": "k-mers seen exactly once" },
+  "unique_fraction": { "unit": "1" },
+  "max_multiplicity": { "unit": "1" },
+  "mean_multiplicity": { "unit": "1" },
+  "entropy_bits": { "unit": "1", "description": "Shannon entropy of the k-mer distribution, bits" },
+  "entropy_relative": { "unit": "1", "description": "entropy over $\\log_2(\\min(\\text{possible}, \\text{total}))$" },
+  "vocabulary_usage": { "unit": "1", "description": "distinct over $\\min(\\text{possible}, \\text{total})$ at word length $k$" },
+  "linguistic_complexity": { "unit": "1", "description": "Trifonov: sum of distinct words over sum of $\\min(\\text{possible}, \\text{windows})$, word lengths $1..k$" },
+  "error_cutoff_multiplicity": { "unit": "1" },
+  "error_kmers": { "unit": "1" },
+  "distinct_solid_kmers": { "unit": "1" },
+  "solid_kmer_occurrences": { "unit": "1" },
+  "peak_multiplicity": { "unit": "1", "description": "k-mer depth at the spectrum peak" },
+  "peak_distinct_kmers": { "unit": "1" },
+  "coverage_peak_found": { "description": "true when the spectrum (above the error cutoff) peaks at multiplicity 2 or more" },
+  "genome_size_estimate_bp": { "unit": "1", "description": "solid k-mer occurrences over peak multiplicity, base pairs" },
+  "top_kmers": { "units": { "*.count": "1", "*.fraction": "1", "*.expected_count": "1", "*.obs_over_exp": "1" } },
+  "spectrum": { "units": { "*.multiplicity": "1", "*.distinct_kmers": "1", "*.occurrences": "1" } },
+  "simulation": { "units": { "genome_bp": "1", "reads": "1", "read_bp": "1", "coverage": "1", "error_rate": "1", "seed": "1", "expected_kmer_depth": "1" } }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "homopolymer A x 50, $k = 5$ (closed form): one distinct k-mer counted $L - k + 1 = 46$ times, entropy 0, linguistic complexity 5/161 (Trifonov, $\\sum_{w=1}^{5} \\min(4^w, L - w + 1) = 161$)",
+   "inputs": {
+    "sequences": ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],
+    "k": 5,
+    "canonical": false
+   },
+   "expect": {
+    "total_kmers": { "equals": 46 },
+    "distinct_kmers": { "equals": 1 },
+    "max_multiplicity": { "equals": 46 },
+    "unique_kmers": { "equals": 0 },
+    "entropy_bits": { "value": 0.0, "abs_tol": 1e-12 },
+    "linguistic_complexity": { "value": 0.031055900621118012, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "de Bruijn $B(4,3)$ read cyclically, $k = 3$ (de Bruijn 1946): every one of $4^3 = 64$ k-mers exactly once, entropy $2k = 6$ bits, linguistic complexity 1",
+   "inputs": {
+    "sequences": ["AAACAAGAATACCACGACTAGCAGGAGTATCATGATTCCCGCCTCGGCGTCTGCTTGGGTGTTT"],
+    "k": 3,
+    "canonical": false,
+    "circular": true
+   },
+   "expect": {
+    "total_kmers": { "equals": 64 },
+    "distinct_kmers": { "equals": 64 },
+    "unique_kmers": { "equals": 64 },
+    "max_multiplicity": { "equals": 1 },
+    "entropy_bits": { "value": 6.0, "rel_tol": 1e-12 },
+    "entropy_relative": { "value": 1.0, "rel_tol": 1e-12 },
+    "linguistic_complexity": { "value": 1.0, "rel_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "total k-mers $= \\sum (L_i - k + 1)$ (counting identity): lengths 10, 25, 7, 3 at $k = 4$ give $7 + 22 + 4 + 0 = 33$, one sequence shorter than $k$",
+   "inputs": {
+    "sequences": ["ACGTTGCAAG", "GATTACAGATTACACCGGTTAACGT", "TTGACCA", "GCA"],
+    "k": 4,
+    "canonical": false
+   },
+   "expect": {
+    "windows": { "equals": 33 },
+    "total_kmers": { "equals": 33 },
+    "short_sequences": { "equals": 1 },
+    "total_bases": { "equals": 45 }
+   }
+  },
+  {
+   "name": "canonical merge (Watson-Crick pairing): AAACG and its reverse complement CGTTT are one canonical 5-mer seen twice; $4^5/2 = 512$ canonical 5-mers possible",
+   "inputs": {
+    "sequences": ["AAACG", "CGTTT"],
+    "k": 5,
+    "canonical": true
+   },
+   "expect": {
+    "total_kmers": { "equals": 2 },
+    "distinct_kmers": { "equals": 1 },
+    "max_multiplicity": { "equals": 2 },
+    "possible_kmers": { "equals": 512 },
+    "entropy_bits": { "value": 0.0, "abs_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "same pair not canonical: AAACG and CGTTT stay two k-mers, entropy $\\log_2 2 = 1$ bit, $4^5 = 1024$ possible",
+   "inputs": {
+    "sequences": ["AAACG", "CGTTT"],
+    "k": 5,
+    "canonical": false
+   },
+   "expect": {
+    "distinct_kmers": { "equals": 2 },
+    "unique_kmers": { "equals": 2 },
+    "possible_kmers": { "equals": 1024 },
+    "entropy_bits": { "value": 1.0, "rel_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "even-k palindrome ACGT is its own reverse complement: one canonical 4-mer; $(4^4 + 4^2)/2 = 136$ canonical 4-mers possible (palindrome count $4^{k/2}$)",
+   "inputs": {
+    "sequences": ["ACGT"],
+    "k": 4,
+    "canonical": true
+   },
+   "expect": {
+    "total_kmers": { "equals": 1 },
+    "distinct_kmers": { "equals": 1 },
+    "possible_kmers": { "equals": 136 }
+   }
+  },
+  {
+   "name": "genome size from the spectrum peak (exact construction): circular $B(4,3)$ genome $G = 64$ bp read 3 times plus one circular error read ACGTA whose five 5-mers are absent from the genome; $k = 5$ gives peak 3, error k-mers 5, $G = 192/3 = 64$",
+   "inputs": {
+    "sequences": [
+     "AAACAAGAATACCACGACTAGCAGGAGTATCATGATTCCCGCCTCGGCGTCTGCTTGGGTGTTT",
+     "AAACAAGAATACCACGACTAGCAGGAGTATCATGATTCCCGCCTCGGCGTCTGCTTGGGTGTTT",
+     "AAACAAGAATACCACGACTAGCAGGAGTATCATGATTCCCGCCTCGGCGTCTGCTTGGGTGTTT",
+     "ACGTA"
+    ],
+    "k": 5,
+    "canonical": false,
+    "circular": true
+   },
+   "expect": {
+    "total_kmers": { "equals": 197 },
+    "distinct_kmers": { "equals": 69 },
+    "unique_kmers": { "equals": 5 },
+    "error_kmers": { "equals": 5 },
+    "peak_multiplicity": { "equals": 3 },
+    "solid_kmer_occurrences": { "equals": 192 },
+    "genome_size_estimate_bp": { "value": 64.0, "rel_tol": 1e-12 },
+    "coverage_peak_found": { "equals": true }
+   }
+  }
+ ],
+ "present": {
+  "title": "k-mer spectrum",
+  "verdict": {
+   "ok": "coverage_peak_found",
+   "warnings": "warnings",
+   "pass": "Spectrum has a coverage peak",
+   "fail": "No coverage peak (single sequence or low coverage): the genome-size estimate is only a k-mer count",
+   "detail": { "key": "genome_size_estimate_bp", "label": "genome size", "unit": "bp", "digits": 6 }
+  },
+  "key": [
+   { "key": "k", "label": "k", "digits": 10 },
+   { "key": "total_kmers", "label": "k-mers counted", "digits": 10 },
+   { "key": "distinct_kmers", "label": "Distinct k-mers", "digits": 10 },
+   { "key": "unique_kmers", "label": "Seen once", "digits": 10 },
+   { "key": "entropy_bits", "label": "Shannon entropy", "unit": "bit", "digits": 4 },
+   { "key": "linguistic_complexity", "label": "Linguistic complexity", "digits": 4 },
+   { "key": "peak_multiplicity", "label": "Peak k-mer depth", "digits": 10 },
+   { "key": "error_cutoff_multiplicity", "label": "Error cutoff (multiplicity)", "digits": 10 },
+   { "key": "genome_size_estimate_bp", "label": "Genome size estimate", "unit": "bp", "digits": 6 },
+   { "key": "gc_fraction", "label": "GC fraction", "digits": 4 }
+  ],
+  "tables": [
+   { "key": "top_kmers", "title": "Most frequent k-mers", "row": "k-mer",
+     "columns": [
+      { "key": "count", "label": "Count", "digits": 10 },
+      { "key": "fraction", "label": "Fraction", "digits": 4 },
+      { "key": "expected_count", "label": "Expected (base composition)", "digits": 4 },
+      { "key": "obs_over_exp", "label": "Obs / exp", "digits": 4 }
+     ] },
+   { "key": "spectrum", "title": "Spectrum (first 200 multiplicities)", "row": "Row",
+     "columns": [
+      { "key": "multiplicity", "label": "Multiplicity", "digits": 10 },
+      { "key": "distinct_kmers", "label": "Distinct k-mers", "digits": 10 },
+      { "key": "occurrences", "label": "Occurrences", "digits": 10 }
+     ] }
+  ],
+  "levers": [
+   { "key": "k", "label": "k" },
+   { "key": "canonical", "label": "Canonical" },
+   { "key": "min_multiplicity", "label": "Error cutoff (0 = valley)" },
+   { "key": "sim_coverage", "label": "Simulated coverage" },
+   { "key": "sim_error_rate", "label": "Simulated error rate" }
+  ],
+  "notes": [
+   "Genome size = k-mer occurrences at or above the error cutoff, divided by the peak multiplicity; repeats and heterozygosity are not modelled.",
+   "Spectrum, top k-mers and complexity tables are in out/*.csv."
+  ]
+ }
+}

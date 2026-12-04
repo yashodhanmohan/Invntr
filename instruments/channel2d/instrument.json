@@ -1,0 +1,177 @@
+{
+ "name": "channel2d",
+ "version": "0.1.1",
+ "summary": "2D incompressible flow by the lattice Boltzmann method (D2Q9, BGK). mode=cylinder: flow past a cylinder, vortex street, Strouhal number, vorticity.png, probe.csv and scene.glb (the vorticity as a 3D surface). mode=poiseuille: channel flow checked against the exact parabola, profile.csv. All lengths in lattice cells, velocities in lattice units.",
+ "command": [
+  "{dir}/bin/bench-channel2d"
+ ],
+ "timeout_s": 900,
+ "estimate_s": 60,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mode": {
+    "type": "string",
+    "enum": [
+     "cylinder",
+     "poiseuille"
+    ],
+    "default": "cylinder"
+   },
+   "Re": {
+    "type": "number",
+    "minimum": 1,
+    "maximum": 400,
+    "default": 100,
+    "description": "Reynolds number $U D / \\nu$ (cylinder mode).",
+    "unit": "1"
+   },
+   "nx": {
+    "type": "integer",
+    "minimum": 20,
+    "maximum": 2000,
+    "default": 400,
+    "unit": "1"
+   },
+   "ny": {
+    "type": "integer",
+    "minimum": 8,
+    "maximum": 1000,
+    "default": 100,
+    "unit": "1"
+   },
+   "diameter_cells": {
+    "type": "integer",
+    "minimum": 4,
+    "maximum": 200,
+    "default": 20,
+    "unit": "1"
+   },
+   "u_lattice": {
+    "type": "number",
+    "minimum": 0.001,
+    "maximum": 0.15,
+    "default": 0.08,
+    "description": "Inflow speed (cylinder) or target peak speed (poiseuille), lattice units. Keep it under 0.1 so the flow stays nearly incompressible.",
+    "unit": "1"
+   },
+   "tau": {
+    "type": "number",
+    "minimum": 0.51,
+    "maximum": 2.0,
+    "default": 0.8,
+    "description": "Relaxation time (poiseuille mode; cylinder mode derives it from Re).",
+    "unit": "1"
+   },
+   "steps": {
+    "type": "integer",
+    "minimum": 100,
+    "maximum": 200000,
+    "default": 20000
+   }
+  }
+ },
+ "outputs": {
+  "strouhal": {
+   "unit": "1",
+   "note": "f D / U; null if no steady shedding was found"
+  },
+  "u_max, u_max_exact, rel_error": {
+   "note": "poiseuille mode"
+  },
+  "vorticity.png": {},
+  "probe.csv": {},
+  "profile.csv": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "Poiseuille channel: peak speed within 1% of $g H^2 / 8 \\nu$",
+   "inputs": {
+    "mode": "poiseuille",
+    "ny": 34,
+    "tau": 0.8,
+    "u_lattice": 0.05,
+    "steps": 12000
+   },
+   "expect": {
+    "rel_error": {
+     "max": 0.01
+    },
+    "profile_rms_error": {
+     "max": 0.01
+    }
+   }
+  },
+  {
+   "name": "Cylinder at Re 100, periodic sides, 20% blockage: a vortex street with St in 0.16-0.22 (unbounded 0.164; blockage raises it)",
+   "inputs": {
+    "mode": "cylinder",
+    "Re": 100
+   },
+   "expect": {
+    "strouhal": {
+     "min": 0.16,
+     "max": 0.22
+    },
+    "shedding_periods": {
+     "min": 3
+    },
+    "probe_amplitude_over_U": {
+     "min": 0.1
+    }
+   }
+  }
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-channel2d"
+ ],
+ "present": {
+  "title": "Flow past a cylinder (2D)",
+  "key": [
+   {
+    "key": "strouhal",
+    "label": "Strouhal number",
+    "digits": 3
+   },
+   {
+    "key": "shedding_periods",
+    "label": "Shedding periods measured",
+    "digits": 3
+   },
+   {
+    "key": "probe_amplitude_over_U",
+    "label": "Wake swing / inflow speed",
+    "digits": 3
+   },
+   {
+    "key": "mass_ratio",
+    "label": "Mass kept (should be 1)",
+    "digits": 5
+   },
+   {
+    "key": "tau",
+    "label": "Relaxation time \u03c4",
+    "digits": 3
+   }
+  ],
+  "levers": [
+   {
+    "key": "Re",
+    "label": "Reynolds number"
+   },
+   {
+    "key": "steps",
+    "label": "Time steps"
+   },
+   {
+    "key": "nx",
+    "label": "Cells along"
+   },
+   {
+    "key": "ny",
+    "label": "Cells across"
+   }
+  ]
+ }
+}

@@ -1,0 +1,19 @@
+LOCUS       ORDERDEMO                120 bp    DNA     linear   SYN 08-NOV-2026
+DEFINITION  Hand-made 120 bp linear record with an order() location.
+ACCESSION   ORDERDEMO
+VERSION     ORDERDEMO.1
+KEYWORDS    .
+SOURCE      synthetic construct
+  ORGANISM  synthetic construct
+            other sequences; artificial sequences.
+FEATURES             Location/Qualifiers
+     source          1..120
+                     /organism="synthetic construct"
+     misc_feature    order(10..20,40..50,complement(70..80))
+                     /note="three separate pieces, no stated linkage"
+     misc_feature    complement(order(5..9,30..35))
+                     /note="order under complement"
+ORIGIN
+        1 gctaaagaca attacataac atacacgtca gcacgaaact tgttggccca gtgtgaatcg
+       61 cttaagggtt aagtaagtgt gatgcatacg cctttacttg ctgtgtccac cccatcggac
+//

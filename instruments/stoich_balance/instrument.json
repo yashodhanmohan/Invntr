@@ -1,0 +1,260 @@
+{
+ "name": "stoich_balance",
+ "version": "0.1.1",
+ "summary": "Balances a chemical equation, ionic ones too (charge is a conserved row), by the exact integer null space of its composition matrix; molar masses from formulas with brackets and hydrates; limiting reagent, theoretical and percent yield, excess left over, atom economy.",
+ "command": [
+  "{dir}/bin/bench-stoich-balance"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-stoich-balance"
+ ],
+ "timeout_s": 10,
+ "estimate_s": 0.01,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "equation": {
+    "type": "string",
+    "default": "",
+    "unit": "1",
+    "description": "Reactants -> products, without coefficients (they are computed). '=', '=>', '<=>' also work. Charges: Fe2+, MnO4-, SO4^2-, [Fe(CN)6]4-; electron e-; phase labels (aq) (s) (l) (g) are dropped. Empty: no balance, only 'formula'."
+   },
+   "formula": {
+    "type": "string",
+    "default": "",
+    "unit": "1",
+    "description": "One formula for its molar mass and mass composition: Ca3(PO4)2, K4[Fe(CN)6], CuSO4.5H2O, SO4^2-. Empty: skipped."
+   },
+   "masses_g": {
+    "type": "object",
+    "default": {},
+    "units": {"*": "g"},
+    "description": "Mass of each reactant you have, in grams, by species as written in the equation: {\"H2\": 4, \"O2\": 16}. A reactant left out is taken to be in excess. Each above 0 and at most $10^{12}$ g."
+   },
+   "moles_mol": {
+    "type": "object",
+    "default": {},
+    "units": {"*": "mol"},
+    "description": "Amount of each reactant in moles, instead of masses_g (a reactant in only one of the two)."
+   },
+   "product": {
+    "type": "string",
+    "default": "",
+    "unit": "1",
+    "description": "The product whose yield is reported, as written in the equation. Empty: the first product."
+   },
+   "actual_yield_g": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1000000000000,
+    "unit": "g",
+    "description": "Mass of the product you obtained, for the percent yield. Optional: leave it out for no percent yield."
+   },
+   "coefficients": {
+    "type": "array",
+    "items": {"type": "integer", "minimum": 1, "maximum": 1000000},
+    "unit": "1",
+    "description": "Optional: coefficients you already know, one per species in the order written. They are checked for atoms and charge, not computed. Needed when atoms and charge alone allow more than one balance."
+   },
+   "atomic_weights": {
+    "type": "object",
+    "default": {},
+    "units": {"*": "g/mol"},
+    "description": "Atomic weights that replace the built-in IUPAC abridged standard atomic weights (CIAAW 2021), or supply one for an element without a standard weight (Tc, Pm, Po, ...): {\"Tc\": 98.0}. Each above 0 and at most 1000 g/mol."
+   }
+  }
+ },
+ "outputs": {
+  "balanced_equation": {"unit": "1", "description": "The equation with the smallest whole-number coefficients."},
+  "coefficients": {"unit": "1", "description": "Coefficients in the order the species are written."},
+  "coefficients_given": {"unit": "1", "description": "true when the coefficients were given as an input and only checked."},
+  "species": {"unit": "1"},
+  "coefficient_sum": {"unit": "1"},
+  "charge_per_side": {"unit": "1", "description": "Total charge on each side, in elementary charges (equal on both sides by construction)."},
+  "limiting_reagent": {"unit": "1"},
+  "extent_mol": {"unit": "mol", "description": "Extent of reaction set by the limiting reagent: its moles over its coefficient."},
+  "product": {"unit": "1"},
+  "theoretical_yield_g": {"unit": "g"},
+  "theoretical_yield_mol": {"unit": "mol"},
+  "percent_yield_pct": {"unit": "%"},
+  "excess_left_g": {"unit": "g", "description": "Total mass of the given reactants left unreacted."},
+  "atom_economy_pct": {"unit": "%", "description": "Mass of the chosen product over the mass of all reactants, with the coefficients."},
+  "species_table": {
+   "unit": "1",
+   "units": {
+    "*.coefficient": "1", "*.charge": "1", "*.molar_mass_g_per_mol": "g/mol",
+    "*.given_g": "g", "*.given_mol": "mol", "*.reacts_g": "g", "*.reacts_mol": "mol",
+    "*.final_g": "g", "*.final_mol": "mol"
+   }
+  },
+  "atom_balance": {"unit": "1", "units": {"*.reactant_side": "1", "*.product_side": "1"}},
+  "formula_hill": {"unit": "1"},
+  "molar_mass_g_per_mol": {"unit": "g/mol"},
+  "formula_charge": {"unit": "1"},
+  "composition": {
+   "unit": "1",
+   "units": {"*.count": "1", "*.atomic_weight_g_per_mol": "g/mol", "*.mass_g_per_mol": "g/mol", "*.mass_pct": "%"}
+  },
+  "ok": {"unit": "1", "description": "false when the actual yield is above the theoretical yield."},
+  "warnings": {"unit": "1"}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "propane combustion, textbook: $\\mathrm{C_3H_8} + 5\\,\\mathrm{O_2} \\to 3\\,\\mathrm{CO_2} + 4\\,\\mathrm{H_2O}$ (exact integers)",
+   "inputs": {"equation": "C3H8 + O2 -> CO2 + H2O"},
+   "expect": {
+    "coefficients": {"equals": [1, 5, 3, 4]},
+    "coefficient_sum": {"equals": 13}
+   }
+  },
+  {
+   "name": "permanganate oxidises HCl, textbook redox: $2\\,\\mathrm{KMnO_4} + 16\\,\\mathrm{HCl} \\to 2\\,\\mathrm{KCl} + 2\\,\\mathrm{MnCl_2} + 8\\,\\mathrm{H_2O} + 5\\,\\mathrm{Cl_2}$ (exact integers)",
+   "inputs": {"equation": "KMnO4 + HCl -> KCl + MnCl2 + H2O + Cl2"},
+   "expect": {
+    "coefficients": {"equals": [2, 16, 2, 2, 8, 5]}
+   }
+  },
+  {
+   "name": "ionic, textbook half-reactions: $\\mathrm{MnO_4^-} + 5\\,\\mathrm{Fe^{2+}} + 8\\,\\mathrm{H^+} \\to \\mathrm{Mn^{2+}} + 5\\,\\mathrm{Fe^{3+}} + 4\\,\\mathrm{H_2O}$, charge +17 on each side (exact integers)",
+   "inputs": {"equation": "MnO4- + Fe2+ + H+ -> Mn2+ + Fe3+ + H2O"},
+   "expect": {
+    "coefficients": {"equals": [1, 5, 8, 1, 5, 4]},
+    "charge_per_side": {"equals": 17}
+   }
+  },
+  {
+   "name": "ionic with carets, textbook dichromate-iron(II): $\\mathrm{Cr_2O_7^{2-}} + 6\\,\\mathrm{Fe^{2+}} + 14\\,\\mathrm{H^+} \\to 2\\,\\mathrm{Cr^{3+}} + 6\\,\\mathrm{Fe^{3+}} + 7\\,\\mathrm{H_2O}$, charge +24 per side (exact integers)",
+   "inputs": {"equation": "Cr2O7^2- + Fe^2+ + H^+ -> Cr^3+ + Fe^3+ + H2O"},
+   "expect": {
+    "coefficients": {"equals": [1, 6, 14, 2, 6, 7]},
+    "charge_per_side": {"equals": 24}
+   }
+  },
+  {
+   "name": "classic hard redox with a complex ion, literature coefficients: $10\\,\\mathrm{K_4[Fe(CN)_6]} + 122\\,\\mathrm{KMnO_4} + 299\\,\\mathrm{H_2SO_4} \\to 162\\,\\mathrm{KHSO_4} + 5\\,\\mathrm{Fe_2(SO_4)_3} + 122\\,\\mathrm{MnSO_4} + 60\\,\\mathrm{HNO_3} + 60\\,\\mathrm{CO_2} + 188\\,\\mathrm{H_2O}$ (exact integers)",
+   "inputs": {"equation": "K4[Fe(CN)6] + KMnO4 + H2SO4 -> KHSO4 + Fe2(SO4)3 + MnSO4 + HNO3 + CO2 + H2O"},
+   "expect": {
+    "coefficients": {"equals": [10, 122, 299, 162, 5, 122, 60, 60, 188]}
+   }
+  },
+  {
+   "name": "4 g $\\mathrm{H_2}$ + 16 g $\\mathrm{O_2}$ with H = 1, O = 16 exactly, closed form: $\\mathrm{O_2}$ limits (0.5 mol), 18 g water, 2 g $\\mathrm{H_2}$ left, 9 g weighed = 50 % yield, atom economy 100 % (rel $10^{-9}$)",
+   "inputs": {
+    "equation": "H2 + O2 -> H2O",
+    "masses_g": {"H2": 4.0, "O2": 16.0},
+    "atomic_weights": {"H": 1.0, "O": 16.0},
+    "actual_yield_g": 9.0
+   },
+   "expect": {
+    "limiting_reagent": {"equals": "O2"},
+    "extent_mol": {"value": 0.5, "rel_tol": 1e-9},
+    "theoretical_yield_g": {"value": 18.0, "rel_tol": 1e-9},
+    "theoretical_yield_mol": {"value": 1.0, "rel_tol": 1e-9},
+    "excess_left_g": {"value": 2.0, "rel_tol": 1e-9},
+    "percent_yield_pct": {"value": 50.0, "rel_tol": 1e-9},
+    "atom_economy_pct": {"value": 100.0, "rel_tol": 1e-9}
+   }
+  },
+  {
+   "name": "4 g $\\mathrm{H_2}$ + 16 g $\\mathrm{O_2}$ with IUPAC weights, textbook: $\\mathrm{O_2}$ limits, 18.0 g water (textbook gives 3 significant figures, so abs 0.05 g)",
+   "inputs": {
+    "equation": "H2 + O2 -> H2O",
+    "masses_g": {"H2": 4.0, "O2": 16.0}
+   },
+   "expect": {
+    "limiting_reagent": {"equals": "O2"},
+    "theoretical_yield_g": {"value": 18.0, "abs_tol": 0.05}
+   }
+  },
+  {
+   "name": "copper(II) sulfate pentahydrate $\\mathrm{CuSO_4} \\cdot 5\\,\\mathrm{H_2O}$, textbook molar mass 249.68 g/mol (textbook gives 2 decimals, so abs 0.005)",
+   "inputs": {"formula": "CuSO4.5H2O"},
+   "expect": {
+    "molar_mass_g_per_mol": {"value": 249.68, "abs_tol": 0.005},
+    "formula_hill": {"equals": "CuH10O9S"}
+   }
+  },
+  {
+   "name": "brackets, exact by construction with integer weights Ca = 40, P = 31, O = 16: $\\mathrm{Ca_3(PO_4)_2} = 3 \\times 40 + 2 \\times 31 + 8 \\times 16 = 310\\,\\mathrm{g/mol}$ (rel $10^{-12}$)",
+   "inputs": {"formula": "Ca3(PO4)2", "atomic_weights": {"Ca": 40.0, "P": 31.0, "O": 16.0}},
+   "expect": {
+    "molar_mass_g_per_mol": {"value": 310.0, "rel_tol": 1e-12},
+    "composition.0.count": {"equals": 3}
+   }
+  },
+  {
+   "name": "two balances possible, coefficients given and checked: $3\\,\\mathrm{H_2} + 2\\,\\mathrm{O_2} \\to 2\\,\\mathrm{H_2O} + \\mathrm{H_2O_2}$ conserves H ($6 = 4 + 2$) and O ($4 = 2 + 2$) by hand count (exact integers)",
+   "inputs": {"equation": "H2 + O2 -> H2O + H2O2", "coefficients": [3, 2, 2, 1]},
+   "expect": {
+    "coefficients": {"equals": [3, 2, 2, 1]},
+    "coefficients_given": {"equals": true},
+    "charge_per_side": {"equals": 0}
+   }
+  }
+ ],
+ "present": {
+  "title": "Chemical equation balance and yield",
+  "verdict": {
+   "ok": "ok",
+   "warnings": "warnings",
+   "pass": "Balanced",
+   "fail": "Balanced, but {n} warning(s) on the amounts",
+   "detail": {"key": "balanced_equation", "label": ""}
+  },
+  "key": [
+   {"key": "balanced_equation", "label": "Balanced equation"},
+   {"key": "limiting_reagent", "label": "Limiting reagent"},
+   {"key": "theoretical_yield_g", "label": "Theoretical yield", "unit": "g", "digits": 4},
+   {"key": "percent_yield_pct", "label": "Percent yield", "unit": "%", "digits": 3},
+   {"key": "excess_left_g", "label": "Excess left over", "unit": "g", "digits": 4},
+   {"key": "atom_economy_pct", "label": "Atom economy", "unit": "%", "digits": 3},
+   {"key": "molar_mass_g_per_mol", "label": "Molar mass (formula)", "unit": "g/mol", "digits": 5}
+  ],
+  "tables": [
+   {
+    "key": "species_table",
+    "title": "Species: what is given, what reacts, what is left",
+    "row": "Species",
+    "columns": [
+     {"key": "side", "label": "Side"},
+     {"key": "coefficient", "label": "Coefficient", "digits": 12},
+     {"key": "molar_mass_g_per_mol", "label": "Molar mass", "unit": "g/mol", "digits": 5},
+     {"key": "given_g", "label": "Given", "unit": "g", "digits": 4},
+     {"key": "reacts_g", "label": "Reacts or forms", "unit": "g", "digits": 4},
+     {"key": "final_g", "label": "At the end", "unit": "g", "digits": 4},
+     {"key": "limiting", "label": "Limiting"}
+    ]
+   },
+   {
+    "key": "atom_balance",
+    "title": "Atoms and charge on each side",
+    "row": "Conserved",
+    "columns": [
+     {"key": "reactant_side", "label": "Reactants", "digits": 12},
+     {"key": "product_side", "label": "Products", "digits": 12}
+    ]
+   },
+   {
+    "key": "composition",
+    "title": "Formula composition by mass",
+    "row": "Element",
+    "columns": [
+     {"key": "count", "label": "Atoms", "digits": 12},
+     {"key": "mass_g_per_mol", "label": "Mass", "unit": "g/mol", "digits": 5},
+     {"key": "mass_pct", "label": "Share", "unit": "%", "digits": 4}
+    ]
+   }
+  ],
+  "levers": [
+   {"key": "equation", "label": "Equation"},
+   {"key": "masses_g", "label": "Reactant masses", "unit": "g"},
+   {"key": "actual_yield_g", "label": "Product weighed", "unit": "g"},
+   {"key": "formula", "label": "Formula"}
+  ],
+  "notes": [
+   "Coefficients are the exact integer null space of the element-and-charge matrix; an equation with no balance or more than one is refused, not guessed.",
+   "Molar masses use IUPAC abridged standard atomic weights (CIAAW 2021); give atomic_weights to replace any of them."
+  ]
+ }
+}

@@ -1,0 +1,78 @@
+{
+ "name": "seq_align",
+ "version": "0.1.1",
+ "summary": "Exact Needleman-Wunsch (global) and Smith-Waterman (local) pairwise sequence alignment for proteins (BLOSUM62) and DNA/RNA: alignment score, percent identity, gaps, CIGAR, and aligned strings.",
+ "command": [
+  "{dir}/bin/bench-seq-align"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-seq-align"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "seq_a": { "type": "string" },
+   "seq_b": { "type": "string" },
+   "mode": { "type": "string", "enum": ["global", "local"], "default": "global" },
+   "seq_type": { "type": "string", "enum": ["protein", "dna"], "default": "protein" },
+   "gap_penalty": { "type": "integer" },
+   "match_score": { "type": "integer", "default": 2 },
+   "mismatch_score": { "type": "integer", "default": -1 }
+  },
+  "required": ["seq_a", "seq_b"]
+ },
+ "outputs": {
+  "score": { "unit": "1" },
+  "aligned_length": { "unit": "1" },
+  "matches": { "unit": "1" },
+  "gaps": { "unit": "1" },
+  "identity_pct": { "unit": "%" },
+  "cigar": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "identical protein PAWHEAE global BLOSUM62 $\\to$ score 44, 100% identity",
+   "inputs": {
+    "seq_a": "PAWHEAE",
+    "seq_b": "PAWHEAE",
+    "mode": "global",
+    "seq_type": "protein"
+   },
+   "expect": {
+    "score": { "equals": 44 },
+    "identity_pct": { "value": 100.0, "abs_tol": 1e-9 },
+    "cigar": { "equals": "7M" }
+   }
+  },
+  {
+   "name": "DNA global ACGTACGT vs ACGTGCGT (match 2, mismatch -1) $\\to$ score 13, 87.5% identity",
+   "inputs": {
+    "seq_a": "ACGTACGT",
+    "seq_b": "ACGTGCGT",
+    "mode": "global",
+    "seq_type": "dna",
+    "match_score": 2,
+    "mismatch_score": -1,
+    "gap_penalty": -2
+   },
+   "expect": {
+    "score": { "equals": 13 },
+    "identity_pct": { "value": 87.5, "abs_tol": 1e-9 },
+    "gaps": { "equals": 0 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Pairwise sequence alignment",
+  "key": [
+   { "key": "score", "label": "Score", "digits": 5 },
+   { "key": "identity_pct", "label": "Identity", "unit": "%", "digits": 4 },
+   { "key": "aligned_length", "label": "Aligned length", "digits": 5 },
+   { "key": "gaps", "label": "Gaps", "digits": 4 }
+  ],
+  "inputs": ["mode", "seq_type", "gap_penalty"]
+ }
+}

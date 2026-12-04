@@ -1,0 +1,240 @@
+{
+ "name": "filter_design",
+ "version": "0.1.1",
+ "summary": "Passive LC ladder filter synthesis: Butterworth or Chebyshev, low-pass, high-pass or band-pass of order $n$ for a cutoff and impedance. Prototype $g$ values from the closed forms, inductors and capacitors, load resistance, attenuation at a stop frequency and the order a stop requirement needs. The response is computed from the finished ladder as a circuit (ABCD chain between the terminations) and compared with the closed form; response and element csv.",
+ "command": [
+  "{dir}/bin/bench-filter-design"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-filter-design"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "family": { "type": "string", "enum": ["butterworth", "chebyshev"], "default": "butterworth", "description": "Butterworth (maximally flat, cutoff at -3.01 dB) or Chebyshev (equal ripple, cutoff at the ripple edge)." },
+   "response": { "type": "string", "enum": ["lowpass", "highpass", "bandpass"], "default": "lowpass" },
+   "order": { "type": "integer", "minimum": 1, "maximum": 25, "default": 3, "unit": "1", "description": "Number of reactive elements (low/high-pass) or resonators (band-pass)." },
+   "cutoff_Hz": { "type": "number", "minimum": 1e-6, "maximum": 1e12, "default": 1000000.0, "unit": "Hz", "description": "Passband edge of a low-pass or high-pass. Not used for a band-pass." },
+   "band_low_Hz": { "type": "number", "minimum": 1e-6, "maximum": 1e12, "unit": "Hz", "description": "Band-pass: lower passband edge (with band_high_Hz)." },
+   "band_high_Hz": { "type": "number", "minimum": 1e-6, "maximum": 1e12, "unit": "Hz", "description": "Band-pass: upper passband edge (with band_low_Hz)." },
+   "center_Hz": { "type": "number", "minimum": 1e-6, "maximum": 1e12, "unit": "Hz", "description": "Band-pass, instead of the two edges: centre frequency, the geometric mean of the edges (with bandwidth_Hz)." },
+   "bandwidth_Hz": { "type": "number", "minimum": 1e-9, "maximum": 1e12, "unit": "Hz", "description": "Band-pass, with center_Hz: upper edge minus lower edge." },
+   "impedance_ohm": { "type": "number", "minimum": 1e-3, "maximum": 1e6, "default": 50.0, "unit": "ohm", "description": "Source resistance. The load is the same except for an even-order Chebyshev (see load_ohm)." },
+   "ripple_dB": { "type": "number", "minimum": 0.0001, "maximum": 6.0, "default": 0.5, "description": "Chebyshev passband ripple. Ignored for Butterworth." },
+   "first_element": { "type": "string", "enum": ["shunt", "series"], "default": "shunt", "description": "shunt: $\\pi$ ladder (low-pass starts with a capacitor to ground). series: T ladder (low-pass starts with an inductor)." },
+   "stop_Hz": { "type": "number", "minimum": 1e-6, "maximum": 1e13, "unit": "Hz", "description": "Optional: a frequency to read the attenuation at." },
+   "stop_attenuation_min_dB": { "type": "number", "minimum": 0.001, "maximum": 400.0, "description": "Optional, with stop_Hz: the attenuation wanted there. Gives meets_stop and order_needed." },
+   "points": { "type": "integer", "minimum": 11, "maximum": 5001, "default": 201, "unit": "1", "description": "Rows of response.csv, log spaced." },
+   "sweep_min_Hz": { "type": "number", "minimum": 1e-9, "maximum": 1e13, "unit": "Hz", "description": "Optional: start of the response sweep (default a decade below the cutoff)." },
+   "sweep_max_Hz": { "type": "number", "minimum": 1e-9, "maximum": 1e14, "unit": "Hz", "description": "Optional: end of the response sweep (default a decade above the cutoff)." }
+  },
+  "required": []
+ },
+ "outputs": {
+  "order": { "unit": "1" },
+  "g": { "unit": "1", "description": "Prototype values $g_1 \\ldots g_n$ (1 ohm, 1 rad/s)." },
+  "g_load": { "unit": "1", "description": "$g_{n+1}$: 1, or $\\coth^2(\\beta/4)$ for an even-order Chebyshev." },
+  "ripple_dB": {},
+  "source_ohm": { "unit": "ohm" },
+  "load_ohm": { "unit": "ohm" },
+  "elements": { "description": "The ladder, source side first: name, branch (series or shunt), type, g, L_H, C_F, resonance_Hz, value as text.", "units": { "*.g": "1", "*.k": "1", "*.L_H": "ohm s", "*.C_F": "F", "*.resonance_Hz": "Hz" } },
+  "cutoff_Hz": { "unit": "Hz" },
+  "band_low_Hz": { "unit": "Hz" },
+  "band_high_Hz": { "unit": "Hz" },
+  "center_Hz": { "unit": "Hz" },
+  "fractional_bandwidth": { "unit": "1" },
+  "edge_attenuation_dB": { "description": "Attenuation of the ladder as built at the cutoff (band-pass: at the upper edge)." },
+  "edge_low_attenuation_dB": { "description": "Band-pass: the same at the lower edge." },
+  "half_power_low_Hz": { "unit": "Hz" },
+  "half_power_high_Hz": { "unit": "Hz" },
+  "passband_return_loss_min_dB": { "description": "Chebyshev: worst passband return loss, $-10 \\log_{10}(1 - 10^{-\\text{ripple}/10})$." },
+  "stop_Hz": { "unit": "Hz" },
+  "stop_normalised": { "unit": "1", "description": "The low-pass prototype frequency stop_Hz maps to." },
+  "stop_attenuation_dB": { "description": "Attenuation of the ladder as built at stop_Hz (circuit analysis)." },
+  "stop_attenuation_formula_dB": { "description": "The closed form at stop_Hz: $10 \\log_{10}(1 + \\omega^{2n})$, or $10 \\log_{10}(1 + \\varepsilon^2 T_n(\\omega)^2)$." },
+  "stop_attenuation_min_dB": {},
+  "meets_stop": { "description": "true when the attenuation at stop_Hz reaches stop_attenuation_min_dB." },
+  "order_needed": { "unit": "1", "description": "Smallest order whose closed-form attenuation at stop_Hz reaches the requirement." },
+  "synthesis_error_dB": { "description": "Largest gap between the ladder's response and the closed form over the sweep and the band edges." },
+  "points_compared": { "unit": "1" },
+  "sweep_min_Hz": { "unit": "Hz" },
+  "sweep_max_Hz": { "unit": "Hz" },
+  "all_ok": { "description": "true when the ladder reproduces the closed form within $10^{-6}$ dB and any stop requirement is met." },
+  "warnings": {},
+  "notes": {},
+  "files": { "description": "out/response.csv (f_Hz, attenuation_dB, formula_dB, return_loss_dB, phase_deg), out/elements.csv" }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "Butterworth $n = 3$ low-pass, 1 MHz, 50 ohm: $g = 2 \\sin((2k-1) \\pi/(2n))$ = 1, 2, 1; $C = g/(2 \\pi f_c R)$, $L = g R/(2 \\pi f_c)$; $10 \\log_{10}(2) = 3.0103\\,\\mathrm{dB}$ at cutoff read off the ladder (closed forms, $10^{-9}$)",
+   "inputs": { "family": "butterworth", "response": "lowpass", "order": 3, "cutoff_Hz": 1000000.0, "impedance_ohm": 50.0 },
+   "expect": {
+    "g.0": { "value": 1.0, "rel_tol": 1e-9 },
+    "g.1": { "value": 2.0, "rel_tol": 1e-9 },
+    "g.2": { "value": 1.0, "rel_tol": 1e-9 },
+    "elements.0.C_F": { "value": 3.183098861837907e-09, "rel_tol": 1e-9 },
+    "elements.1.L_H": { "value": 1.5915494309189534e-05, "rel_tol": 1e-9 },
+    "elements.2.C_F": { "value": 3.183098861837907e-09, "rel_tol": 1e-9 },
+    "load_ohm": { "value": 50.0, "rel_tol": 1e-12 },
+    "edge_attenuation_dB": { "value": 3.010299956639812, "abs_tol": 1e-9 },
+    "half_power_high_Hz": { "value": 1000000.0, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Butterworth $n = 5$: $g$ = 0.618034, 1.618034, 2, 1.618034, 0.618034 (golden ratio, $(\\sqrt{5} \\mp 1)/2$); ladder at $2 f_c$ gives $10 \\log_{10}(1 + 2^{10}) = 30.107239\\,\\mathrm{dB}$ (closed forms, $10^{-9}$)",
+   "inputs": { "family": "butterworth", "response": "lowpass", "order": 5, "cutoff_Hz": 1000.0, "impedance_ohm": 600.0, "first_element": "series", "stop_Hz": 2000.0 },
+   "expect": {
+    "g.0": { "value": 0.6180339887498949, "rel_tol": 1e-9 },
+    "g.1": { "value": 1.618033988749895, "rel_tol": 1e-9 },
+    "g.2": { "value": 2.0, "rel_tol": 1e-9 },
+    "g.3": { "value": 1.618033988749895, "rel_tol": 1e-9 },
+    "g.4": { "value": 0.6180339887498949, "rel_tol": 1e-9 },
+    "stop_attenuation_dB": { "value": 30.10723865391773, "rel_tol": 1e-9 },
+    "edge_attenuation_dB": { "value": 3.010299956639812, "abs_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Pozar, Microwave Engineering, maximally flat low-pass example: 2 GHz, 50 ohm, at least 15 dB at 3 GHz $\\to N = 5$, $C_1 = 0.984\\,\\mathrm{pF}$, $L_2 = 6.438\\,\\mathrm{nH}$, $C_3 = 3.183\\,\\mathrm{pF}$ (tolerance: half the last printed digit); $10 \\log_{10}(1 + 1.5^{10}) = 17.6838\\,\\mathrm{dB}$",
+   "inputs": { "family": "butterworth", "response": "lowpass", "order": 5, "cutoff_Hz": 2000000000.0, "impedance_ohm": 50.0, "stop_Hz": 3000000000.0, "stop_attenuation_min_dB": 15.0 },
+   "expect": {
+    "order_needed": { "equals": 5 },
+    "meets_stop": { "equals": true },
+    "elements.0.C_F": { "value": 9.84e-13, "abs_tol": 5e-16 },
+    "elements.1.L_H": { "value": 6.438e-09, "abs_tol": 5e-13 },
+    "elements.2.C_F": { "value": 3.183e-12, "abs_tol": 5e-16 },
+    "elements.3.L_H": { "value": 6.438e-09, "abs_tol": 5e-13 },
+    "elements.4.C_F": { "value": 9.84e-13, "abs_tol": 5e-16 },
+    "stop_attenuation_dB": { "value": 17.683793641857296, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Butterworth $n = 3$ high-pass T, 1 kHz, 50 ohm: $C = 1/(g R\\, 2 \\pi f_c)$, $L = R/(g\\, 2 \\pi f_c)$; ladder at $f_c/2$ gives $10 \\log_{10}(1 + 2^6) = 18.129134\\,\\mathrm{dB}$; 3.0103 dB at cutoff (closed forms, $10^{-9}$)",
+   "inputs": { "family": "butterworth", "response": "highpass", "order": 3, "cutoff_Hz": 1000.0, "impedance_ohm": 50.0, "first_element": "series", "stop_Hz": 500.0 },
+   "expect": {
+    "elements.0.C_F": { "value": 3.183098861837907e-06, "rel_tol": 1e-9 },
+    "elements.1.L_H": { "value": 0.0039788735772973835, "rel_tol": 1e-9 },
+    "elements.2.C_F": { "value": 3.183098861837907e-06, "rel_tol": 1e-9 },
+    "stop_attenuation_dB": { "value": 18.129133566428553, "rel_tol": 1e-9 },
+    "edge_attenuation_dB": { "value": 3.010299956639812, "abs_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Chebyshev 0.5 dB $n = 3$: $g$ = 1.5963, 1.0967, 1.5963 (Matthaei-Young-Jones table 4.05-2, also Pozar table 8.4; 4 printed decimals, tolerance $6 \\times 10^{-5}$); ladder ripple at the passband edge = 0.5 dB; at $2 f_c$: $10 \\log_{10}(1 + \\varepsilon^2 T_3(2)^2)$, $T_3(2) = 26 \\to 19.216057\\,\\mathrm{dB}$; half-power at $f_c \\cosh(\\operatorname{arccosh}(1/\\varepsilon)/3)$",
+   "inputs": { "family": "chebyshev", "response": "lowpass", "order": 3, "ripple_dB": 0.5, "cutoff_Hz": 1000000.0, "impedance_ohm": 50.0, "stop_Hz": 2000000.0 },
+   "expect": {
+    "g.0": { "value": 1.5963, "abs_tol": 6e-5 },
+    "g.1": { "value": 1.0967, "abs_tol": 6e-5 },
+    "g.2": { "value": 1.5963, "abs_tol": 6e-5 },
+    "g_load": { "value": 1.0, "rel_tol": 1e-12 },
+    "edge_attenuation_dB": { "value": 0.5, "abs_tol": 1e-9 },
+    "stop_attenuation_dB": { "value": 19.216057209716922, "rel_tol": 1e-9 },
+    "half_power_high_Hz": { "value": 1167485.2111905913, "rel_tol": 1e-9 },
+    "passband_return_loss_min_dB": { "value": 9.635744808383027, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Chebyshev $n = 1$: $g_1 = 2 \\varepsilon = 2 \\sqrt{10^{0.5/10} - 1} = 0.698623$ exactly (closed form, $10^{-9}$); ripple 0.5 dB at the edge",
+   "inputs": { "family": "chebyshev", "response": "lowpass", "order": 1, "ripple_dB": 0.5, "cutoff_Hz": 1000.0, "impedance_ohm": 75.0 },
+   "expect": {
+    "g.0": { "value": 0.6986228003778959, "rel_tol": 1e-9 },
+    "edge_attenuation_dB": { "value": 0.5, "abs_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Chebyshev 0.5 dB $n = 2$ (even order, unequal terminations): $g$ = 1.4029, 0.7071, load 1.9841 (Matthaei-Young-Jones table 4.05-2 / Pozar table 8.4, 4 decimals); ladder ripple 0.5 dB at the edge; at $3 f_c$: $10 \\log_{10}(1 + \\varepsilon^2 T_2(3)^2)$, $T_2(3) = 17 \\to 15.594677\\,\\mathrm{dB}$",
+   "inputs": { "family": "chebyshev", "response": "lowpass", "order": 2, "ripple_dB": 0.5, "cutoff_Hz": 1000000.0, "impedance_ohm": 50.0, "stop_Hz": 3000000.0 },
+   "expect": {
+    "g.0": { "value": 1.4029, "abs_tol": 6e-5 },
+    "g.1": { "value": 0.7071, "abs_tol": 6e-5 },
+    "g_load": { "value": 1.9841, "abs_tol": 6e-5 },
+    "edge_attenuation_dB": { "value": 0.5, "abs_tol": 1e-9 },
+    "stop_attenuation_dB": { "value": 15.594677215559072, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Pozar, Microwave Engineering, band-pass example: 0.5 dB equal ripple, $N = 3$, 1 GHz centre, 10 % bandwidth, 50 ohm $\\to L_1 = 127.0\\,\\mathrm{nH}$, $C_1 = 0.199\\,\\mathrm{pF}$, $L_2 = 0.726\\,\\mathrm{nH}$, $C_2 = 34.91\\,\\mathrm{pF}$ (tolerance: half the last printed digit); ladder ripple 0.5 dB at both band edges; every resonator at 1 GHz",
+   "inputs": { "family": "chebyshev", "response": "bandpass", "order": 3, "ripple_dB": 0.5, "center_Hz": 1000000000.0, "bandwidth_Hz": 100000000.0, "impedance_ohm": 50.0, "first_element": "series" },
+   "expect": {
+    "elements.0.L_H": { "value": 1.27e-07, "abs_tol": 5e-11 },
+    "elements.0.C_F": { "value": 1.99e-13, "abs_tol": 5e-16 },
+    "elements.1.L_H": { "value": 7.26e-10, "abs_tol": 5e-13 },
+    "elements.1.C_F": { "value": 3.491e-11, "abs_tol": 5e-15 },
+    "elements.2.L_H": { "value": 1.27e-07, "abs_tol": 5e-11 },
+    "elements.0.resonance_Hz": { "value": 1000000000.0, "rel_tol": 1e-9 },
+    "elements.1.resonance_Hz": { "value": 1000000000.0, "rel_tol": 1e-9 },
+    "edge_attenuation_dB": { "value": 0.5, "abs_tol": 1e-8 },
+    "edge_low_attenuation_dB": { "value": 0.5, "abs_tol": 1e-8 },
+    "fractional_bandwidth": { "value": 0.1, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Butterworth $n = 3$ band-pass 9-11 MHz, 50 ohm: shunt $C_1 = g/(2 \\pi\\, \\mathrm{bw}\\, R)$, series $L_2 = g R/(2 \\pi\\, \\mathrm{bw})$, each resonant at $\\sqrt{f_1 f_2}$; 3.0103 dB at both edges; at 12 MHz $\\omega = (f^2 - f_1 f_2)/(f\\, \\mathrm{bw}) = 1.875 \\to 10 \\log_{10}(1 + 1.875^6) = 16.478892\\,\\mathrm{dB}$ (closed forms; $10^{-8}$ because $L$ and $1/C$ nearly cancel in band)",
+   "inputs": { "family": "butterworth", "response": "bandpass", "order": 3, "band_low_Hz": 9000000.0, "band_high_Hz": 11000000.0, "impedance_ohm": 50.0, "stop_Hz": 12000000.0 },
+   "expect": {
+    "elements.0.C_F": { "value": 1.5915494309189535e-09, "rel_tol": 1e-9 },
+    "elements.0.L_H": { "value": 1.6076256877969226e-07, "rel_tol": 1e-9 },
+    "elements.1.L_H": { "value": 7.957747154594767e-06, "rel_tol": 1e-9 },
+    "elements.1.C_F": { "value": 3.215251375593845e-11, "rel_tol": 1e-9 },
+    "center_Hz": { "value": 9949874.3710662, "rel_tol": 1e-9 },
+    "stop_normalised": { "value": 1.875, "rel_tol": 1e-9 },
+    "edge_attenuation_dB": { "value": 3.010299956639812, "abs_tol": 1e-8 },
+    "edge_low_attenuation_dB": { "value": 3.010299956639812, "abs_tol": 1e-8 },
+    "stop_attenuation_dB": { "value": 16.478892153012936, "rel_tol": 1e-8 }
+   }
+  }
+ ],
+ "present": {
+  "title": "LC ladder filter",
+  "verdict": {
+   "ok": "all_ok",
+   "warnings": "warnings",
+   "pass": "Ladder reproduces the closed-form response",
+   "fail": "{n} problem(s) with this design",
+   "detail": { "key": "synthesis_error_dB", "label": "largest gap to the closed form (dB)", "digits": 2 }
+  },
+  "key": [
+   { "key": "family", "label": "Family" },
+   { "key": "response", "label": "Response" },
+   { "key": "order", "label": "Order", "digits": 2 },
+   { "key": "topology", "label": "Ladder" },
+   { "key": "g", "label": "Prototype g", "digits": 5 },
+   { "key": "load_ohm", "label": "Load", "unit": "Ω", "digits": 5 },
+   { "key": "edge_attenuation_dB", "label": "Attenuation at the passband edge", "unit": "dB", "digits": 5 },
+   { "key": "half_power_high_Hz", "label": "Half-power point (upper)", "unit": "Hz", "digits": 6 },
+   { "key": "half_power_low_Hz", "label": "Half-power point (lower)", "unit": "Hz", "digits": 6 },
+   { "key": "stop_attenuation_dB", "label": "Attenuation at the stop frequency", "unit": "dB", "digits": 5 },
+   { "key": "order_needed", "label": "Order the stop requirement needs", "digits": 2 },
+   { "key": "passband_return_loss_min_dB", "label": "Worst passband return loss", "unit": "dB", "digits": 4 }
+  ],
+  "tables": [
+   {
+    "key": "elements",
+    "title": "Ladder, source to load",
+    "row": "Element",
+    "columns": [
+     { "key": "branch", "label": "Branch" },
+     { "key": "type", "label": "Type" },
+     { "key": "g", "label": "g", "digits": 5 },
+     { "key": "value", "label": "Value" }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "family", "label": "Family" },
+   { "key": "response", "label": "Response" },
+   { "key": "order", "label": "Order" },
+   { "key": "cutoff_Hz", "label": "Cutoff", "unit": "Hz" },
+   { "key": "impedance_ohm", "label": "Impedance", "unit": "Ω" },
+   { "key": "ripple_dB", "label": "Chebyshev ripple", "unit": "dB" },
+   { "key": "stop_Hz", "label": "Stop frequency", "unit": "Hz" }
+  ],
+  "notes": [
+   "Elements are ideal: no loss, no parasitics, no tolerance.",
+   "Chebyshev cutoff is the edge of the equal-ripple band, not the half-power point.",
+   "Attenuation is transducer loss: available source power over power in the load."
+  ]
+ }
+}

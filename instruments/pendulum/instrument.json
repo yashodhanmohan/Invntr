@@ -1,0 +1,224 @@
+{
+ "name": "pendulum",
+ "version": "0.1.1",
+ "summary": "Rigid pendulum released from rest at any amplitude, with optional viscous damping: exact period by the arithmetic-geometric mean ($T/T_0 = 1/\\operatorname{AGM}(1, \\cos(a/2))$), the error of the small-angle formula and the amplitude up to which it holds, an RK4 time history with its period, energy drift, speed and rod tension at the bottom, and the measured decay rate of the swing. Writes trace.csv and peaks.csv.",
+ "command": [
+  "{dir}/bin/bench-pendulum"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-pendulum"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "length_m": {
+    "type": "number",
+    "unit": "m",
+    "default": 1.0,
+    "minimum": 0.001,
+    "maximum": 1000.0,
+    "description": "Pivot to the centre of the bob (point mass on a massless rigid rod)."
+   },
+   "gravity_m_per_s2": {
+    "type": "number",
+    "unit": "m/s^2",
+    "default": 9.80665,
+    "minimum": 0.001,
+    "maximum": 1000.0,
+    "description": "Local gravity. Default is standard gravity (exact by definition)."
+   },
+   "amplitude_deg": {
+    "type": "number",
+    "unit": "deg",
+    "default": 30.0,
+    "minimum": 0.001,
+    "maximum": 179.9,
+    "description": "Release angle from the hanging position; released from rest."
+   },
+   "damping_ratio": {
+    "type": "number",
+    "unit": "1",
+    "default": 0.0,
+    "minimum": 0.0,
+    "maximum": 5.0,
+    "description": "Fraction of critical damping $\\zeta$ in $\\theta'' + 2\\zeta\\omega_0\\theta' + \\omega_0^2\\sin\\theta = 0$. 0 is no damping."
+   },
+   "periods": {
+    "type": "integer",
+    "unit": "1",
+    "default": 10,
+    "minimum": 1,
+    "maximum": 1000,
+    "description": "Length of the time history, in exact undamped periods at this amplitude."
+   },
+   "steps_per_period": {
+    "type": "integer",
+    "unit": "1",
+    "default": 2000,
+    "minimum": 100,
+    "maximum": 20000,
+    "description": "RK4 steps in one exact period."
+   },
+   "small_angle_tolerance_pct": {
+    "type": "number",
+    "unit": "%",
+    "default": 1.0,
+    "minimum": 0.0001,
+    "maximum": 50.0,
+    "description": "Period error accepted from $T_0 = 2\\pi\\sqrt{L/g}$; sets the verdict and small_angle_limit_deg."
+   }
+  },
+  "required": []
+ },
+ "outputs": {
+  "small_angle_period_s": { "unit": "s", "description": "$T_0 = 2\\pi\\sqrt{L/g}$." },
+  "exact_period_s": { "unit": "s", "description": "Undamped period at this amplitude, $T_0 / \\operatorname{AGM}(1, \\cos(a/2))$." },
+  "period_ratio": { "unit": "1", "description": "$T / T_0 = 2K(\\sin(a/2)) / \\pi$." },
+  "small_angle_error_pct": { "unit": "%", "description": "$(T_0 - T) / T$: negative, the small-angle formula reads short." },
+  "small_angle_ok": { "description": "true when the error is within small_angle_tolerance_pct." },
+  "small_angle_limit_deg": { "unit": "deg", "description": "Largest amplitude at which $T_0$ stays within the tolerance." },
+  "natural_frequency_rad_per_s": { "unit": "rad/s", "description": "$\\omega_0 = \\sqrt{g/L}$." },
+  "rk4_period_s": { "unit": "s", "description": "Mean period of the time history, from its zero crossings; null when it never swings through." },
+  "rk4_period_rel_error": { "unit": "1", "description": "$|\\text{RK4 period} - \\text{exact}| / \\text{exact}$, no damping only." },
+  "energy_initial_J_per_kg": { "unit": "J/kg", "description": "$g L (1 - \\cos a)$." },
+  "energy_drift_rel": { "unit": "1", "description": "Largest $|E - E_0| / E_0$ over the history, no damping only." },
+  "energy_final_fraction": { "unit": "1", "description": "$E$ at the end over $E$ at release." },
+  "bottom_speed_m_per_s": { "unit": "m/s", "description": "$\\sqrt{2 g L (1 - \\cos a)}$: no damping, closed form." },
+  "rk4_bottom_speed_m_per_s": { "unit": "m/s", "description": "Bob speed at the first pass through the bottom, from the time history (with damping)." },
+  "bottom_tension_over_weight": { "unit": "1", "description": "Rod tension over the bob's weight at the first pass through the bottom, $1 + v^2 / (g L)$." },
+  "decay_rate_per_s": { "unit": "1/s", "description": "Measured: $\\ln(\\text{first amplitude} / \\text{last turning point})$ / time between them. Null without damping." },
+  "decay_rate_theory_per_s": { "unit": "1/s", "description": "$\\zeta\\omega_0$, the small-angle envelope rate." },
+  "damping_ratio_measured": { "unit": "1", "description": "decay_rate_per_s / $\\omega_0$." },
+  "amplitude_ratio_per_cycle": { "unit": "1", "description": "Amplitude after one cycle over the amplitude before, from the measured rate and period." },
+  "half_amplitude_time_s": { "unit": "s", "description": "$\\ln 2$ / measured decay rate." },
+  "damped_period_small_angle_s": { "unit": "s", "description": "$T_0 / \\sqrt{1 - \\zeta^2}$." },
+  "quality_factor": { "unit": "1", "description": "$1 / (2\\zeta)$." },
+  "amplitude_final_deg": { "unit": "deg", "description": "Size of the last turning point in the history." },
+  "turning_points": { "unit": "1" },
+  "steps": { "unit": "1" },
+  "step_s": { "unit": "s" },
+  "duration_s": { "unit": "s" },
+  "warnings": { "description": "Plain-word cautions." },
+  "trace_file": { "description": "out/trace.csv: t_s, theta_deg, omega_rad_per_s, energy_J_per_kg (at most about 4000 rows)." },
+  "peaks_file": { "description": "out/peaks.csv: t_s, theta_deg, amplitude_deg at every turning point." }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "small-angle formula $T_0 = 2\\pi\\sqrt{L/g}$: $L = 0.25\\,\\mathrm{m}$ with $g = \\pi^2\\,\\mathrm{m/s^2}$ is exactly 1 s; at $0.1^\\circ$ the ratio is the textbook series $1 + a^2/16 + 11 a^4/3072 = 1.00000019038592$ (closed forms, $10^{-9}$)",
+   "inputs": { "length_m": 0.25, "gravity_m_per_s2": 9.869604401089358, "amplitude_deg": 0.1, "periods": 2 },
+   "expect": {
+    "small_angle_period_s": { "value": 1.0, "rel_tol": 1e-9 },
+    "period_ratio": { "value": 1.0000001903859206, "rel_tol": 1e-9 },
+    "natural_frequency_rad_per_s": { "value": 6.283185307179586, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "$90^\\circ$: $T/T_0 = 2K(1/\\sqrt{2})/\\pi = \\Gamma(1/4)^2 / (2\\pi^{1.5}) = 1.1803405990161$ (lemniscate case; Abramowitz & Stegun table 17.1, $K(45^\\circ) = 1.85407467730137$); small-angle error $1/1.18034 - 1 = -15.2787$ %; closed forms, $10^{-9}$",
+   "inputs": { "length_m": 1.0, "amplitude_deg": 90.0, "periods": 2 },
+   "expect": {
+    "period_ratio": { "value": 1.1803405990160964, "rel_tol": 1e-9 },
+    "exact_period_s": { "value": 2.3682463462860106, "rel_tol": 1e-9 },
+    "small_angle_error_pct": { "value": -15.278691520602106, "rel_tol": 1e-8 },
+    "small_angle_ok": { "equals": false }
+   }
+  },
+  {
+   "name": "$60^\\circ$: $T/T_0 = 2K(1/2)/\\pi = 1.0731820071494$ (Abramowitz & Stegun table 17.1, $K(30^\\circ) = 1.68575035481260$; checked by the power series in $k^2$); closed form, $10^{-9}$",
+   "inputs": { "amplitude_deg": 60.0, "periods": 2 },
+   "expect": {
+    "period_ratio": { "value": 1.0731820071493645, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "$120^\\circ$: $T/T_0 = 2K(\\sin 60^\\circ)/\\pi = 1.3728805006183$ (Abramowitz & Stegun table 17.1, $K(60^\\circ) = 2.15651564749964$); closed form, $10^{-9}$",
+   "inputs": { "amplitude_deg": 120.0, "periods": 2 },
+   "expect": {
+    "period_ratio": { "value": 1.3728805006183509, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "RK4 against exact answers, release from horizontal with $L = g$ so $T_0 = 2\\pi$: period $2\\pi \\times 1.18034059901610 = 7.41629870920549$ s, bottom speed $\\sqrt{2 g L} = g\\sqrt{2}$, rod tension $3 \\times$ weight, energy conserved. RK4 at 2000 steps per period has a global error near $(\\omega h)^4 = 2 \\times 10^{-10}$, so $10^{-7}$ on the readings and $10^{-8}$ on the energy drift",
+   "inputs": { "length_m": 9.80665, "gravity_m_per_s2": 9.80665, "amplitude_deg": 90.0, "periods": 10, "steps_per_period": 2000 },
+   "expect": {
+    "small_angle_period_s": { "value": 6.283185307179586, "rel_tol": 1e-9 },
+    "rk4_period_s": { "value": 7.416298709205489, "rel_tol": 1e-7 },
+    "rk4_period_rel_error": { "max": 1e-7 },
+    "bottom_speed_m_per_s": { "value": 13.868697431446114, "rel_tol": 1e-9 },
+    "rk4_bottom_speed_m_per_s": { "value": 13.868697431446114, "rel_tol": 1e-7 },
+    "bottom_tension_over_weight": { "value": 3.0, "rel_tol": 1e-7 },
+    "energy_initial_J_per_kg": { "value": 96.1703842225, "rel_tol": 1e-9 },
+    "energy_drift_rel": { "max": 1e-8 },
+    "energy_final_fraction": { "value": 1.0, "abs_tol": 1e-8 }
+   }
+  },
+  {
+   "name": "light damping, linear theory: $\\zeta = 0.02$ with $\\omega_0 = 1$ rad/s gives an envelope $\\exp(-\\zeta\\omega_0 t)$, so decay rate 0.02 /s, period $2\\pi / \\sqrt{1 - \\zeta^2} = 6.28444232135785$ s, amplitude ratio per cycle $\\exp(-2\\pi\\zeta / \\sqrt{1 - \\zeta^2}) = 0.881889207074743$. Run at $0.1^\\circ$, where $\\sin\\theta$ differs from $\\theta$ by $a^2/6 = 5 \\times 10^{-7}$, hence $2 \\times 10^{-6}$",
+   "inputs": { "length_m": 9.80665, "gravity_m_per_s2": 9.80665, "amplitude_deg": 0.1, "damping_ratio": 0.02, "periods": 10, "steps_per_period": 2000 },
+   "expect": {
+    "decay_rate_per_s": { "value": 0.02, "rel_tol": 2e-6 },
+    "decay_rate_theory_per_s": { "value": 0.02, "rel_tol": 1e-9 },
+    "damping_ratio_measured": { "value": 0.02, "rel_tol": 2e-6 },
+    "rk4_period_s": { "value": 6.284442321357848, "rel_tol": 2e-6 },
+    "damped_period_small_angle_s": { "value": 6.284442321357848, "rel_tol": 1e-9 },
+    "amplitude_ratio_per_cycle": { "value": 0.881889207074743, "rel_tol": 2e-6 },
+    "half_amplitude_time_s": { "value": 34.657359027997266, "rel_tol": 2e-6 },
+    "quality_factor": { "value": 25.0, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "where the small-angle formula stops being good: by the series $T/T_0 = 1 + a^2/16 + 11 a^4/3072$, so $T_0/T = 1 - a^2/16 + a^4/3072$, a period error of $10^{-4}$ % is reached at $a = 0.004\\,\\mathrm{rad} \\times (1 + 4 \\times 10^{-8}) = 0.2291831276^\\circ$; $10^\\circ$ (error about $a^2/16 = 0.19$ %) is outside that tolerance; series truncation is below $10^{-9}$ here, $10^{-6}$",
+   "inputs": { "amplitude_deg": 10.0, "small_angle_tolerance_pct": 0.0001, "periods": 1 },
+   "expect": {
+    "small_angle_limit_deg": { "value": 0.22918312760162568, "rel_tol": 1e-6 },
+    "small_angle_ok": { "equals": false }
+   }
+  },
+  {
+   "name": "critical damping and beyond does not swing: $\\zeta = 2$ gives no zero crossing, so no period (null) and energy only falls (final fraction below 1)",
+   "inputs": { "amplitude_deg": 20.0, "damping_ratio": 2.0, "periods": 3 },
+   "expect": {
+    "turning_points": { "equals": 1 },
+    "energy_final_fraction": { "min": 0.0, "max": 1.0 },
+    "quality_factor": { "value": 0.25, "rel_tol": 1e-9 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Pendulum at any amplitude",
+  "verdict": {
+   "ok": "small_angle_ok",
+   "warnings": "warnings",
+   "pass": "The small-angle formula is good enough here",
+   "fail": "The small-angle formula is not good enough here",
+   "detail": { "key": "small_angle_error_pct", "label": "period error", "unit": "%", "digits": 3 }
+  },
+  "key": [
+   { "key": "exact_period_s", "label": "Exact period", "unit": "s", "digits": 6 },
+   { "key": "small_angle_period_s", "label": "Small-angle period", "unit": "s", "digits": 6 },
+   { "key": "period_ratio", "label": "Exact / small-angle", "digits": 6 },
+   { "key": "small_angle_limit_deg", "label": "Small-angle formula holds up to", "unit": "deg", "digits": 3 },
+   { "key": "rk4_period_s", "label": "Period in the time history", "unit": "s", "digits": 6 },
+   { "key": "energy_drift_rel", "label": "Energy drift (no damping)", "digits": 3 },
+   { "key": "rk4_bottom_speed_m_per_s", "label": "Speed at the bottom, first pass", "unit": "m/s", "digits": 4 },
+   { "key": "bottom_tension_over_weight", "label": "Rod tension at the bottom", "unit": "x weight", "digits": 4 },
+   { "key": "decay_rate_per_s", "label": "Amplitude decay rate", "unit": "1/s", "digits": 4 },
+   { "key": "half_amplitude_time_s", "label": "Time to half amplitude", "unit": "s", "digits": 4 },
+   { "key": "amplitude_final_deg", "label": "Amplitude at the end", "unit": "deg", "digits": 4 }
+  ],
+  "levers": [
+   { "key": "length_m", "label": "Length", "unit": "m" },
+   { "key": "amplitude_deg", "label": "Release angle", "unit": "deg" },
+   { "key": "damping_ratio", "label": "Damping ratio" },
+   { "key": "gravity_m_per_s2", "label": "Gravity", "unit": "m/s²" },
+   { "key": "small_angle_tolerance_pct", "label": "Accepted period error", "unit": "%" }
+  ],
+  "notes": [
+   "Point mass on a massless rigid rod, released from rest; damping is viscous (torque proportional to angular speed).",
+   "The exact period and the closed-form bottom speed are for no damping.",
+   "Above 90 deg a string would go slack: the figures hold for a rod."
+  ]
+ }
+}

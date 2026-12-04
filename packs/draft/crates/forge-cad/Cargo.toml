@@ -1,0 +1,18 @@
+[package]
+name = "bench-forge-cad"
+description = "ForgeCraft CAD import: STEP solids read with SolidCraft's B-rep kernel (solidcore, a Rust port of NVIDIA SMLib) into watertight, face-tagged surface meshes for analysis"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# SolidCraft's kernel (MIT OR Apache-2.0) and, through it, solidcore (Apache-2.0, NVIDIA).
+# Pinned; move the rev on its own commit after checking the import tests still pass.
+solidcraft-kernel = { git = "https://github.com/tangency-labs/solidcraft", rev = "1c1018aa6edaec3d69adec56ddfca1f1b95d8299" }
+solidcraft-geom = { git = "https://github.com/tangency-labs/solidcraft", rev = "1c1018aa6edaec3d69adec56ddfca1f1b95d8299" }
+# The kernel's plain geometry records (Vec3), at the rev SolidCraft pins.
+solidcore-record = { git = "https://github.com/tangency-labs/solidcore", rev = "f5e8e9a29e0c9b7cf6c4040a5bc8878382b3c62f" }
+serde = { workspace = true }

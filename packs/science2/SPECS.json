@@ -1,0 +1,383 @@
+{
+ "about": "Instruments of the science2 pack: field, job and the known answers each is admitted on. Written 2026-12-02.",
+ "instruments": {
+  "truss2d": {
+   "name": "truss2d",
+   "bin": "bench-truss2d",
+   "field": "Mechanics, CAD and finite elements",
+   "job": "2D pin-jointed truss by the direct stiffness method: nodes, members (E, A), supports and point loads give member axial forces and stresses, node displacements, reactions and the worst utilisation against a yield stress.",
+   "known_answers": "single bar: extension PL/(EA); symmetric two-bar truss under an apex load P: member force P/(2 sin t), apex deflection PL/(2 EA sin^2 t); a determinate three-member triangle solved by the method of joints; reactions balance the loads."
+  },
+  "torsion_shaft": {
+   "name": "torsion_shaft",
+   "bin": "bench-torsion-shaft",
+   "field": "Mechanics, CAD and finite elements",
+   "job": "Round shaft in torsion, solid or hollow, stepped in segments; from torque or power and speed: peak shear stress, twist per segment and total, torsional stiffness, safety factor against shear yield.",
+   "known_answers": "tau = 16 T/(pi d^3); twist = T L/(G J) with J = pi d^4/32, hollow J = pi (D^4 - d^4)/32; P = T omega; segments in series add twists."
+  },
+  "hertz_contact": {
+   "name": "hertz_contact",
+   "bin": "bench-hertz-contact",
+   "field": "Mechanics, CAD and finite elements",
+   "job": "Hertz contact of two elastic bodies (sphere on sphere, sphere on flat, parallel cylinders): contact radius or half-width, peak and mean pressure, approach, largest subsurface shear and its depth.",
+   "known_answers": "sphere on flat: a = (3 F R/(4 E*))^(1/3), p0 = 3F/(2 pi a^2), approach a^2/R; line contact: b = sqrt(4 F R/(pi L E*)), p0 = 2F/(pi b L); 1/E* = (1-nu1^2)/E1 + (1-nu2^2)/E2; peak shear about 0.31 p0 at depth 0.48 a for nu = 0.3."
+  },
+  "spring_design": {
+   "name": "spring_design",
+   "bin": "bench-spring-design",
+   "field": "Mechanics, CAD and finite elements",
+   "job": "Helical compression spring from wire and coil diameter, active coils, shear modulus, free length and load: rate, deflection, shear stress with the Wahl factor, solid length and clash margin, buckling check, surge frequency, safety factor.",
+   "known_answers": "k = G d^4/(8 D^3 N); tau = Kw 8 F D/(pi d^3), Kw = (4C-1)/(4C-4) + 0.615/C with C = D/d; solid length from coil count; surge f = 0.5 sqrt(k/m) for fixed ends."
+  },
+  "plate_bending": {
+   "name": "plate_bending",
+   "bin": "bench-plate-bending",
+   "field": "Mechanics, CAD and finite elements",
+   "job": "Thin rectangular plate simply supported on all four edges under uniform pressure or a central point load, by the Navier double sine series: largest deflection, bending moments and stresses, convergence with the number of terms; deflection csv.",
+   "known_answers": "square plate, uniform load: w_max = 0.00406 q a^4/D and M_max = 0.0479 q a^2 for nu = 0.3 (Timoshenko and Woinowsky-Krieger, Theory of Plates and Shells, simply supported plate table); b/a = 2: 0.01013 q a^4/D; D = E h^3/(12 (1 - nu^2)); a long plate tends to the strip value 5 q a^4/(384 D)."
+  },
+  "bolt_joint": {
+   "name": "bolt_joint",
+   "bin": "bench-bolt-joint",
+   "field": "Mechanics, CAD and finite elements",
+   "job": "Preloaded bolted joint: bolt and clamped-member stiffness (frustum method), joint constant, preload from tightening torque, bolt and clamp load under an external tension, safety factors against yield, separation and fatigue (Goodman).",
+   "known_answers": "C = kb/(kb + km); bolt load Fi + C P, clamp load Fi - (1 - C) P; separation at P = Fi/(1 - C); T = K F d; a rod has k = A E/L; two stiffnesses in series."
+  },
+  "pendulum": {
+   "name": "pendulum",
+   "bin": "bench-pendulum",
+   "field": "Dynamics and control",
+   "job": "Rigid pendulum at any amplitude with optional damping: exact period by the arithmetic-geometric mean, an RK4 time history, energy drift and the error of the small-angle formula; trace csv.",
+   "known_answers": "T0 = 2 pi sqrt(L/g); T/T0 = 2K(sin(a/2))/pi: 1.18034 at 90 deg, 1.07318 at 60 deg; RK4 period matches the exact one; energy conserved without damping; light damping: amplitude decays as exp(-zeta w t)."
+  },
+  "modal_chain": {
+   "name": "modal_chain",
+   "bin": "bench-modal-chain",
+   "field": "Dynamics and control",
+   "job": "Spring-mass chain with n degrees of freedom (fixed-fixed, fixed-free or free-free; uniform or per-element masses and stiffnesses): natural frequencies, mode shapes, effective modal masses for base excitation.",
+   "known_answers": "uniform fixed-fixed chain: w_j = 2 sqrt(k/m) sin(j pi/(2(n+1))); uniform fixed-free: w_j = 2 sqrt(k/m) sin((2j-1) pi/(2(2n+1))); two equal masses fixed-free: w^2 = (3 -+ sqrt 5)/2 k/m; free-free has one zero mode; effective masses sum to the total mass."
+  },
+  "lqr": {
+   "name": "lqr",
+   "bin": "bench-lqr",
+   "field": "Dynamics and control",
+   "job": "Linear-quadratic regulator for a small continuous state-space plant (A, B, Q, R; up to about 6 states): gain, Riccati solution, closed-loop poles and damping, response to an initial condition as csv.",
+   "known_answers": "double integrator with Q = I, R = 1: K = [1, sqrt 3], P = [[sqrt 3, 1],[1, sqrt 3]]; scalar plant x' = a x + b u: P = r (a + sqrt(a^2 + b^2 q/r))/b^2; the Riccati residual is zero; closed-loop poles in the left half-plane."
+  },
+  "bode_margins": {
+   "name": "bode_margins",
+   "bin": "bench-bode-margins",
+   "field": "Dynamics and control",
+   "job": "Frequency response of a transfer function given by numerator and denominator coefficients, with optional dead time: gain and phase margins, crossover frequencies, bandwidth, resonant peak; bode csv.",
+   "known_answers": "L = K/(s(s+1)(s+2)): phase crossover at sqrt 2 rad/s and gain margin 6/K (15.563 dB at K = 1); first-order lag at its corner: -3.0103 dB and -45 deg; integrator 1/s: phase margin 90 deg at 1 rad/s; with dead time T the margin drops by T rad at w = 1; second-order resonant peak 1/(2 z sqrt(1 - z^2))."
+  },
+  "kalman_filter": {
+   "name": "kalman_filter",
+   "bin": "bench-kalman-filter",
+   "field": "Dynamics and control",
+   "job": "Linear Kalman filter for a small state-space model (F, H, Q, R; measurements inline or csv): filtered states, innovation statistics, steady-state gain and covariance, RMS error against truth when given.",
+   "known_answers": "scalar random walk: steady prior variance P = (q + sqrt(q^2 + 4 q r))/2 and gain P/(P + r); constant state with q = 0 and a diffuse prior: estimate equals the running mean and P_n = r/n; noise-free measurements of a constant-velocity target recover the velocity exactly."
+  },
+  "rigid_body_spin": {
+   "name": "rigid_body_spin",
+   "bin": "bench-rigid-body-spin",
+   "field": "Dynamics and control",
+   "job": "Torque-free rotation of a rigid body by Euler's equations (RK4): angular velocity history, conserved energy and angular momentum, precession rate, stability of spin about each principal axis.",
+   "known_answers": "axisymmetric body: body-frame precession rate (I3 - I1)/I1 * w3; energy and |L| conserved to tolerance; spin near the intermediate axis grows, near the smallest and largest axes it stays bounded; a sphere keeps a constant angular velocity."
+  },
+  "thin_film": {
+   "name": "thin_film",
+   "bin": "bench-thin-film",
+   "field": "Waves, optics and circuits",
+   "job": "Multilayer thin-film stack by the transfer-matrix method: reflectance and transmittance against wavelength and angle for s and p polarisation, complex indices allowed; spectrum csv.",
+   "known_answers": "bare glass n = 1.5 at normal incidence: R = 4 %; quarter-wave layer with n1 = sqrt(n0 ns): R = 0 at the design wavelength; quarter-wave n1 = 1.38 on ns = 1.52: R = ((n0 ns - n1^2)/(n0 ns + n1^2))^2 = 1.26 %; a half-wave layer leaves the bare-substrate value; Brewster angle atan(n2/n1): Rp = 0; R + T = 1 with no absorption."
+  },
+  "filter_design": {
+   "name": "filter_design",
+   "bin": "bench-filter-design",
+   "field": "Waves, optics and circuits",
+   "job": "Passive LC ladder filter synthesis: Butterworth or Chebyshev, low-pass, high-pass or band-pass, of order n for a cutoff and impedance: prototype values, inductors and capacitors, attenuation at a stop frequency; response csv.",
+   "known_answers": "Butterworth g_k = 2 sin((2k-1) pi/(2n)): n = 3 gives 1, 2, 1 and n = 5 gives 0.618, 1.618, 2, 1.618, 0.618; -3.0103 dB at cutoff; attenuation 10 log10(1 + (f/fc)^(2n)); L = g R/(2 pi fc), C = g/(2 pi fc R); Chebyshev ripple equals the design ripple at the passband edge."
+  },
+  "transmission_line": {
+   "name": "transmission_line",
+   "bin": "bench-transmission-line",
+   "field": "Waves, optics and circuits",
+   "job": "Transmission lines: characteristic impedance of coaxial line and microstrip (Hammerstad), reflection coefficient, standing-wave ratio, return loss, input impedance of a loaded line, quarter-wave and single-stub matching.",
+   "known_answers": "air coax: Z0 = (eta0/(2 pi)) ln(D/d) = 59.96 ln(D/d) ohm; quarter-wave line: Zin = Z0^2/ZL; short-circuited eighth-wave line: Zin = j Z0; 100 ohm on a 50 ohm line: reflection 1/3, SWR 2, return loss 9.542 dB; matched load: 0; half-wave line repeats the load."
+  },
+  "diffraction": {
+   "name": "diffraction",
+   "bin": "bench-diffraction",
+   "field": "Waves, optics and circuits",
+   "job": "Fraunhofer diffraction by a single slit, double slit, N-slit grating and circular aperture: intensity against angle, zeros and maxima, resolving power, Rayleigh limit; pattern csv.",
+   "known_answers": "single slit: zeros at sin t = m lambda/a, first side maximum 4.72 % of the peak at beta = 1.4303 pi; circular aperture: first zero at 1.21967 lambda/D, first bright ring 1.75 %; grating: maxima at d sin t = m lambda, resolving power m N; double slit: fringe spacing lambda L/d."
+  },
+  "antenna_array": {
+   "name": "antenna_array",
+   "bin": "bench-antenna-array",
+   "field": "Waves, optics and circuits",
+   "job": "Uniform linear antenna array: array factor against angle for N elements, spacing and progressive phase, optional taper: beam direction, half-power beamwidth, first sidelobe level, nulls, directivity, grating-lobe check; pattern csv.",
+   "known_answers": "broadside uniform array: nulls at cos t = m lambda/(N d); first sidelobe tends to -13.26 dB for large N; half-wave spacing broadside: directivity = N; steering: peak where k d cos t + beta = 0; N = 2: no sidelobe; beamwidth about 0.886 lambda/(N d) rad for large N."
+  },
+  "fiber_modes": {
+   "name": "fiber_modes",
+   "bin": "bench-fiber-modes",
+   "field": "Waves, optics and circuits",
+   "job": "Step-index optical fibre and slab waveguide: numerical aperture, V number, single-mode cutoff wavelength, number of modes, effective index of LP01 by solving the characteristic equation, mode-field diameter (Marcuse).",
+   "known_answers": "NA = sqrt(n1^2 - n2^2); V = 2 pi a NA/lambda; single mode below V = 2.405 (first zero of J0, 2.404826); many modes: about V^2/2; symmetric slab: TE mode count = ceil(V/(pi/2)) with slab V = (pi d/lambda) NA... state the convention; effective index lies between n2 and n1."
+  },
+  "sasa": {
+   "name": "sasa",
+   "bin": "bench-sasa",
+   "field": "Structural biology",
+   "job": "Solvent-accessible surface area by Shrake-Rupley (probe 1.4 A) from PDB text or a file: total, per-residue and per-chain area, polar and apolar parts, relative accessibility, buried residues.",
+   "known_answers": "isolated atom of radius r: 4 pi (r + 1.4)^2; two equal spheres of expanded radius R at distance d < 2R: each exposes 2 pi R (R + d/2); an atom fully inside a neighbour: 0; area converges as sphere points grow."
+  },
+  "hbond_find": {
+   "name": "hbond_find",
+   "bin": "bench-hbond-find",
+   "field": "Structural biology",
+   "job": "Hydrogen bonds and salt bridges from PDB text or a file by geometry (donor-acceptor distance and angle; backbone amide hydrogens placed from geometry): list with distances and angles, counts by type, backbone i to i+4 pairs.",
+   "known_answers": "constructed donor-acceptor pairs just inside and just outside the distance and angle cutoffs; a salt bridge found at 3.0 A and not at 5.0 A; the placed amide H lies 1.01 A from N in the plane of C(i-1), N, CA; counts on a hand-built set."
+  },
+  "tm_score": {
+   "name": "tm_score",
+   "bin": "bench-tm-score",
+   "field": "Structural biology",
+   "job": "TM-score, GDT-TS and RMSD between two structures with the same residues (CA atoms from PDB text or files, matched by residue number): superposition, per-residue distances, d0, score normalised by the reference length.",
+   "known_answers": "identical structures: TM = 1, RMSD = 0, GDT = 100; a rotated and translated copy: the same; d0(L) = 1.24 (L - 15)^(1/3) - 1.8 (L = 100: 3.652); every pair at distance d0 in a fixed frame scores 1/2 per residue; half the residues moved far away: TM tends to 0.5."
+  },
+  "backbone_build": {
+   "name": "backbone_build",
+   "bin": "bench-backbone-build",
+   "field": "Structural biology",
+   "job": "Build a protein backbone (N, CA, C, O) from a sequence and phi, psi, omega angles with ideal bond geometry: PDB out, end-to-end distance, rise and residues per turn, radius of gyration; presets for alpha helix, 3-10 helix, beta strand, polyproline II.",
+   "known_answers": "consecutive CA-CA = 3.80 A for trans omega whatever phi and psi; alpha helix (-57, -47): rise 1.5 A per residue and 3.6 residues per turn; dihedrals measured back from the built atoms equal the inputs; bond lengths and angles equal the ideal values used."
+  },
+  "elastic_network": {
+   "name": "elastic_network",
+   "bin": "bench-elastic-network",
+   "field": "Structural biology",
+   "job": "Gaussian and anisotropic network models on CA atoms (cutoff, spring constant) from PDB text or a file: slowest modes, predicted fluctuations and B-factors, correlation with the file's B-factors, hinge residues, mode collectivity.",
+   "known_answers": "GNM of a straight chain with nearest-neighbour contacts only: Kirchhoff eigenvalues 2 - 2 cos(k pi/N), k = 0..N-1, exactly one zero; ANM of a non-collinear structure: exactly six zero modes; eigenvalues sum to the trace; two nodes and one spring: one nonzero mode of value 2 gamma."
+  },
+  "lddt_score": {
+   "name": "lddt_score",
+   "bin": "bench-lddt-score",
+   "field": "Structural biology",
+   "job": "lDDT (local distance difference test; CA or all atoms, 15 A inclusion radius, thresholds 0.5, 1, 2 and 4 A) of a model against a reference, per residue and overall, without superposition.",
+   "known_answers": "identical structures: 1.0; a rotated and translated copy: 1.0; one residue moved far away loses only its own pairs (count them on a small constructed set); every distance off by 0.75 A: 0.75 (three of four thresholds pass)."
+  },
+  "peptide_fragments": {
+   "name": "peptide_fragments",
+   "bin": "bench-peptide-fragments",
+   "field": "Mass spectrometry",
+   "job": "Peptide fragment ions: b and y (and a, c, z) series m/z for a sequence at chosen charges with fixed and variable modifications, precursor m/z; match an observed peak list within a ppm tolerance and report coverage.",
+   "known_answers": "from monoisotopic element masses: glycine residue 57.02146, water 18.01056, proton 1.00728; b1 of G = 58.0287; for any peptide b_i + y_(n-i) = [M+H]+ + 1.00728; PEPTIDE: [M+H]+ = 800.3672 and y1 = 148.0604."
+  },
+  "formula_from_mass": {
+   "name": "formula_from_mass",
+   "bin": "bench-formula-from-mass",
+   "field": "Mass spectrometry",
+   "job": "Candidate elemental formulas (C, H, N, O, S, P, halogens within limits) for a measured monoisotopic mass or an m/z with adduct, within a ppm tolerance: ring-and-double-bond equivalents, nitrogen rule, H/C limits, ranked by error.",
+   "known_answers": "180.06339 Da within 5 ppm includes C6H12O6 (RDBE 1); [M+H]+ 195.08765 gives C8H10N4O2 (RDBE 6); benzene C6H6 has RDBE 4; RDBE = C - H/2 + N/2 + 1; ppm error computed exactly; a tight tolerance returns one formula."
+  },
+  "charge_deconvolution": {
+   "name": "charge_deconvolution",
+   "bin": "bench-charge-deconvolution",
+   "field": "Mass spectrometry",
+   "job": "Deconvolute an electrospray charge-state envelope: from m/z peaks (and intensities) find the charge states and the neutral mass with its spread; predict the envelope for a mass.",
+   "known_answers": "adjacent peaks m1 > m2: z1 = (m2 - 1.00728)/(m1 - m2); peaks generated for M = 16951.5 at z = 10 to 20 recover M within 0.01 Da; a noise-free two-peak case is exact; a peak that fits no charge is flagged."
+  },
+  "protein_digest": {
+   "name": "protein_digest",
+   "bin": "bench-protein-digest",
+   "field": "Mass spectrometry",
+   "job": "In-silico protease digestion (trypsin with the proline rule, Lys-C, chymotrypsin, Glu-C, CNBr) of a protein sequence with missed cleavages: peptides, positions, monoisotopic and average masses, m/z at charges 1 to 3, coverage in a mass window.",
+   "known_answers": "trypsin cuts after K or R but not before P: a constructed sequence gives a hand-countable peptide list; with no missed cleavages the peptide masses sum to the protein mass + (n - 1) water; peptide count with up to m missed cleavages from n pieces: n + (n-1) + ... + (n-m); masses from element masses."
+  },
+  "kendrick_defect": {
+   "name": "kendrick_defect",
+   "bin": "bench-kendrick-defect",
+   "field": "Mass spectrometry",
+   "job": "Kendrick mass analysis: convert a peak list to the Kendrick scale for a repeat unit (CH2, C2H4O, CF2 and others), mass defects, group peaks into homologous series, series length and repeat counts.",
+   "known_answers": "CH2 scale factor 14/14.01565; alkanes CnH(2n+2) built from element masses share one Kendrick mass defect to 1e-6; with unit C2H4O (44.02621) the PEG oligomers line up; two different series are separated."
+  },
+  "resolving_power": {
+   "name": "resolving_power",
+   "bin": "bench-resolving-power",
+   "field": "Mass spectrometry",
+   "job": "Mass resolving power: FWHM and resolution from a profile peak, the resolution needed to separate two formulas, separation of isobars, peak-width scaling on time-of-flight and Orbitrap analysers.",
+   "known_answers": "CO and N2 (27.99491 and 28.00615 from element masses): m/dm = 2 490; a Gaussian of width sigma has FWHM 2.35482 sigma; Orbitrap resolution scales as 1/sqrt(m/z); two equal Gaussians one FWHM apart: valley computed in closed form."
+  },
+  "restriction_map": {
+   "name": "restriction_map",
+   "bin": "bench-restriction-map",
+   "field": "Genomics",
+   "job": "Restriction digest of a DNA sequence, linear or circular, with named enzymes (common sites built in, IUPAC degenerate codes, custom sites): cut positions on both strands, fragment sizes, overhang type, single cutters, gel-like size table.",
+   "known_answers": "constructed sequences with sites at known positions; circular with n cuts gives n fragments, linear n + 1; fragment sizes sum to the length; EcoRI G^AATTC leaves a 4-nt 5' overhang; a palindromic site is counted once; a degenerate site matches every expansion."
+  },
+  "kmer_spectrum": {
+   "name": "kmer_spectrum",
+   "bin": "bench-kmer-spectrum",
+   "field": "Genomics",
+   "job": "k-mer counting on DNA reads or one sequence (canonical or not): spectrum histogram, distinct and unique k-mers, Shannon entropy, linguistic complexity, genome-size estimate from the spectrum peak, most over-represented k-mers.",
+   "known_answers": "a homopolymer of length L: one distinct k-mer counted L - k + 1 times; a de Bruijn sequence B(4, k) read cyclically: every k-mer exactly once and entropy 2k bits; total k-mers = sum (L_i - k + 1); a k-mer and its reverse complement merge when canonical."
+  },
+  "hardy_weinberg": {
+   "name": "hardy_weinberg",
+   "bin": "bench-hardy-weinberg",
+   "field": "Genomics",
+   "job": "Hardy-Weinberg analysis from genotype counts (two or more alleles): allele frequencies, expected counts, chi-square and exact-test p-values, inbreeding coefficient, carrier frequency from a recessive disease incidence.",
+   "known_answers": "counts exactly as p^2 : 2pq : q^2 give chi-square 0 and F = 0; 298 / 489 / 213 (the MN blood group textbook example): p = 0.5425, chi-square = 0.222; incidence 1/2500: carriers 2pq = 0.0392; only heterozygotes: F = -1; chi-square with 1 df: p(3.8415) = 0.05."
+  },
+  "phylo_tree": {
+   "name": "phylo_tree",
+   "bin": "bench-phylo-tree",
+   "field": "Genomics",
+   "job": "Evolutionary distances from aligned DNA sequences (p-distance, Jukes-Cantor, Kimura two-parameter) or a distance matrix, and a tree by neighbour joining and UPGMA: Newick text, branch lengths, cophenetic check.",
+   "known_answers": "Jukes-Cantor d = -(3/4) ln(1 - 4p/3): p = 0.3 gives 0.38312; the five-taxon neighbour-joining example with distances ab 5, ac 9, ad 9, ae 8, bc 10, bd 10, be 9, cd 8, ce 7, de 3 gives branches a 2, b 3, c 4, d 2, e 1 and internal 3 and 2; an additive matrix is recovered exactly by NJ, an ultrametric one by UPGMA."
+  },
+  "ld_stats": {
+   "name": "ld_stats",
+   "bin": "bench-ld-stats",
+   "field": "Genomics",
+   "job": "Linkage disequilibrium between two biallelic loci from haplotype counts (or unphased genotype counts by EM): D, D', r^2, chi-square, haplotype frequencies; decay of D over generations for a recombination rate.",
+   "known_answers": "haplotype frequencies equal to the products: D = 0 and r^2 = 0; only AB and ab present: D' = 1 and r^2 = 1; D = pAB - pA pB; r^2 = D^2/(pA(1-pA) pB(1-pB)); chi-square = r^2 n; D_t = D0 (1 - r)^t; EM on phase-unambiguous genotypes returns the true counts."
+  },
+  "primer_check": {
+   "name": "primer_check",
+   "bin": "bench-primer-check",
+   "field": "Genomics",
+   "job": "PCR primer quality check without thermodynamic tables: length, GC %, GC clamp, runs and repeats, self- and cross-complementarity (longest 3' complementary stretch), hairpin stems, Wallace and Marmur-Doty melting estimates, amplicon size on a template.",
+   "known_answers": "Wallace: Tm = 2(A+T) + 4(G+C); Marmur-Doty: 64.9 + 41 (G + C - 16.4)/N; a palindromic primer is fully self-complementary; the reverse primer's reverse complement found on the template gives the hand-computed amplicon length; GC % by count."
+  },
+  "stoich_balance": {
+   "name": "stoich_balance",
+   "bin": "bench-stoich-balance",
+   "field": "Chemistry",
+   "job": "Balance a chemical equation (ionic ones too, with charge) by an integer null space; molar masses from formulas with brackets and hydrates; limiting reagent, theoretical and percent yield, excess left over.",
+   "known_answers": "C3H8 + O2 -> CO2 + H2O: 1, 5, 3, 4; KMnO4 + HCl -> KCl + MnCl2 + H2O + Cl2: 2, 16, 2, 2, 8, 5; MnO4- + Fe2+ + H+ -> Mn2+ + Fe3+ + H2O: 1, 5, 8, 1, 5, 4; 4 g H2 with 16 g O2: O2 limits, 18.0 g water; CuSO4.5H2O molar mass 249.68."
+  },
+  "gas_eos": {
+   "name": "gas_eos",
+   "bin": "bench-gas-eos",
+   "field": "Chemistry",
+   "job": "Real-gas equations of state (ideal, van der Waals, Redlich-Kwong, Peng-Robinson) from critical temperature, critical pressure and acentric factor given as inputs: compressibility, molar volumes, fugacity coefficient, saturation pressure by equal fugacity; isotherm csv.",
+   "known_answers": "critical compressibility: van der Waals 0.375, Redlich-Kwong 1/3, Peng-Robinson 0.3074; Z tends to 1 at low pressure; ideal gas 22.414 L/mol at 273.15 K and 101325 Pa; at the critical point the cubic has a triple root; van der Waals second virial coefficient b - a/(R T)."
+  },
+  "reaction_network": {
+   "name": "reaction_network",
+   "bin": "bench-reaction-network",
+   "field": "Chemistry",
+   "job": "Mass-action kinetics of a reaction network written as text (A + B -> C; k = ...; reversible allowed), integrated with a stiff-safe adaptive method: concentration histories, final state, half-lives, mass balance, times of maxima; csv.",
+   "known_answers": "A -> B: [A] = A0 exp(-k t), half-life ln 2/k; A -> B -> C: B peaks at t = ln(k1/k2)/(k1 - k2) with the Bateman value; A <=> B ends at [B]/[A] = kf/kr; 2A -> B with rate k[A]^2 per reaction: 1/[A] = 1/A0 + 2 k t; total atoms conserved."
+  },
+  "huckel_mo": {
+   "name": "huckel_mo",
+   "bin": "bench-huckel-mo",
+   "field": "Chemistry",
+   "job": "Hueckel molecular-orbital theory for a conjugated pi system given as atoms and bonds (heteroatom parameters optional): orbital energies in alpha and beta, coefficients, pi-electron energy, delocalisation energy, HOMO-LUMO gap, charges and bond orders.",
+   "known_answers": "ethylene: alpha +- beta; butadiene: +-1.618 and +-0.618 beta, E = 4 alpha + 4.472 beta; benzene: 2, 1, 1, -1, -1, -2 beta, delocalisation energy 2 beta, every bond order 2/3; allyl: +-sqrt 2 beta and 0; cyclobutadiene: a degenerate non-bonding pair."
+  },
+  "vle_flash": {
+   "name": "vle_flash",
+   "bin": "bench-vle-flash",
+   "field": "Chemistry",
+   "job": "Vapour-liquid equilibrium of an ideal mixture (Raoult's law; Antoine coefficients given as inputs per component): bubble and dew points at a pressure or temperature, isothermal flash by Rachford-Rice, relative volatility; T-x-y csv.",
+   "known_answers": "a pure component boils where its own Antoine pressure equals P (bubble = dew); binary at fixed T: P_bubble = x1 P1 + x2 P2 and y1 = x1 P1/P; dew pressure 1/(y1/P1 + y2/P2); vapour fraction 0 at the bubble point and 1 at the dew point; z = (1 - b) x + b y holds."
+  },
+  "arrhenius_fit": {
+   "name": "arrhenius_fit",
+   "bin": "bench-arrhenius-fit",
+   "field": "Chemistry",
+   "job": "Arrhenius and Eyring analysis of rate constants at several temperatures: activation energy, pre-exponential factor, activation enthalpy, entropy and free energy with standard errors; predicted rate and shelf life at another temperature; Q10.",
+   "known_answers": "exact data from Ea = 50 kJ/mol and A = 1e10 give both back; two points: Ea = R ln(k2/k1)/(1/T1 - 1/T2); a rate that doubles from 298 K to 308 K has Ea = 52.89 kJ/mol; Eyring: k = (kB T/h) exp(-dG/(R T))."
+  },
+  "uncertainty": {
+   "name": "uncertainty",
+   "bin": "bench-uncertainty",
+   "field": "Measurement and data",
+   "job": "Measurement uncertainty budget (GUM): a formula given as text over named inputs with standard uncertainties and optional correlations gives the combined standard uncertainty by numeric sensitivities, the expanded uncertainty with effective degrees of freedom (Welch-Satterthwaite), a contribution table, and a Monte Carlo cross-check with a fixed seed.",
+   "known_answers": "y = a + b: u = sqrt(ua^2 + ub^2); y = a b: relative uncertainties add in quadrature; y = x^2: u = 2 x ux; a - b fully correlated with equal u: 0; density m/(pi r^2 h): relative u = sqrt(um^2 + 4 ur^2 + uh^2) in relative terms; Monte Carlo agrees within its sampling error."
+  },
+  "spectrum_fft": {
+   "name": "spectrum_fft",
+   "bin": "bench-spectrum-fft",
+   "field": "Measurement and data",
+   "job": "Spectrum of a sampled signal (inline or csv): windowed FFT and Welch power spectral density, peak frequencies with interpolation, amplitudes, total harmonic distortion, SNR, SINAD, effective bits, noise floor; spectrum csv.",
+   "known_answers": "a sine of amplitude A exactly on a bin: peak amplitude A, RMS A/sqrt 2; Parseval: the PSD integrates to the variance; two tones found at their frequencies; square wave: odd harmonics at 1/n and THD = sqrt(pi^2/8 - 1) = 48.34 %; an ideal N-bit quantised sine: SNR about 6.02 N + 1.76 dB."
+  },
+  "hypothesis_test": {
+   "name": "hypothesis_test",
+   "bin": "bench-hypothesis-test",
+   "field": "Measurement and data",
+   "job": "Classical tests on small data sets: one-sample, paired and two-sample t (Student and Welch), one-way ANOVA, chi-square goodness of fit and independence, with exact p-values (own incomplete beta and gamma functions), effect sizes and confidence intervals.",
+   "known_answers": "t with 1 df: two-sided p(t = 1) = 0.5; t with 2 df: p(4.3027) = 0.05; chi-square with 2 df: p = exp(-x/2), so p(5.9915) = 0.05; F(1, n) = t^2 gives the same p; identical groups: t = 0 and p = 1; large df: p(1.96) tends to 0.05."
+  },
+  "calibration_curve": {
+   "name": "calibration_curve",
+   "bin": "bench-calibration-curve",
+   "field": "Measurement and data",
+   "job": "Instrument calibration: weighted or unweighted straight-line (and quadratic) fit of response against standard concentration, residuals, R^2, standard errors, detection and quantitation limits (3.3 s/slope and 10 s/slope), inverse prediction of an unknown with its confidence interval, lack-of-fit check.",
+   "known_answers": "an exact line y = 2x + 1: slope 2, intercept 1, residuals 0; least-squares formulas on a five-point set worked by hand; inverse prediction x0 = (y0 - a)/b with s_x0 = (s/b) sqrt(1/m + 1/n + (y0 - ybar)^2/(b^2 Sxx)); LOD = 3.3 s/b."
+  },
+  "control_chart": {
+   "name": "control_chart",
+   "bin": "bench-control-chart",
+   "field": "Measurement and data",
+   "job": "Statistical process control: X-bar and R, X-bar and S, individuals and moving range charts from subgrouped data, with the control-chart constants computed from first principles (d2, d3, c4 by integration), rule violations, capability Cp, Cpk, Pp, Ppk and expected parts per million outside the limits.",
+   "known_answers": "d2(2) = 2/sqrt(pi) = 1.12838; d2(5) = 2.32593; c4(n) = sqrt(2/(n-1)) Gamma(n/2)/Gamma((n-1)/2), c4(5) = 0.93999; A2(5) = 3/(d2 sqrt 5) = 0.577; a centred process with sigma = (USL - LSL)/6: Cp = Cpk = 1 and 2 700 ppm; a 1.5 sigma shift at Cp = 2: 3.4 ppm."
+  },
+  "allan_deviation": {
+   "name": "allan_deviation",
+   "bin": "bench-allan-deviation",
+   "field": "Measurement and data",
+   "job": "Allan deviation of a frequency or sensor time series (overlapping estimator, logarithmic averaging times): white-noise, random-walk and bias-instability regions, random-walk coefficient, the minimum and its averaging time; csv.",
+   "known_answers": "pure linear drift y = a t: ADEV = a tau/sqrt 2 exactly; a constant signal: 0; alternating +1, -1 samples at tau0: ADEV(tau0) = sqrt 2 * ... work it by hand from the definition; white noise of deviation s from a fixed-seed generator: slope -1/2 within sampling error."
+  },
+  "orbit_kepler": {
+   "name": "orbit_kepler",
+   "bin": "bench-orbit-kepler",
+   "field": "Space and orbits",
+   "job": "Two-body orbits about any central body given by its GM (Earth by default): state vector to classical elements and back, period, energy, speeds at periapsis and apoapsis (vis-viva), propagation by Kepler's equation; orbit csv.",
+   "known_answers": "circular orbit: v = sqrt(GM/r), T = 2 pi sqrt(r^3/GM) (400 km above R = 6378.137 km with GM = 398600.4418 km^3/s^2: 7.669 km/s); a sidereal-day period (86164.09 s) gives r = 42 164 km; escape speed = sqrt 2 times circular; elements -> state -> elements round trip; energy and angular momentum conserved by propagation; propagating one period returns the start."
+  },
+  "orbit_transfer": {
+   "name": "orbit_transfer",
+   "bin": "bench-orbit-transfer",
+   "field": "Space and orbits",
+   "job": "Orbital manoeuvres between coplanar circular or elliptic orbits: Hohmann and bi-elliptic transfers, plane change (separate or combined at apoapsis), phasing; delta-v per burn, transfer time, propellant by the rocket equation for a specific impulse.",
+   "known_answers": "Hohmann from vis-viva: dv1 = sqrt(GM/r1)(sqrt(2 r2/(r1 + r2)) - 1), dv2 = sqrt(GM/r2)(1 - sqrt(2 r1/(r1 + r2))), time pi sqrt(a^3/GM); 300 km to geostationary: total about 3.89 km/s in 5.275 h (Vallado quotes 5.26 h from a 191.3 km start); bi-elliptic is cheaper than Hohmann above r2/r1 = 15.58 and never below 11.94; plane change dv = 2 v sin(di/2); dv = Isp g0 ln(m0/m1); same orbit: 0."
+  },
+  "crystal_lattice": {
+   "name": "crystal_lattice",
+   "bin": "bench-crystal-lattice",
+   "field": "Materials and crystals",
+   "job": "Crystallography of a unit cell (seven systems; lattice parameters, centring, atoms per cell with masses): cell volume, d-spacings for hkl, Bragg angles for a wavelength with the reflection conditions for P, I, F and diamond, theoretical density, packing fraction and nearest-neighbour distance for sc, bcc, fcc, hcp and diamond; powder pattern csv.",
+   "known_answers": "packing: fcc 0.74048, bcc 0.68017, sc 0.52360, diamond 0.34009; fcc a = 3.6149 A with M = 63.546: 8.935 g/cm^3; cubic d = a/sqrt(h^2 + k^2 + l^2); a = 5.4310 A: d111 = 3.1356 A and 2 theta = 28.44 deg at 1.5406 A; bcc: h + k + l even; fcc: all odd or all even; triclinic volume formula reduces to abc for right angles."
+  },
+  "diffusion_solid": {
+   "name": "diffusion_solid",
+   "bin": "bench-diffusion-solid",
+   "field": "Materials and crystals",
+   "job": "Diffusion in solids: Arrhenius diffusivity from D0 and Q given as inputs, concentration profile for a constant-surface source (erfc) and a thin-film source (Gaussian), depth for a target concentration, equivalent time at another temperature, finite-slab series solution and homogenisation time; profile csv.",
+   "known_answers": "own erf: erf(0.5) = 0.5204999, erf(1) = 0.8427008; C = Cs - (Cs - C0) erf(x/(2 sqrt(D t))); the halfway concentration lies at x = 0.4769 * 2 sqrt(D t); depth grows as sqrt(t): 4 times the time gives twice the depth; D at two temperatures returns Q; the slab series matches erfc at early times; a thin film conserves mass."
+  },
+  "nernst_cell": {
+   "name": "nernst_cell",
+   "bin": "bench-nernst-cell",
+   "field": "Electrochemistry and batteries",
+   "job": "Electrochemical cell thermodynamics: two half-reactions with standard potentials given as inputs, electrons, activities and temperature give standard and actual cell voltage (Nernst), free energy, equilibrium constant, pH dependence, concentration cells; Faraday's-law mass and charge for electrolysis.",
+   "known_answers": "half-cells at +0.34 V and -0.76 V with n = 2: 1.10 V, dG = -212.27 kJ/mol, log10 K = 37.19 at 25 C; R T ln 10/F = 59.159 mV at 298.15 K; a 10:1 concentration cell with n = 1: 59.16 mV; a hydrogen electrode moves -59.16 mV per pH unit; 1 A for 1 h deposits 1.1855 g of a metal with M = 63.546 and n = 2."
+  },
+  "battery_ecm": {
+   "name": "battery_ecm",
+   "bin": "bench-battery-ecm",
+   "field": "Electrochemistry and batteries",
+   "job": "Battery cell equivalent-circuit model (open-circuit voltage against state of charge given as points, series resistance, one or two RC pairs, capacity): terminal voltage, state of charge, heat and energy over a current profile (constant, pulse or csv), time to the cut-off voltage, round-trip efficiency, series and parallel pack scaling; csv.",
+   "known_answers": "constant current from full with no cut-off: runtime = capacity/current; the instant drop is I R0; after a pulse the RC voltage relaxes as I R1 exp(-t/(R1 C1)) (36.79 % at one time constant); zero current: terminal voltage = open-circuit voltage; energy balance: chemical = delivered + resistive heat; n cells in series multiply the voltage by n."
+  }
+ }
+}

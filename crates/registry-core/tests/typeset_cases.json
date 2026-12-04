@@ -1,0 +1,200 @@
+{
+ "about": "How text is shown to people. Math is marked with $…$ (parsed, never guessed); text without $ is shown as written; units and numbers have their own exact formatting. Checked by invntr-registry-core and, through `invntr typeset`, by site/check.py.",
+ "plain": [
+  [
+   "decay $e^{-t/\\tau}$ with $k_B T$",
+   "decay e^(−t/τ) with k_B T"
+  ],
+  [
+   "Costs \\$5 and $x^2$",
+   "Costs $5 and x²"
+  ],
+  [
+   "marked text guesses nothing: A2 steel, x^2 outside, $y_0$",
+   "marked text guesses nothing: A2 steel, x^2 outside, y₀"
+  ],
+  [
+   "broken $\\frac{a}{b$ stays",
+   "broken $\\frac{a}{b$ stays"
+  ],
+  [
+   "unmarked text is shown as written: x^2, sqrt(2), z1..zm, A2 steel, R2",
+   "unmarked text is shown as written: x^2, sqrt(2), z1..zm, A2 steel, R2"
+  ],
+  [
+   "$T = 2\\pi\\sqrt{L/g}$, $\\mathrm{H_2O}$, $60^\\circ$",
+   "T = 2π√(L/g), H₂O, 60°"
+  ],
+  [
+   "$\\chi^2$ band from $F^{-1}(p) = -2 \\ln(1 - p)$",
+   "χ² band from F⁻¹(p) = −2 ln(1 − p)"
+  ]
+ ],
+ "html": [
+  [
+   "$x^2$ & y",
+   "<math><msup><mi>x</mi><mn>2</mn></msup></math> &amp; y"
+  ],
+  [
+   "see out/a.csv and $\\alpha$",
+   "see <code>out/a.csv</code> and <math><mi>α</mi></math>"
+  ],
+  [
+   "Writes out/response.csv, out/poles.csv.",
+   "Writes <code>out/response.csv</code>, <code>out/poles.csv</code>."
+  ],
+  [
+   "abs_tol on rel_tol",
+   "<code>abs_tol</code> on <code>rel_tol</code>"
+  ],
+  [
+   "a < b & \"c\"",
+   "a &lt; b &amp; &quot;c&quot;"
+  ],
+  [
+   "x^2 < y",
+   "x^2 &lt; y"
+  ]
+ ],
+ "sentences": [
+  [
+   "Euler-Bernoulli beam, finite elements. Cantilever or simply supported. Readings: max deflection; file deflection.csv (x, deflection).",
+   [
+    "Euler-Bernoulli beam, finite elements.",
+    "Cantilever or simply supported.",
+    "Readings: max deflection; file deflection.csv (x, deflection)."
+   ]
+  ],
+  [
+   "Uses e.g. NumPy. Then more.",
+   [
+    "Uses e.g. NumPy.",
+    "Then more."
+   ]
+  ],
+  [
+   "Silva and Bruus 2014 (see Fig. 3). Next",
+   [
+    "Silva and Bruus 2014 (see Fig. 3).",
+    "Next"
+   ]
+  ],
+  [
+   "J. Smith wrote it. Done.",
+   [
+    "J. Smith wrote it.",
+    "Done."
+   ]
+  ],
+  [
+   "rel 1e-9. Next sentence",
+   [
+    "rel 1e-9.",
+    "Next sentence"
+   ]
+  ],
+  [
+   "One only",
+   [
+    "One only"
+   ]
+  ],
+  [
+   "Gives $a. B$ here. Next one.",
+   [
+    "Gives $a. B$ here.",
+    "Next one."
+   ]
+  ]
+ ],
+ "units": [
+  [
+   "m^2",
+   "m²"
+  ],
+  [
+   "kg/m^3",
+   "kg/m³"
+  ],
+  [
+   "s^-1",
+   "s⁻¹"
+  ],
+  [
+   "1/s",
+   "1/s"
+  ],
+  [
+   "deg",
+   "°"
+  ],
+  [
+   "degC",
+   "°C"
+  ],
+  [
+   "deg/s^2",
+   "°/s²"
+  ],
+  [
+   "ohm",
+   "Ω"
+  ],
+  [
+   "kohm",
+   "kΩ"
+  ],
+  [
+   "um",
+   "µm"
+  ],
+  [
+   "us",
+   "µs"
+  ],
+  [
+   "1/um",
+   "1/µm"
+  ],
+  [
+   "N m",
+   "N m"
+  ],
+  [
+   "J/(mol K)",
+   "J/(mol K)"
+  ],
+  [
+   "Pa m^6/mol^2",
+   "Pa m⁶/mol²"
+  ],
+  [
+   "Å^2",
+   "Å²"
+  ],
+  [
+   "mm2",
+   "mm²"
+  ],
+  [
+   "1",
+   ""
+  ],
+  [
+   "%",
+   "%"
+  ],
+  [
+   "rpm",
+   "rpm"
+  ],
+  [
+   "mA h/g",
+   "mA h/g"
+  ],
+  [
+   "model length",
+   "model length"
+  ]
+ ]
+}

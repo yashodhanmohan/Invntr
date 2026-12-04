@@ -1,0 +1,551 @@
+{
+ "name": "hbond_find",
+ "version": "0.1.1",
+ "summary": "Hydrogen bonds and salt bridges in a protein from PDB/mmCIF by geometry: donor-acceptor distance and D-H...A angle, backbone amide H placed on the C(i-1)-N-CA bisector, counts by type (bb-bb, sc-bb, bb-sc, sc-sc), backbone $i \\to i+4$ helix pairs, Asp/Glu-Lys/Arg salt bridges.",
+ "command": [
+  "{dir}/bin/bench-hbond-find"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-hbond-find"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "structure_text": {
+    "type": "string",
+    "description": "PDB (ATOM records) or mmCIF text. HETATM, water and ligands are not read."
+   },
+   "structure_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "A PDB or mmCIF file, used when structure_text is empty."
+   },
+   "chain": {
+    "type": "string",
+    "default": "",
+    "description": "Only this chain; empty reads every chain."
+   },
+   "dist_max_A": {
+    "type": "number",
+    "unit": "Å",
+    "default": 3.5,
+    "minimum": 2.0,
+    "maximum": 5.0,
+    "description": "Largest donor-acceptor distance for an H-bond."
+   },
+   "angle_min_deg": {
+    "type": "number",
+    "unit": "deg",
+    "default": 120.0,
+    "minimum": 90.0,
+    "maximum": 180.0,
+    "description": "Smallest D-H...A angle, applied where the donor's H is known (backbone N)."
+   },
+   "salt_bridge_max_A": {
+    "type": "number",
+    "unit": "Å",
+    "default": 4.0,
+    "minimum": 2.0,
+    "maximum": 8.0,
+    "description": "Largest carboxylate O to Lys/Arg N distance for a salt bridge."
+   },
+   "nh_bond_A": {
+    "type": "number",
+    "unit": "Å",
+    "default": 1.01,
+    "minimum": 0.9,
+    "maximum": 1.2,
+    "description": "N-H length of a placed amide hydrogen."
+   },
+   "peptide_bond_max_A": {
+    "type": "number",
+    "unit": "Å",
+    "default": 2.0,
+    "minimum": 1.2,
+    "maximum": 3.0,
+    "description": "C(i-1)-N(i) distance above which the chain is taken as broken (no H placed)."
+   },
+   "include_his_salt_bridges": {
+    "type": "boolean",
+    "default": false,
+    "description": "Count His ND1/NE2 as a base for salt bridges."
+   }
+  }
+ },
+ "outputs": {
+  "atoms_read": {
+   "unit": "1"
+  },
+  "residues": {
+   "unit": "1"
+  },
+  "chains": {
+   "unit": "1"
+  },
+  "donors": {
+   "unit": "1"
+  },
+  "acceptors": {
+   "unit": "1"
+  },
+  "amide_h_placed": {
+   "unit": "1"
+  },
+  "amide_h_from_file": {
+   "unit": "1"
+  },
+  "placed_h_bond_max_dev_A": {
+   "unit": "Å"
+  },
+  "placed_h_out_of_plane_max_A": {
+   "unit": "Å"
+  },
+  "hbond_count": {
+   "unit": "1"
+  },
+  "hbond_bb_bb": {
+   "unit": "1",
+   "description": "backbone N-H to backbone O"
+  },
+  "hbond_sc_bb": {
+   "unit": "1",
+   "description": "side-chain donor to backbone O"
+  },
+  "hbond_bb_sc": {
+   "unit": "1",
+   "description": "backbone N-H to side-chain acceptor"
+  },
+  "hbond_sc_sc": {
+   "unit": "1"
+  },
+  "hbond_distance_only": {
+   "unit": "1",
+   "description": "bonds from side-chain donors, judged on distance alone; a give-or-take pair (OH...OH, OH...His N) is counted once"
+  },
+  "helix_i4_count": {
+   "unit": "1",
+   "description": "backbone O(i) to N-H(i+4), same chain"
+  },
+  "turn_i3_count": {
+   "unit": "1",
+   "description": "backbone O(i) to N-H(i+3), same chain"
+  },
+  "salt_bridge_count": {
+   "unit": "1"
+  },
+  "mean_distance_DA_A": {
+   "unit": "Å"
+  },
+  "mean_angle_DHA_deg": {
+   "unit": "deg"
+  },
+  "shortest_distance_DA_A": {
+   "unit": "Å"
+  },
+  "warnings": {},
+  "hbonds": {
+   "units": {
+    "*.distance_DA_A": "Å",
+    "*.distance_HA_A": "Å",
+    "*.angle_DHA_deg": "deg",
+    "*.seq_sep": "1"
+   }
+  },
+  "i4_pairs": {
+   "units": {
+    "*.distance_DA_A": "Å"
+   }
+  },
+  "salt_bridges": {
+   "units": {
+    "*.distance_A": "Å"
+   }
+  },
+  "placed_h": {
+   "units": {
+    "*.x_A": "Å",
+    "*.y_A": "Å",
+    "*.z_A": "Å",
+    "*.n_h_A": "Å",
+    "*.out_of_plane_A": "Å",
+    "*.angle_C_N_H_deg": "deg",
+    "*.angle_CA_N_H_deg": "deg"
+   }
+  },
+  "hbonds.csv": {},
+  "salt_bridges.csv": {},
+  "amide_h.csv": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "N-H...O at D-A 3.49 A, just inside 3.5 A, angle 180 (exact construction): 1 bb-bb bond, H...A = 3.49 - 1.01 = 2.48 A; placed H = (-1.01, 0, 0) on the C(i-1)-N-CA bisector, in plane, C-N-H $= 180^\\circ - \\arctan(15/8)$ (closed form)",
+   "inputs": {
+    "structure_text": "ATOM      1  C   GLY A   1       0.624   1.170   0.000  1.00  0.00           C\nATOM      2  N   GLY A   2       0.000   0.000   0.000  1.00  0.00           N\nATOM      3  CA  GLY A   2       0.688  -1.290   0.000  1.00  0.00           C\nATOM      4  O   GLY B  10      -3.490   0.000   0.000  1.00  0.00           O\nEND\n"
+   },
+   "expect": {
+    "hbond_count": {
+     "equals": 1
+    },
+    "hbond_bb_bb": {
+     "equals": 1
+    },
+    "amide_h_placed": {
+     "equals": 1
+    },
+    "hbonds.0.distance_DA_A": {
+     "value": 3.49,
+     "abs_tol": 1e-09
+    },
+    "hbonds.0.distance_HA_A": {
+     "value": 2.48,
+     "abs_tol": 1e-09
+    },
+    "hbonds.0.angle_DHA_deg": {
+     "value": 180.0,
+     "abs_tol": 1e-06
+    },
+    "placed_h.0.x_A": {
+     "value": -1.01,
+     "abs_tol": 1e-09
+    },
+    "placed_h.0.y_A": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    },
+    "placed_h.0.z_A": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "placed_h.0.n_h_A": {
+     "value": 1.01,
+     "rel_tol": 1e-09
+    },
+    "placed_h.0.out_of_plane_A": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "placed_h.0.angle_C_N_H_deg": {
+     "value": 118.07248693585296,
+     "abs_tol": 1e-06
+    },
+    "placed_h.0.angle_CA_N_H_deg": {
+     "value": 118.07248693585296,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "same donor, O at D-A 3.51 A, just outside 3.5 A (exact construction): no H-bond",
+   "inputs": {
+    "structure_text": "ATOM      1  C   GLY A   1       0.624   1.170   0.000  1.00  0.00           C\nATOM      2  N   GLY A   2       0.000   0.000   0.000  1.00  0.00           N\nATOM      3  CA  GLY A   2       0.688  -1.290   0.000  1.00  0.00           C\nATOM      4  O   GLY B  10      -3.510   0.000   0.000  1.00  0.00           O\nEND\n"
+   },
+   "expect": {
+    "hbond_count": {
+     "equals": 0
+    },
+    "amide_h_placed": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "angle cutoff 120 deg: O at D-H...A $= \\arccos(-0.6) = 126.87^\\circ$ is kept, O at $\\arccos(-5/13) = 112.62^\\circ$ is dropped (Pythagorean constructions, exact); H...A = 2.0 A, D-A $= \\sqrt{2.21^2 + 1.6^2}$",
+   "inputs": {
+    "structure_text": "ATOM      1  C   GLY A   1       0.624   1.170   0.000  1.00  0.00           C\nATOM      2  N   GLY A   2       0.000   0.000   0.000  1.00  0.00           N\nATOM      3  CA  GLY A   2       0.688  -1.290   0.000  1.00  0.00           C\nATOM      4  O   GLY B  10      -2.210   1.600   0.000  1.00  0.00           O\nATOM      5  O   GLY B  20      -2.010   2.400   0.000  1.00  0.00           O\nEND\n"
+   },
+   "expect": {
+    "hbond_count": {
+     "equals": 1
+    },
+    "hbonds.0.acceptor": {
+     "equals": "B 10 GLY O"
+    },
+    "hbonds.0.angle_DHA_deg": {
+     "value": 126.86989764584402,
+     "abs_tol": 1e-06
+    },
+    "hbonds.0.distance_HA_A": {
+     "value": 2.0,
+     "abs_tol": 1e-09
+    },
+    "hbonds.0.distance_DA_A": {
+     "value": 2.728387802347753,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "angle cutoff raised to 127 deg: the $\\arccos(-0.6) = 126.87^\\circ$ bond is now just outside, none kept",
+   "inputs": {
+    "structure_text": "ATOM      1  C   GLY A   1       0.624   1.170   0.000  1.00  0.00           C\nATOM      2  N   GLY A   2       0.000   0.000   0.000  1.00  0.00           N\nATOM      3  CA  GLY A   2       0.688  -1.290   0.000  1.00  0.00           C\nATOM      4  O   GLY B  10      -2.210   1.600   0.000  1.00  0.00           O\nATOM      5  O   GLY B  20      -2.010   2.400   0.000  1.00  0.00           O\nEND\n",
+    "angle_min_deg": 127.0
+   },
+   "expect": {
+    "hbond_count": {
+     "equals": 0
+    }
+   }
+  },
+  {
+   "name": "salt bridge: Asp OD1 to Lys NZ at 3.0 A found, to Arg NE at 5.0 A not (cutoff 4.0 A, exact construction); the Lys NZ...OD1 pair is also 1 sc-sc H-bond on distance alone",
+   "inputs": {
+    "structure_text": "ATOM      1  OD1 ASP A  10       0.000   0.000   0.000  1.00  0.00           O\nATOM      2  NZ  LYS B  20       3.000   0.000   0.000  1.00  0.00           N\nATOM      3  NE  ARG B  30       0.000   5.000   0.000  1.00  0.00           N\nEND\n"
+   },
+   "expect": {
+    "salt_bridge_count": {
+     "equals": 1
+    },
+    "salt_bridges.0.base": {
+     "equals": "B 20 LYS"
+    },
+    "salt_bridges.0.distance_A": {
+     "value": 3.0,
+     "abs_tol": 1e-09
+    },
+    "hbond_count": {
+     "equals": 1
+    },
+    "hbond_sc_sc": {
+     "equals": 1
+    },
+    "hbond_distance_only": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "hand-built set, counts known by construction: 1 bb-bb (O1 to NH5, an $i \\to i+4$ pair), 1 sc-bb (Ser OG 2.8 A), 1 bb-sc (NH61 to Asp OD1 3.0 A), 1 sc-sc (Lys-Glu 3.0 A, also the one salt bridge); Pro N (no amide H) and Thr OG1 at 3.8 A give none",
+   "inputs": {
+    "structure_text": "ATOM      1  O   ALA A   1       7.100   0.000   0.000  1.00  0.00           O\nATOM      2  C   GLY A   4      10.624   1.170   0.000  1.00  0.00           C\nATOM      3  N   GLY A   5      10.000   0.000   0.000  1.00  0.00           N\nATOM      4  CA  GLY A   5      10.688  -1.290   0.000  1.00  0.00           C\nATOM      5  OG  SER A  20       0.000  20.000   0.000  1.00  0.00           O\nATOM      6  O   ALA A  30       0.000  22.800   0.000  1.00  0.00           O\nATOM      7  NZ  LYS A  40       0.000  40.000   0.000  1.00  0.00           N\nATOM      8  OE1 GLU A  50       3.000  40.000   0.000  1.00  0.00           O\nATOM      9  C   GLY A  60       0.624  61.170   0.000  1.00  0.00           C\nATOM     10  N   GLY A  61       0.000  60.000   0.000  1.00  0.00           N\nATOM     11  CA  GLY A  61       0.688  58.710   0.000  1.00  0.00           C\nATOM     12  OD1 ASP A  70      -3.000  60.000   0.000  1.00  0.00           O\nATOM     13  C   GLY A  80       0.624  81.170   0.000  1.00  0.00           C\nATOM     14  N   PRO A  81       0.000  80.000   0.000  1.00  0.00           N\nATOM     15  CA  PRO A  81       0.688  78.710   0.000  1.00  0.00           C\nATOM     16  O   ALA A  90      -2.900  80.000   0.000  1.00  0.00           O\nATOM     17  OG1 THR A 100       0.000 100.000   0.000  1.00  0.00           O\nATOM     18  O   ALA A 110       0.000 103.800   0.000  1.00  0.00           O\nEND\n"
+   },
+   "expect": {
+    "hbond_count": {
+     "equals": 4
+    },
+    "hbond_bb_bb": {
+     "equals": 1
+    },
+    "hbond_sc_bb": {
+     "equals": 1
+    },
+    "hbond_bb_sc": {
+     "equals": 1
+    },
+    "hbond_sc_sc": {
+     "equals": 1
+    },
+    "hbond_distance_only": {
+     "equals": 2
+    },
+    "helix_i4_count": {
+     "equals": 1
+    },
+    "i4_pairs.0.acceptor_O": {
+     "equals": "A 1 ALA"
+    },
+    "i4_pairs.0.donor_NH": {
+     "equals": "A 5 GLY"
+    },
+    "salt_bridge_count": {
+     "equals": 1
+    },
+    "amide_h_placed": {
+     "equals": 2
+    }
+   }
+  },
+  {
+   "name": "counted once by construction: two Ser OG 2.8 A apart can each give or take, with no hydrogens that is 1 sc-sc bond (not 2); a Tyr OH 2.7 A from a His NE2 likewise 1; total 2, both on distance alone",
+   "inputs": {
+    "structure_text": "ATOM      1  OG  SER A  20       0.000  20.000   0.000  1.00  0.00           O\nATOM      2  OG  SER A  30       0.000  22.800   0.000  1.00  0.00           O\nATOM      3  OH  TYR A  40       0.000  60.000   0.000  1.00  0.00           O\nATOM      4  NE2 HIS A  50       2.700  60.000   0.000  1.00  0.00           N\nEND\n"
+   },
+   "expect": {
+    "hbond_count": {
+     "equals": 2
+    },
+    "hbond_sc_sc": {
+     "equals": 2
+    },
+    "hbond_distance_only": {
+     "equals": 2
+    },
+    "hbonds.0.distance_DA_A": {
+     "value": 2.8,
+     "abs_tol": 1e-09
+    },
+    "hbonds.1.distance_DA_A": {
+     "value": 2.7,
+     "abs_tol": 1e-09
+    },
+    "salt_bridge_count": {
+     "equals": 0
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Hydrogen bonds and salt bridges",
+  "key": [
+   {
+    "key": "hbond_count",
+    "label": "H-bonds",
+    "digits": 0
+   },
+   {
+    "key": "hbond_bb_bb",
+    "label": "Backbone-backbone",
+    "digits": 0
+   },
+   {
+    "key": "helix_i4_count",
+    "label": "Helix i→i+4 pairs",
+    "digits": 0
+   },
+   {
+    "key": "salt_bridge_count",
+    "label": "Salt bridges",
+    "digits": 0
+   },
+   {
+    "key": "hbond_distance_only",
+    "label": "Judged on distance alone",
+    "digits": 0
+   },
+   {
+    "key": "mean_distance_DA_A",
+    "label": "Mean D–A distance",
+    "unit": "Å",
+    "digits": 3
+   },
+   {
+    "key": "mean_angle_DHA_deg",
+    "label": "Mean D–H…A angle",
+    "unit": "deg",
+    "digits": 1
+   },
+   {
+    "key": "amide_h_placed",
+    "label": "Amide H placed",
+    "digits": 0
+   }
+  ],
+  "tables": [
+   {
+    "key": "hbonds",
+    "title": "Hydrogen bonds",
+    "row": "#",
+    "columns": [
+     {
+      "key": "donor",
+      "label": "Donor"
+     },
+     {
+      "key": "acceptor",
+      "label": "Acceptor"
+     },
+     {
+      "key": "type",
+      "label": "Type"
+     },
+     {
+      "key": "distance_DA_A",
+      "label": "D–A",
+      "unit": "Å",
+      "digits": 2
+     },
+     {
+      "key": "distance_HA_A",
+      "label": "H…A",
+      "unit": "Å",
+      "digits": 2
+     },
+     {
+      "key": "angle_DHA_deg",
+      "label": "D–H…A",
+      "unit": "deg",
+      "digits": 1
+     }
+    ]
+   },
+   {
+    "key": "salt_bridges",
+    "title": "Salt bridges",
+    "row": "#",
+    "columns": [
+     {
+      "key": "acid",
+      "label": "Acid"
+     },
+     {
+      "key": "acid_atom",
+      "label": "O"
+     },
+     {
+      "key": "base",
+      "label": "Base"
+     },
+     {
+      "key": "base_atom",
+      "label": "N"
+     },
+     {
+      "key": "distance_A",
+      "label": "O–N",
+      "unit": "Å",
+      "digits": 2
+     }
+    ]
+   },
+   {
+    "key": "i4_pairs",
+    "title": "Backbone i→i+4 pairs",
+    "row": "#",
+    "columns": [
+     {
+      "key": "acceptor_O",
+      "label": "O(i)"
+     },
+     {
+      "key": "donor_NH",
+      "label": "N-H(i+4)"
+     },
+     {
+      "key": "distance_DA_A",
+      "label": "N–O",
+      "unit": "Å",
+      "digits": 2
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "dist_max_A",
+    "label": "Max D–A distance",
+    "unit": "Å"
+   },
+   {
+    "key": "angle_min_deg",
+    "label": "Min D–H…A angle",
+    "unit": "deg"
+   },
+   {
+    "key": "salt_bridge_max_A",
+    "label": "Salt-bridge cutoff",
+    "unit": "Å"
+   },
+   {
+    "key": "chain",
+    "label": "Chain"
+   }
+  ],
+  "notes": [
+   "Side-chain donors carry no hydrogen here: their bonds are judged on distance alone. Two atoms that can both give and take (two hydroxyls, a hydroxyl and a His N) count as one bond.",
+   "Backbone N-H is placed on the outer bisector of C(i-1)-N-CA; proline and chain starts have none.",
+   "HETATM records (water, ligands) are not read."
+  ]
+ }
+}

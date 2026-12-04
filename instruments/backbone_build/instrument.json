@@ -1,0 +1,586 @@
+{
+ "name": "backbone_build",
+ "version": "0.1.1",
+ "summary": "Builds a protein backbone (N, CA, C, O) from a sequence and $\\phi$, $\\psi$, $\\omega$ with ideal bond lengths and angles (internal coordinates, NeRF placement). Writes a PDB, measures every bond, angle and dihedral back from the atoms, and reports end-to-end distance, radius of gyration and, for a regular chain, the exact helix screw: rise, residues per turn, handedness. Presets: alpha helix, $3_{10}$ helix, beta strand, polyproline II, extended.",
+ "command": [
+  "{dir}/bin/bench-backbone-build"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-backbone-build"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "sequence": {
+    "type": "string",
+    "default": "AEAAAKEAAAKEAAAKA",
+    "description": "One-letter amino acid codes, 2 to 500 residues. Only the backbone is built; the letters name the residues in the PDB."
+   },
+   "preset": {
+    "type": "string",
+    "enum": [
+     "alpha_helix",
+     "helix_3_10",
+     "beta_strand",
+     "beta_parallel",
+     "polyproline_ii",
+     "extended",
+     "custom"
+    ],
+    "default": "alpha_helix",
+    "description": "Textbook ($\\phi$, $\\psi$): alpha_helix (-57, -47), helix_3_10 (-49, -26), beta_strand antiparallel (-139, 135), beta_parallel (-119, 113), polyproline_ii (-75, 145), extended (180, 180). custom takes phi_deg and psi_deg."
+   },
+   "phi_deg": {
+    "type": "number",
+    "minimum": -360,
+    "maximum": 360,
+    "unit": "deg",
+    "description": "$\\phi$ = C(i-1)-N-CA-C, IUPAC sign; only with preset custom."
+   },
+   "psi_deg": {
+    "type": "number",
+    "minimum": -360,
+    "maximum": 360,
+    "unit": "deg",
+    "description": "$\\psi$ = N-CA-C-N(i+1); only with preset custom."
+   },
+   "omega_deg": {
+    "type": "number",
+    "minimum": -360,
+    "maximum": 360,
+    "default": 180,
+    "unit": "deg",
+    "description": "$\\omega$ = CA-C-N(i+1)-CA(i+1): $180^\\circ$ trans, $0^\\circ$ cis."
+   },
+   "phi_list_deg": {
+    "type": "array",
+    "unit": "deg",
+    "items": {
+     "type": "number",
+     "unit": "deg"
+    },
+    "description": "One $\\phi$ per residue (the first is unused); overrides the preset."
+   },
+   "psi_list_deg": {
+    "type": "array",
+    "unit": "deg",
+    "items": {
+     "type": "number",
+     "unit": "deg"
+    },
+    "description": "One $\\psi$ per residue (sets O of the last residue too); overrides the preset."
+   },
+   "omega_list_deg": {
+    "type": "array",
+    "unit": "deg",
+    "items": {
+     "type": "number",
+     "unit": "deg"
+    },
+    "description": "One $\\omega$ per residue (the last is unused); overrides omega_deg."
+   },
+   "bond_n_ca_A": {
+    "type": "number",
+    "default": 1.458,
+    "minimum": 1.0,
+    "maximum": 2.0,
+    "unit": "Å",
+    "description": "Ideal N-CA bond length (Engh and Huber 1991)."
+   },
+   "bond_ca_c_A": {
+    "type": "number",
+    "default": 1.525,
+    "minimum": 1.0,
+    "maximum": 2.0,
+    "unit": "Å",
+    "description": "Ideal CA-C bond length."
+   },
+   "bond_c_n_A": {
+    "type": "number",
+    "default": 1.329,
+    "minimum": 1.0,
+    "maximum": 2.0,
+    "unit": "Å",
+    "description": "Ideal peptide C-N bond length."
+   },
+   "bond_c_o_A": {
+    "type": "number",
+    "default": 1.231,
+    "minimum": 1.0,
+    "maximum": 2.0,
+    "unit": "Å",
+    "description": "Ideal carbonyl C=O bond length."
+   },
+   "angle_n_ca_c_deg": {
+    "type": "number",
+    "default": 111.0,
+    "minimum": 90,
+    "maximum": 150,
+    "unit": "deg",
+    "description": "Ideal N-CA-C angle ($\\tau$)."
+   },
+   "angle_ca_c_n_deg": {
+    "type": "number",
+    "default": 116.2,
+    "minimum": 90,
+    "maximum": 150,
+    "unit": "deg",
+    "description": "Ideal CA-C-N angle."
+   },
+   "angle_c_n_ca_deg": {
+    "type": "number",
+    "default": 121.7,
+    "minimum": 90,
+    "maximum": 150,
+    "unit": "deg",
+    "description": "Ideal C-N-CA angle."
+   },
+   "angle_ca_c_o_deg": {
+    "type": "number",
+    "default": 120.8,
+    "minimum": 90,
+    "maximum": 150,
+    "unit": "deg",
+    "description": "Ideal CA-C=O angle; O lies in the peptide plane, so O-C-N = 360 - CA-C-N - CA-C-O."
+   }
+  }
+ },
+ "outputs": {
+  "ok": {
+   "description": "geometry_ok and clash_free."
+  },
+  "geometry_ok": {
+   "description": "Every bond, angle and dihedral measured back from the atoms is within $10^{-6}$ of the request."
+  },
+  "clash_free": {
+   "description": "No two atoms of residues two or more apart closer than 2.2 Å (a gross steric clash)."
+  },
+  "n_residues": {
+   "unit": "1"
+  },
+  "n_atoms": {
+   "unit": "1"
+  },
+  "rise_A": {
+   "unit": "Å",
+   "description": "Shift along the helix axis per residue (exact screw of one residue onto the next); null when $\\phi$, $\\psi$, $\\omega$ vary."
+  },
+  "residues_per_turn": {
+   "unit": "1"
+  },
+  "rotation_per_residue_deg": {
+   "unit": "deg",
+   "description": "Signed: positive right-handed."
+  },
+  "pitch_A": {
+   "unit": "Å"
+  },
+  "radius_ca_A": {
+   "unit": "Å",
+   "description": "Distance of CA from the helix axis."
+  },
+  "end_to_end_A": {
+   "unit": "Å",
+   "description": "CA(1) to CA(n)."
+  },
+  "end_to_end_n_c_A": {
+   "unit": "Å",
+   "description": "N(1) to C(n)."
+  },
+  "contour_ca_A": {
+   "unit": "Å",
+   "description": "Sum of consecutive CA-CA distances."
+  },
+  "rg_ca_A": {
+   "unit": "Å"
+  },
+  "rg_backbone_A": {
+   "unit": "Å",
+   "description": "Radius of gyration of N, CA, C, O, unweighted."
+  },
+  "o_n_i3_A": {
+   "unit": "Å",
+   "description": "Mean O(i) to N(i+3): $3_{10}$ helix hydrogen-bond distance."
+  },
+  "o_n_i4_A": {
+   "unit": "Å",
+   "description": "Mean O(i) to N(i+4): alpha helix hydrogen-bond distance."
+  },
+  "min_nonbonded_A": {
+   "unit": "Å",
+   "description": "Closest atoms of residues two or more apart."
+  },
+  "max_dihedral_error_deg": {
+   "unit": "deg"
+  },
+  "max_bond_error_A": {
+   "unit": "Å"
+  },
+  "max_angle_error_deg": {
+   "unit": "deg"
+  },
+  "ca_ca_A": {
+   "description": "Shortest and longest consecutive CA-CA distance.",
+   "units": {
+    "*": "Å"
+   }
+  },
+  "bond_lengths_A": {
+   "description": "min and max of each bond measured from the atoms: n_ca, ca_c, c_n, c_o.",
+   "units": {
+    "*.*": "Å"
+   }
+  },
+  "bond_angles_deg": {
+   "description": "min and max of each bond angle measured from the atoms: n_ca_c, ca_c_n, c_n_ca, ca_c_o, o_c_n.",
+   "units": {
+    "*.*": "deg"
+   }
+  },
+  "built": {
+   "description": "phi_deg, psi_deg, omega_deg per residue, measured from the atoms (null where undefined).",
+   "units": {
+    "*.*": "deg"
+   }
+  },
+  "handedness": {
+   "description": "right, left or none (a 2-fold screw or a straight chain); null when the chain is not regular."
+  },
+  "regular": {
+   "description": "$\\phi$, $\\psi$ and $\\omega$ are the same along the chain."
+  },
+  "warnings": {},
+  "files": {
+   "description": "out/backbone.pdb (centred), out/residues.csv, out/atoms.csv, out/scene.glb"
+  }
+ },
+ "replay_rel_tol": 1e-09,
+ "selftest": [
+  {
+   "name": "CA-CA = 3.803955 A for trans $\\omega$ whatever $\\phi$ and $\\psi$: 1-4 distance law $d^2 = l_1^2+l_2^2+l_3^2-2l_1l_2\\cos a_1-2l_2l_3\\cos a_2+2l_1l_3(\\cos a_1\\cos a_2-\\sin a_1\\sin a_2\\cos\\omega)$, $\\omega=180^\\circ$ (rel $10^{-9}$, double precision); O-C-N = 360-116.2-120.8 = $123^\\circ$ (planar $\\mathrm{sp^2}$ carbon)",
+   "inputs": {
+    "sequence": "GAVLIPFMWS",
+    "preset": "custom",
+    "phi_list_deg": [
+     0,
+     -60,
+     -150,
+     75,
+     -90,
+     -65,
+     60,
+     -120,
+     170,
+     -45
+    ],
+    "psi_list_deg": [
+     140,
+     -40,
+     160,
+     20,
+     0,
+     150,
+     40,
+     -170,
+     90,
+     -30
+    ],
+    "omega_deg": 180
+   },
+   "expect": {
+    "ca_ca_A.min": {
+     "value": 3.803954938363983,
+     "rel_tol": 1e-09
+    },
+    "ca_ca_A.max": {
+     "value": 3.803954938363983,
+     "rel_tol": 1e-09
+    },
+    "bond_angles_deg.o_c_n.min": {
+     "value": 123.0,
+     "rel_tol": 1e-09
+    },
+    "bond_angles_deg.o_c_n.max": {
+     "value": 123.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "dihedrals measured back from the atoms equal the inputs, bond lengths and angles equal the ideal values (exact: error 0, bound $10^{-9}$ for rounding over 12 residues), with a cis $\\omega$ in the chain",
+   "inputs": {
+    "sequence": "MKTAYIAKQR",
+    "preset": "custom",
+    "phi_list_deg": [
+     0,
+     -57,
+     -139,
+     -75,
+     60,
+     -90,
+     -120,
+     -65,
+     75,
+     -160
+    ],
+    "psi_list_deg": [
+     150,
+     -47,
+     135,
+     145,
+     30,
+     120,
+     -30,
+     -40,
+     10,
+     170
+    ],
+    "omega_list_deg": [
+     180,
+     180,
+     -175,
+     0,
+     180,
+     175,
+     180,
+     180,
+     -170,
+     180
+    ],
+    "bond_c_n_A": 1.33,
+    "angle_c_n_ca_deg": 122.0
+   },
+   "expect": {
+    "max_dihedral_error_deg": {
+     "min": 0.0,
+     "max": 1e-09
+    },
+    "max_bond_error_A": {
+     "min": 0.0,
+     "max": 1e-09
+    },
+    "max_angle_error_deg": {
+     "min": 0.0,
+     "max": 1e-09
+    },
+    "built.phi_deg.4": {
+     "value": 60.0,
+     "abs_tol": 1e-09
+    },
+    "built.omega_deg.3": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "alpha helix (-57, -47): textbook (Pauling; Branden & Tooze) 3.6 residues per turn, 1.5 A rise, right-handed. Tolerance 0.05 / 0.06: the textbook figures are two-figure roundings for slightly different bond geometry; the exact screw for this geometry is the next case",
+   "inputs": {
+    "sequence": "AAAAAAAAAAAAAAAAAAAA",
+    "preset": "alpha_helix"
+   },
+   "expect": {
+    "residues_per_turn": {
+     "value": 3.6,
+     "abs_tol": 0.05
+    },
+    "rise_A": {
+     "value": 1.5,
+     "abs_tol": 0.06
+    },
+    "handedness": {
+     "equals": "right"
+    }
+   }
+  },
+  {
+   "name": "alpha helix (-57, -47) exact screw: Denavit-Hartenberg product of the residue's three bond transforms, Chasles axis ($\\cos\\theta = (\\operatorname{tr} R - 1)/2$, rise = axis $\\cdot$ translation), computed apart from the instrument: $99.472976^\\circ$, 3.619073 residues per turn, 1.551353 A (rel $10^{-9}$)",
+   "inputs": {
+    "sequence": "AAAAAAAAAAAA",
+    "preset": "alpha_helix"
+   },
+   "expect": {
+    "rotation_per_residue_deg": {
+     "value": 99.47297647646779,
+     "rel_tol": 1e-09
+    },
+    "residues_per_turn": {
+     "value": 3.6190733679831606,
+     "rel_tol": 1e-09
+    },
+    "rise_A": {
+     "value": 1.551352839954457,
+     "rel_tol": 1e-09
+    },
+    "pitch_A": {
+     "value": 5.614459747424218,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "polyproline II (-75, 145) exact screw (Denavit-Hartenberg product, as above): left-handed, $-120.305257^\\circ$, 2.992388 residues per turn, 3.078790 A rise (rel $10^{-9}$); textbook PPII is left-handed, 3.0 residues per turn, 3.1 A",
+   "inputs": {
+    "sequence": "PPGPPGPPGPPG",
+    "preset": "polyproline_ii"
+   },
+   "expect": {
+    "handedness": {
+     "equals": "left"
+    },
+    "rotation_per_residue_deg": {
+     "value": -120.30525737237764,
+     "rel_tol": 1e-09
+    },
+    "residues_per_turn": {
+     "value": 2.9923879293629008,
+     "rel_tol": 1e-09
+    },
+    "rise_A": {
+     "value": 3.0787900495758898,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "fully extended (180, 180, 180): planar zigzag by 2D turtle geometry, a 2-fold screw: rise = CA(i)-CA(i+2)/2 = 3.642566 A, 2 residues per turn, CA1-CA10 = 32.801422 A, $R_g$(CA) = 10.476824 A (rel $10^{-9}$)",
+   "inputs": {
+    "sequence": "GGGGGGGGGG",
+    "preset": "extended"
+   },
+   "expect": {
+    "rise_A": {
+     "value": 3.642566424253565,
+     "rel_tol": 1e-09
+    },
+    "residues_per_turn": {
+     "value": 2.0,
+     "rel_tol": 1e-09
+    },
+    "end_to_end_A": {
+     "value": 32.80142200547189,
+     "rel_tol": 1e-09
+    },
+    "rg_ca_A": {
+     "value": 10.476823923979591,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "cis peptide ($\\omega = 0$): CA-CA = 2.771384 A by the 1-4 distance law with $\\omega = 0$ (rel $10^{-9}$); two residues: $R_g$(CA) = CA-CA / 2",
+   "inputs": {
+    "sequence": "AP",
+    "preset": "beta_strand",
+    "omega_deg": 0
+   },
+   "expect": {
+    "ca_ca_A.min": {
+     "value": 2.7713840360595583,
+     "rel_tol": 1e-09
+    },
+    "end_to_end_A": {
+     "value": 2.7713840360595583,
+     "rel_tol": 1e-09
+    },
+    "rg_ca_A": {
+     "value": 1.3856920180297791,
+     "rel_tol": 1e-09
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Protein backbone build",
+  "verdict": {
+   "ok": "ok",
+   "warnings": "warnings",
+   "pass": "Built: every bond, angle and dihedral reproduced, no atoms closer than 2.2 Å",
+   "fail": "Built, with {n} warnings",
+   "detail": {
+    "key": "min_nonbonded_A",
+    "label": "closest non-bonded atoms",
+    "unit": "Å",
+    "digits": 2
+   }
+  },
+  "key": [
+   {
+    "key": "n_residues",
+    "label": "Residues",
+    "digits": 0
+   },
+   {
+    "key": "handedness",
+    "label": "Helix hand"
+   },
+   {
+    "key": "residues_per_turn",
+    "label": "Residues per turn",
+    "digits": 3
+   },
+   {
+    "key": "rise_A",
+    "label": "Rise per residue",
+    "unit": "Å",
+    "digits": 3
+   },
+   {
+    "key": "pitch_A",
+    "label": "Pitch",
+    "unit": "Å",
+    "digits": 2
+   },
+   {
+    "key": "end_to_end_A",
+    "label": "End-to-end CA(1)-CA(n)",
+    "unit": "Å",
+    "digits": 2
+   },
+   {
+    "key": "rg_ca_A",
+    "label": "Radius of gyration (CA)",
+    "unit": "Å",
+    "digits": 2
+   },
+   {
+    "key": "ca_ca_A.max",
+    "label": "CA-CA",
+    "unit": "Å",
+    "digits": 3
+   }
+  ],
+  "levers": [
+   {
+    "key": "sequence",
+    "label": "Sequence"
+   },
+   {
+    "key": "preset",
+    "label": "Conformation"
+   },
+   {
+    "key": "phi_deg",
+    "label": "phi (custom)",
+    "unit": "deg"
+   },
+   {
+    "key": "psi_deg",
+    "label": "psi (custom)",
+    "unit": "deg"
+   },
+   {
+    "key": "omega_deg",
+    "label": "omega",
+    "unit": "deg"
+   }
+  ],
+  "notes": [
+   "Ideal geometry defaults are the Engh and Huber (1991) backbone values; every one is an input.",
+   "Rise and residues per turn are the exact screw carrying one residue onto the next, defined only when phi, psi and omega are the same along the chain.",
+   "Files: backbone.pdb (centred), residues.csv (angles in and measured, CA-CA, per-step screw), atoms.csv, scene.glb."
+  ]
+ }
+}

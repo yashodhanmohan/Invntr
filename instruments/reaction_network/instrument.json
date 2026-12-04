@@ -1,0 +1,194 @@
+{
+ "name": "reaction_network",
+ "version": "0.1.1",
+ "summary": "Mass-action kinetics of a reaction network written as text ('A + B -> C; k = 0.5', 'A <=> B; kf = 2; kr = 0.5', sources '0 -> A', sinks 'A -> 0'), integrated by 3-stage Radau IIA (order 5, L-stable) with an exact Jacobian and step-doubling error control. Gives concentration histories, final state, half-lives, times and heights of maxima, the conserved totals (left null space of the stoichiometric matrix) and their drift, and an atom balance from formulas or a given composition. Rate of a reaction = $k$ times the product of reactant concentrations raised to their coefficients; $k$ is in $(\\mathrm{mol/L})^{1-\\text{order}}/\\mathrm{s}$.",
+ "command": [
+  "{dir}/bin/bench-reaction-network"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-reaction-network"
+ ],
+ "timeout_s": 120,
+ "estimate_s": 0.1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "network": {
+    "type": "string",
+    "default": "A -> B; k = 2\nB -> C; k = 1",
+    "description": "Reactions and their rate constants, separated by ';' or new lines. One way: 'A + B -> C; k = 0.5'. Both ways: 'N2O4 <=> 2 NO2; kf = 4; kr = 1'. Source '0 -> A', sink 'A -> 0'. Whole coefficients 1 to 6; at most 40 species and 200 one-way steps; '#' starts a comment. $k$ is in $(\\mathrm{mol/L})^{1-\\text{order}}/\\mathrm{s}$, order = sum of the reactant coefficients."
+   },
+   "initial": {
+    "type": "object",
+    "default": { "A": 1.0 },
+    "units": { "*": "mol/L" },
+    "description": "Starting concentration of each species in mol/L (0 to $10^6$); species left out start at 0."
+   },
+   "t_end_s": { "type": "number", "default": 10.0, "exclusiveMinimum": 0, "unit": "s", "description": "Length of the run." },
+   "n_out": { "type": "integer", "default": 201, "minimum": 2, "maximum": 5001, "unit": "1", "description": "Rows of the history written to out/concentrations.csv (equal intervals, end points included)." },
+   "rel_tol": { "type": "number", "default": 1e-9, "minimum": 1e-11, "maximum": 1e-3, "unit": "1", "description": "Relative error allowed per step." },
+   "abs_tol_mol_per_L": { "type": "number", "default": 1e-12, "exclusiveMinimum": 0, "maximum": 1.0, "unit": "mol/L", "description": "Concentrations below this are not resolved." },
+   "formulas": { "type": "boolean", "default": false, "description": "Read species names as plain formulas (H2O, N2O4, CH3OH; no brackets or charges) and check that every reaction balances its atoms and that the atom totals stay put." },
+   "composition": {
+    "type": "object",
+    "description": "Atoms of each species, for an atom balance with names that are not formulas: {\"E\": {\"X\": 1}, \"ES\": {\"X\": 1, \"S\": 1}}. Overrides formulas."
+   }
+  },
+  "required": ["network"]
+ },
+ "outputs": {
+  "ok": { "unit": "1", "description": "No negative concentration beyond the tolerance, no conserved total drifting by more than both $10^{-8}$ of its size and abs_tol times its coefficient sum, every reaction balances its atoms." },
+  "warnings": { "unit": "1" },
+  "species": { "unit": "1" },
+  "n_species": { "unit": "1" },
+  "n_reactions": { "unit": "1", "description": "One-way steps; a reversible reaction counts twice." },
+  "reactions": { "units": { "*.order": "1" }, "description": "$k$ is in $(\\mathrm{mol/L})^{1-\\text{order}}/\\mathrm{s}$." },
+  "t_end_s": { "unit": "s" },
+  "initial_mol_per_L": { "units": { "*": "mol/L" } },
+  "final_mol_per_L": { "units": { "*": "mol/L" } },
+  "final_rate_mol_per_L_per_s": { "units": { "*": "mol/(L s)" } },
+  "half_life_s": { "units": { "*": "s" }, "description": "First time a species falls to half its starting concentration; null if it never does or starts at 0." },
+  "peak_time_s": { "units": { "*": "s" }, "description": "Time of the largest concentration: an interior maximum, the start, or the end." },
+  "peak_mol_per_L": { "units": { "*": "mol/L" } },
+  "peak_kind": { "unit": "1" },
+  "maxima_s": { "units": { "*.*": "s" }, "description": "Every interior maximum of each species." },
+  "species_table": { "units": { "*.initial_mol_per_L": "mol/L", "*.final_mol_per_L": "mol/L", "*.half_life_s": "s", "*.peak_time_s": "s", "*.peak_mol_per_L": "mol/L" } },
+  "conserved": { "units": { "*.total_mol_per_L": "mol/L", "*.final_mol_per_L": "mol/L", "*.drift_rel": "1" }, "description": "Integer combinations of concentrations no reaction changes (computed from the stoichiometric matrix)." },
+  "mass_balance_drift_rel": { "unit": "1", "description": "Largest drift of a conserved total or atom total over the run, relative to its size; null if there is none to check." },
+  "mass_balance_drift_mol_per_L": { "unit": "mol/L", "description": "Largest absolute drift of a conserved total or atom total over the run." },
+  "atoms": { "units": { "*.initial_mol_per_L": "mol/L", "*.final_mol_per_L": "mol/L", "*.drift_rel": "1" } },
+  "atoms_balanced": { "unit": "1" },
+  "steady": { "unit": "1", "description": "The largest net rate times t_end is below $10^{-6}$ of the total concentration." },
+  "residual_rate_per_s": { "unit": "1/s" },
+  "stiffness_index": { "unit": "1", "description": "Largest row sum of |Jacobian| times t_end over the output grid: above $\\sim 10^3$ an explicit method would struggle." },
+  "most_negative_mol_per_L": { "unit": "mol/L" },
+  "n_steps": { "unit": "1" },
+  "n_rejected": { "unit": "1" },
+  "files": { "unit": "1", "description": "out/concentrations.csv (t_s and one column per species, mol/L), out/species.csv (one row per species)." }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "first order $A \\to B$, $k = 0.3$ /s, $A_0 = 1$ M: $[A](10\\,\\mathrm{s}) = \\exp(-3)$, $[B] = 1 - \\exp(-3)$, half-life $\\ln 2/k$ (closed form, rel $10^{-6}$)",
+   "inputs": { "network": "A -> B; k = 0.3", "initial": { "A": 1.0 }, "t_end_s": 10.0 },
+   "expect": {
+    "final_mol_per_L.A": { "value": 0.049787068367863944, "rel_tol": 1e-6 },
+    "final_mol_per_L.B": { "value": 0.950212931632136, "rel_tol": 1e-6 },
+    "half_life_s.A": { "value": 2.3104906018664844, "rel_tol": 1e-6 },
+    "mass_balance_drift_rel": { "max": 1e-9 }
+   }
+  },
+  {
+   "name": "consecutive $A \\to B \\to C$, $k_1 = 2$, $k_2 = 1$ /s (Bateman): B peaks at $\\ln(k_1/k_2)/(k_1-k_2) = \\ln 2$ s at $A_0 (k_2/k_1)^{k_2/(k_1-k_2)} = 0.5$ M; $[B](5\\,\\mathrm{s}) = 2(\\exp(-5) - \\exp(-10))$ M (closed form, rel $10^{-6}$)",
+   "inputs": { "network": "A -> B; k = 2\nB -> C; k = 1", "initial": { "A": 1.0 }, "t_end_s": 5.0 },
+   "expect": {
+    "peak_time_s.B": { "value": 0.6931471805599453, "rel_tol": 1e-6 },
+    "peak_mol_per_L.B": { "value": 0.5, "rel_tol": 1e-6 },
+    "peak_kind.B": { "equals": "interior" },
+    "final_mol_per_L.B": { "value": 0.013385094138645965, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "reversible $A \\rightleftharpoons B$, $k_f = 2$, $k_r = 0.5$ /s: equilibrium $[B]/[A] = k_f/k_r = 4$ so $[A] = 0.2$, $[B] = 0.8$ M; $[A]$ falls to half at $\\ln(8/3)/(k_f+k_r)$ s (closed form, rel $10^{-6}$)",
+   "inputs": { "network": "A <=> B; kf = 2; kr = 0.5", "initial": { "A": 1.0 }, "t_end_s": 20.0 },
+   "expect": {
+    "final_mol_per_L.A": { "value": 0.2, "rel_tol": 1e-6 },
+    "final_mol_per_L.B": { "value": 0.8, "rel_tol": 1e-6 },
+    "half_life_s.A": { "value": 0.39233170120469046, "rel_tol": 1e-6 },
+    "steady": { "equals": true }
+   }
+  },
+  {
+   "name": "second order $2A \\to B$, rate $k[A]^2$ per reaction, $k = 0.5$ L/(mol s): $1/[A] = 1/A_0 + 2kt$ gives $[A](9\\,\\mathrm{s}) = 0.1$ M, half-life $1/(2 k A_0) = 1$ s; $[A] + 2[B]$ conserved (closed form, rel $10^{-6}$)",
+   "inputs": { "network": "2A -> B; k = 0.5", "initial": { "A": 1.0 }, "t_end_s": 9.0 },
+   "expect": {
+    "final_mol_per_L.A": { "value": 0.1, "rel_tol": 1e-6 },
+    "final_mol_per_L.B": { "value": 0.45, "rel_tol": 1e-6 },
+    "half_life_s.A": { "value": 1.0, "rel_tol": 1e-6 },
+    "conserved.0.name": { "equals": "[A] + 2 [B]" },
+    "conserved.0.final_mol_per_L": { "value": 1.0, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "$\\mathrm{N_2O_4} \\rightleftharpoons 2\\,\\mathrm{NO_2}$, $k_f = 4$, $k_r = 1$ ($K_c = 4$ M): $(2x)^2/(1-x) = 4$ gives $x = (\\sqrt{5}-1)/2$, $[\\mathrm{NO_2}] = \\sqrt{5} - 1$, $[\\mathrm{N_2O_4}] = (3 - \\sqrt{5})/2$ M; N and O atom totals exact (closed form, rel $10^{-6}$; drift $10^{-9}$)",
+   "inputs": { "network": "N2O4 <=> 2 NO2; kf = 4; kr = 1", "initial": { "N2O4": 1.0 }, "t_end_s": 20.0, "formulas": true },
+   "expect": {
+    "final_mol_per_L.NO2": { "value": 1.2360679774997898, "rel_tol": 1e-6 },
+    "final_mol_per_L.N2O4": { "value": 0.3819660112501051, "rel_tol": 1e-6 },
+    "atoms_balanced": { "equals": true },
+    "atoms.N.final_mol_per_L": { "value": 2.0, "rel_tol": 1e-9 },
+    "atoms.O.final_mol_per_L": { "value": 4.0, "rel_tol": 1e-9 },
+    "mass_balance_drift_rel": { "max": 1e-9 }
+   }
+  },
+  {
+   "name": "stiff $A \\to B \\to C$, $k_1 = 10^4$, $k_2 = 1$ /s (Bateman, stiffness ratio $10^4$): peak at $\\ln(10^4)/9999$ s, $[B](5\\,\\mathrm{s}) = (10^4/9999)(\\exp(-5) - \\exp(-5 \\times 10^4))$ M (closed form, rel $10^{-6}$)",
+   "inputs": { "network": "A -> B; k = 1e4; B -> C; k = 1", "initial": { "A": 1.0 }, "t_end_s": 5.0 },
+   "expect": {
+    "peak_time_s.B": { "value": 0.0009211261498125996, "rel_tol": 1e-6 },
+    "peak_mol_per_L.B": { "value": 0.9990792979566508, "rel_tol": 1e-6 },
+    "final_mol_per_L.B": { "value": 0.0067386208611715835, "rel_tol": 1e-6 },
+    "stiffness_index": { "min": 1e4 }
+   }
+  },
+  {
+   "name": "source and sink $0 \\to A$ ($k = 1$ M/s), $A \\to 0$ ($k = 2$ /s) from $A_0 = 0$: $[A] = (1 - \\exp(-2t))/2$, $[A](10\\,\\mathrm{s}) = 0.5(1 - \\exp(-20))$ M (closed form, rel $10^{-6}$)",
+   "inputs": { "network": "0 -> A; k = 1\nA -> 0; k = 2", "initial": { "A": 0.0 }, "t_end_s": 10.0 },
+   "expect": {
+    "final_mol_per_L.A": { "value": 0.4999999989694232, "rel_tol": 1e-6 },
+    "mass_balance_drift_rel": { "equals": null }
+   }
+  },
+  {
+   "name": "Robertson (1966) stiff test $A \\to B$ (0.04), $2B \\to C + B$ ($3 \\times 10^7$), $B + C \\to A + C$ ($10^4$) at $t = 40$ s: $y_1 = 0.7158270687$, $y_2 = 9.185534765 \\times 10^{-6}$, $y_3 = 0.2841637457$, from an independent fixed-grid 3-stage Radau IIA integration in plain Python that agrees to 13 digits at three step sizes (packs/science2/refs/reaction_network_robertson.py) and matches the 7 digits usually quoted for this benchmark; rel $10^{-6}$ covers the adaptive integrator's accumulated error",
+   "inputs": { "network": "A -> B; k = 0.04\nB + B -> C + B; k = 3e7\nB + C -> A + C; k = 1e4", "initial": { "A": 1.0 }, "t_end_s": 40.0 },
+   "expect": {
+    "final_mol_per_L.A": { "value": 0.7158270687, "rel_tol": 1e-6 },
+    "final_mol_per_L.B": { "value": 9.185534765e-6, "rel_tol": 1e-6 },
+    "final_mol_per_L.C": { "value": 0.2841637457, "rel_tol": 1e-6 },
+    "conserved.0.drift_rel": { "max": 1e-9 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Reaction network kinetics",
+  "verdict": {
+   "ok": "ok",
+   "warnings": "warnings",
+   "pass": "Integrated cleanly: totals held, no negative concentrations",
+   "fail": "Check the warnings",
+   "detail": { "key": "mass_balance_drift_rel", "label": "worst drift of a conserved total", "digits": 2 }
+  },
+  "key": [
+   { "key": "n_species", "label": "Species", "digits": 0 },
+   { "key": "n_reactions", "label": "One-way steps", "digits": 0 },
+   { "key": "t_end_s", "label": "Run length", "unit": "s", "digits": 4 },
+   { "key": "steady", "label": "At steady state by the end" },
+   { "key": "stiffness_index", "label": "Stiffness index (|J| t_end)", "digits": 3 },
+   { "key": "mass_balance_drift_rel", "label": "Mass-balance drift (relative)", "digits": 2 },
+   { "key": "n_steps", "label": "Accepted steps", "digits": 0 }
+  ],
+  "tables": [
+   {
+    "key": "species_table",
+    "title": "Species",
+    "row": "Species",
+    "columns": [
+     { "key": "initial_mol_per_L", "label": "Start", "unit": "mol/L", "digits": 5 },
+     { "key": "final_mol_per_L", "label": "End", "unit": "mol/L", "digits": 5 },
+     { "key": "half_life_s", "label": "Half-life", "unit": "s", "digits": 5 },
+     { "key": "peak_time_s", "label": "Peak at", "unit": "s", "digits": 5 },
+     { "key": "peak_mol_per_L", "label": "Peak", "unit": "mol/L", "digits": 5 },
+     { "key": "peak_kind", "label": "Peak kind" }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "network", "label": "Reactions and rate constants" },
+   { "key": "initial", "label": "Starting concentrations", "unit": "mol/L" },
+   { "key": "t_end_s", "label": "Run length", "unit": "s" },
+   { "key": "rel_tol", "label": "Relative tolerance" }
+  ],
+  "notes": ["Rate of a reaction = k times the product of reactant concentrations raised to their coefficients; 2A -> B removes A at 2k[A]^2.", "Rate constants are inputs: no table of k values is built in."]
+ }
+}

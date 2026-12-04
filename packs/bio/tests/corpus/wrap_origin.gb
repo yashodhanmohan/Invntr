@@ -1,0 +1,23 @@
+LOCUS       WRAPORIGIN                60 bp    DNA     circular SYN 08-NOV-2026
+DEFINITION  Hand-made 60 bp circular record with a CDS across the origin.
+ACCESSION   WRAPORIGIN
+VERSION     WRAPORIGIN.1
+KEYWORDS    .
+SOURCE      synthetic construct
+  ORGANISM  synthetic construct
+            other sequences; artificial sequences.
+FEATURES             Location/Qualifiers
+     source          1..60
+                     /organism="synthetic construct"
+                     /mol_type="other DNA"
+     gene            join(51..60,1..8)
+                     /gene="wrapA"
+     CDS             join(51..60,1..8)
+                     /gene="wrapA"
+                     /codon_start=1
+                     /transl_table=11
+                     /product="origin-spanning test peptide"
+                     /translation="MASKGE"
+ORIGIN
+        1 agggtgaact gctccgttta ccggtaagcg cgatcctgaa tcggacttca atggctagca
+//

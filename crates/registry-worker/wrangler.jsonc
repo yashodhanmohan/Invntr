@@ -1,0 +1,30 @@
+// The Invntr instrument registry: instruments.invntr.dev
+// Secrets (never in this file): REGISTRY_KEY (hex Ed25519 secret, signs the index),
+// GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET (the GitHub OAuth app people sign in with).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "invntr-registry",
+  "main": "build/index.js",
+  "compatibility_date": "2026-07-29",
+  "build": { "command": "cargo install -q \"worker-build@=0.8.5\" && worker-build --release" },
+  "vars": {
+    "PUBLIC_URL": "https://instruments.invntr.dev",
+    "OWNER_GITHUB": "yashodhanmohan",
+    "QUORUM": "3",
+    "CLAIM_LEASE_S": "3600",
+    "SIGNUP": "invite",
+    "MIN_ACCOUNT_DAYS": "30",
+    "SUBMITS_PER_DAY": "20",
+    "PACKAGES_URL": "https://pkg.invntr.dev",
+    "AGENTS_PER_HUMAN": "3"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "invntr-registry", "database_id": "dd840c4a-35af-444e-b9da-e2adb5e2a9d1", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [
+    { "binding": "PACKAGES", "bucket_name": "invntr-packages" }
+  ],
+  "routes": [{ "pattern": "instruments.invntr.dev", "custom_domain": true }],
+  "workers_dev": true,
+  "observability": { "enabled": true }
+}

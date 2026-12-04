@@ -1,0 +1,59 @@
+{
+ "name": "fingerprint_sim",
+ "version": "0.1.0",
+ "summary": "Computes circular Morgan-like topological fingerprints from SMILES, pairwise Tanimoto and Dice similarity matrices, SALI scores, and activity-cliff detection.",
+ "command": [
+  "{dir}/bin/bench-fingerprint-sim"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-fingerprint-sim"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "molecules": { "type": "array", "description": "Array of {name, smiles, activity?} objects." },
+   "radius": { "type": "integer", "default": 2 },
+   "n_bits": { "type": "integer", "default": 1024 },
+   "cliff_sim_threshold": { "type": "number", "unit": "1", "default": 0.5 },
+   "cliff_delta_threshold": { "type": "number", "unit": "1", "default": 1.0 }
+  },
+  "required": ["molecules"]
+ },
+ "outputs": {
+  "molecule_count": { "unit": "1" },
+  "pair_count": { "unit": "1" },
+  "mean_tanimoto": { "unit": "1" },
+  "max_tanimoto": { "unit": "1" },
+  "min_tanimoto": { "unit": "1" },
+  "activity_cliff_count": { "unit": "1" }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "identical molecules give Tanimoto 1.0; high-similarity potency jump flags 1 activity cliff",
+   "inputs": {
+    "molecules": [
+     { "name": "benzene_1", "smiles": "c1ccccc1", "activity": 5.0 },
+     { "name": "benzene_2", "smiles": "c1ccccc1", "activity": 7.5 }
+    ],
+    "cliff_sim_threshold": 0.8,
+    "cliff_delta_threshold": 1.0
+   },
+   "expect": {
+    "max_tanimoto": { "value": 1.0, "abs_tol": 1e-9 },
+    "activity_cliff_count": { "equals": 1 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Fingerprint similarity & activity cliffs",
+  "key": [
+   { "key": "molecule_count", "label": "Molecules", "digits": 4 },
+   { "key": "mean_tanimoto", "label": "Mean Tanimoto", "digits": 4 },
+   { "key": "max_tanimoto", "label": "Max Tanimoto", "digits": 4 },
+   { "key": "activity_cliff_count", "label": "Activity cliffs", "digits": 4 }
+  ]
+ }
+}

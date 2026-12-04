@@ -1,0 +1,597 @@
+{
+ "name": "drawing",
+ "version": "0.1.1",
+ "summary": "A dimensioned workshop drawing made from a `solid` model: per part, projected views (front, top, right side, isometric, and an auxiliary view along any slanted hole axis; third angle; hidden edges dashed) and, for an assembly, front and top views with balloons and a parts list (item, part, material, quantity, mass each and total). Every dimension's end points come from the model's exact B-rep facts (bounding box for overall sizes; a cylindrical face's axis and radius for hole diameters and centre positions; a slanted planar face's normal and edges for an angle), never typed. The Bench's drafting engine (draft, bench-draft-cli) draws and measures the dimensions (DIMLFAC = 1 / scale, so the text reads true size) and writes DXF, PDF and PNG on A4 or A3 at the largest ISO 5455 scale that fits. Each printed value is read back from the DXF the engine wrote and returned beside the model's value. Title block: part, material, mass from the model, scale, units, projection, the solid run it was made from (checked against the journal), date. Input: `drawing_file` (\"@<solid run>/drawing.json\", made with drawing_data: true) and `source_run`, or a `model` script (the solid instrument's own code then runs inside this run).",
+ "command": [
+  "{dir}/bin/bench-drawing"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-drawing",
+  "{dir}/bin/bench-draft-cli",
+  "{dir}/../solid/bin/bench-solid",
+  "{dir}/../solid/bin/solidcraft-cli"
+ ],
+ "timeout_s": 900,
+ "estimate_s": 8,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "drawing_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "drawing.json from a solid run made with drawing_data: true, e.g. \"@r0019/drawing.json\"."
+   },
+   "source_run": {
+    "type": "string",
+    "description": "The solid run drawing_file came from (\"r0019\"): printed in the title block; checked against the lab's journal (same instrument, same file hash) and refused if it does not match."
+   },
+   "model": {
+    "type": "object",
+    "description": "Instead of drawing_file: a solid model script (see the solid instrument); solid's code runs inside this run with drawing_data on. The title block then says so (no source run)."
+   },
+   "parameters": {
+    "type": "object",
+    "default": {},
+    "description": "With model: overrides of the model's parameters by name."
+   },
+   "sheets": {
+    "type": "array",
+    "description": "Which sheets, in order: [{\"part\": name, \"scale\"?: \"5:1\"}, {\"assembly\": true}]. Default: every part, then the assembly (when it has more than one instance)."
+   },
+   "paper": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "A4",
+     "A3"
+    ],
+    "default": "auto",
+    "description": "auto: A4 when it takes the same scale as A3, else A3 (landscape)."
+   },
+   "scale": {
+    "type": "string",
+    "default": "auto",
+    "description": "\"auto\" (the largest ISO 5455 scale that fits: 50:1 ... 1:200) or a scale such as \"2:1\" for every sheet."
+   },
+   "date": {
+    "type": "string",
+    "description": "Date for the title block. Default: the date of the source run (so a replay draws the same sheet)."
+   },
+   "show_parameters": {
+    "type": "array",
+    "default": [],
+    "description": "Parameter names whose values the title block prints (e.g. [\"strip_L\"])."
+   }
+  }
+ },
+ "outputs": {
+  "dims": {
+   "description": "dims.<sheet>.<view>.<what>: each printed dimension's value (mm or degrees), as the engine measured it $\\times$ DIMLFAC. <what>: size_x|size_y|size_z, hole_d.<i>, hole_x.<i> (centre from the left edge), hole_y.<i>/hole_z.<i> (from the bottom edge), radius.<i>, angle.<i>"
+  },
+  "drawn": {
+   "description": "drawn.<sheet>.<view>.<what>: the length on paper (mm; angles in degrees) the engine measured"
+  },
+  "dimensions": {
+   "description": "every dimension, keyed \"<sheet> <view> <what>\": sheet, view, kind, what it stands for, model value (from the B-rep), drawn_mm (on paper), printed, text, error, anchor_offset_mm (its end points' distance from the drawn geometry, model mm)"
+  },
+  "max_dim_error": {
+   "description": "largest $\\lvert \\text{printed} - \\text{model} \\rvert / \\text{model}$ over all dimensions"
+  },
+  "anchor_offset_max_mm": {
+   "unit": "mm",
+   "description": "largest distance of a dimension end point from the drawn geometry (curved edges are drawn as chords within 0.001 mm)"
+  },
+  "scale_check_max_rel": {
+   "description": "largest $\\lvert \\text{drawn} / \\text{printed} - \\text{scale} \\rvert / \\text{scale}$ over the linear dimensions"
+  },
+  "sheets": {
+   "description": "per sheet: paper, scale, scale_factor, dimlfac, views drawn and skipped, mass_g, the pdf, png and dxf, the scales tried"
+  },
+  "views": {
+   "description": "views.<sheet>.<view>.{n_visible, n_hidden}: edges in each projection, as solid counted them"
+  },
+  "NN_<sheet>.pdf": {},
+  "NN_<sheet>.dxf": {},
+  "NN_<sheet>.png": {}
+ },
+ "selftest": [
+  {
+   "name": "a box $40 \\times 20 \\times 10$ with one 6 mm hole at (10, 10), forced to 2:1 on A4: every printed dimension equals the script's parameter (L, W, T, D, X, Y); drawn lengths are twice the model's (the scale arithmetic: $\\text{printed} = \\text{drawn} \\times \\mathrm{DIMLFAC} = \\text{drawn} / 2$); end points lie on the drawn lines",
+   "inputs": {
+    "model": {
+     "name": "plate with a hole",
+     "parameters": {
+      "L": 40,
+      "W": 20,
+      "T": 10,
+      "D": 6,
+      "X": 10,
+      "Y": 10
+     },
+     "parts": {
+      "plate": {
+       "material": "aluminium 6061",
+       "density_g_cm3": 2.7,
+       "features": [
+        {
+         "op": "box",
+         "size": [
+          "L",
+          "W",
+          "T"
+         ]
+        },
+        {
+         "op": "hole",
+         "at": [
+          "X",
+          "Y",
+          "T"
+         ],
+         "diameter": "D"
+        }
+       ]
+      }
+     }
+    },
+    "paper": "A4",
+    "scale": "2:1"
+   },
+   "expect": {
+    "dims.plate.front.size_x": {
+     "value": 40,
+     "rel_tol": 1e-09
+    },
+    "dims.plate.top.size_x": {
+     "value": 40,
+     "rel_tol": 1e-09
+    },
+    "dims.plate.top.size_y": {
+     "value": 20,
+     "rel_tol": 1e-09
+    },
+    "dims.plate.right.size_y": {
+     "value": 20,
+     "rel_tol": 1e-09
+    },
+    "dims.plate.front.size_z": {
+     "value": 10,
+     "rel_tol": 1e-09
+    },
+    "dims.plate.right.size_z": {
+     "value": 10,
+     "rel_tol": 1e-09
+    },
+    "dims.plate.top.hole_d.0": {
+     "value": 6,
+     "rel_tol": 1e-09
+    },
+    "dims.plate.top.hole_x.0": {
+     "value": 10,
+     "rel_tol": 1e-09
+    },
+    "dims.plate.top.hole_y.0": {
+     "value": 10,
+     "rel_tol": 1e-09
+    },
+    "drawn.plate.top.size_x": {
+     "value": 80,
+     "rel_tol": 1e-09
+    },
+    "drawn.plate.top.hole_d.0": {
+     "value": 12,
+     "rel_tol": 1e-09
+    },
+    "sheets.plate.scale_factor": {
+     "value": 2,
+     "rel_tol": 1e-09
+    },
+    "sheets.plate.dimlfac": {
+     "value": 0.5,
+     "rel_tol": 1e-09
+    },
+    "sheets.plate.paper": {
+     "equals": "A4"
+    },
+    "sheets.plate.mass_g": {
+     "value": 20.83659298517768,
+     "rel_tol": 1e-09
+    },
+    "scale_check_max_rel": {
+     "max": 1e-12
+    },
+    "max_dim_error": {
+     "max": 1e-09
+    },
+    "anchor_offset_max_mm": {
+     "max": 0.002
+    },
+    "n_sheets": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "the same box with X = 12, Y = 7, D = 5 (parameters changed): the drawing follows, every dimension equals the new parameter",
+   "inputs": {
+    "model": {
+     "name": "plate with a hole",
+     "parameters": {
+      "L": 40,
+      "W": 20,
+      "T": 10,
+      "D": 6,
+      "X": 10,
+      "Y": 10
+     },
+     "parts": {
+      "plate": {
+       "material": "aluminium 6061",
+       "density_g_cm3": 2.7,
+       "features": [
+        {
+         "op": "box",
+         "size": [
+          "L",
+          "W",
+          "T"
+         ]
+        },
+        {
+         "op": "hole",
+         "at": [
+          "X",
+          "Y",
+          "T"
+         ],
+         "diameter": "D"
+        }
+       ]
+      }
+     }
+    },
+    "parameters": {
+     "X": 12,
+     "Y": 7,
+     "D": 5
+    },
+    "paper": "A4",
+    "scale": "2:1"
+   },
+   "expect": {
+    "dims.plate.top.hole_d.0": {
+     "value": 5,
+     "rel_tol": 1e-09
+    },
+    "dims.plate.top.hole_x.0": {
+     "value": 12,
+     "rel_tol": 1e-09
+    },
+    "dims.plate.top.hole_y.0": {
+     "value": 7,
+     "rel_tol": 1e-09
+    },
+    "sheets.plate.mass_g": {
+     "value": 21.069856239706727,
+     "rel_tol": 1e-09
+    },
+    "max_dim_error": {
+     "max": 1e-09
+    }
+   }
+  },
+  {
+   "name": "a wedge, profile (0,0) (40,0) (40,10) (0,30) extruded 8: its slanted face at $\\arctan(20/40) = 26.565051177^\\circ$ to the top view's horizontal; an L profile (legs 5 wide, $30 \\times 20$): edge counts top 6, front 4 + 1 hidden, side 5; overall sizes",
+   "inputs": {
+    "model": {
+     "name": "wedge",
+     "parameters": {},
+     "parts": {
+      "wedge": {
+       "material": "steel",
+       "density_g_cm3": 7.85,
+       "features": [
+        {
+         "op": "extrude",
+         "profile": [
+          [
+           0,
+           0
+          ],
+          [
+           40,
+           0
+          ],
+          [
+           40,
+           10
+          ],
+          [
+           0,
+           30
+          ]
+         ],
+         "distance": 8
+        }
+       ]
+      },
+      "ell": {
+       "material": "steel",
+       "density_g_cm3": 7.85,
+       "features": [
+        {
+         "op": "extrude",
+         "profile": [
+          [
+           0,
+           0
+          ],
+          [
+           30,
+           0
+          ],
+          [
+           30,
+           5
+          ],
+          [
+           5,
+           5
+          ],
+          [
+           5,
+           20
+          ],
+          [
+           0,
+           20
+          ]
+         ],
+         "distance": 8
+        }
+       ]
+      }
+     },
+     "assembly": [
+      {
+       "name": "wedge",
+       "part": "wedge"
+      },
+      {
+       "name": "ell",
+       "part": "ell",
+       "position": [
+        60,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "expect": {
+    "dims.wedge.top.angle.0": {
+     "value": 26.565051177077994,
+     "rel_tol": 1e-09
+    },
+    "dims.wedge.top.size_x": {
+     "value": 40,
+     "rel_tol": 1e-09
+    },
+    "dims.wedge.top.size_y": {
+     "value": 30,
+     "rel_tol": 1e-09
+    },
+    "dims.wedge.front.size_z": {
+     "value": 8,
+     "rel_tol": 1e-09
+    },
+    "dims.ell.top.size_x": {
+     "value": 30,
+     "rel_tol": 1e-09
+    },
+    "dims.ell.top.size_y": {
+     "value": 20,
+     "rel_tol": 1e-09
+    },
+    "views.ell.top.n_visible": {
+     "equals": 6
+    },
+    "views.ell.front.n_visible": {
+     "equals": 4
+    },
+    "views.ell.front.n_hidden": {
+     "equals": 1
+    },
+    "views.ell.right.n_visible": {
+     "equals": 5
+    },
+    "views.wedge.top.n_visible": {
+     "equals": 4
+    },
+    "max_dim_error": {
+     "max": 1e-09
+    },
+    "anchor_offset_max_mm": {
+     "max": 0.002
+    },
+    "n_sheets": {
+     "equals": 3
+    }
+   }
+  },
+  {
+   "name": "a block $400 \\times 200 \\times 100$, scale chosen: 1:1 cannot fit A3 (front 400 + side 200 > 392 mm of frame), 1:2 does (200 + 100 + dimension room); A4 would need 1:5, so A3 at 1:2; printed sizes 400, 200, 100 from drawn 200, 100, 50",
+   "inputs": {
+    "model": {
+     "name": "block",
+     "parts": {
+      "block": {
+       "material": "steel",
+       "density_g_cm3": 7.85,
+       "features": [
+        {
+         "op": "box",
+         "size": [
+          400,
+          200,
+          100
+         ]
+        }
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "sheets.block.paper": {
+     "equals": "A3"
+    },
+    "sheets.block.scale_factor": {
+     "value": 0.5,
+     "rel_tol": 1e-09
+    },
+    "dims.block.front.size_x": {
+     "value": 400,
+     "rel_tol": 1e-09
+    },
+    "dims.block.top.size_y": {
+     "value": 200,
+     "rel_tol": 1e-09
+    },
+    "dims.block.front.size_z": {
+     "value": 100,
+     "rel_tol": 1e-09
+    },
+    "drawn.block.front.size_x": {
+     "value": 200,
+     "rel_tol": 1e-09
+    },
+    "scale_check_max_rel": {
+     "max": 1e-12
+    }
+   }
+  }
+ ],
+ "replay_rel_tol": 1e-09,
+ "present": {
+  "title": "Drawing from the solid model",
+  "verdict": {
+   "ok": "all_ok",
+   "warnings": "warnings",
+   "pass": "Every dimension reads the model",
+   "fail": "A dimension does not match the model",
+   "detail": {
+    "key": "max_dim_error",
+    "label": "largest dimension error (relative)",
+    "digits": 2
+   }
+  },
+  "key": [
+   {
+    "key": "n_sheets",
+    "label": "Sheets"
+   },
+   {
+    "key": "n_dimensions",
+    "label": "Dimensions"
+   },
+   {
+    "key": "max_dim_error",
+    "label": "Largest dimension error (relative)",
+    "digits": 2
+   },
+   {
+    "key": "anchor_offset_max_mm",
+    "label": "Largest end-point offset from the drawn lines",
+    "unit": "mm",
+    "digits": 2
+   },
+   {
+    "key": "source.run",
+    "label": "Made from solid run"
+   }
+  ],
+  "tables": [
+   {
+    "key": "sheets",
+    "title": "Sheets",
+    "row": "Sheet",
+    "columns": [
+     {
+      "key": "paper",
+      "label": "Paper"
+     },
+     {
+      "key": "scale",
+      "label": "Scale"
+     },
+     {
+      "key": "n_dimensions",
+      "label": "Dimensions"
+     },
+     {
+      "key": "mass_g",
+      "label": "Mass",
+      "unit": "g",
+      "digits": 4
+     },
+     {
+      "key": "png",
+      "label": "Picture"
+     }
+    ]
+   },
+   {
+    "key": "dimensions",
+    "title": "Dimensions: model against drawing",
+    "row": "Dimension",
+    "columns": [
+     {
+      "key": "model",
+      "label": "Model",
+      "digits": 6
+     },
+     {
+      "key": "text",
+      "label": "Printed"
+     },
+     {
+      "key": "drawn_mm",
+      "label": "Drawn",
+      "unit": "mm",
+      "digits": 5
+     },
+     {
+      "key": "error",
+      "label": "Error",
+      "digits": 2
+     },
+     {
+      "key": "what",
+      "label": "From"
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "sheets",
+    "label": "Sheets"
+   },
+   {
+    "key": "paper",
+    "label": "Paper"
+   },
+   {
+    "key": "scale",
+    "label": "Scale"
+   }
+  ],
+  "notes": [
+   "The views are SolidCraft's projections of the model; every dimension's end points are the model's exact B-rep values, measured and printed by the draft engine.",
+   "No tolerances, surface finish or thread callouts: the model has none.",
+   "Each sheet's PDF, DXF and PNG are under Details: Files."
+  ]
+ }
+}

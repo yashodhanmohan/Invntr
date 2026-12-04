@@ -1,0 +1,620 @@
+{
+ "name": "strip",
+ "version": "0.3.1",
+ "summary": "A precompressed strip clamped at both ends at given angles (the exact planar elastica, inextensible), pushed sideways at a point under displacement control, followed by pseudo-arclength continuation along one branch, from a margin below the lowest resting state to a margin above the highest (it says where the branch ends: margin, force cap, nearly taut, or a fold). Finds every resting state (zero force): deflection, energy, push stiffness, and stability by the second variation of the energy (smallest eigenvalue of the constrained Hessian, ends clamped, end shortening held; stable when positive). The barrier along the pushed path (its energy peak is itself a resting state, refined exactly: the path saddle), kept apart from the energy of other stationary states. Shortcuts for end angles $\\alpha \\pm \\beta$: bidirectional (parallel ends, exterior alternate angles) and unidirectional (ends tilted to one side). Dimensionless ($d/L$, $F L^2/EI$, $U L/EI$, $k L^3/EI$); with E, thickness, width and length (or EI and length): the curve in m, N, J, stiffness in N/m, barriers in mJ, bending stress at rest and per mm of vibration, and length_m and EI_Nm2 as readings for a chained instrument; with a mass, natural frequencies. Files: curves.csv (precompression_pct, d_over_L, force, energy, case, deflection_m, force_N, energy_J), scene.glb. 0.3.0: the old energy_barrier_* readings now mean the path barrier; the S-shaped state's energy is other_state_energy_above_lower.",
+ "command": [
+  "{dir}/bin/bench-strip"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-strip"
+ ],
+ "timeout_s": 900,
+ "estimate_s": 10,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "config": {
+    "type": "string",
+    "enum": [
+     "bidirectional",
+     "unidirectional",
+     "angles"
+    ],
+    "default": "bidirectional",
+    "description": "bidirectional: left $\\alpha + \\beta$, right $\\alpha - \\beta$ (parallel ends at $\\beta = 0$). unidirectional: left $\\alpha + \\beta$, right $-(\\alpha - \\beta)$. angles: theta_left_deg and theta_right_deg as given."
+   },
+   "alpha_deg": {
+    "type": "number",
+    "default": 5.0,
+    "unit": "deg",
+    "description": "Starting angle."
+   },
+   "beta_deg": {
+    "type": "number",
+    "default": 0.0,
+    "unit": "deg",
+    "description": "Tuning angle."
+   },
+   "theta_left_deg": {
+    "type": "number",
+    "unit": "deg"
+   },
+   "theta_right_deg": {
+    "type": "number",
+    "unit": "deg"
+   },
+   "precompressions": {
+    "type": "array",
+    "default": [
+     0.01
+    ],
+    "description": "End shortening $\\Delta l/L$, one case each.",
+    "unit": "1"
+   },
+   "load_at": {
+    "type": "number",
+    "default": 0.5,
+    "description": "Where the strip is pushed, as a fraction of its length.",
+    "unit": "1"
+   },
+   "margin": {
+    "type": "number",
+    "default": 0.5,
+    "exclusiveMinimum": 0,
+    "description": "How far the force-deflection path runs past the lowest and the highest resting state, as a fraction of that state's deflection. The branch can end sooner (force cap, nearly taut, fold): see cases.*.curve."
+   },
+   "margin_d_over_L": {
+    "type": "number",
+    "exclusiveMinimum": 0,
+    "description": "The margin as an absolute $d/L$ instead (overrides margin)."
+   },
+   "force_cap": {
+    "type": "number",
+    "exclusiveMinimum": 0,
+    "description": "Stop a branch when the push force passes this ($F L^2/EI$). Default: 5 x the rest stiffness x the margin, i.e. 5 times what a linear spring would need at the margin."
+   },
+   "imperfection_deg": {
+    "type": "number",
+    "default": 0.01,
+    "unit": "deg",
+    "description": "A tiny parallel tilt of both clamps, so the strip can take the asymmetric snap path a real strip takes (keeps parallel-end symmetry)."
+   },
+   "nodes": {
+    "type": "integer",
+    "minimum": 40,
+    "maximum": 4000,
+    "default": 400
+   },
+   "EI_Nm2": {
+    "type": "number",
+    "unit": "N m^2"
+   },
+   "length_m": {
+    "type": "number",
+    "unit": "m"
+   },
+   "mass_kg": {
+    "type": "number",
+    "unit": "kg",
+    "description": "A mass at the pushed point: natural frequencies of the resting states."
+   },
+   "E_Pa": {
+    "type": "number",
+    "unit": "Pa",
+    "description": "Young's modulus: with thickness and width gives EI, and stresses."
+   },
+   "thickness_m": {
+    "type": "number",
+    "unit": "m"
+   },
+   "width_m": {
+    "type": "number",
+    "unit": "m"
+   }
+  }
+ },
+ "outputs": {
+  "cases": {
+   "description": "per precompression (key dl_<pct>pct): states (d_over_L, energy, stiffness = push stiffness, stable (by stability_eigenvalue > 0), stability_eigenvalue, unstable_directions, lowest_eigenvalues, push_stiffness_positive, stable_by_old_test, inflections, found_from, energy_above_lower, SI fields), stable_count, bistable, curve (from/to, end_below/end_above with reason, beyond_lower/upper_state, reaches_margin_*, energy_vs_force_integral, oddness_mismatch, SI), path_saddle (the resting state at the top of the pushed path: d, energy, axial force, eigenvalues, same_as_state), path_barrier_from_lower/upper (+_mJ), curve_energy_peak_above_lower (from the curve's own energy column), other_state_energy_above_lower (+_mJ: the highest other stationary state, e.g. the S-shaped one found from the antisymmetric guess), pushed_path_passes_s_state, energy_barrier_* (= path barrier since 0.3.0), push_up/down_snap_force, symmetry_mismatch, energy_difference, stiffness_ratio_upper_to_lower, natural_frequency_Hz, stable_stiffness_N_per_m, rest_stress_MPa, stress_per_mm_MPa, min_stability_eigenvalue_of_stable_states",
+   "units": {
+    "*.natural_frequency_Hz": "Hz",
+    "*.rest_stress_MPa": "MPa",
+    "*.stress_per_mm_MPa": "MPa/mm",
+    "*.stable_stiffness_N_per_m": "N/m",
+    "*.snap_up_force_N": "N",
+    "*.snap_down_force_N": "N",
+    "*.energy_barrier_mJ": "mJ",
+    "*.theta_left_deg": "deg",
+    "*.theta_right_deg": "deg",
+    "*.precompression": "1",
+    "*.lower_state_d_over_L": "1",
+    "*.upper_state_d_over_L": "1",
+    "*.push_up_snap_force": "1",
+    "*.push_down_snap_force": "1",
+    "*.energy_barrier_from_lower": "1",
+    "*.energy_barrier_from_upper": "1",
+    "*.energy_difference": "1",
+    "*.symmetry_mismatch": "1",
+    "*.stiffness_ratio_upper_to_lower": "1",
+    "*.states.*.d_over_L": "1",
+    "*.states.*.energy": "1",
+    "*.states.*.stiffness": "1",
+    "*.states.*.axial_force": "1",
+    "*.states.*.max_curvature": "1",
+    "*.states.*.curvature_per_deflection": "1",
+    "*.states.*.axial_force_N": "N",
+    "*.states.*.deflection_mm": "mm",
+    "*.states.*.max_stress_MPa": "MPa",
+    "*.states.*.natural_frequency_Hz": "Hz",
+    "*.states.*.stiffness_N_per_m": "N/m",
+    "*.states.*.stress_per_mm_MPa": "MPa/mm",
+    "*.path_barrier_from_lower": "1",
+    "*.path_barrier_from_upper": "1",
+    "*.path_barrier_from_lower_mJ": "mJ",
+    "*.path_barrier_from_upper_mJ": "mJ",
+    "*.curve_energy_peak_above_lower": "1",
+    "*.other_state_energy_above_lower": "1",
+    "*.other_state_energy_above_lower_mJ": "mJ",
+    "*.min_stability_eigenvalue_of_stable_states": "1",
+    "*.states.*.stability_eigenvalue": "1",
+    "*.states.*.energy_above_lower": "1"
+   }
+  },
+  "EI_Nm2": {
+   "description": "bending stiffness (given, or $E w t^3/12$)",
+   "unit": "N m^2"
+  },
+  "length_m": {
+   "description": "the strip's length as given (for a chained instrument: @run:length_m)",
+   "unit": "m"
+  },
+  "mass_kg": {
+   "unit": "kg"
+  },
+  "all_states": {
+   "description": "every resting state of every case, and each path saddle, in one list (for the window)"
+  },
+  "curves.csv": {
+   "description": "one continuous branch per case, single-valued in d (truncated at a fold), sorted by d; SI columns empty without sizes"
+  },
+  "scene.glb": {},
+  "theta_left_deg": {
+   "unit": "deg"
+  },
+  "theta_right_deg": {
+   "unit": "deg"
+  },
+  "load_at": {
+   "unit": "1"
+  }
+ },
+ "replay_rel_tol": 1e-08,
+ "selftest": [
+  {
+   "name": "nearly straight clamped strip ($\\Delta l/L = 10^{-4}$): rests at $d/L = (2/\\pi)\\sqrt{\\Delta l/L}$ under the Euler load $4\\pi^2$; the snap passes the first antisymmetric mode, load 80.763 ($kL = 8.9868$); stability (derived in NOTES.md): the constrained second variation of the Euler state has smallest eigenvalue $k_2^2 - 4\\pi^2 = 41.2845$ ($k_2 = 8.98682$, $\\tan(k/2) = k/2$) and the S state the negative of that, with exactly one unstable direction",
+   "inputs": {
+    "config": "bidirectional",
+    "alpha_deg": 0,
+    "precompressions": [
+     0.0001
+    ],
+    "imperfection_deg": 0
+   },
+   "expect": {
+    "cases.dl_0p01pct.upper_state_d_over_L": {
+     "value": 0.006366197723675814,
+     "rel_tol": 0.002
+    },
+    "cases.dl_0p01pct.states.2.axial_force": {
+     "value": 39.47841760435743,
+     "rel_tol": 0.001
+    },
+    "cases.dl_0p01pct.states.1.axial_force": {
+     "value": 80.76291422570655,
+     "rel_tol": 0.001
+    },
+    "cases.dl_0p01pct.stable_count": {
+     "equals": 2
+    },
+    "cases.dl_0p01pct.states.0.stability_eigenvalue": {
+     "value": 41.28449,
+     "rel_tol": 0.002
+    },
+    "cases.dl_0p01pct.states.2.stability_eigenvalue": {
+     "value": 41.28449,
+     "rel_tol": 0.002
+    },
+    "cases.dl_0p01pct.states.1.stability_eigenvalue": {
+     "value": -41.28449,
+     "rel_tol": 0.002
+    },
+    "cases.dl_0p01pct.states.1.unstable_directions": {
+     "equals": 1
+    },
+    "cases.dl_0p01pct.states.0.unstable_directions": {
+     "equals": 0
+    },
+    "cases.dl_0p01pct.states.0.stable": {
+     "equals": true
+    },
+    "cases.dl_0p01pct.states.1.stable": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "clamped strip, exact elastica ($k = \\sin 15^\\circ$): $\\Delta l/L = 2 - 2E(k)/K(k)$, rise $kL/K(k)$, $PL^2/EI = (4K(k))^2$; the curve of a strip symmetric about its middle point is odd, $F(-d) = -F(d)$ (tolerance $10^{-3}$: linear interpolation between path points); its energy column is the integral of its force column, $U = U_0 + \\int F\\,\\mathrm{d}d$ (virtual work, tolerance $5 \\times 10^{-5}$ of the energy range: spline quadrature measures $5 \\times 10^{-6}$ here, the trapezoid rule $3 \\times 10^{-5}$ to $7 \\times 10^{-4}$, so the limit fails a curve whose energy is off by more than quadrature error); both Euler states stable",
+   "inputs": {
+    "config": "bidirectional",
+    "alpha_deg": 0,
+    "precompressions": [
+     0.06756784456762532
+    ]
+   },
+   "expect": {
+    "cases.dl_6p75678pct.upper_state_d_over_L": {
+     "value": 0.1619499673748609,
+     "rel_tol": 0.001
+    },
+    "cases.dl_6p75678pct.states.2.axial_force": {
+     "value": 40.864925742660446,
+     "rel_tol": 0.001
+    },
+    "cases.dl_6p75678pct.curve.oddness_mismatch": {
+     "max": 0.001
+    },
+    "cases.dl_6p75678pct.curve.energy_vs_force_integral": {
+     "max": 5e-05
+    },
+    "cases.dl_6p75678pct.curve.reaches_upper_state": {
+     "equals": true
+    },
+    "cases.dl_6p75678pct.states.0.stable": {
+     "equals": true
+    },
+    "cases.dl_6p75678pct.states.2.stable": {
+     "equals": true
+    },
+    "cases.dl_6p75678pct.min_stability_eigenvalue_of_stable_states": {
+     "min": 0
+    }
+   }
+  },
+  {
+   "name": "nearly straight clamped strip: peak curvature $4\\pi\\sqrt{\\Delta l/L}/L$ (the buckled cosine), bending stress $E t/2 \\times$ that; $EI = E w t^3/12$ and the length come back as readings",
+   "inputs": {
+    "config": "bidirectional",
+    "alpha_deg": 0,
+    "precompressions": [
+     0.0001
+    ],
+    "imperfection_deg": 0,
+    "E_Pa": 200000000000.0,
+    "thickness_m": 0.0001,
+    "width_m": 0.01,
+    "length_m": 0.1
+   },
+   "expect": {
+    "cases.dl_0p01pct.rest_stress_MPa": {
+     "value": 12.566370614359174,
+     "rel_tol": 0.003
+    },
+    "EI_Nm2": {
+     "value": 0.00016666666666666672,
+     "rel_tol": 1e-12
+    },
+    "length_m": {
+     "value": 0.1,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "nearly flat clamped strip ($\\Delta l/L = 10^{-4}$, imperfection ${10^{-3}}^\\circ$): the pushed path crosses the first antisymmetric (S) mode, a saddle with one unstable direction and axial load $k_2^2 = 80.763$; the barrier along it is $(k_2^2 - 4\\pi^2)\\,\\Delta l/L = 41.2845 \\times 10^{-4}$ ($U = P\\,\\Delta l/L$ for a buckled mode, derived in NOTES.md). The imperfection shifts it linearly (1.5 % at $0.01^\\circ$, 0.16 % at $10^{-3}$, 0.05 % at $3 \\times 10^{-4}$): tolerance 0.5 %. The curve's own energy peak agrees; the curve is odd and its energy is the integral of its force; with margin 0.05 the path stops 5 % of the rest deflection $(2/\\pi)\\sqrt{\\Delta l/L} = 6.3662 \\times 10^{-3}$ past each state, $3.1831 \\times 10^{-4}$ (tolerance 5 %: the last continuation step overshoots by under 1 %)",
+   "inputs": {
+    "config": "bidirectional",
+    "alpha_deg": 0,
+    "precompressions": [
+     0.0001
+    ],
+    "imperfection_deg": 0.001,
+    "margin": 0.05
+   },
+   "expect": {
+    "cases.dl_0p01pct.path_barrier_from_lower": {
+     "value": 0.004128449,
+     "rel_tol": 0.005
+    },
+    "cases.dl_0p01pct.path_barrier_from_upper": {
+     "value": 0.004128449,
+     "rel_tol": 0.005
+    },
+    "cases.dl_0p01pct.curve_energy_peak_above_lower": {
+     "value": 0.004128449,
+     "rel_tol": 0.005
+    },
+    "cases.dl_0p01pct.path_saddle.axial_force": {
+     "value": 80.76291422570655,
+     "rel_tol": 0.005
+    },
+    "cases.dl_0p01pct.path_saddle.unstable_directions": {
+     "equals": 1
+    },
+    "cases.dl_0p01pct.path_saddle.stability_eigenvalue": {
+     "value": -41.28449,
+     "rel_tol": 0.005
+    },
+    "cases.dl_0p01pct.curve.oddness_mismatch": {
+     "max": 0.001
+    },
+    "cases.dl_0p01pct.curve.energy_vs_force_integral": {
+     "max": 5e-05
+    },
+    "cases.dl_0p01pct.curve.reaches_upper_state": {
+     "equals": true
+    },
+    "cases.dl_0p01pct.curve.reaches_margin_below": {
+     "equals": true
+    },
+    "cases.dl_0p01pct.curve.reaches_margin_above": {
+     "equals": true
+    },
+    "cases.dl_0p01pct.curve.beyond_lower_state_d_over_L": {
+     "value": 0.0003183098861837907,
+     "rel_tol": 0.05
+    },
+    "cases.dl_0p01pct.curve.beyond_upper_state_d_over_L": {
+     "value": 0.0003183098861837907,
+     "rel_tol": 0.05
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Clamped strip (exact)",
+  "key": [
+   {
+    "key": "config",
+    "label": "Configuration"
+   },
+   {
+    "key": "theta_left_deg",
+    "label": "Left end angle",
+    "unit": "\u00b0",
+    "digits": 4
+   },
+   {
+    "key": "theta_right_deg",
+    "label": "Right end angle",
+    "unit": "\u00b0",
+    "digits": 4
+   }
+  ],
+  "tables": [
+   {
+    "key": "cases",
+    "title": "Per precompression (d/L, F L\u00b2/EI, U L/EI)",
+    "row": "\u0394l/L",
+    "columns": [
+     {
+      "key": "stable_count",
+      "label": "Resting states",
+      "digits": 2
+     },
+     {
+      "key": "lower_state_d_over_L",
+      "label": "Down state d/L",
+      "digits": 4
+     },
+     {
+      "key": "upper_state_d_over_L",
+      "label": "Up state d/L",
+      "digits": 4
+     },
+     {
+      "key": "only_state_d_over_L",
+      "label": "Only state d/L",
+      "digits": 4
+     },
+     {
+      "key": "push_up_snap_force",
+      "label": "Snap up force",
+      "digits": 4
+     },
+     {
+      "key": "push_down_snap_force",
+      "label": "Snap down force",
+      "digits": 4
+     },
+     {
+      "key": "energy_difference",
+      "label": "Energy up \u2212 down",
+      "digits": 3
+     },
+     {
+      "key": "stiffness_ratio_upper_to_lower",
+      "label": "Stiffness up/down",
+      "digits": 4
+     },
+     {
+      "key": "symmetry_mismatch",
+      "label": "Asymmetry",
+      "digits": 2
+     },
+     {
+      "key": "path_barrier_from_lower",
+      "label": "Barrier on path",
+      "digits": 4
+     },
+     {
+      "key": "other_state_energy_above_lower",
+      "label": "Other state above",
+      "digits": 4
+     },
+     {
+      "key": "min_stability_eigenvalue_of_stable_states",
+      "label": "Stability (min eig.)",
+      "digits": 4
+     },
+     {
+      "key": "curve_from_d_over_L",
+      "label": "Curve from d/L",
+      "digits": 4
+     },
+     {
+      "key": "curve_to_d_over_L",
+      "label": "Curve to d/L",
+      "digits": 4
+     },
+     {
+      "key": "curve_end_above",
+      "label": "Curve ends (above)"
+     }
+    ]
+   },
+   {
+    "key": "cases",
+    "title": "Physical (when sizes are given)",
+    "row": "\u0394l/L",
+    "columns": [
+     {
+      "key": "natural_frequency_Hz",
+      "label": "Frequency",
+      "unit": "Hz",
+      "digits": 4
+     },
+     {
+      "key": "stable_stiffness_N_per_m",
+      "label": "Stiffness",
+      "unit": "N/m",
+      "digits": 4
+     },
+     {
+      "key": "rest_stress_MPa",
+      "label": "Stress at rest",
+      "unit": "MPa",
+      "digits": 3
+     },
+     {
+      "key": "stress_per_mm_MPa",
+      "label": "Stress per mm",
+      "unit": "MPa",
+      "digits": 3
+     },
+     {
+      "key": "snap_up_force_N",
+      "label": "Snap force",
+      "unit": "N",
+      "digits": 3
+     },
+     {
+      "key": "path_barrier_from_lower_mJ",
+      "label": "Barrier on pushed path",
+      "unit": "mJ",
+      "digits": 3
+     },
+     {
+      "key": "other_state_energy_above_lower_mJ",
+      "label": "S-shaped state above rest (not on the path)",
+      "unit": "mJ",
+      "digits": 3
+     },
+     {
+      "key": "curve_beyond_lower_state_mm",
+      "label": "Curve past lower state",
+      "unit": "mm",
+      "digits": 3
+     },
+     {
+      "key": "curve_beyond_upper_state_mm",
+      "label": "Curve past upper state",
+      "unit": "mm",
+      "digits": 3
+     }
+    ]
+   },
+   {
+    "key": "all_states",
+    "title": "Resting states and stability (second variation; stable when the smallest eigenvalue is positive)",
+    "row": "State",
+    "flag": "stable",
+    "columns": [
+     {
+      "key": "case",
+      "label": "Case"
+     },
+     {
+      "key": "index",
+      "label": "#"
+     },
+     {
+      "key": "kind",
+      "label": "Kind"
+     },
+     {
+      "key": "found_from",
+      "label": "Found from"
+     },
+     {
+      "key": "d_over_L",
+      "label": "d/L",
+      "digits": 4
+     },
+     {
+      "key": "deflection_mm",
+      "label": "Deflection",
+      "unit": "mm",
+      "digits": 4
+     },
+     {
+      "key": "energy",
+      "label": "U L/EI",
+      "digits": 4
+     },
+     {
+      "key": "stability_eigenvalue",
+      "label": "Smallest eigenvalue",
+      "digits": 4
+     },
+     {
+      "key": "unstable_directions",
+      "label": "Unstable directions",
+      "digits": 2
+     },
+     {
+      "key": "stable",
+      "label": "Stable"
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "config",
+    "label": "Configuration"
+   },
+   {
+    "key": "alpha_deg",
+    "label": "Starting angle \u03b1",
+    "unit": "\u00b0"
+   },
+   {
+    "key": "beta_deg",
+    "label": "Tuning angle \u03b2",
+    "unit": "\u00b0"
+   },
+   {
+    "key": "precompressions",
+    "label": "Precompressions \u0394l/L"
+   },
+   {
+    "key": "margin",
+    "label": "Curve margin past rest (fraction of rest deflection)"
+   }
+  ],
+  "notes": [
+   "Barrier on path: the highest energy on the force-deflection path the pushed point takes, above each resting state; the knock needed to snap. The S-shaped state found from an antisymmetric guess is another stationary state and may lie far higher.",
+   "The curve stops where the margin is reached, at the force cap, where the strip is pulled nearly taut, or at a fold; cases.*.curve says which."
+  ]
+ }
+}

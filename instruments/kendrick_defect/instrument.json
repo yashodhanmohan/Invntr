@@ -1,0 +1,758 @@
+{
+ "name": "kendrick_defect",
+ "version": "0.1.1",
+ "summary": "Kendrick mass analysis of a peak list: rescales masses so a chosen repeat unit ($\\mathrm{CH_2}$, $\\mathrm{C_2H_4O}$, $\\mathrm{CF_2}$, any formula or mass) weighs a whole number, gives each peak its Kendrick mass and mass defect, groups peaks into homologous series, and reports series length, gaps, repeat counts, end-group residual and $M_n/M_w$.",
+ "command": [
+  "{dir}/bin/bench-kendrick-defect"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-kendrick-defect"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "masses": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "unit": "Da",
+     "minimum": 0,
+     "maximum": 10000000
+    },
+    "maxItems": 20000,
+    "description": "Peak masses in Da: neutral monoisotopic masses, or $m/z$ of singly charged ions. At most 20000 peaks, each above zero and at most $10^{7}$ Da."
+   },
+   "formulas": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "description": "Molecular formulas ($\\mathrm{C_{10}H_{22}}$, $\\mathrm{C_{12}H_{26}O_7}$); their monoisotopic masses are built from element masses and added to the peak list after 'masses'."
+   },
+   "intensities": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "unit": "1"
+    },
+    "description": "One intensity per peak (masses first, then formulas), zero or above. Needed only for $M_n$, $M_w$ and dispersity."
+   },
+   "repeat_unit": {
+    "type": "string",
+    "default": "CH2",
+    "description": "Formula of the repeat unit: $\\mathrm{CH_2}$, $\\mathrm{C_2H_4O}$, $\\mathrm{C_3H_6O}$, $\\mathrm{CF_2}$, $\\mathrm{C_2H_6OSi}$..."
+   },
+   "repeat_mass_Da": {
+    "type": "number",
+    "unit": "Da",
+    "minimum": 0.5,
+    "maximum": 100000,
+    "description": "Exact mass of the repeat unit; replaces repeat_unit when given."
+   },
+   "divisor": {
+    "type": "integer",
+    "default": 1,
+    "minimum": 1,
+    "maximum": 1000,
+    "unit": "1",
+    "description": "Fractional base unit $X$: $\\text{scale} = \\operatorname{round}(R/X)/(R/X)$. 1 is the classical Kendrick scale."
+   },
+   "convention": {
+    "type": "string",
+    "enum": [
+     "nominal_minus_kendrick",
+     "kendrick_minus_nominal"
+    ],
+    "default": "nominal_minus_kendrick",
+    "description": "Sign of the mass defect. Nominal Kendrick mass is the Kendrick mass rounded to the nearest whole number."
+   },
+   "tolerance_mDa": {
+    "type": "number",
+    "default": 2.0,
+    "minimum": 1e-06,
+    "maximum": 500,
+    "unit": "mDa",
+    "description": "Two peaks join one series when their Kendrick remainders are this close (single linkage). Use the mass accuracy of the spectrum."
+   },
+   "min_series_length": {
+    "type": "integer",
+    "default": 3,
+    "minimum": 2,
+    "maximum": 20000,
+    "unit": "1",
+    "description": "Fewest members (distinct repeat counts) that make a series."
+   },
+   "end_group": {
+    "type": "string",
+    "default": "",
+    "description": "Formula of both end groups together ($\\mathrm{H_2O}$ for HO-PEG-H, $\\mathrm{H_2}$ for alkanes). When given, absolute repeat counts are reported."
+   },
+   "adduct_mass_Da": {
+    "type": "number",
+    "default": 0.0,
+    "minimum": -100,
+    "maximum": 1000,
+    "unit": "Da",
+    "description": "Mass the ion carries beyond the neutral molecule: 0 for neutral masses, 22.98922 for $\\mathrm{[M+Na]^+}$, 1.00728 for $\\mathrm{[M+H]^+}$."
+   }
+  }
+ },
+ "outputs": {
+  "repeat_exact_mass_Da": {
+   "unit": "Da"
+  },
+  "repeat_nominal_mass": {
+   "unit": "1"
+  },
+  "repeat_kendrick_mass": {
+   "unit": "1"
+  },
+  "divisor": {
+   "unit": "1"
+  },
+  "scale_factor": {
+   "unit": "1"
+  },
+  "tolerance_mDa": {
+   "unit": "mDa"
+  },
+  "end_group_mass_Da": {
+   "unit": "Da"
+  },
+  "peak_count": {
+   "unit": "1"
+  },
+  "series_count": {
+   "unit": "1"
+  },
+  "assigned_peak_count": {
+   "unit": "1"
+  },
+  "unassigned_peak_count": {
+   "unit": "1"
+  },
+  "longest_series_length": {
+   "unit": "1"
+  },
+  "min_kmd_separation": {
+   "unit": "1",
+   "description": "Smallest difference in mass defect between two series (Kendrick mass units)."
+  },
+  "kmd_min": {
+   "unit": "1"
+  },
+  "kmd_max": {
+   "unit": "1"
+  },
+  "top_series_kmd": {
+   "unit": "1"
+  },
+  "top_series_residual_mass_Da": {
+   "unit": "Da",
+   "description": "What is left of the longest series' lightest member after the adduct and whole repeat units are taken out: the end groups, up to whole repeat units."
+  },
+  "top_series_repeat_count_min": {
+   "unit": "1"
+  },
+  "top_series_repeat_count_max": {
+   "unit": "1"
+  },
+  "top_series_mn_Da": {
+   "unit": "Da"
+  },
+  "top_series_mw_Da": {
+   "unit": "Da"
+  },
+  "top_series_dispersity": {
+   "unit": "1"
+  },
+  "peaks_listed": {
+   "unit": "1"
+  },
+  "series": {
+   "description": "One row per series, longest first.",
+   "units": {
+    "*.kmd": "1",
+    "*.kmd_spread": "1",
+    "*.first_mass_Da": "Da",
+    "*.last_mass_Da": "Da",
+    "*.residual_mass_Da": "Da",
+    "*.mn_Da": "Da",
+    "*.mw_Da": "Da",
+    "*.dispersity": "1",
+    "*.length": "1",
+    "*.span": "1",
+    "*.missing": "1",
+    "*.peak_count": "1",
+    "*.nominal_class": "1",
+    "*.repeat_count_min": "1",
+    "*.repeat_count_max": "1",
+    "*.intensity_sum": "1"
+   }
+  },
+  "peaks": {
+   "description": "The first 500 peaks; out/peaks.csv holds all.",
+   "units": {
+    "*.mass_Da": "Da",
+    "*.kendrick_mass": "1",
+    "*.nominal_kendrick_mass": "1",
+    "*.kmd": "1",
+    "*.intensity": "1",
+    "*.repeat_index": "1",
+    "*.repeat_count": "1"
+   }
+  }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "Kendrick 1963 scale: $\\mathrm{CH_2}$ factor $= 14/(12 + 2 \\times 1.00782503223) = 0.99888338647$; olefins $\\mathrm{C_nH_{2n}}$ land on whole Kendrick masses, defect 0 (closed form, $10^{-9}$)",
+   "inputs": {
+    "formulas": [
+     "CH2",
+     "C2H4",
+     "C3H6",
+     "C4H8"
+    ],
+    "repeat_unit": "CH2"
+   },
+   "expect": {
+    "scale_factor": {
+     "value": 0.9988833864724059,
+     "rel_tol": 1e-09
+    },
+    "repeat_exact_mass_Da": {
+     "value": 14.01565006446,
+     "rel_tol": 1e-09
+    },
+    "repeat_kendrick_mass": {
+     "value": 14,
+     "abs_tol": 0
+    },
+    "peaks.0.kendrick_mass": {
+     "value": 14.0,
+     "abs_tol": 1e-09
+    },
+    "peaks.3.kendrick_mass": {
+     "value": 56.0,
+     "abs_tol": 1e-09
+    },
+    "series_count": {
+     "value": 1,
+     "abs_tol": 0
+    },
+    "series.0.kmd": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    },
+    "series.0.nominal_class": {
+     "value": 0,
+     "abs_tol": 0
+    }
+   }
+  },
+  {
+   "name": "alkanes $\\mathrm{C_nH_{2n+2}}$, $n = 1..20$, from element masses: one series, defect $= 2 - 14\\,m(\\mathrm{H_2})/m(\\mathrm{CH_2}) = -0.013399362$ for every member (closed form; spread below $10^{-9}$, well inside the $10^{-6}$ asked)",
+   "inputs": {
+    "formulas": [
+     "CH4",
+     "C2H6",
+     "C3H8",
+     "C4H10",
+     "C5H12",
+     "C6H14",
+     "C7H16",
+     "C8H18",
+     "C9H20",
+     "C10H22",
+     "C11H24",
+     "C12H26",
+     "C13H28",
+     "C14H30",
+     "C15H32",
+     "C16H34",
+     "C17H36",
+     "C18H38",
+     "C19H40",
+     "C20H42"
+    ],
+    "repeat_unit": "CH2",
+    "end_group": "H2"
+   },
+   "expect": {
+    "series_count": {
+     "value": 1,
+     "abs_tol": 0
+    },
+    "longest_series_length": {
+     "value": 20,
+     "abs_tol": 0
+    },
+    "unassigned_peak_count": {
+     "value": 0,
+     "abs_tol": 0
+    },
+    "series.0.kmd": {
+     "value": -0.013399362331127929,
+     "abs_tol": 1e-09
+    },
+    "series.0.kmd_spread": {
+     "max": 1e-09
+    },
+    "kmd_min": {
+     "value": -0.013399362331127929,
+     "abs_tol": 1e-09
+    },
+    "kmd_max": {
+     "value": -0.013399362331127929,
+     "abs_tol": 1e-09
+    },
+    "series.0.nominal_class": {
+     "value": 2,
+     "abs_tol": 0
+    },
+    "series.0.missing": {
+     "value": 0,
+     "abs_tol": 0
+    },
+    "top_series_repeat_count_min": {
+     "value": 1,
+     "abs_tol": 0
+    },
+    "top_series_repeat_count_max": {
+     "value": 20,
+     "abs_tol": 0
+    },
+    "top_series_residual_mass_Da": {
+     "value": 2.01565006446,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "PEG $\\mathrm{HO-(C_2H_4O)_n-H}$, $n = 5..12$, unit $\\mathrm{C_2H_4O}$ = 44.02621475 Da: oligomers line up on one defect $18 - 44\\,m(\\mathrm{H_2O})/m(\\mathrm{C_2H_4O}) = +0.000159436$; end group $\\mathrm{H_2O}$ gives $n = 5..12$; equal intensities give $M_n = 8.5\\,m(\\mathrm{C_2H_4O}) + m(\\mathrm{H_2O})$, $M_w = \\sum m^2 / \\sum m$ (closed forms, $10^{-9}$)",
+   "inputs": {
+    "formulas": [
+     "C10H22O6",
+     "C12H26O7",
+     "C14H30O8",
+     "C16H34O9",
+     "C18H38O10",
+     "C20H42O11",
+     "C22H46O12",
+     "C24H50O13"
+    ],
+    "intensities": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "repeat_unit": "C2H4O",
+    "end_group": "H2O"
+   },
+   "expect": {
+    "repeat_exact_mass_Da": {
+     "value": 44.026214748490005,
+     "rel_tol": 1e-09
+    },
+    "scale_factor": {
+     "value": 0.9994045650156443,
+     "rel_tol": 1e-09
+    },
+    "series_count": {
+     "value": 1,
+     "abs_tol": 0
+    },
+    "longest_series_length": {
+     "value": 8,
+     "abs_tol": 0
+    },
+    "series.0.kmd": {
+     "value": 0.00015943627087011691,
+     "abs_tol": 1e-09
+    },
+    "series.0.kmd_spread": {
+     "max": 1e-09
+    },
+    "series.0.nominal_class": {
+     "value": 18,
+     "abs_tol": 0
+    },
+    "top_series_repeat_count_min": {
+     "value": 5,
+     "abs_tol": 0
+    },
+    "top_series_repeat_count_max": {
+     "value": 12,
+     "abs_tol": 0
+    },
+    "top_series_residual_mass_Da": {
+     "value": 18.01056468403,
+     "abs_tol": 1e-09
+    },
+    "top_series_mn_Da": {
+     "value": 392.23339004619504,
+     "rel_tol": 1e-09
+    },
+    "top_series_mw_Da": {
+     "value": 418.17742000364547,
+     "rel_tol": 1e-09
+    },
+    "top_series_dispersity": {
+     "value": 1.0661443686739542,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "two series on the same nominal masses 128..198 are separated: alkanes $\\mathrm{C_9}$..$\\mathrm{C_{14}}$ (defect $-0.013399362$) and alkylnaphthalenes $\\mathrm{C_{10}H_8}$..$\\mathrm{C_{15}H_{18}}$ (defect $+0.080396174$), 93.796 mDa apart $= 7\\,(14\\,m(\\mathrm{H_2})/m(\\mathrm{CH_2}) - 2)$ (closed form, $10^{-9}$)",
+   "inputs": {
+    "formulas": [
+     "C9H20",
+     "C10H8",
+     "C10H22",
+     "C11H10",
+     "C11H24",
+     "C12H12",
+     "C12H26",
+     "C13H14",
+     "C13H28",
+     "C14H16",
+     "C14H30",
+     "C15H18"
+    ],
+    "repeat_unit": "CH2"
+   },
+   "expect": {
+    "series_count": {
+     "value": 2,
+     "abs_tol": 0
+    },
+    "unassigned_peak_count": {
+     "value": 0,
+     "abs_tol": 0
+    },
+    "series.0.length": {
+     "value": 6,
+     "abs_tol": 0
+    },
+    "series.1.length": {
+     "value": 6,
+     "abs_tol": 0
+    },
+    "series.0.kmd": {
+     "value": 0.08039617398678445,
+     "abs_tol": 1e-09
+    },
+    "series.1.kmd": {
+     "value": -0.013399362331127929,
+     "abs_tol": 1e-09
+    },
+    "series.0.nominal_class": {
+     "value": 2,
+     "abs_tol": 0
+    },
+    "series.1.nominal_class": {
+     "value": 2,
+     "abs_tol": 0
+    },
+    "min_kmd_separation": {
+     "value": 0.0937955363178955,
+     "abs_tol": 1e-09
+    },
+    "peaks.0.series": {
+     "equals": "S2"
+    },
+    "peaks.1.series": {
+     "equals": "S1"
+    }
+   }
+  },
+  {
+   "name": "wrong repeat unit, known negative: the PEG oligomers on the $\\mathrm{CH_2}$ scale step 43.977 Kendrick units, so the remainder mod 14 moves 1.977 per member and no series forms (closed form: $44.02621475 \\times 14/14.01565006 = 43.97705$)",
+   "inputs": {
+    "formulas": [
+     "C10H22O6",
+     "C12H26O7",
+     "C14H30O8",
+     "C16H34O9",
+     "C18H38O10",
+     "C20H42O11",
+     "C22H46O12",
+     "C24H50O13"
+    ],
+    "repeat_unit": "CH2"
+   },
+   "expect": {
+    "series_count": {
+     "value": 0,
+     "abs_tol": 0
+    },
+    "has_series": {
+     "equals": false
+    },
+    "unassigned_peak_count": {
+     "value": 8,
+     "abs_tol": 0
+    },
+    "peaks.0.kendrick_mass": {
+     "value": 237.8757262515296,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "fractional base unit (Fouquet and Sato 2017), $\\mathrm{C_2H_4O}$ with divisor 3: factor $= 15/(44.02621475/3) = 1.022118305$, the repeat unit weighs 45; flipped sign convention gives defect = frac part of $45\\,m(\\mathrm{H_2O})/m(\\mathrm{C_2H_4O}) = +0.408928$ (closed form, $10^{-9}$)",
+   "inputs": {
+    "formulas": [
+     "C10H22O6",
+     "C12H26O7",
+     "C14H30O8",
+     "C16H34O9",
+     "C18H38O10",
+     "C20H42O11",
+     "C22H46O12",
+     "C24H50O13"
+    ],
+    "repeat_unit": "C2H4O",
+    "divisor": 3,
+    "convention": "kendrick_minus_nominal"
+   },
+   "expect": {
+    "scale_factor": {
+     "value": 1.0221183051296363,
+     "rel_tol": 1e-09
+    },
+    "repeat_kendrick_mass": {
+     "value": 45,
+     "abs_tol": 0
+    },
+    "series_count": {
+     "value": 1,
+     "abs_tol": 0
+    },
+    "series.0.kmd": {
+     "value": 0.40892784926843007,
+     "abs_tol": 1e-09
+    },
+    "series.0.kmd_spread": {
+     "max": 1e-09
+    }
+   }
+  },
+  {
+   "name": "series on the rounding edge: masses built as $(140.0005, 153.9995, 168.0004, 181.9996)/\\text{scale}$ differ by whole $\\mathrm{CH_2}$ within 1 mDa; they must stay one series of 4 with spread exactly 1.0 mDa and mean defect 0 (by construction; $10^{-9}$)",
+   "inputs": {
+    "masses": [
+     140.15700120353088,
+     154.17165015012915,
+     168.18820122066472,
+     182.2030503908353
+    ],
+    "repeat_unit": "CH2",
+    "tolerance_mDa": 2.0
+   },
+   "expect": {
+    "series_count": {
+     "value": 1,
+     "abs_tol": 0
+    },
+    "longest_series_length": {
+     "value": 4,
+     "abs_tol": 0
+    },
+    "series.0.span": {
+     "value": 4,
+     "abs_tol": 0
+    },
+    "series.0.kmd_spread": {
+     "value": 0.001,
+     "abs_tol": 1e-09
+    },
+    "series.0.kmd": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Kendrick mass defect analysis",
+  "verdict": {
+   "ok": "has_series",
+   "warnings": "warnings",
+   "pass": "Homologous series found",
+   "fail": "No homologous series for this repeat unit and tolerance",
+   "detail": {
+    "key": "series_count",
+    "label": "series",
+    "digits": 3
+   }
+  },
+  "key": [
+   {
+    "key": "scale_factor",
+    "label": "Kendrick scale factor",
+    "digits": 9
+   },
+   {
+    "key": "repeat_exact_mass_Da",
+    "label": "Repeat unit, exact mass",
+    "unit": "Da",
+    "digits": 8
+   },
+   {
+    "key": "series_count",
+    "label": "Series found",
+    "digits": 3
+   },
+   {
+    "key": "longest_series_length",
+    "label": "Longest series",
+    "unit": "members",
+    "digits": 3
+   },
+   {
+    "key": "top_series_kmd",
+    "label": "Mass defect of the longest series",
+    "scale": 1000,
+    "unit": "mDa (Kendrick)",
+    "digits": 5
+   },
+   {
+    "key": "top_series_residual_mass_Da",
+    "label": "End-group residual of the longest series",
+    "unit": "Da",
+    "digits": 7
+   },
+   {
+    "key": "min_kmd_separation",
+    "label": "Closest two series",
+    "scale": 1000,
+    "unit": "mDa (Kendrick)",
+    "digits": 4
+   },
+   {
+    "key": "unassigned_peak_count",
+    "label": "Peaks in no series",
+    "digits": 3
+   }
+  ],
+  "tables": [
+   {
+    "key": "series",
+    "title": "Homologous series",
+    "row": "Series",
+    "columns": [
+     {
+      "key": "id",
+      "label": "Series"
+     },
+     {
+      "key": "length",
+      "label": "Members",
+      "digits": 3
+     },
+     {
+      "key": "missing",
+      "label": "Missing",
+      "digits": 3
+     },
+     {
+      "key": "kmd",
+      "label": "Defect",
+      "scale": 1000,
+      "unit": "mDa",
+      "digits": 5
+     },
+     {
+      "key": "kmd_spread",
+      "label": "Spread",
+      "scale": 1000,
+      "unit": "mDa",
+      "digits": 3
+     },
+     {
+      "key": "first_mass_Da",
+      "label": "First",
+      "unit": "Da",
+      "digits": 8
+     },
+     {
+      "key": "last_mass_Da",
+      "label": "Last",
+      "unit": "Da",
+      "digits": 8
+     },
+     {
+      "key": "repeat_count_min",
+      "label": "n min",
+      "digits": 3
+     },
+     {
+      "key": "repeat_count_max",
+      "label": "n max",
+      "digits": 3
+     },
+     {
+      "key": "residual_mass_Da",
+      "label": "Residual",
+      "unit": "Da",
+      "digits": 6
+     },
+     {
+      "key": "mn_Da",
+      "label": "Mn",
+      "unit": "Da",
+      "digits": 6
+     },
+     {
+      "key": "dispersity",
+      "label": "Mw/Mn",
+      "digits": 5
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "repeat_unit",
+    "label": "Repeat unit"
+   },
+   {
+    "key": "tolerance_mDa",
+    "label": "Grouping tolerance",
+    "unit": "mDa"
+   },
+   {
+    "key": "min_series_length",
+    "label": "Fewest members in a series"
+   },
+   {
+    "key": "end_group",
+    "label": "End groups (formula)"
+   },
+   {
+    "key": "adduct_mass_Da",
+    "label": "Adduct mass",
+    "unit": "Da"
+   },
+   {
+    "key": "divisor",
+    "label": "Fractional base divisor"
+   }
+  ],
+  "notes": [
+   "Masses are read as neutral or singly charged; divide out the charge before passing multiply charged ions.",
+   "Grouping is single linkage on the Kendrick remainder (Kendrick mass modulo the repeat unit): a wide tolerance on a crowded spectrum can chain neighbours into one series.",
+   "Mn and Mw are intensity-weighted over the peaks of a series as given; no correction for isotopes or detector response."
+  ]
+ }
+}

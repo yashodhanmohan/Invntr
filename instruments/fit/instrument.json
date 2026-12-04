@@ -1,0 +1,230 @@
+{
+ "name": "fit",
+ "version": "0.2.1",
+ "summary": "Nonlinear least-squares fit of a model to measured data (Levenberg-Marquardt and trust-region, SciPy, exact complex-step derivatives, tolerances at machine precision): parameters, standard errors from $s^2 (J^T J)^{-1}$, residual sum of squares, residual standard deviation, predictions at given $x$. Files: fit.csv (x, y, fitted, residual), fit.png (data, curve, residuals). `converged` is true only when the solution passes its checks (stop reason, gradient, conditioning, finite errors); otherwise `warnings` says why.",
+ "command": [
+  "{dir}/bin/bench-fit"
+ ],
+ "timeout_s": 300,
+ "estimate_s": 2,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "csv": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "Data with a header row."
+   },
+   "data": {
+    "type": "string",
+    "description": "Inline CSV text, used when csv is not given."
+   },
+   "x": {
+    "type": "string",
+    "description": "Predictor column. Default: the first column."
+   },
+   "y": {
+    "type": "string",
+    "description": "Response column. Default: the second column."
+   },
+   "model": {
+    "type": "string",
+    "description": "Expression in x and the parameters, e.g. \"b1*(1-exp(-b2*x))\". ^ is a power. Functions: exp, log, log10, sqrt, sin, cos, tan, tanh, arctan, abs, pi, e."
+   },
+   "params": {
+    "type": "object",
+    "description": "Parameter names and starting values, e.g. {\"b1\": 1, \"b2\": 1}."
+   },
+   "method": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "lm",
+     "trf",
+     "dogbox"
+    ],
+    "default": "auto",
+    "description": "auto: Levenberg-Marquardt and trust-region, keep the better trustworthy fit. lm, trf, dogbox: one method."
+   },
+   "max_evaluations": {
+    "type": "integer",
+    "minimum": 10,
+    "maximum": 1000000,
+    "default": 20000
+   },
+   "predict": {
+    "type": "array",
+    "description": "x values at which to report the fitted model."
+   },
+   "title": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "model",
+   "params"
+  ]
+ },
+ "outputs": {
+  "params": {},
+  "std_errors": {},
+  "rss": {},
+  "residual_sd": {},
+  "dof": {},
+  "converged": {
+   "note": "true only when the checks pass"
+  },
+  "predictions": {},
+  "fit.csv": {},
+  "fit.png": {},
+  "warnings": {},
+  "condition": {},
+  "method": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "exact data $y = 3 \\exp(-0.5 x) + 1$ from a poor start: parameters recovered to $10^{-9}$, RSS 0",
+   "inputs": {
+    "data": "x,y\n0,4.0\n1,2.8195919791379005\n2,2.103638323514327\n3,1.6693904804452895\n4,1.406005849709838\n5,1.2462549958716964\n6,1.1493612051035917\n7,1.0905921502669556\n8,1.0549469166662024\n9,1.033326989614727\n10,1.0202138409972563\n",
+    "model": "a*exp(-k*x)+c",
+    "params": {
+     "a": 1,
+     "k": 1,
+     "c": 0
+    }
+   },
+   "expect": {
+    "params.a": {
+     "value": 3,
+     "rel_tol": 1e-09
+    },
+    "params.k": {
+     "value": 0.5,
+     "rel_tol": 1e-09
+    },
+    "params.c": {
+     "value": 1,
+     "rel_tol": 1e-09
+    },
+    "rss": {
+     "max": 1e-20
+    }
+   }
+  },
+  {
+   "name": "straight line against the ordinary-least-squares formulas: slope 1.99 (SE 0.0597216), intercept 0.05 (SE 0.198074), RSS 0.107, prediction 11.99 at $x = 6$",
+   "inputs": {
+    "data": "x,y\n1,2.1\n2,3.9\n3,6.2\n4,7.8\n5,10.1\n",
+    "model": "b0+b1*x",
+    "params": {
+     "b0": 0,
+     "b1": 0
+    },
+    "predict": [
+     6
+    ]
+   },
+   "expect": {
+    "params.b1": {
+     "value": 1.99,
+     "rel_tol": 1e-09
+    },
+    "params.b0": {
+     "value": 0.05,
+     "rel_tol": 1e-07
+    },
+    "std_errors.b1": {
+     "value": 0.0597215762,
+     "rel_tol": 1e-06
+    },
+    "std_errors.b0": {
+     "value": 0.1980740602,
+     "rel_tol": 1e-06
+    },
+    "rss": {
+     "value": 0.107,
+     "rel_tol": 1e-09
+    },
+    "predictions.6": {
+     "value": 11.99,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "a saturated start is caught: $a \\exp(-k x)$ from $k = 60$ with lm alone must not be reported converged",
+   "inputs": {
+    "data": "x,y\n1,1.2\n2,0.7\n3,0.45\n4,0.27\n5,0.16\n",
+    "model": "a*exp(-k*x)",
+    "params": {
+     "a": 1,
+     "k": 60
+    },
+    "method": "lm"
+   },
+   "expect": {
+    "converged": {
+     "equals": false
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Curve fit",
+  "verdict": {
+   "ok": "converged",
+   "warnings": "warnings",
+   "pass": "Fit converged and passes its checks",
+   "fail": "Fit not trustworthy"
+  },
+  "key": [
+   {
+    "key": "params",
+    "label": "Parameters",
+    "digits": 5
+   },
+   {
+    "key": "std_errors",
+    "label": "Standard errors",
+    "digits": 2
+   },
+   {
+    "key": "residual_sd",
+    "label": "Residual standard deviation",
+    "digits": 4
+   },
+   {
+    "key": "rss",
+    "label": "Residual sum of squares",
+    "digits": 4
+   },
+   {
+    "key": "n",
+    "label": "Points",
+    "digits": 6
+   },
+   {
+    "key": "method",
+    "label": "Method"
+   }
+  ],
+  "levers": [
+   {
+    "key": "model",
+    "label": "Model"
+   },
+   {
+    "key": "params",
+    "label": "Starting values"
+   },
+   {
+    "key": "method",
+    "label": "Method"
+   }
+  ]
+ },
+ "hash_files": [
+  "{dir}/bin/bench-fit"
+ ]
+}

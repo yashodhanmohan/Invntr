@@ -1,0 +1,23 @@
+LOCUS       ALTCODES                  90 bp    DNA     linear   SYN 08-NOV-2026
+DEFINITION  Hand-made 90 bp linear record with CDSs read with genetic codes 2 and 6.
+ACCESSION   ALTCODES
+VERSION     ALTCODES.1
+KEYWORDS    .
+SOURCE      synthetic construct
+  ORGANISM  synthetic construct
+            other sequences; artificial sequences.
+FEATURES             Location/Qualifiers
+     source          1..90
+                     /organism="synthetic construct"
+     CDS             1..27
+                     /codon_start=1
+                     /transl_table=2
+                     /product="vertebrate mitochondrial code test peptide"
+     CDS             31..57
+                     /codon_start=1
+                     /transl_table=6
+                     /product="ciliate nuclear code test peptide"
+ORIGIN
+        1 atgtgaatat ggaaactttg agccagaccg atgtaaccct aggggaaatt tcagtgaggt
+       61 ggtggacatg taccaaaagc aataaaacca
+//

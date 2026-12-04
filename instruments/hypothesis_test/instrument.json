@@ -1,0 +1,1100 @@
+{
+ "name": "hypothesis_test",
+ "version": "0.1.1",
+ "summary": "Classical tests on small data sets: one-sample, paired and two-sample $t$ (Student and Welch), one-way ANOVA, $\\chi^2$ goodness of fit and independence, or a plain p-value from a $t$, $z$, $\\chi^2$ or $F$ statistic. Gives the statistic, degrees of freedom, exact p-value (own incomplete beta and gamma functions), critical value, effect size and confidence interval.",
+ "command": [
+  "{dir}/bin/bench-hypothesis-test"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-hypothesis-test"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "test": {
+    "type": "string",
+    "enum": [
+     "one_sample_t",
+     "paired_t",
+     "two_sample_t",
+     "welch_t",
+     "anova",
+     "chi2_gof",
+     "chi2_independence",
+     "p_value"
+    ],
+    "default": "welch_t",
+    "description": "Which test to run."
+   },
+   "x": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "description": "First sample ($t$ tests). Any one unit; the estimate and interval come back in it."
+   },
+   "y": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "description": "Second sample (paired, two-sample and Welch $t$), same unit as x."
+   },
+   "mu0": {
+    "type": "number",
+    "default": 0.0,
+    "description": "Null value of the mean (one-sample) or of the mean difference (paired, two-sample), in the unit of x."
+   },
+   "groups": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    },
+    "description": "ANOVA: one list of values per group."
+   },
+   "observed": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "minimum": 0
+    },
+    "description": "Goodness of fit: observed counts per category."
+   },
+   "expected": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "description": "Goodness of fit: expected counts or proportions per category (rescaled to the observed total). Left out: equal shares."
+   },
+   "ddof": {
+    "type": "number",
+    "default": 0,
+    "minimum": 0,
+    "unit": "1",
+    "description": "Goodness of fit: parameters estimated from the data, taken off the degrees of freedom."
+   },
+   "table": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "description": "Independence: contingency table of counts, rows by columns."
+   },
+   "yates": {
+    "type": "boolean",
+    "default": false,
+    "description": "Independence: Yates' continuity correction ($2 \\times 2$ tables only)."
+   },
+   "statistic": {
+    "type": "number",
+    "unit": "1",
+    "description": "p_value: the statistic to convert."
+   },
+   "distribution": {
+    "type": "string",
+    "enum": [
+     "t",
+     "z",
+     "chi2",
+     "F"
+    ],
+    "default": "t",
+    "description": "p_value: the null distribution."
+   },
+   "df": {
+    "type": "number",
+    "exclusiveMinimum": 0,
+    "unit": "1",
+    "description": "p_value: degrees of freedom (numerator for $F$). At most $10^6$: above that the p-value loses digits and the run is refused.",
+    "maximum": 1000000.0
+   },
+   "df2": {
+    "type": "number",
+    "exclusiveMinimum": 0,
+    "unit": "1",
+    "description": "p_value: denominator degrees of freedom for $F$. At most $10^6$: above that the p-value loses digits and the run is refused.",
+    "maximum": 1000000.0
+   },
+   "alternative": {
+    "type": "string",
+    "enum": [
+     "two_sided",
+     "less",
+     "greater"
+    ],
+    "default": "two_sided",
+    "description": "Alternative hypothesis for $t$ and $z$. $\\chi^2$ and $F$ are always upper-tailed."
+   },
+   "alpha": {
+    "type": "number",
+    "default": 0.05,
+    "exclusiveMinimum": 0,
+    "exclusiveMaximum": 1,
+    "unit": "1",
+    "description": "Significance level."
+   },
+   "confidence": {
+    "type": "number",
+    "default": 0.95,
+    "exclusiveMinimum": 0,
+    "exclusiveMaximum": 1,
+    "unit": "1",
+    "description": "Confidence level of the intervals."
+   }
+  }
+ },
+ "outputs": {
+  "statistic": {
+   "unit": "1"
+  },
+  "df": {
+   "unit": "1"
+  },
+  "df2": {
+   "unit": "1"
+  },
+  "p_value": {
+   "unit": "1"
+  },
+  "p_two_sided": {
+   "unit": "1"
+  },
+  "p_upper": {
+   "unit": "1"
+  },
+  "p_lower": {
+   "unit": "1"
+  },
+  "critical_value": {
+   "unit": "1"
+  },
+  "alpha": {
+   "unit": "1"
+  },
+  "confidence": {
+   "unit": "1"
+  },
+  "cohen_d": {
+   "unit": "1"
+  },
+  "hedges_g": {
+   "unit": "1"
+  },
+  "eta_squared": {
+   "unit": "1"
+  },
+  "omega_squared": {
+   "unit": "1"
+  },
+  "cohens_w": {
+   "unit": "1"
+  },
+  "cramers_v": {
+   "unit": "1"
+  },
+  "phi": {
+   "unit": "1"
+  },
+  "effect_size": {
+   "unit": "1"
+  },
+  "n_total": {
+   "unit": "1"
+  }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "Cauchy closed form: $t$ with 1 df, two-sided $p(t = 1) = 1 - (2/\\pi) \\arctan(1) = 0.5$, tails 1/4 and 3/4",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "t",
+    "df": 1,
+    "statistic": 1.0
+   },
+   "expect": {
+    "p_value": {
+     "value": 0.5,
+     "rel_tol": 1e-06
+    },
+    "p_upper": {
+     "value": 0.25,
+     "rel_tol": 1e-06
+    },
+    "p_lower": {
+     "value": 0.75,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Cauchy closed form: $t$ with 1 df, upper tail of $t = \\sqrt{3}$ is $1/2 - \\arctan(\\sqrt{3})/\\pi = 1/6$",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "t",
+    "df": 1,
+    "statistic": 1.7320508075688772,
+    "alternative": "greater"
+   },
+   "expect": {
+    "p_value": {
+     "value": 0.16666666666666666,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "$t$ with 2 df closed form $p = 1 - t/\\sqrt{t^2+2}$: $p(4.302652729749464) = 0.05$, and the 5 % critical value is $\\sqrt{2 \\cdot 0.9025/0.0975}$ (textbook 4.3027)",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "t",
+    "df": 2,
+    "statistic": 4.302652729749464
+   },
+   "expect": {
+    "p_value": {
+     "value": 0.05,
+     "rel_tol": 1e-06
+    },
+    "critical_value": {
+     "value": 4.302652729749464,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "$\\chi^2$ with 2 df closed form $p = \\exp(-x/2)$: $p(-2 \\ln 0.05 = 5.9915) = 0.05$, critical value 5.991464547107982",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "chi2",
+    "df": 2,
+    "statistic": 5.991464547107982
+   },
+   "expect": {
+    "p_value": {
+     "value": 0.05,
+     "rel_tol": 1e-06
+    },
+    "critical_value": {
+     "value": 5.991464547107982,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "$\\chi^2$ with 2 df closed form $p = \\exp(-x/2)$ deep in the tail: $p(40) = \\exp(-20)$",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "chi2",
+    "df": 2,
+    "statistic": 40.0
+   },
+   "expect": {
+    "p_value": {
+     "value": 2.061153622438558e-09,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "$F(1, 2) = t(2)^2$: $F = 18.51282051282051$ ($= 4.3027^2$) gives $p = 0.05$ and is its own 5 % critical value",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "F",
+    "df": 1,
+    "df2": 2,
+    "statistic": 18.51282051282051
+   },
+   "expect": {
+    "p_value": {
+     "value": 0.05,
+     "rel_tol": 1e-06
+    },
+    "critical_value": {
+     "value": 18.51282051282051,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "normal: two-sided $p(z = 1.96) = \\operatorname{erfc}(1.96/\\sqrt{2}) = 0.04999579029644086$; 5 % critical value is the textbook 1.959963984540054",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "z",
+    "statistic": 1.96
+   },
+   "expect": {
+    "p_value": {
+     "value": 0.04999579029644086,
+     "rel_tol": 1e-06
+    },
+    "critical_value": {
+     "value": 1.959963984540054,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "large df limit: $t$ with $10^6$ df, $p(1.96)$ tends to the normal 0.0499958; tolerance $10^{-6}$ absolute because the t-to-normal gap is of order $1/\\mathrm{df}$ (about $3 \\times 10^{-7}$ here)",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "t",
+    "df": 1000000.0,
+    "statistic": 1.96
+   },
+   "expect": {
+    "p_value": {
+     "value": 0.04999579029644086,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Student pooled $t$ by hand, [1,2,3] vs [4,5,6]: $t = -3/\\sqrt{2/3}$, df 4, $p$ from the 4-df closed form $1 - x(1 + (1-x^2)/2)$ with $x = t/\\sqrt{t^2+4}$, $d = -3$, Hedges $g = -3 \\sqrt{2/\\pi}$",
+   "inputs": {
+    "test": "two_sample_t",
+    "x": [
+     1,
+     2,
+     3
+    ],
+    "y": [
+     4,
+     5,
+     6
+    ]
+   },
+   "expect": {
+    "statistic": {
+     "value": -3.6742346141747673,
+     "rel_tol": 1e-06
+    },
+    "df": {
+     "value": 4.0,
+     "rel_tol": 1e-06
+    },
+    "p_value": {
+     "value": 0.02131164112875672,
+     "rel_tol": 1e-06
+    },
+    "cohen_d": {
+     "value": -3.0,
+     "rel_tol": 1e-06
+    },
+    "hedges_g": {
+     "value": -2.3936536824085963,
+     "rel_tol": 1e-06
+    },
+    "estimate": {
+     "value": -3.0,
+     "rel_tol": 1e-06
+    },
+    "pooled_sd": {
+     "value": 1.0,
+     "rel_tol": 1e-06
+    },
+    "reject_null": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "identical group means: Welch $t$ on [1,2,3] vs [3,2,1] gives $t = 0$, $p = 1$, df 4 (equal variances and sizes)",
+   "inputs": {
+    "test": "welch_t",
+    "x": [
+     1,
+     2,
+     3
+    ],
+    "y": [
+     3,
+     2,
+     1
+    ]
+   },
+   "expect": {
+    "statistic": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "p_value": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "df": {
+     "value": 4.0,
+     "rel_tol": 1e-06
+    },
+    "reject_null": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "one-sample $t$ by hand, [5,7,9] against mu0 = 5: $t = \\sqrt{3}$, df 2, $p = 1 - \\sqrt{3/5}$, 95 % interval $7 \\pm 4.3027 \\cdot 2/\\sqrt{3}$, $d = 1$",
+   "inputs": {
+    "test": "one_sample_t",
+    "x": [
+     5,
+     7,
+     9
+    ],
+    "mu0": 5
+   },
+   "expect": {
+    "statistic": {
+     "value": 1.7320508075688772,
+     "rel_tol": 1e-06
+    },
+    "df": {
+     "value": 2.0,
+     "rel_tol": 1e-06
+    },
+    "p_value": {
+     "value": 0.2254033307585166,
+     "rel_tol": 1e-06
+    },
+    "ci_low": {
+     "value": 2.0317245764993377,
+     "rel_tol": 1e-06
+    },
+    "ci_high": {
+     "value": 11.968275423500662,
+     "rel_tol": 1e-06
+    },
+    "se": {
+     "value": 1.1547005383792517,
+     "rel_tol": 1e-06
+    },
+    "cohen_d": {
+     "value": 1.0,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Welch $t$ by hand, [0,2] vs [3,5]: $t = -3/\\sqrt{2}$, Welch-Satterthwaite df = 2, $p = 1 - \\lvert t \\rvert/\\sqrt{t^2+2}$",
+   "inputs": {
+    "test": "welch_t",
+    "x": [
+     0,
+     2
+    ],
+    "y": [
+     3,
+     5
+    ]
+   },
+   "expect": {
+    "statistic": {
+     "value": -2.1213203435596424,
+     "rel_tol": 1e-06
+    },
+    "df": {
+     "value": 2.0,
+     "rel_tol": 1e-06
+    },
+    "p_value": {
+     "value": 0.1679497056621564,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Welch-Satterthwaite by hand, [1,2,3,4,5] vs [2,4,6]: $t = -1/\\sqrt{11/6}$, df = 484/137",
+   "inputs": {
+    "test": "welch_t",
+    "x": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "y": [
+     2,
+     4,
+     6
+    ]
+   },
+   "expect": {
+    "statistic": {
+     "value": -0.7385489458759964,
+     "rel_tol": 1e-06
+    },
+    "df": {
+     "value": 3.5328467153284673,
+     "rel_tol": 1e-06
+    },
+    "se": {
+     "value": 1.3540064007726602,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "paired $t$ by hand, [10,12,14] vs [5,5,5]: differences 5,7,9, $t = 7 \\sqrt{3}/2$, df 2, $p = 1 - t/\\sqrt{t^2+2}$",
+   "inputs": {
+    "test": "paired_t",
+    "x": [
+     10,
+     12,
+     14
+    ],
+    "y": [
+     5,
+     5,
+     5
+    ]
+   },
+   "expect": {
+    "statistic": {
+     "value": 6.06217782649107,
+     "rel_tol": 1e-06
+    },
+    "df": {
+     "value": 2.0,
+     "rel_tol": 1e-06
+    },
+    "p_value": {
+     "value": 0.02614831890364666,
+     "rel_tol": 1e-06
+    },
+    "estimate": {
+     "value": 7.0,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "one-way ANOVA of two groups equals $t^2$: [[1,2,3],[4,5,6]] gives $F = 13.5$ on (1, 4) df, the same $p$ as the pooled $t$ (0.0213116...), $\\eta^2 = 13.5/17.5$",
+   "inputs": {
+    "test": "anova",
+    "groups": [
+     [
+      1,
+      2,
+      3
+     ],
+     [
+      4,
+      5,
+      6
+     ]
+    ]
+   },
+   "expect": {
+    "statistic": {
+     "value": 13.5,
+     "rel_tol": 1e-06
+    },
+    "df": {
+     "value": 1.0,
+     "rel_tol": 1e-06
+    },
+    "df2": {
+     "value": 4.0,
+     "rel_tol": 1e-06
+    },
+    "p_value": {
+     "value": 0.02131164112875672,
+     "rel_tol": 1e-06
+    },
+    "eta_squared": {
+     "value": 0.7714285714285715,
+     "rel_tol": 1e-06
+    },
+    "ss_between": {
+     "value": 13.5,
+     "rel_tol": 1e-06
+    },
+    "ss_within": {
+     "value": 4.0,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "goodness of fit by hand, [30,10,20] against equal shares: $\\chi^2 = 10$, df 2, $p = \\exp(-5)$, Cohen $w = \\sqrt{1/6}$",
+   "inputs": {
+    "test": "chi2_gof",
+    "observed": [
+     30,
+     10,
+     20
+    ]
+   },
+   "expect": {
+    "statistic": {
+     "value": 10.0,
+     "rel_tol": 1e-06
+    },
+    "df": {
+     "value": 2.0,
+     "rel_tol": 1e-06
+    },
+    "p_value": {
+     "value": 0.006737946999085467,
+     "rel_tol": 1e-06
+    },
+    "cohens_w": {
+     "value": 0.408248290463863,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "independence by hand, [[20,10,30],[10,20,30]]: $\\chi^2 = 20/3$, df 2, $p = \\exp(-10/3)$, Cramer $V = \\sqrt{1/18}$",
+   "inputs": {
+    "test": "chi2_independence",
+    "table": [
+     [
+      20,
+      10,
+      30
+     ],
+     [
+      10,
+      20,
+      30
+     ]
+    ]
+   },
+   "expect": {
+    "statistic": {
+     "value": 6.666666666666667,
+     "rel_tol": 1e-06
+    },
+    "df": {
+     "value": 2.0,
+     "rel_tol": 1e-06
+    },
+    "p_value": {
+     "value": 0.035673993347252395,
+     "rel_tol": 1e-06
+    },
+    "cramers_v": {
+     "value": 0.23570226039551584,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "$2 \\times 2$ with Yates by hand, [[10,20],[20,10]]: $\\chi^2 = 4 \\cdot (4.5^2)/15 = 5.4$, df 1, $p = \\operatorname{erfc}(\\sqrt{2.7})$",
+   "inputs": {
+    "test": "chi2_independence",
+    "table": [
+     [
+      10,
+      20
+     ],
+     [
+      20,
+      10
+     ]
+    ],
+    "yates": true
+   },
+   "expect": {
+    "statistic": {
+     "value": 5.4,
+     "rel_tol": 1e-06
+    },
+    "df": {
+     "value": 1.0,
+     "rel_tol": 1e-06
+    },
+    "p_value": {
+     "value": 0.02013675155034634,
+     "rel_tol": 1e-06
+    },
+    "phi": {
+     "value": 0.3,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "$\\chi^2$ with 4 df closed form $p = \\exp(-x/2)(1 + x/2)$: $p(6) = 4 \\exp(-3)$",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "chi2",
+    "df": 4,
+    "statistic": 6.0
+   },
+   "expect": {
+    "p_value": {
+     "value": 0.19914827347145578,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "$F(2, 4)$ closed form $p = (1 + f/2)^{-2}$: $p(3) = 0.16$, 5 % critical value $2(\\sqrt{20} - 1)$",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "F",
+    "df": 2,
+    "df2": 4,
+    "statistic": 3.0
+   },
+   "expect": {
+    "p_value": {
+     "value": 0.16,
+     "rel_tol": 1e-06
+    },
+    "critical_value": {
+     "value": 6.94427190999916,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Cauchy closed form, one-sided critical values past the median: $t$ with 1 df, alternative greater, alpha = 0.75 has critical value $\\tan(\\pi(1/2 - 3/4)) = -1$; $p(t = 1) = 1/4$",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "t",
+    "df": 1,
+    "statistic": 1.0,
+    "alternative": "greater",
+    "alpha": 0.75
+   },
+   "expect": {
+    "critical_value": {
+     "value": -1.0,
+     "rel_tol": 1e-06
+    },
+    "p_value": {
+     "value": 0.25,
+     "rel_tol": 1e-06
+    },
+    "reject_null": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "Cauchy closed form: $t$ with 1 df, alternative less, alpha = 0.75 has critical value +1; $p(t = 1) = 3/4$",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "t",
+    "df": 1,
+    "statistic": 1.0,
+    "alternative": "less",
+    "alpha": 0.75
+   },
+   "expect": {
+    "critical_value": {
+     "value": 1.0,
+     "rel_tol": 1e-06
+    },
+    "p_value": {
+     "value": 0.75,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "non-integer df, $F(2, n)$ closed form $p = (1 + 2f/n)^{-n/2}$ for any $n$: $F(2, 484/137)$ at $f = 1.7$",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "F",
+    "df": 2,
+    "df2": 3.5328467153284673,
+    "statistic": 1.7
+   },
+   "expect": {
+    "p_value": {
+     "value": 0.303958681027959,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "non-integer df, $F(m, 2)$ closed form $p = 1 - (m f/(2 + m f))^{m/2}$ for any $m$: $F(2.7, 2)$ at $f = 3.3$",
+   "inputs": {
+    "test": "p_value",
+    "distribution": "F",
+    "df": 2.7,
+    "df2": 2,
+    "statistic": 3.3
+   },
+   "expect": {
+    "p_value": {
+     "value": 0.23919827757583412,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "three-group ANOVA by hand, [[1,2,3],[2,3,4],[5,6,7]]: $\\mathrm{SSB} = 26$, $\\mathrm{SSW} = 6$, $F = 13$ on (2, 6) df, $p = (1 + 2 \\cdot 13/6)^{-3} = 27/4096$ exactly",
+   "inputs": {
+    "test": "anova",
+    "groups": [
+     [
+      1,
+      2,
+      3
+     ],
+     [
+      2,
+      3,
+      4
+     ],
+     [
+      5,
+      6,
+      7
+     ]
+    ]
+   },
+   "expect": {
+    "statistic": {
+     "value": 13.0,
+     "rel_tol": 1e-06
+    },
+    "df": {
+     "value": 2.0,
+     "rel_tol": 1e-06
+    },
+    "df2": {
+     "value": 6.0,
+     "rel_tol": 1e-06
+    },
+    "p_value": {
+     "value": 0.006591796875,
+     "rel_tol": 1e-06
+    },
+    "ss_between": {
+     "value": 26.0,
+     "rel_tol": 1e-06
+    },
+    "ss_within": {
+     "value": 6.0,
+     "rel_tol": 1e-06
+    },
+    "eta_squared": {
+     "value": 0.8125,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Welch p at non-integer df 484/137, [1,2,3,4,5] vs [2,4,6]: NOT a closed form; p = 0.50621417165285 from Simpson integration of the t density (python math, 200000 panels, two routes agreeing to $1.4 \\times 10^{-14}$), independent of this program",
+   "inputs": {
+    "test": "welch_t",
+    "x": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "y": [
+     2,
+     4,
+     6
+    ]
+   },
+   "expect": {
+    "p_value": {
+     "value": 0.50621417165285,
+     "rel_tol": 1e-06
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Hypothesis test",
+  "key": [
+   {
+    "key": "summary",
+    "label": "Result"
+   },
+   {
+    "key": "statistic",
+    "label": "Test statistic",
+    "digits": 5
+   },
+   {
+    "key": "df",
+    "label": "Degrees of freedom",
+    "digits": 5
+   },
+   {
+    "key": "p_value",
+    "label": "p-value",
+    "digits": 4
+   },
+   {
+    "key": "critical_value",
+    "label": "Critical value at alpha",
+    "digits": 5
+   },
+   {
+    "key": "reject_null",
+    "label": "Null hypothesis rejected"
+   },
+   {
+    "key": "estimate",
+    "label": "Mean or mean difference",
+    "digits": 5
+   },
+   {
+    "key": "ci_low",
+    "label": "Interval, low",
+    "digits": 5
+   },
+   {
+    "key": "ci_high",
+    "label": "Interval, high",
+    "digits": 5
+   },
+   {
+    "key": "effect_size_name",
+    "label": "Effect size measure"
+   },
+   {
+    "key": "effect_size",
+    "label": "Effect size",
+    "digits": 4
+   }
+  ],
+  "tables": [
+   {
+    "key": "groups",
+    "title": "Samples",
+    "row": "Sample",
+    "columns": [
+     {
+      "key": "n",
+      "label": "n",
+      "digits": 0
+     },
+     {
+      "key": "mean",
+      "label": "Mean",
+      "digits": 5
+     },
+     {
+      "key": "sd",
+      "label": "SD",
+      "digits": 4
+     },
+     {
+      "key": "se",
+      "label": "SE",
+      "digits": 4
+     },
+     {
+      "key": "ci_low",
+      "label": "CI low",
+      "digits": 5
+     },
+     {
+      "key": "ci_high",
+      "label": "CI high",
+      "digits": 5
+     }
+    ]
+   },
+   {
+    "key": "anova_table",
+    "title": "ANOVA table",
+    "row": "Source",
+    "columns": [
+     {
+      "key": "ss",
+      "label": "Sum of squares",
+      "digits": 5
+     },
+     {
+      "key": "df",
+      "label": "df",
+      "digits": 0
+     },
+     {
+      "key": "ms",
+      "label": "Mean square",
+      "digits": 5
+     },
+     {
+      "key": "F",
+      "label": "F",
+      "digits": 5
+     },
+     {
+      "key": "p",
+      "label": "p",
+      "digits": 4
+     }
+    ]
+   },
+   {
+    "key": "cells",
+    "title": "Cells",
+    "row": "Cell",
+    "columns": [
+     {
+      "key": "observed",
+      "label": "Observed",
+      "digits": 4
+     },
+     {
+      "key": "expected",
+      "label": "Expected",
+      "digits": 4
+     },
+     {
+      "key": "residual",
+      "label": "Pearson residual",
+      "digits": 3
+     },
+     {
+      "key": "contribution",
+      "label": "Share of chi-square",
+      "digits": 4
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "test",
+    "label": "Test"
+   },
+   {
+    "key": "alternative",
+    "label": "Alternative"
+   },
+   {
+    "key": "alpha",
+    "label": "Significance level"
+   },
+   {
+    "key": "confidence",
+    "label": "Confidence level"
+   },
+   {
+    "key": "mu0",
+    "label": "Null value"
+   }
+  ],
+  "notes": [
+   "t tests and ANOVA assume near-normal data; chi-square tests assume expected counts of about 5 or more. Warnings say when that is thin.",
+   "A p-value above alpha keeps the null hypothesis; it does not prove it."
+  ]
+ }
+}

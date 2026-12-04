@@ -1,0 +1,191 @@
+{
+ "name": "charge_deconvolution",
+ "version": "0.1.1",
+ "summary": "Electrospray charge-state deconvolution: from the m/z peaks of one envelope (and optional intensities) find each peak's charge, the neutral mass with its spread, and the peaks that fit no charge; or predict the envelope $m/z = (M \\pm z m_c)/z$ for a mass. Adjacent-peak rule $z_1 = (m_2 - m_c)/(m_1 - m_2)$ (Mann, Meng and Fenn 1989).",
+ "command": [
+  "{dir}/bin/bench-charge-deconvolution"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-charge-deconvolution"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mode": { "type": "string", "enum": ["deconvolute", "predict"], "default": "deconvolute", "description": "deconvolute: peaks to mass. predict: mass to peaks." },
+   "polarity": { "type": "string", "enum": ["positive", "negative"], "default": "positive", "description": "positive: $[M + z m_c]^{z+}$. negative: $[M - z m_c]^{z-}$." },
+   "carrier_mass_Da": { "type": "number", "unit": "Da", "default": 1.007276466621, "minimum": 0, "maximum": 500, "description": "Mass of one charge carrier. Default: the proton, CODATA 2018 (1.007276466621 u). $\\mathrm{Na^+}$ is 22.989218." },
+   "mz": { "type": "array", "items": { "type": "number", "unit": "1", "exclusiveMinimum": 0 }, "minItems": 2, "maxItems": 300, "description": "deconvolute: centroid m/z of the peaks of one envelope (m/z is dimensionless, Th)." },
+   "intensity": { "type": "array", "items": { "type": "number", "unit": "1", "minimum": 0 }, "description": "deconvolute, optional: one height or area per peak, same order as mz; weights the mass. Leave out for equal weights." },
+   "tol_ppm": { "type": "number", "default": 200, "exclusiveMinimum": 0, "maximum": 5000, "description": "deconvolute: largest relative m/z error, in ppm (parts per million), for a peak to take a charge. 200 for unit resolution, 20 for high resolution." },
+   "z_min": { "type": "integer", "unit": "1", "default": 1, "minimum": 1, "maximum": 1000, "description": "deconvolute: lowest charge allowed." },
+   "z_max": { "type": "integer", "unit": "1", "default": 100, "minimum": 1, "maximum": 1000, "description": "deconvolute: highest charge allowed." },
+   "mass_Da": { "type": "number", "unit": "Da", "exclusiveMinimum": 0, "maximum": 1000000000, "description": "predict: the neutral mass $M$." },
+   "z_from": { "type": "integer", "unit": "1", "default": 1, "minimum": 1, "maximum": 1000, "description": "predict: lowest charge of the envelope." },
+   "z_to": { "type": "integer", "unit": "1", "minimum": 1, "maximum": 1000, "description": "predict: highest charge of the envelope (default z_from)." }
+  }
+ },
+ "outputs": {
+  "mode": { "unit": "1" },
+  "polarity": { "unit": "1" },
+  "carrier_mass_Da": { "unit": "Da" },
+  "mass_Da": { "unit": "Da", "description": "deconvolute: weighted mean of $z (m/z \\mp m_c)$ over the assigned peaks. predict: the mass given." },
+  "mass_sd_Da": { "unit": "Da", "description": "Spread (unbiased weighted standard deviation) of the per-peak masses; null when it cannot be formed." },
+  "mass_sem_Da": { "unit": "Da", "description": "Standard error of the mean mass." },
+  "mass_sd_ppm": { "description": "mass_sd_Da / mass_Da in ppm. No unit the kernel can check (ppm is not in its table)." },
+  "z_lowest": { "unit": "1" },
+  "z_highest": { "unit": "1" },
+  "n_peaks": { "unit": "1" },
+  "n_assigned": { "unit": "1" },
+  "n_unassigned": { "unit": "1" },
+  "n_charges": { "unit": "1" },
+  "all_assigned": { "unit": "1", "description": "true when every peak took a charge." },
+  "charges_consecutive": { "unit": "1" },
+  "pair_z": { "unit": "1", "description": "Charge of the highest-m/z peak of the first adjacent pair ($z$, $z+1$)." },
+  "pair_z_raw": { "unit": "1", "description": "Adjacent-peak rule before rounding: $(m_2 - m_c)/(m_1 - m_2)$." },
+  "max_error_ppm": { "description": "Largest |m/z error| of an assigned peak, ppm. No unit the kernel can check (ppm is not in its table)." },
+  "rms_error_ppm": { "description": "RMS m/z error of the assigned peaks, ppm. No unit the kernel can check (ppm is not in its table)." },
+  "mz_highest": { "unit": "1" },
+  "mz_lowest": { "unit": "1" },
+  "mz_spacing_min": { "unit": "1", "description": "predict: m/z gap between the two most highly charged peaks." },
+  "charges": { "unit": "1", "description": "Charge of each input peak in order; null for a peak that fits none." },
+  "unassigned_mz": { "unit": "1" },
+  "peaks": { "units": { "*.mz": "1", "*.intensity": "1", "*.z": "1", "*.mass_Da": "Da", "*.mz_predicted": "1", "*.nearest_z": "1" } },
+  "envelope": { "units": { "*.z": "1", "*.mz": "1" } },
+  "weighted_by_intensity": { "unit": "1" },
+  "warnings": { "unit": "1" }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "Mann-Meng-Fenn adjacent-peak closed form: noise-free pair of $M = 16951.5\\,\\mathrm{Da}$ at $z = 10, 11$ ($m/z = M/z + m_p$, CODATA proton) gives $z_1 = (m_2 - m_p)/(m_1 - m_2) = 10$ and $M$ exactly (rel $10^{-9}$, float rounding only)",
+   "inputs": {
+    "mz": [1696.1572764666212, 1542.0527310120756]
+   },
+   "expect": {
+    "pair_z_raw": { "value": 10.0, "rel_tol": 1e-9 },
+    "pair_z": { "equals": 10 },
+    "z_lowest": { "equals": 10 },
+    "z_highest": { "equals": 11 },
+    "mass_Da": { "value": 16951.5, "rel_tol": 1e-9 },
+    "n_assigned": { "equals": 2 }
+   }
+  },
+  {
+   "name": "Envelope of $M = 16951.5\\,\\mathrm{Da}$ at $z = 10\\ldots20$ ($m/z = M/z + m_p$, written to 4 decimals: rounding $\\le 5 \\times 10^{-5}\\, m/z \\times z \\le 10^{-3}\\,\\mathrm{Da}$ per peak) recovers $M$ within 0.01 Da and every charge",
+   "inputs": {
+    "mz": [1696.1573, 1542.0527, 1413.6323, 1304.9688, 1211.8287, 1131.1073, 1060.476, 998.1543, 942.7573, 893.1915, 848.5823]
+   },
+   "expect": {
+    "mass_Da": { "value": 16951.5, "abs_tol": 0.01 },
+    "z_lowest": { "equals": 10 },
+    "z_highest": { "equals": 20 },
+    "n_assigned": { "equals": 11 },
+    "charges_consecutive": { "equals": true },
+    "all_assigned": { "equals": true }
+   }
+  },
+  {
+   "name": "Stray peak m/z 1600.0 inside the $M = 16951.5\\,\\mathrm{Da}$ envelope ($z = 10\\ldots20$, 4 decimals) fits no charge (nearest $z = 11$ is 3.8 % off, far past 200 ppm): flagged, mass still within 0.01 Da",
+   "inputs": {
+    "mz": [1696.1573, 1600.0, 1542.0527, 1413.6323, 1304.9688, 1211.8287, 1131.1073, 1060.476, 998.1543, 942.7573, 893.1915, 848.5823]
+   },
+   "expect": {
+    "n_unassigned": { "equals": 1 },
+    "all_assigned": { "equals": false },
+    "n_assigned": { "equals": 11 },
+    "mass_Da": { "value": 16951.5, "abs_tol": 0.01 }
+   }
+  },
+  {
+   "name": "Predict closed form $m/z = M/z + m_p$ (CODATA 2018 proton 1.007276466621 Da), $M = 16951.5\\,\\mathrm{Da}$, $z = 10\\ldots20$: $m/z(10) = 1696.1572764666$, $m/z(20) = 848.5822764666$, gap $M/19 - M/20 = 44.609210526$ (rel $10^{-9}$)",
+   "inputs": {
+    "mode": "predict",
+    "mass_Da": 16951.5,
+    "z_from": 10,
+    "z_to": 20
+   },
+   "expect": {
+    "mz_highest": { "value": 1696.1572764666212, "rel_tol": 1e-9 },
+    "mz_lowest": { "value": 848.582276466621, "rel_tol": 1e-9 },
+    "mz_spacing_min": { "value": 44.60921052631579, "rel_tol": 1e-9 },
+    "n_charges": { "equals": 11 }
+   }
+  },
+  {
+   "name": "Negative mode $[M - zH]^{z-}$: noise-free $M = 10000\\,\\mathrm{Da}$ at $z = 4, 5, 6$ ($m/z = M/z - m_p$) recovers $M$ exactly (rel $10^{-9}$) and the charges",
+   "inputs": {
+    "polarity": "negative",
+    "mz": [2498.992723533379, 1998.992723533379, 1665.6593902000457]
+   },
+   "expect": {
+    "mass_Da": { "value": 10000.0, "rel_tol": 1e-9 },
+    "z_lowest": { "equals": 4 },
+    "z_highest": { "equals": 6 },
+    "pair_z": { "equals": 4 }
+   }
+  },
+  {
+   "name": "Intensity-weighted mean, closed form: $z = 10, 11, 12$ of $M = 16951.5\\,\\mathrm{Da}$ with the $z = 12$ peak moved $+0.1$ m/z ($z x = M + 1.2\\,\\mathrm{Da}$, 71 ppm), weights 1, 1, 2: $M = M + 2(1.2)/4 = 16952.1\\,\\mathrm{Da}$, unbiased weighted SD $\\sqrt{0.36/0.625} = 0.758946638\\,\\mathrm{Da}$ (rel $10^{-6}$)",
+   "inputs": {
+    "mz": [1696.1572764666212, 1542.0527310120756, 1413.7322764666212],
+    "intensity": [1, 1, 2]
+   },
+   "expect": {
+    "mass_Da": { "value": 16952.1, "rel_tol": 1e-9 },
+    "mass_sd_Da": { "value": 0.7589466384404110, "rel_tol": 1e-6 },
+    "n_assigned": { "equals": 3 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Charge-state deconvolution",
+  "verdict": {
+   "ok": "all_assigned",
+   "warnings": "warnings",
+   "pass": "Every peak takes a charge",
+   "fail": "Peaks left out or doubts: {n}",
+   "detail": { "key": "rms_error_ppm", "label": "RMS m/z error, ppm", "digits": 2 }
+  },
+  "key": [
+   { "key": "mass_Da", "label": "Neutral mass", "unit": "Da", "digits": 2 },
+   { "key": "mass_sd_Da", "label": "Spread (SD)", "unit": "Da", "digits": 3 },
+   { "key": "z_lowest", "label": "Lowest charge", "digits": 0 },
+   { "key": "z_highest", "label": "Highest charge", "digits": 0 },
+   { "key": "n_assigned", "label": "Peaks assigned", "digits": 0 },
+   { "key": "n_unassigned", "label": "Peaks fitting no charge", "digits": 0 },
+   { "key": "mz_highest", "label": "Highest m/z", "digits": 4 },
+   { "key": "mz_lowest", "label": "Lowest m/z", "digits": 4 }
+  ],
+  "tables": [
+   {
+    "key": "peaks", "title": "Peaks and their charges", "row": "Peak", "flag": "assigned",
+    "columns": [
+     { "key": "mz", "label": "m/z", "digits": 4 },
+     { "key": "z", "label": "z", "digits": 0 },
+     { "key": "mass_Da", "label": "z (m/z - m_c)", "unit": "Da", "digits": 3 },
+     { "key": "error_ppm", "label": "Error", "unit": "ppm", "digits": 1 },
+     { "key": "intensity", "label": "Intensity", "digits": 3 }
+    ]
+   },
+   {
+    "key": "envelope", "title": "Predicted envelope", "row": "Charge",
+    "columns": [
+     { "key": "z", "label": "z", "digits": 0 },
+     { "key": "mz", "label": "m/z", "digits": 4 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "tol_ppm", "label": "Tolerance", "unit": "ppm" },
+   { "key": "polarity", "label": "Polarity" },
+   { "key": "z_max", "label": "Highest charge allowed" },
+   { "key": "carrier_mass_Da", "label": "Charge carrier", "unit": "Da" }
+  ],
+  "notes": [
+   "Mass is the weighted mean of z (m/z - m_c) over the assigned peaks; among masses that explain the same number of peaks the smallest wins.",
+   "Average or monoisotopic mass follows from which peak was picked: centroids of unresolved isotopes give the average mass."
+  ]
+ }
+}

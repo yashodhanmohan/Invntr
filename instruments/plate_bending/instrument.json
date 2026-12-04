@@ -1,0 +1,157 @@
+{
+ "name": "plate_bending",
+ "version": "0.1.1",
+ "summary": "Thin rectangular plate simply supported on all four edges (Kirchhoff theory, small deflection) under a uniform pressure, a half-sine pressure or a central force (true point or spread over a patch), by the Navier double sine series: largest deflection, bending and twisting moments, surface and von Mises stresses, corner reaction, convergence with the number of terms; deflection and moment field csv.",
+ "command": [
+  "{dir}/bin/bench-plate-bending"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-plate-bending"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.3,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "load": { "type": "string", "enum": ["uniform", "sinusoidal", "point"], "default": "uniform", "description": "uniform pressure over the whole plate; sinusoidal: $q_0 \\sin(\\pi x/a) \\sin(\\pi y/b)$ (one-term exact solution); point: a force at the centre, a true point or spread evenly over patch_x_mm by patch_y_mm." },
+   "a_m": { "type": "number", "default": 1.0, "exclusiveMinimum": 0, "unit": "m", "description": "Side along x." },
+   "b_m": { "type": "number", "default": 1.0, "exclusiveMinimum": 0, "unit": "m", "description": "Side along y." },
+   "h_mm": { "type": "number", "default": 10.0, "exclusiveMinimum": 0, "unit": "mm", "description": "Plate thickness." },
+   "E_GPa": { "type": "number", "default": 200.0, "exclusiveMinimum": 0, "unit": "GPa", "description": "Young's modulus (an input: no material table inside)." },
+   "nu": { "type": "number", "default": 0.3, "minimum": 0, "exclusiveMaximum": 0.5, "unit": "1", "description": "Poisson's ratio." },
+   "pressure_kPa": { "type": "number", "default": 10.0, "unit": "kPa", "description": "Uniform pressure, or the peak $q_0$ of the half-sine pressure; negative is suction." },
+   "force_N": { "type": "number", "default": 1000.0, "unit": "N", "description": "Central force (load=point)." },
+   "patch_x_mm": { "type": "number", "default": 0.0, "minimum": 0, "unit": "mm", "description": "Width along x of the patch the central force is spread over; 0 with patch_y_mm=0 is a true point." },
+   "patch_y_mm": { "type": "number", "default": 0.0, "minimum": 0, "unit": "mm", "description": "Width along y of the load patch." },
+   "allow_MPa": { "type": "number", "default": 0.0, "minimum": 0, "unit": "MPa", "description": "Allowable von Mises stress for the pass/fail check; 0 skips the check." },
+   "terms": { "type": "integer", "default": 399, "minimum": 1, "maximum": 1999, "unit": "1", "description": "Highest harmonic $m$ and $n$ kept (odd ones carry a centred load)." },
+   "grid": { "type": "integer", "default": 41, "minimum": 5, "maximum": 201, "unit": "1", "description": "Grid points per side for the field csv and the field maxima (made odd so the centre is on it)." }
+  }
+ },
+ "outputs": {
+  "ok": { "unit": "1", "description": "true when small deflection, thin plate, settled series and (if asked) the stress check all pass." },
+  "flexural_rigidity_N_m": { "unit": "N m", "description": "$D = E h^3 / (12 (1 - \\nu^2))$." },
+  "load_total_N": { "unit": "N" },
+  "deflection_centre_mm": { "unit": "mm" },
+  "deflection_max_mm": { "unit": "mm" },
+  "deflection_max_at_m": { "unit": "m" },
+  "deflection_coeff": { "unit": "1", "description": "$w D/(q s^4)$ (pressure) or $w D/(P s^2)$ (force); $s$ = shorter side: Timoshenko's $\\alpha$." },
+  "moment_x_centre_N_m_per_m": { "unit": "N m/m" },
+  "moment_y_centre_N_m_per_m": { "unit": "N m/m" },
+  "moment_coeff_short_span": { "unit": "1", "description": "Centre moment spanning the short side over $q s^2$ (or $P$): Timoshenko's $\\beta$." },
+  "moment_coeff_long_span": { "unit": "1", "description": "Centre moment spanning the long side over $q s^2$ (or $P$): Timoshenko's $\\beta_1$." },
+  "moment_max_N_m_per_m": { "unit": "N m/m", "description": "Largest principal bending moment on the grid." },
+  "moment_max_at_m": { "unit": "m" },
+  "stress_max_MPa": { "unit": "MPa", "description": "$6 M_\\mathrm{max} / h^2$ at the surface." },
+  "von_mises_max_MPa": { "unit": "MPa" },
+  "twist_corner_N_m_per_m": { "unit": "N m/m" },
+  "corner_force_N": { "unit": "N", "description": "Concentrated corner reaction $R = 2 M_{xy}$ that holds each corner down." },
+  "corner_force_coeff": { "unit": "1", "description": "$R/(q s^2)$ or $R/P$: Timoshenko's $n$." },
+  "deflection_over_thickness": { "unit": "1" },
+  "span_over_deflection": { "unit": "1" },
+  "thickness_over_span": { "unit": "1" },
+  "terms_used": { "unit": "1" },
+  "harmonics_per_side": { "unit": "1" },
+  "grid_used": { "unit": "1" },
+  "truncation_rel_deflection": { "unit": "1", "description": "Relative change of the centre deflection from the upper half of the harmonics." },
+  "truncation_rel_moment": { "unit": "1" },
+  "convergence": { "units": { "*.terms": "1", "*.deflection_centre_mm": "mm", "*.moment_x_centre_N_m_per_m": "N m/m", "*.moment_y_centre_N_m_per_m": "N m/m" } }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "Timoshenko & Woinowsky-Krieger, Theory of Plates and Shells, SS plate uniform load table, $b/a=1$, $\\nu=0.3$: $\\alpha=0.00406$, $\\beta=\\beta_1=0.0479$, corner $n=0.065$ (tol = half a unit in the table's last digit); $D = E h^3/(12(1-\\nu^2))$ closed form rel $10^{-9}$",
+   "inputs": { "load": "uniform", "a_m": 1.0, "b_m": 1.0, "h_mm": 10.0, "E_GPa": 200.0, "nu": 0.3, "pressure_kPa": 10.0, "terms": 999 },
+   "expect": {
+    "deflection_coeff": { "value": 0.00406, "abs_tol": 5e-6 },
+    "moment_coeff_short_span": { "value": 0.0479, "abs_tol": 5e-5 },
+    "moment_coeff_long_span": { "value": 0.0479, "abs_tol": 5e-5 },
+    "corner_force_coeff": { "value": 0.065, "abs_tol": 5e-4 },
+    "flexural_rigidity_N_m": { "value": 18315.01831501832, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Timoshenko & Woinowsky-Krieger, SS plate uniform load table, $b/a=2$, $\\nu=0.3$: $\\alpha=0.01013$, $\\beta=0.1017$, $\\beta_1=0.0464$ (tol = half a unit in the table's last digit)",
+   "inputs": { "load": "uniform", "a_m": 1.0, "b_m": 2.0, "h_mm": 10.0, "E_GPa": 200.0, "nu": 0.3, "pressure_kPa": 10.0, "terms": 999 },
+   "expect": {
+    "deflection_coeff": { "value": 0.01013, "abs_tol": 5e-6 },
+    "moment_coeff_short_span": { "value": 0.1017, "abs_tol": 5e-5 },
+    "moment_coeff_long_span": { "value": 0.0464, "abs_tol": 5e-5 }
+   }
+  },
+  {
+   "name": "long plate $b/a=20$ tends to the strip in cylindrical bending: $w = 5 q a^4/(384 D)$, $M = q a^2/8$, $M_\\mathrm{long} = \\nu q a^2/8$ (closed form; $b/a=20$ differs by $\\sim 10^{-12}$ per the Levy term $e^{-10\\pi}$, series truncation $< 10^{-7}$, so rel $10^{-6}$)",
+   "inputs": { "load": "uniform", "a_m": 1.0, "b_m": 20.0, "h_mm": 10.0, "E_GPa": 200.0, "nu": 0.3, "pressure_kPa": 10.0, "terms": 1999 },
+   "expect": {
+    "deflection_coeff": { "value": 0.013020833333333334, "rel_tol": 1e-6 },
+    "moment_coeff_short_span": { "value": 0.125, "rel_tol": 1e-6 },
+    "moment_coeff_long_span": { "value": 0.0375, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "Navier one-term exact solution, half-sine load $q_0 \\sin(\\pi x/a) \\sin(\\pi y/b)$, $a=1$ m, $b=2$ m, $q_0=10$ kPa, $E=200$ GPa, $h=10$ mm, $\\nu=0.3$: $w_0 = q_0/(\\pi^4 D (1/a^2+1/b^2)^2)$, $M_x = q_0 (1/a^2+\\nu/b^2)/(\\pi^2 (1/a^2+1/b^2)^2)$, $M_y$ likewise, $R = 2 D (1-\\nu) w_0 \\pi^2/(a b)$ (closed form, rel $10^{-9}$)",
+   "inputs": { "load": "sinusoidal", "a_m": 1.0, "b_m": 2.0, "h_mm": 10.0, "E_GPa": 200.0, "nu": 0.3, "pressure_kPa": 10.0 },
+   "expect": {
+    "deflection_centre_mm": { "value": 3.587344839076895, "rel_tol": 1e-9 },
+    "moment_x_centre_N_m_per_m": { "value": 697.0897434592838, "rel_tol": 1e-9 },
+    "moment_y_centre_N_m_per_m": { "value": 356.65056642102894, "rel_tol": 1e-9 },
+    "corner_force_N": { "value": 453.91890271767335, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Timoshenko & Woinowsky-Krieger, SS plate central point load table, $b/a=1$: $w = 0.01160\\,P a^2/D$ (tol = half a unit in the table's last digit); moments at a true point load are unbounded so they must be null",
+   "inputs": { "load": "point", "a_m": 1.0, "b_m": 1.0, "h_mm": 10.0, "E_GPa": 200.0, "nu": 0.3, "force_N": 1000.0, "terms": 1999 },
+   "expect": {
+    "deflection_coeff": { "value": 0.0116, "abs_tol": 5e-6 },
+    "moment_coeff_short_span": { "equals": null }
+   }
+  }
+ ],
+ "present": {
+  "title": "Simply supported plate (Navier series)",
+  "verdict": {
+   "ok": "ok",
+   "warnings": "warnings",
+   "pass": "Within thin-plate, small-deflection and convergence limits",
+   "fail": "Fails {n} of its checks",
+   "detail": { "key": "deflection_over_thickness", "label": "deflection / thickness", "digits": 3 }
+  },
+  "key": [
+   { "key": "deflection_max_mm", "label": "Largest deflection", "unit": "mm", "digits": 4 },
+   { "key": "stress_max_MPa", "label": "Largest bending stress", "unit": "MPa", "digits": 4 },
+   { "key": "von_mises_max_MPa", "label": "Largest von Mises stress", "unit": "MPa", "digits": 4 },
+   { "key": "moment_max_N_m_per_m", "label": "Largest principal moment", "unit": "N m/m", "digits": 4 },
+   { "key": "corner_force_N", "label": "Corner hold-down force", "unit": "N", "digits": 4 },
+   { "key": "deflection_coeff", "label": "Deflection coefficient alpha", "digits": 5 },
+   { "key": "moment_coeff_short_span", "label": "Moment coefficient beta (short span)", "digits": 4 },
+   { "key": "flexural_rigidity_N_m", "label": "Flexural rigidity D", "unit": "N m", "digits": 5 },
+   { "key": "truncation_rel_deflection", "label": "Series truncation (deflection)", "digits": 2 }
+  ],
+  "tables": [
+   {
+    "key": "convergence",
+    "title": "Convergence with the number of terms (centre values)",
+    "row": "Step",
+    "columns": [
+     { "key": "terms", "label": "Highest harmonic", "digits": 0 },
+     { "key": "deflection_centre_mm", "label": "Deflection", "unit": "mm", "digits": 7 },
+     { "key": "moment_x_centre_N_m_per_m", "label": "Mx", "unit": "N m/m", "digits": 6 },
+     { "key": "moment_y_centre_N_m_per_m", "label": "My", "unit": "N m/m", "digits": 6 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "load", "label": "Load" },
+   { "key": "pressure_kPa", "label": "Pressure", "unit": "kPa" },
+   { "key": "force_N", "label": "Central force", "unit": "N" },
+   { "key": "h_mm", "label": "Thickness", "unit": "mm" },
+   { "key": "a_m", "label": "Side a", "unit": "m" },
+   { "key": "b_m", "label": "Side b", "unit": "m" },
+   { "key": "terms", "label": "Series terms" }
+  ],
+  "notes": [
+   "Kirchhoff thin-plate theory, small deflection: membrane stretching and shear deformation are ignored (the checks flag when they matter).",
+   "Under a true point force the moments are unbounded; give the contact patch size for finite moments and stresses."
+  ]
+ }
+}

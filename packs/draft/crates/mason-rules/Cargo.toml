@@ -1,0 +1,15 @@
+[package]
+name = "bench-mason-rules"
+description = "MasonCraft factory rules: rule sets as data, and the checks that measure a site against them"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bench-draft-geom = { workspace = true }
+bench-draft-doc = { workspace = true }
+bench-mason-scene = { workspace = true }
+serde_json = { workspace = true }

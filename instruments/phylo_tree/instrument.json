@@ -1,0 +1,258 @@
+{
+ "name": "phylo_tree",
+ "version": "0.1.1",
+ "summary": "Evolutionary distances from aligned DNA (p-distance, Jukes-Cantor 1969, Kimura two-parameter 1980, with large-sample standard errors) or a distance matrix given directly, and trees from them by neighbour joining (Saitou-Nei, Studier-Keppler form) and UPGMA: Newick text, branch lengths, tree-against-input residuals, cophenetic correlation, and the three-point (ultrametric) and four-point (additive) tests.",
+ "command": [
+  "{dir}/bin/bench-phylo-tree"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-phylo-tree"
+ ],
+ "timeout_s": 120,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "model": {
+    "type": "string",
+    "enum": ["p", "jc69", "k2p"],
+    "default": "jc69",
+    "description": "Distance from sequences: \"p\" proportion of differing sites, \"jc69\" Jukes-Cantor $d = -(3/4)\\ln(1 - 4p/3)$, \"k2p\" Kimura two-parameter $d = -(1/2)\\ln(1 - 2P - Q) - (1/4)\\ln(1 - 2Q)$. Ignored for a matrix."
+   },
+   "gaps": {
+    "type": "string",
+    "enum": ["pairwise", "complete"],
+    "default": "pairwise",
+    "description": "Missing sites ('-', '?', N, IUPAC ambiguity letters): \"pairwise\" skips a site only for the pairs where it is missing; \"complete\" skips a site missing in any sequence for all pairs."
+   },
+   "sequences": {
+    "type": "object",
+    "description": "Aligned DNA as {\"name\": \"ACGT...\"}; all the same length. Note: names are taken in sorted order. Give this, or fasta / fasta_file, or a matrix.",
+    "default": {}
+   },
+   "fasta": {
+    "type": "string",
+    "description": "Aligned DNA as FASTA text ('>name' lines, then the bases).",
+    "default": ""
+   },
+   "fasta_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "An aligned FASTA file."
+   },
+   "names": {
+    "type": "array",
+    "items": { "type": "string" },
+    "description": "Taxon names, one per row of 'distances' (t1, t2, ... if left out).",
+    "default": []
+   },
+   "distances": {
+    "type": "array",
+    "items": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1e9, "unit": "1" } },
+    "description": "A square symmetric distance matrix with a zero diagonal, 2 to 200 taxa (substitutions per site or any one unit; the tree's branch lengths come out in the same unit).",
+    "unit": "1",
+    "default": []
+   }
+  }
+ },
+ "outputs": {
+  "taxa_count": { "unit": "1" },
+  "site_count": { "unit": "1", "description": "Alignment length (sequences only)." },
+  "sites_compared_min": { "unit": "1" },
+  "ts_tv_ratio": { "unit": "1", "description": "Transitions over transversions, summed over all pairs (null with no transversion)." },
+  "distance_matrix": { "unit": "1" },
+  "min_distance": { "unit": "1" },
+  "max_distance": { "unit": "1" },
+  "mean_distance": { "unit": "1" },
+  "ultrametric": { "description": "Three-point condition holds (to $10^{-9}$ of the largest distance)." },
+  "three_point_max_violation": { "unit": "1" },
+  "additive": { "description": "Four-point condition holds (to $10^{-9}$ of the largest distance)." },
+  "four_point_max_violation": { "unit": "1" },
+  "triangle_violations": { "unit": "1" },
+  "nj_newick": { "description": "Neighbour-joining tree, unrooted (the last three nodes meet at the top level)." },
+  "nj_tree_length": { "unit": "1" },
+  "nj_internal_branches": { "unit": "1", "description": "Internal branch lengths, largest first." },
+  "nj_min_branch": { "unit": "1" },
+  "nj_negative_branches": { "unit": "1" },
+  "nj_max_abs_residual": { "unit": "1" },
+  "nj_rms_residual": { "unit": "1" },
+  "nj_cophenetic_r": { "unit": "1" },
+  "upgma_newick": { "description": "UPGMA tree, rooted, ultrametric." },
+  "upgma_tree_length": { "unit": "1" },
+  "upgma_root_height": { "unit": "1" },
+  "upgma_merge_heights": { "unit": "1" },
+  "upgma_merges": { "units": { "*.height": "1", "*.taxa": "1" } },
+  "upgma_max_abs_residual": { "unit": "1" },
+  "upgma_rms_residual": { "unit": "1" },
+  "upgma_cophenetic_r": { "unit": "1" },
+  "leaves": { "units": { "*.nj_branch": "1", "*.upgma_branch": "1" } },
+  "pairs": {
+   "units": {
+    "*.distance": "1",
+    "*.nj_tree_distance": "1",
+    "*.upgma_tree_distance": "1",
+    "*.sites": "1",
+    "*.transitions": "1",
+    "*.transversions": "1",
+    "*.p_distance": "1",
+    "*.standard_error": "1"
+   }
+  },
+  "better_fit": { "description": "\"nj\", \"upgma\" or \"tie\": the smaller rms residual." },
+  "tree_ok": { "description": "No negative neighbour-joining branch and no broken triangle inequality." },
+  "warnings": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "Jukes-Cantor 1969 closed form: 3 of 10 sites differ, $p = 0.3$, $d = -(3/4)\\ln(0.6) = 0.383119$; $\\mathrm{SE} = \\sqrt{p(1-p)/n}/(1-4p/3) = 0.241523$ (rel $10^{-9}$, exact formula)",
+   "inputs": {
+    "model": "jc69",
+    "fasta": ">s1\nAAAAAAAAAA\n>s2\nGGGAAAAAAA\n"
+   },
+   "expect": {
+    "max_distance": { "value": 0.38311921782449304, "rel_tol": 1e-9 },
+    "pairs.s1|s2.p_distance": { "value": 0.3, "rel_tol": 1e-12 },
+    "pairs.s1|s2.standard_error": { "value": 0.24152294576982397, "rel_tol": 1e-9 },
+    "nj_tree_length": { "value": 0.38311921782449304, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Kimura 1980 two-parameter closed form: $P = Q = 0.1$ over 20 sites, $d = -(1/2)\\ln 0.7 - (1/4)\\ln 0.8 = 0.234123$; Kimura variance gives SE = 0.123863; ts/tv = 1 (rel $10^{-9}$, exact formula)",
+   "inputs": {
+    "model": "k2p",
+    "sequences": {
+     "s1": "AAAACCCCCCCCCCCCCCCC",
+     "s2": "GGCCCCCCCCCCCCCCCCCC"
+    }
+   },
+   "expect": {
+    "max_distance": { "value": 0.23412335979791857, "rel_tol": 1e-9 },
+    "pairs.s1|s2.standard_error": { "value": 0.12386281190684065, "rel_tol": 1e-9 },
+    "pairs.s1|s2.transitions": { "equals": 2 },
+    "pairs.s1|s2.transversions": { "equals": 2 },
+    "ts_tv_ratio": { "value": 1.0, "rel_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "Neighbour joining, five-taxon textbook example (Saitou-Nei method; Wikipedia 'Neighbor joining'): ab 5 ... de 3 gives branches a 2, b 3, c 4, d 2, e 1, internal 3 and 2; additive, so residual 0 (abs $10^{-9}$, exact arithmetic)",
+   "inputs": {
+    "names": ["a", "b", "c", "d", "e"],
+    "distances": [[0, 5, 9, 9, 8], [5, 0, 10, 10, 9], [9, 10, 0, 8, 7], [9, 10, 8, 0, 3], [8, 9, 7, 3, 0]]
+   },
+   "expect": {
+    "leaves.a.nj_branch": { "value": 2.0, "abs_tol": 1e-9 },
+    "leaves.b.nj_branch": { "value": 3.0, "abs_tol": 1e-9 },
+    "leaves.c.nj_branch": { "value": 4.0, "abs_tol": 1e-9 },
+    "leaves.d.nj_branch": { "value": 2.0, "abs_tol": 1e-9 },
+    "leaves.e.nj_branch": { "value": 1.0, "abs_tol": 1e-9 },
+    "nj_internal_branches.0": { "value": 3.0, "abs_tol": 1e-9 },
+    "nj_internal_branches.1": { "value": 2.0, "abs_tol": 1e-9 },
+    "nj_tree_length": { "value": 17.0, "abs_tol": 1e-9 },
+    "nj_max_abs_residual": { "value": 0.0, "abs_tol": 1e-9 },
+    "nj_cophenetic_r": { "value": 1.0, "abs_tol": 1e-12 },
+    "additive": { "equals": true },
+    "ultrametric": { "equals": false }
+   }
+  },
+  {
+   "name": "UPGMA recovers an ultrametric matrix exactly: the tree ((a:1,b:1):2,(c:2,d:2):1) gives ab 2, cd 4, others 6; merges at heights 1, 2, 3, tree length 9, residual 0, cophenetic $r = 1$ (abs $10^{-12}$, exact arithmetic)",
+   "inputs": {
+    "names": ["a", "b", "c", "d"],
+    "distances": [[0, 2, 6, 6], [2, 0, 6, 6], [6, 6, 0, 4], [6, 6, 4, 0]]
+   },
+   "expect": {
+    "upgma_merge_heights.0": { "value": 1.0, "abs_tol": 1e-12 },
+    "upgma_merge_heights.1": { "value": 2.0, "abs_tol": 1e-12 },
+    "upgma_root_height": { "value": 3.0, "abs_tol": 1e-12 },
+    "upgma_tree_length": { "value": 9.0, "abs_tol": 1e-12 },
+    "upgma_max_abs_residual": { "value": 0.0, "abs_tol": 1e-12 },
+    "upgma_cophenetic_r": { "value": 1.0, "abs_tol": 1e-12 },
+    "ultrametric": { "equals": true },
+    "upgma_newick": { "equals": "((a:1,b:1):2,(c:2,d:2):1);" }
+   }
+  },
+  {
+   "name": "Neighbour joining recovers an additive, non-ultrametric six-taxon matrix exactly: path lengths on the tree ((a:1,b:4):2,(c:3,d:1):5,(e:2,f:6):1) give leaf branches 1,4,3,1,2,6, internal 5,2,1, length 25, residual 0 (abs $10^{-9}$, exact arithmetic)",
+   "inputs": {
+    "names": ["a", "b", "c", "d", "e", "f"],
+    "distances": [
+     [0, 5, 11, 9, 6, 10],
+     [5, 0, 14, 12, 9, 13],
+     [11, 14, 0, 4, 11, 15],
+     [9, 12, 4, 0, 9, 13],
+     [6, 9, 11, 9, 0, 8],
+     [10, 13, 15, 13, 8, 0]
+    ]
+   },
+   "expect": {
+    "leaves.a.nj_branch": { "value": 1.0, "abs_tol": 1e-9 },
+    "leaves.b.nj_branch": { "value": 4.0, "abs_tol": 1e-9 },
+    "leaves.c.nj_branch": { "value": 3.0, "abs_tol": 1e-9 },
+    "leaves.d.nj_branch": { "value": 1.0, "abs_tol": 1e-9 },
+    "leaves.e.nj_branch": { "value": 2.0, "abs_tol": 1e-9 },
+    "leaves.f.nj_branch": { "value": 6.0, "abs_tol": 1e-9 },
+    "nj_internal_branches.0": { "value": 5.0, "abs_tol": 1e-9 },
+    "nj_internal_branches.1": { "value": 2.0, "abs_tol": 1e-9 },
+    "nj_internal_branches.2": { "value": 1.0, "abs_tol": 1e-9 },
+    "nj_tree_length": { "value": 25.0, "abs_tol": 1e-9 },
+    "nj_max_abs_residual": { "value": 0.0, "abs_tol": 1e-9 },
+    "additive": { "equals": true },
+    "ultrametric": { "equals": false }
+   }
+  }
+ ],
+ "present": {
+  "title": "Distance tree: neighbour joining and UPGMA",
+  "verdict": {
+   "ok": "tree_ok",
+   "warnings": "warnings",
+   "pass": "The distances are tree-like: no negative branch, triangle inequality holds",
+   "fail": "The distances are not tree-like",
+   "detail": { "key": "nj_cophenetic_r", "label": "NJ cophenetic r", "digits": 6 }
+  },
+  "key": [
+   { "key": "taxa_count", "label": "Taxa", "digits": 3 },
+   { "key": "nj_newick", "label": "Neighbour-joining tree (Newick)" },
+   { "key": "nj_tree_length", "label": "NJ tree length", "digits": 5 },
+   { "key": "nj_max_abs_residual", "label": "NJ largest |tree - input|", "digits": 3 },
+   { "key": "upgma_newick", "label": "UPGMA tree (Newick)" },
+   { "key": "upgma_root_height", "label": "UPGMA root height", "digits": 5 },
+   { "key": "upgma_cophenetic_r", "label": "UPGMA cophenetic r", "digits": 5 },
+   { "key": "max_distance", "label": "Largest distance", "digits": 5 },
+   { "key": "ts_tv_ratio", "label": "Transitions / transversions", "digits": 4 },
+   { "key": "additive", "label": "Additive (four-point)" },
+   { "key": "ultrametric", "label": "Ultrametric (three-point)" },
+   { "key": "better_fit", "label": "Better fit" }
+  ],
+  "tables": [
+   {
+    "key": "leaves",
+    "title": "Leaf branches",
+    "row": "Taxon",
+    "columns": [
+     { "key": "nj_branch", "label": "NJ branch", "digits": 5 },
+     { "key": "upgma_branch", "label": "UPGMA branch", "digits": 5 }
+    ]
+   },
+   {
+    "key": "upgma_merges",
+    "title": "UPGMA merges",
+    "row": "Cluster",
+    "columns": [
+     { "key": "height", "label": "Height", "digits": 5 },
+     { "key": "taxa", "label": "Taxa", "digits": 3 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "model", "label": "Distance model" },
+   { "key": "gaps", "label": "Missing sites" }
+  ],
+  "notes": [
+   "Distances from sequences are substitutions per site; from a matrix, the matrix's own unit.",
+   "Neighbour joining is exact on an additive matrix, UPGMA on an ultrametric one; residuals and the cophenetic r show how far each tree is from the input otherwise.",
+   "Files: out/nj.nwk, out/upgma.nwk, out/distances.csv, out/pairs.csv, out/branches.csv."
+  ]
+ }
+}

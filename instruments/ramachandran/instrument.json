@@ -1,0 +1,56 @@
+{
+ "name": "ramachandran",
+ "version": "0.1.1",
+ "summary": "Computes backbone dihedral angles ($\\phi$, $\\psi$, $\\omega$) from PDB/mmCIF N-CA-C atoms, assigns secondary structure and Ramachandran favored/allowed/outlier fractions, and writes an outlier-highlighted 3D scene.glb.",
+ "command": [
+  "{dir}/bin/bench-ramachandran"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-ramachandran"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "structure_text": { "type": "string" },
+   "structure_file": { "type": "string", "format": "bench-file" }
+  }
+ },
+ "outputs": {
+  "evaluated_residues": { "unit": "1" },
+  "favored_pct": { "unit": "%" },
+  "allowed_pct": { "unit": "%" },
+  "outlier_pct": { "unit": "%" },
+  "helix_pct": { "unit": "%" },
+  "sheet_pct": { "unit": "%" },
+  "first_phi_deg": { "unit": "deg" },
+  "first_psi_deg": { "unit": "deg" },
+  "scene.glb": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "exact analytical 3-residue helix backbone $\\to$ $\\phi = -60^\\circ$, $\\psi = -45^\\circ$, 100% favored helix",
+   "inputs": {
+    "structure_text": "ATOM      1  C   ALA A   1       0.000   0.500   0.866  1.00 20.00           C\nATOM      2  N   ALA A   2       0.000   0.000   0.000  1.00 20.00           N\nATOM      3  CA  ALA A   2       1.000   0.000   0.000  1.00 20.00           C\nATOM      4  C   ALA A   2       1.000   1.000   0.000  1.00 20.00           C\nATOM      5  N   ALA A   3       0.293   1.000  -0.707  1.00 20.00           N\n"
+   },
+   "expect": {
+    "evaluated_residues": { "equals": 1 },
+    "first_phi_deg": { "value": -60.0, "abs_tol": 0.1 },
+    "first_psi_deg": { "value": -45.0, "abs_tol": 0.1 },
+    "favored_pct": { "value": 100.0, "abs_tol": 1e-6 },
+    "helix_pct": { "value": 100.0, "abs_tol": 1e-6 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Ramachandran backbone validation",
+  "key": [
+   { "key": "favored_pct", "label": "Favored", "unit": "%", "digits": 4 },
+   { "key": "outlier_pct", "label": "Outliers", "unit": "%", "digits": 4 },
+   { "key": "helix_pct", "label": "Helix", "unit": "%", "digits": 4 },
+   { "key": "sheet_pct", "label": "Sheet", "unit": "%", "digits": 4 }
+  ]
+ }
+}

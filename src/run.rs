@@ -1,0 +1,852 @@
+//! Running instruments: the gate, reference resolution, the subprocess protocol, the journal
+//! record, selftests (admission) and replays.
+//!
+//! The protocol an instrument implements:
+//!   - It is started with its working folder as the current directory, holding `request.json`:
+//!     {"verb": "run", "inputs": {...}}. File inputs are staged under `inputs/`.
+//!   - It writes `result.json`: {"values": {...}} on success, or {"error": "...", "hint": "..."}.
+//!   - Any file it writes under `out/` becomes an output of the run.
+//!   - Its stdout and stderr are kept in the store as the run's log; they never reach MCP.
+
+use crate::instrument::{self, Instrument};
+use crate::lab::{now, sha256_hex, Lab};
+use crate::sandbox;
+use crate::units;
+use anyhow::{bail, Context, Result};
+use serde_json::{json, Map, Value};
+use std::fs;
+use std::process::Stdio;
+use std::time::{Duration, Instant};
+
+pub struct Plan<'a> {
+    pub kind: &'a str,
+    pub gate: bool,
+    pub parent: Option<String>,
+    /// For replays: the exact input files the original run used (input name -> hash).
+    pub pinned_files: Option<Map<String, Value>>,
+    /// For sweep members: the sweep's run id, kept in the member's record as `"sweep"`.
+    pub sweep: Option<String>,
+    /// For sweep members: what the whole sweep will do (`"sweep_plan"`: members, collect, varied,
+    /// within, study), so a window following the journal can say "37 of 120" while it runs.
+    pub sweep_plan: Option<Value>,
+    /// For calibration trials: the calibration's run id, kept in the trial's record as
+    /// `"calibration"`, and what the trial is for (`"calibration_plan"`: trial, role, parameters,
+    /// comparisons, budget, study).
+    pub calibration: Option<String>,
+    pub calibration_plan: Option<Value>,
+}
+
+impl Default for Plan<'_> {
+    fn default() -> Self {
+        Plan { kind: "run", gate: true, parent: None, pinned_files: None, sweep: None, sweep_plan: None, calibration: None, calibration_plan: None }
+    }
+}
+
+/// Runs an instrument once and journals the result, whatever happens. Returns the record.
+pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<Value> {
+    let id = lab.next_id()?;
+    let inst_hash = inst.hash()?;
+    let mut rec = json!({
+        "id": id, "kind": plan.kind, "time": now(), "instrument": inst.name,
+        "version": inst.version(), "instrument_hash": inst_hash, "inputs": raw,
+    });
+    if let Some(p) = &plan.parent {
+        rec["parent"] = json!(p);
+    }
+    if let Some(s) = &plan.sweep {
+        rec["sweep"] = json!(s);
+    }
+    if let Some(sp) = &plan.sweep_plan {
+        rec["sweep_plan"] = sp.clone();
+    }
+    if let Some(c) = &plan.calibration {
+        rec["calibration"] = json!(c);
+    }
+    if let Some(cp) = &plan.calibration_plan {
+        rec["calibration_plan"] = cp.clone();
+    }
+    // The references as written (`@r0012:key`, `@r0012/file`), before they are resolved: the
+    // journal keeps resolved inputs, and this is what `invntr stale` follows.
+    // Always written, [] when there are none: a record without "refs" predates this and its
+    // value references are not known.
+    rec["refs"] = json!(references(raw));
+
+    if plan.gate {
+        let adm = lab.admissions()?;
+        let admitted = adm.get(&inst.name).and_then(|a| a["hash"].as_str()).map(String::from);
+        let why = match admitted {
+            None => Some(format!("{} has not passed its selftest", inst.name)),
+            Some(h) if h != inst_hash => Some(format!("{} changed since it passed its selftest", inst.name)),
+            _ => None,
+        };
+        if let Some(why) = why {
+            return finish(lab, rec, "refused", Some(why), Some(format!("run invntr_selftest with instrument \"{}\"", inst.name)));
+        }
+    }
+
+    // References resolved, and the unit of every number that passes checked before the run
+    // starts (units.rs): what was checked, converted or could not be checked goes in "units".
+    // Written whenever resolution ran ([] without references); a record without it predates the
+    // unit check or was refused at the gate.
+    let (resolved, units, mismatches) = match check_refs(lab, inst, raw) {
+        Ok(v) => v,
+        Err(e) => return finish(lab, rec, "invalid", Some(format!("{e:#}")), None),
+    };
+    rec["units"] = json!(units);
+    if !mismatches.is_empty() {
+        rec["errors"] = json!(mismatches);
+        return finish(lab, rec, "invalid", Some(mismatches.join("; ")), Some(UNITS_HINT.into()));
+    }
+    let inputs = match inst.validate(&resolved) {
+        Ok(v) => v,
+        Err(errs) => {
+            rec["errors"] = json!(errs);
+            return finish(lab, rec, "invalid", Some(errs.join("; ")), Some("fix the inputs listed in errors; invntr_instruments shows the schema".into()));
+        }
+    };
+    rec["inputs"] = inputs.clone();
+
+    let scratch = lab.scratch(&id);
+    let _ = fs::remove_dir_all(&scratch);
+    fs::create_dir_all(scratch.join("out"))?;
+    fs::create_dir_all(scratch.join("inputs"))?;
+
+    // Stage file inputs from the store.
+    let mut staged = inputs.clone();
+    let mut input_files = Map::new();
+    // Where each staged file came from, as the kernel resolved it: an instrument inside the
+    // sandbox cannot read the journal, so the kernel tells it (`request.json` "provenance").
+    let mut provenance = Map::new();
+    for key in inst.file_inputs() {
+        // A file input is one reference, or a list of them.
+        let (refs, many): (Vec<String>, bool) = match inputs.get(&key) {
+            Some(Value::String(r)) => (vec![r.clone()], false),
+            Some(Value::Array(a)) => (a.iter().filter_map(|v| v.as_str().map(String::from)).collect(), true),
+            _ => continue,
+        };
+        let pinned: Vec<Option<String>> = match plan.pinned_files.as_ref().and_then(|p| p.get(&key)) {
+            Some(Value::String(h)) => vec![Some(h.clone())],
+            Some(Value::Array(a)) => a.iter().map(|h| h.as_str().map(String::from)).collect(),
+            _ => vec![],
+        };
+        let mut locals = vec![];
+        let mut hashes = vec![];
+        let mut sources = vec![];
+        for (n, r) in refs.iter().enumerate() {
+            let hash = match pinned.get(n).cloned().flatten() {
+                Some(h) => h,
+                None => match file_ref(lab, r) {
+                    Ok(h) => h,
+                    Err(e) => {
+                        let _ = fs::remove_dir_all(&scratch);
+                        return finish(lab, rec, "invalid", Some(format!("input '{key}': {e:#}")), Some("file inputs look like \"@r0003/deflection.csv\"; invntr_show lists a run's files".into()));
+                    }
+                },
+            };
+            // Keep the producing run's file name: instruments detect formats by extension.
+            let fname = r.rsplit('/').next().filter(|n| !n.is_empty() && !n.contains("..")).unwrap_or(&key).to_string();
+            let local = format!("inputs/{fname}");
+            if locals.contains(&local) {
+                let _ = fs::remove_dir_all(&scratch);
+                return finish(lab, rec, "invalid", Some(format!("input '{key}': two files are called {fname}")), None);
+            }
+            fs::copy(lab.object(&hash), scratch.join(&local))?;
+            let src = ref_run(r).and_then(|run| lab.find_run(&run).ok().map(|rec| (run, rec)));
+            sources.push(match src {
+                Some((run, rec)) => json!({"file": local, "sha256": hash, "run": run, "instrument": rec["instrument"], "version": rec["version"], "time": rec["time"]}),
+                None => json!({"file": local, "sha256": hash}),
+            });
+            locals.push(local);
+            hashes.push(hash);
+        }
+        if many {
+            staged[&key] = json!(locals);
+            input_files.insert(key.clone(), json!(hashes));
+            provenance.insert(key, json!(sources));
+        } else {
+            staged[&key] = json!(locals[0]);
+            input_files.insert(key.clone(), json!(hashes[0]));
+            provenance.insert(key, sources.swap_remove(0));
+        }
+    }
+    rec["input_files"] = Value::Object(input_files);
+    fs::write(scratch.join("request.json"), serde_json::to_string_pretty(&json!({"verb": "run", "inputs": staged, "provenance": provenance}))?)?;
+
+    let started = Instant::now();
+    let cmd = inst.command();
+    let stdout = fs::File::create(scratch.join("stdout.log"))?;
+    let stderr = fs::File::create(scratch.join("stderr.log"))?;
+    let mut prepared = match sandbox::prepare(&cmd, &lab.root, &lab.instruments, &inst.dir, &scratch) {
+        Ok(p) => p,
+        Err(e) => {
+            let _ = fs::remove_dir_all(&scratch);
+            return finish(lab, rec, "failed", Some(format!("could not prepare sandbox for {:?}: {e:#}", cmd[0])), Some("check the instrument's \"command\" and uv environment".into()));
+        }
+    };
+    rec["sandbox"] = json!(prepared.mode);
+    let spawned = prepared
+        .command
+        .stdin(Stdio::null())
+        .stdout(stdout)
+        .stderr(stderr)
+        .spawn();
+    let mut child = match spawned {
+        Ok(c) => c,
+        Err(e) => {
+            let _ = fs::remove_dir_all(&scratch);
+            return finish(lab, rec, "failed", Some(format!("could not start {:?}: {e}", cmd[0])), Some("check the instrument's \"command\"".into()));
+        }
+    };
+    let limit = Duration::from_secs_f64(inst.timeout_s());
+    let status = loop {
+        if let Some(s) = child.try_wait()? {
+            break Some(s);
+        }
+        if started.elapsed() > limit {
+            #[cfg(unix)]
+            // The whole process group (the sandbox puts the run in its own), by the system call:
+            // Linux's /usr/bin/kill silently ignores `kill -KILL -<group>`.
+            unsafe {
+                libc::kill(-(child.id() as libc::pid_t), libc::SIGKILL);
+            }
+            let _ = child.kill();
+            let _ = child.wait();
+            break None;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    rec["duration_s"] = json!((started.elapsed().as_secs_f64() * 1000.0).round() / 1000.0);
+
+    let mut log = fs::read(scratch.join("stdout.log")).unwrap_or_default();
+    let err_bytes = fs::read(scratch.join("stderr.log")).unwrap_or_default();
+    if !err_bytes.is_empty() {
+        log.extend_from_slice(b"\n--- stderr ---\n");
+        log.extend_from_slice(&err_bytes);
+    }
+    rec["log"] = json!(lab.put(&log)?);
+    let tail: Vec<&str> = std::str::from_utf8(&err_bytes).unwrap_or("").lines().rev().take(12).collect();
+    let tail = tail.into_iter().rev().collect::<Vec<_>>().join("\n");
+
+    let result_text = fs::read_to_string(scratch.join("result.json")).ok();
+    let result: Option<Value> = result_text.as_deref().and_then(|t| serde_json::from_str(t).ok());
+    let unreadable = result_text.is_some() && result.is_none();
+
+    // Every file under out/, subfolders included, by its path relative to out/ ("report/contour.png").
+    let mut files = Map::new();
+    let mut stack = vec![scratch.join("out")];
+    let mut paths = vec![];
+    while let Some(dir) = stack.pop() {
+        for e in fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.is_file() {
+                paths.push(p);
+            }
+        }
+    }
+    paths.sort();
+    for p in paths {
+        let rel = p.strip_prefix(scratch.join("out")).unwrap_or(&p).to_string_lossy().replace('\\', "/");
+        files.insert(rel, json!(lab.put(&fs::read(&p)?)?));
+    }
+    let _ = fs::remove_dir_all(&scratch);
+
+    let Some(status) = status else {
+        return finish(lab, rec, "failed", Some(format!("timed out after {} s", inst.timeout_s())), Some("use smaller inputs or raise timeout_s in instrument.json".into()));
+    };
+    let Some(result) = result else {
+        if !tail.is_empty() {
+            rec["stderr_tail"] = json!(tail);
+        }
+        if unreadable {
+            return finish(lab, rec, "failed", Some(format!("exited with {status}; its result.json is not valid JSON (NaN or Infinity?)")), Some("an instrument bug: report it; invntr_file the run's log".into()));
+        }
+        return finish(lab, rec, "failed", Some(format!("exited with {status} without writing result.json")), Some("see stderr_tail, or invntr_file the run's log".into()));
+    };
+    if let Some(e) = result["error"].as_str() {
+        let hint = result["hint"].as_str().map(String::from);
+        return finish(lab, rec, "failed", Some(e.into()), hint);
+    }
+    let values = result["values"].clone();
+    if !values.is_object() {
+        return finish(lab, rec, "failed", Some("result.json has no \"values\" object".into()), None);
+    }
+    let canonical = serde_json::to_string(&json!({"values": values, "files": files}))?;
+    rec["output_hash"] = json!(sha256_hex(canonical.as_bytes()));
+    rec["values"] = values;
+    rec["files"] = Value::Object(files);
+    finish(lab, rec, "ok", None, None)
+}
+
+fn finish(lab: &Lab, mut rec: Value, status: &str, error: Option<String>, hint: Option<String>) -> Result<Value> {
+    rec["status"] = json!(status);
+    if let Some(e) = error {
+        rec["error"] = json!(e);
+    }
+    if let Some(h) = hint {
+        rec["hint"] = json!(h);
+    }
+    lab.append(&rec)?;
+    Ok(rec)
+}
+
+/// Every `@<run>:key` or `@<run>/file` string in an input, with its dotted path
+/// (`{"input": "loads.0", "ref": "@r0012:max_moment", "run": "r0012"}`).
+pub fn references(raw: &Value) -> Vec<Value> {
+    fn walk(path: &str, v: &Value, out: &mut Vec<Value>) {
+        match v {
+            Value::String(s) => {
+                if let Some(run) = ref_run(s) {
+                    out.push(json!({"input": path, "ref": s, "run": run}));
+                }
+            }
+            Value::Array(a) => a.iter().enumerate().for_each(|(i, x)| walk(&format!("{path}.{i}"), x, out)),
+            Value::Object(o) => o.iter().for_each(|(k, x)| walk(&if path.is_empty() { k.clone() } else { format!("{path}.{k}") }, x, out)),
+            _ => {}
+        }
+    }
+    let mut out = vec![];
+    walk("", raw, &mut out);
+    out
+}
+
+/// The run id in a reference string: `@r0012:key` and `@r0012/file` give `r0012`.
+pub fn ref_run(s: &str) -> Option<String> {
+    let rest = s.strip_prefix('@')?;
+    let id: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
+    let next = rest[id.len()..].chars().next();
+    (!id.is_empty() && matches!(next, Some(':') | Some('/'))).then_some(id)
+}
+
+/// `@r0012ax_deflection`, `@r0012`: a run id after the '@' and then no ':' or '/'. What a shell
+/// leaves of `"@$RUN:max_deflection"` when it takes `:m` for a modifier. Without this the string
+/// would pass as plain text into an input that takes text.
+fn broken_ref(s: &str) -> bool {
+    let Some(rest) = s.strip_prefix("@r") else { return false };
+    rest.chars().take_while(|c| c.is_ascii_digit()).count() >= 3 && ref_run(s).is_none()
+}
+
+pub const UNITS_HINT: &str = "write the reference as the error says: \"@run:key as <unit>\" passes the reading converted to that unit; \"@run:key unchecked\" passes the number as it is, without converting, when you know the units on record are wrong. invntr_show the run: \"units\" says what was checked";
+
+/// What follows the key in a value reference.
+enum Modifier {
+    None,
+    As(String),
+    Unchecked,
+}
+
+/// `"@r0012:key"`, `"@r0012:key as m"`, `"@r0012:key unchecked"`: the run and what follows the
+/// ':'. None when the string is not a value reference (a file reference is `@r0012/name`). The key
+/// and its modifier are split against the run's readings (`split_key`): keys may hold spaces.
+fn value_ref(s: &str) -> Option<(String, String)> {
+    let run = ref_run(s)?;
+    let body = s[1 + run.len()..].strip_prefix(':')?;
+    Some((run, body.to_string()))
+}
+
+/// The key and the modifier in `body`. The whole of it is tried as a key first (compare's cells
+/// are keyed "a x"), then a trailing " unchecked" or " as <unit>" is peeled off.
+fn split_key(values: &Value, run: &str, top: &str, s: &str, body: &str) -> Result<(String, Modifier)> {
+    if body.trim().is_empty() {
+        bail!("{s:?} names no reading after the ':'");
+    }
+    if at_path(values, body).is_some() {
+        return Ok((body.to_string(), Modifier::None));
+    }
+    if let Some(k) = body.trim_end().strip_suffix(" unchecked").map(str::trim_end) {
+        if at_path(values, k).is_some() {
+            return Ok((k.to_string(), Modifier::Unchecked));
+        }
+    }
+    if let Some((k, u)) = body.rsplit_once(" as ") {
+        let k = k.trim_end();
+        if at_path(values, k).is_some() && !u.trim().is_empty() {
+            return Ok((k.to_string(), Modifier::As(u.trim().to_string())));
+        }
+    }
+    let first = body.split(char::is_whitespace).next().unwrap_or("");
+    if first != body && at_path(values, first).is_some() {
+        bail!("{s:?}: after the key write \" as <unit>\" (convert) or \" unchecked\" (pass as it is), nothing else");
+    }
+    bail!("input '{top}': run {run} has no value '{body}'")
+}
+
+fn at_path<'a>(v: &'a Value, key: &str) -> Option<&'a Value> {
+    v.get(key).or_else(|| key.split('.').try_fold(v, |v, part| match part.parse::<usize>() {
+        Ok(i) if v.is_array() => v.get(i),
+        _ => v.get(part),
+    }))
+}
+
+struct Resolver<'a> {
+    lab: &'a Lab,
+    inst: &'a Instrument,
+    raw: &'a Value,
+    /// Source instrument name -> (manifest, current hash) as installed now.
+    manifests: std::collections::HashMap<String, Option<(Value, Option<String>)>>,
+    units: Vec<Value>,
+    mismatches: Vec<String>,
+}
+
+/// Resolves every reference in `raw` and checks the unit of each number that passes. Returns
+/// the resolved inputs (converted where a reference asked for it), one `units` entry per
+/// reference, and the mismatches that stop the run (each says what to write instead). Errors
+/// are references that cannot be resolved at all.
+pub fn check_refs(lab: &Lab, inst: &Instrument, raw: &Value) -> Result<(Value, Vec<Value>, Vec<String>)> {
+    let mut r = Resolver { lab, inst, raw, manifests: Default::default(), units: vec![], mismatches: vec![] };
+    let Some(obj) = raw.as_object() else { return Ok((raw.clone(), vec![], vec![])) };
+    let mut out = Map::new();
+    for (k, v) in obj {
+        out.insert(k.clone(), r.resolve(&mut vec![k.clone()], v)?);
+    }
+    Ok((Value::Object(out), r.units, r.mismatches))
+}
+
+fn side_json(s: &units::Side) -> Value {
+    let mut v = match &s.unit {
+        Some(u) => json!({"unit": u, "source": s.source}),
+        None => json!({"unit": null, "unknown": s.source}),
+    };
+    if let Some(w) = &s.warning {
+        v["warning"] = json!(w);
+    }
+    v
+}
+
+/// Numbers inside a reading, by their path relative to it. A list of numbers is one group
+/// (one unit for all of it).
+fn leaves(v: &Value, rel: &mut Vec<String>, out: &mut Vec<Vec<String>>) {
+    match v {
+        Value::Number(_) => out.push(rel.clone()),
+        Value::Array(a) if !a.is_empty() && a.iter().all(Value::is_number) => out.push(rel.clone()),
+        Value::Array(a) => {
+            for (i, x) in a.iter().enumerate() {
+                rel.push(i.to_string());
+                leaves(x, rel, out);
+                rel.pop();
+            }
+        }
+        Value::Object(o) => {
+            for (k, x) in o {
+                rel.push(k.clone());
+                leaves(x, rel, out);
+                rel.pop();
+            }
+        }
+        _ => {}
+    }
+}
+
+fn map_numbers(v: &Value, f: &dyn Fn(f64) -> f64) -> Value {
+    match v {
+        Value::Number(n) => json!(f(n.as_f64().unwrap_or(f64::NAN))),
+        Value::Array(a) => Value::Array(a.iter().map(|x| map_numbers(x, f)).collect()),
+        _ => v.clone(),
+    }
+}
+
+/// One number (or list) compared: Ok(None) the same unit, Ok(Some(why)) cannot be checked,
+/// Err(message) a mismatch that stops the run.
+fn compare(from: &units::Side, to: &units::Side, input: &str, reference: &str, run: &str, key: &str, x: Option<f64>) -> std::result::Result<Option<String>, String> {
+    let (Some(fu), Some(tu)) = (&from.unit, &to.unit) else {
+        let mut why = vec![];
+        if from.unit.is_none() {
+            why.push(format!("reading: {}", from.source));
+        }
+        if to.unit.is_none() {
+            why.push(format!("input: {}", to.source));
+        }
+        return Ok(Some(why.join("; ")));
+    };
+    let (a, b) = match (units::parse(fu), units::parse(tu)) {
+        (Ok(a), Ok(b)) => (a, b),
+        (Err(e), _) => return Ok(Some(format!("reading: {e} ({})", from.source))),
+        (_, Err(e)) => return Ok(Some(format!("input: {e} ({})", to.source))),
+    };
+    if a.identical(&b) {
+        return Ok(None);
+    }
+    if a.same_kind(&b) {
+        let k = a.factor(&b);
+        let eg = x.map(|x| format!(": {x} {fu} is {} {tu}", a.convert(x, &b))).unwrap_or_default();
+        return Err(format!("input '{input}' expects {tu} ({}), but {reference} is in {fu} ({}). Write \"@{run}:{key} as {tu}\" to pass it converted (x {k}{eg})", to.source, from.source));
+    }
+    let mut d = a.dims;
+    d[6] = b.dims[6];
+    let angle = if d == b.dims { " They differ by an angle: Hz counts cycles per second, rad/s radians (a cycle is 2 pi rad), and the kernel never converts between them; take a reading in the unit the input wants." } else { "" };
+    Err(format!("input '{input}' expects {} in {tu} ({}), but {reference} is {} in {fu} ({}); no conversion turns one into the other: check that this is the reading you meant.{angle}", units::kind(&b.dims), to.source, units::kind(&a.dims), from.source))
+}
+
+impl Resolver<'_> {
+    fn manifest(&mut self, name: &str) -> Option<(Value, Option<String>)> {
+        if !self.manifests.contains_key(name) {
+            let m = instrument::find(&self.lab.instruments, name).ok().map(|i| (i.manifest.clone(), i.hash().ok()));
+            self.manifests.insert(name.to_string(), m);
+        }
+        self.manifests[name].clone()
+    }
+
+    fn resolve(&mut self, path: &mut Vec<String>, v: &Value) -> Result<Value> {
+        let input = path.join(".");
+        match v {
+            Value::String(s) => {
+                if let Some((run, body)) = value_ref(s) {
+                    return self.reference(&input, path, s, &run, &body);
+                }
+                if let Some(run) = ref_run(s) {
+                    self.units.push(json!({"input": input, "ref": s, "run": run, "status": "unchecked", "why": "a file: the kernel does not check the units of a file's columns"}));
+                } else if broken_ref(s) {
+                    bail!("input '{input}': {s:?} looks like a run reference, but no ':' (a reading) or '/' (a file) follows the run id. Write \"@r0012:key\" or \"@r0012/file\"; in a shell script put the variable in braces (\"@${{RUN}}:key\"): zsh reads $RUN:key as a modifier and eats the colon");
+                }
+                Ok(v.clone())
+            }
+            Value::Array(a) => {
+                let mut out = vec![];
+                for (i, x) in a.iter().enumerate() {
+                    path.push(i.to_string());
+                    out.push(self.resolve(path, x)?);
+                    path.pop();
+                }
+                Ok(Value::Array(out))
+            }
+            Value::Object(o) => {
+                let mut out = Map::new();
+                for (k, x) in o {
+                    path.push(k.clone());
+                    out.insert(k.clone(), self.resolve(path, x)?);
+                    path.pop();
+                }
+                Ok(Value::Object(out))
+            }
+            _ => Ok(v.clone()),
+        }
+    }
+
+    fn reference(&mut self, input: &str, path: &[String], s: &str, run: &str, body: &str) -> Result<Value> {
+        let top = &path[0];
+        let r = self.lab.find_run(run)?;
+        if r["status"] != "ok" {
+            bail!("input '{top}' refers to {run}, which did not succeed");
+        }
+        let (key, m) = split_key(&r["values"], run, top, s, body)?;
+        let key = key.as_str();
+        let val = at_path(&r["values"], key).cloned().with_context(|| format!("input '{top}': run {run} has no value '{key}'"))?;
+        let src_name = if r["kind"] == "sweep" { "sweep".to_string() } else { r["instrument"].as_str().unwrap_or("").to_string() };
+        let src = self.manifest(&src_name);
+        let mut entry = json!({"input": input, "ref": s, "run": run});
+        if let Some((_, Some(h))) = &src {
+            if r["instrument_hash"].as_str().is_some_and(|made| made != h) {
+                entry["note"] = json!(format!("units read from {src_name}'s manifest as installed now; {run} was made by an earlier version of {src_name}"));
+            }
+        }
+        let manifest = src.as_ref().map(|(m, _)| m);
+        let key_segs: Vec<&str> = key.split('.').collect();
+        let mut groups = vec![];
+        leaves(&val, &mut vec![], &mut groups);
+        let side = |rel: &[String], me: &Self| {
+            let kp: Vec<&str> = key_segs.iter().copied().chain(rel.iter().map(String::as_str)).collect();
+            let ip: Vec<&str> = path.iter().map(String::as_str).chain(rel.iter().map(String::as_str)).collect();
+            (units::reading_unit(&src_name, manifest, &r["inputs"], &kp), units::input_unit(&me.inst.name, &me.inst.manifest, me.raw, &ip))
+        };
+        let whole = groups.len() == 1 && groups[0].is_empty();
+        match m {
+            Modifier::Unchecked => {
+                entry["status"] = json!("overridden");
+                entry["why"] = json!("the reference says \"unchecked\": passed as it is, without converting");
+                if whole {
+                    let (f, t) = side(&[], self);
+                    entry["from"] = side_json(&f);
+                    entry["to"] = side_json(&t);
+                }
+                self.units.push(entry);
+                return Ok(val);
+            }
+            Modifier::As(want) => {
+                if !whole {
+                    let msg = format!("{s}: \"as <unit>\" converts a number or a list of numbers; {key} holds {}. Pass its fields one by one", if groups.is_empty() { "no number" } else { "several" });
+                    entry["status"] = json!("refused");
+                    entry["why"] = json!(msg);
+                    self.units.push(entry);
+                    self.mismatches.push(msg);
+                    return Ok(val);
+                }
+                let (f, t) = side(&[], self);
+                entry["from"] = side_json(&f);
+                entry["to"] = side_json(&t);
+                let w = match units::parse(&want) {
+                    Ok(w) => w,
+                    Err(e) => return Ok(self.refuse(entry, format!("{s}: {e}"), val)),
+                };
+                let fu = match f.unit.as_deref().map(|u| (u, units::parse(u))) {
+                    Some((_, Ok(fu))) => fu,
+                    Some((u, Err(e))) => return Ok(self.refuse(entry, format!("{s}: cannot convert, the reading's unit '{u}' is not understood: {e}"), val)),
+                    None => return Ok(self.refuse(entry, format!("{s}: cannot convert, the unit of {run}:{key} is not known ({}). Drop \" as {want}\", or write \" unchecked\" to pass it as it is", f.source), val)),
+                };
+                if !fu.same_kind(&w) {
+                    return Ok(self.refuse(entry, format!("{s}: {run}:{key} is {} in {}, which cannot be converted to {want} ({})", units::kind(&fu.dims), f.unit.as_deref().unwrap_or(""), units::kind(&w.dims)), val));
+                }
+                let k = fu.factor(&w);
+                let conv = map_numbers(&val, &|x| fu.convert(x, &w));
+                entry["factor"] = json!(k);
+                entry["value"] = val.clone();
+                entry["converted"] = conv.clone();
+                entry["as"] = json!(want);
+                let after = units::Side { unit: Some(want.clone()), source: format!("converted as the reference asked, from {}", f.unit.as_deref().unwrap_or("")), warning: None };
+                match compare(&after, &t, input, s, run, key, None) {
+                    Ok(None) => entry["status"] = json!("converted"),
+                    Ok(Some(why)) => {
+                        entry["status"] = json!("converted");
+                        entry["why"] = json!(format!("converted as asked; the input's unit could not be checked ({why})"));
+                    }
+                    Err(e) => return Ok(self.refuse(entry, format!("after converting to {want}: {e}"), val)),
+                }
+                self.units.push(entry);
+                Ok(conv)
+            }
+            Modifier::None => {
+                if groups.is_empty() {
+                    entry["status"] = json!("unchecked");
+                    entry["why"] = json!("the reading holds no number");
+                    self.units.push(entry);
+                    return Ok(val);
+                }
+                let mut fields = vec![];
+                let (mut n_ok, mut n_un, mut n_bad) = (0, 0, 0);
+                let mut whys = vec![];
+                for rel in &groups {
+                    let (f, t) = side(rel, self);
+                    let x = at_path(&val, &rel.join(".")).and_then(Value::as_f64).or_else(|| if rel.is_empty() { val.as_f64() } else { None });
+                    let field_input = if rel.is_empty() { input.to_string() } else { format!("{input}.{}", rel.join(".")) };
+                    let field_ref = if rel.is_empty() { s.to_string() } else { format!("@{run}:{key}.{}", rel.join(".")) };
+                    let field_key = if rel.is_empty() { key.to_string() } else { format!("{key}.{}", rel.join(".")) };
+                    let (status, why) = match compare(&f, &t, &field_input, &field_ref, run, &field_key, x) {
+                        Ok(None) => {
+                            n_ok += 1;
+                            ("checked", None)
+                        }
+                        Ok(Some(w)) => {
+                            n_un += 1;
+                            ("unchecked", Some(w))
+                        }
+                        Err(e) => {
+                            n_bad += 1;
+                            self.mismatches.push(e.clone());
+                            ("refused", Some(e))
+                        }
+                    };
+                    if whole {
+                        entry["from"] = side_json(&f);
+                        entry["to"] = side_json(&t);
+                        if let Some(w) = &why {
+                            entry["why"] = json!(w);
+                        }
+                    } else {
+                        if let Some(w) = why.as_ref().filter(|_| status == "unchecked") {
+                            if whys.len() < 3 {
+                                whys.push(format!("{}: {w}", rel.join(".")));
+                            }
+                        }
+                        if fields.len() < 40 || status == "refused" {
+                            let mut fj = json!({"field": rel.join("."), "status": status, "from": side_json(&f), "to": side_json(&t)});
+                            if let Some(w) = why {
+                                fj["why"] = json!(w);
+                            }
+                            fields.push(fj);
+                        }
+                    }
+                }
+                entry["status"] = json!(if n_bad > 0 { "refused" } else if n_un > 0 { "unchecked" } else { "checked" });
+                if !whole {
+                    entry["fields"] = json!(fields);
+                    entry["counts"] = json!({"checked": n_ok, "unchecked": n_un, "refused": n_bad});
+                    if n_un > 0 {
+                        entry["why"] = json!(format!("{n_un} of the {} numbers in {key} could not be checked; first: {}", groups.len(), whys.join("; ")));
+                    }
+                }
+                self.units.push(entry);
+                Ok(val)
+            }
+        }
+    }
+
+    fn refuse(&mut self, mut entry: Value, msg: String, val: Value) -> Value {
+        if let Some(o) = entry.as_object_mut() {
+            o.remove("converted");
+            o.remove("factor");
+        }
+        entry["status"] = json!("refused");
+        entry["why"] = json!(msg);
+        self.units.push(entry);
+        self.mismatches.push(msg);
+        val
+    }
+}
+
+fn file_ref(lab: &Lab, r: &str) -> Result<String> {
+    let Some((run, name)) = r.strip_prefix('@').and_then(|s| s.split_once('/')) else {
+        bail!("{r:?} is not a file reference");
+    };
+    let rec = lab.find_run(run)?;
+    rec["files"].get(name).and_then(Value::as_str).map(String::from).with_context(|| {
+        let names: Vec<String> = rec["files"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default();
+        format!("run {run} has no file {name:?}; it has: {}", names.join(", "))
+    })
+}
+
+/// Runs the manifest's selftest cases with the gate off, compares the readings against the
+/// expected values itself (an instrument never grades its own test), and admits or revokes.
+pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
+    let cases = inst.manifest["selftest"].as_array().cloned().unwrap_or_default();
+    if cases.is_empty() {
+        bail!("{} has no selftest cases; an instrument without a known answer is never admitted", inst.name);
+    }
+    if let Some(c) = cases.iter().find(|c| c["expect"].as_object().is_none_or(|e| e.is_empty())) {
+        bail!("{}: selftest case {} has no \"expect\"; a case that only checks the program exits is not a test", inst.name, c["name"]);
+    }
+    let build = if inst.is_source_package() && !inst.is_built() { Some(crate::build::build(inst)?) } else { None };
+    let hash = inst.hash()?;
+    let mut reports = vec![];
+    let mut all = true;
+    for case in &cases {
+        let name = case["name"].as_str().unwrap_or("case");
+        let rec = execute(lab, inst, &case["inputs"], Plan { kind: "selftest", gate: false, ..Default::default() })?;
+        let mut checks = vec![];
+        let mut pass = rec["status"] == "ok";
+        if let Some(exp) = case["expect"].as_object() {
+            for (key, e) in exp {
+                // "results.2.0.site_start" walks into objects and arrays.
+                let got = key.split('.').try_fold(&rec["values"], |v, part| match part.parse::<usize>() {
+                    Ok(i) if v.is_array() => v.get(i),
+                    _ => v.get(part),
+                }).cloned().unwrap_or(Value::Null);
+                let ok = check(&got, e);
+                pass &= ok;
+                checks.push(json!({"value": key, "got": got, "expect": e, "pass": ok}));
+            }
+        }
+        all &= pass;
+        let mut rep = json!({"case": name, "run": rec["id"], "pass": pass, "checks": checks});
+        if rec["status"] != "ok" {
+            rep["error"] = rec["error"].clone();
+            rep["stderr_tail"] = rec["stderr_tail"].clone();
+        }
+        reports.push(rep);
+    }
+    let mut adm = lab.admissions()?;
+    if all && inst.hash()? == hash {
+        adm.insert(inst.name.clone(), json!({"hash": hash, "version": inst.version(), "time": now(), "cases": reports.len()}));
+    } else {
+        adm.remove(&inst.name);
+    }
+    lab.save_admissions(&adm)?;
+    let mut out = json!({"instrument": inst.name, "admitted": all, "instrument_hash": hash, "cases": reports});
+    if inst.is_source_package() {
+        out["source_hash"] = json!(inst.source_hash()?);
+    }
+    if let Some(b) = build {
+        out["build"] = b;
+    }
+    Ok(out)
+}
+
+fn check(got: &Value, e: &Value) -> bool {
+    if let Some(want) = e.get("equals") {
+        return got == want;
+    }
+    let Some(x) = got.as_f64() else { return false };
+    if let Some(v) = e["value"].as_f64() {
+        let tol = e["abs_tol"].as_f64().unwrap_or(0.0).max(e["rel_tol"].as_f64().unwrap_or(0.0) * v.abs());
+        return (x - v).abs() <= tol;
+    }
+    e["min"].as_f64().is_none_or(|m| x >= m) && e["max"].as_f64().is_none_or(|m| x <= m)
+}
+
+/// Runs a journalled run again with the same inputs and input files and compares the outputs.
+pub fn replay(lab: &Lab, id: &str) -> Result<Value> {
+    let orig = lab.find_run(id)?;
+    if orig["kind"] == "sweep" {
+        bail!("{id} is a sweep; replay its members one by one (its \"members\" lists them), or run the sweep again with the same inputs and seed");
+    }
+    if orig["status"] == "refused" || orig["status"] == "invalid" {
+        bail!("{id} was {} and never ran; fix its inputs and run again", orig["status"].as_str().unwrap_or(""));
+    }
+    let name = orig["instrument"].as_str().unwrap();
+    let inst = instrument::find(&lab.instruments, name)?;
+    let pinned = orig["input_files"].as_object().cloned();
+    let rec = execute(lab, &inst, &orig["inputs"], Plan { kind: "replay", gate: true, parent: Some(id.into()), pinned_files: pinned, ..Default::default() })?;
+    let mut report = json!({"original": id, "replay": rec["id"], "status": rec["status"]});
+    if rec["status"] != "ok" {
+        report["error"] = rec["error"].clone();
+        report["hint"] = rec["hint"].clone();
+        return Ok(report);
+    }
+    report["instrument_changed"] = json!(orig["instrument_hash"] != rec["instrument_hash"]);
+    if orig["status"] != "ok" {
+        // A failed run re-run after a fix: there is nothing to compare, only the new outcome.
+        report["original_status"] = orig["status"].clone();
+        report["original_error"] = orig["error"].clone();
+        report["identical"] = json!(false);
+        report["values"] = rec["values"].clone();
+        return Ok(report);
+    }
+    let identical = orig["output_hash"] == rec["output_hash"];
+    report["identical"] = json!(identical);
+    if !identical {
+        let tol = inst.manifest["replay_rel_tol"].as_f64().unwrap_or(0.0);
+        let mut diffs = vec![];
+        let (a, b) = (orig["values"].as_object().cloned().unwrap_or_default(), rec["values"].as_object().cloned().unwrap_or_default());
+        for (k, va) in &a {
+            let vb = b.get(k).cloned().unwrap_or(Value::Null);
+            let same = match (va.as_f64(), vb.as_f64()) {
+                (Some(x), Some(y)) => (x - y).abs() <= tol * x.abs().max(y.abs()),
+                _ => *va == vb,
+            };
+            if !same {
+                diffs.push(json!({"value": k, "original": va, "replay": vb}));
+            }
+        }
+        for (k, h) in orig["files"].as_object().into_iter().flatten() {
+            if rec["files"].get(k) != Some(h) {
+                diffs.push(json!({"file": k, "note": "bytes differ"}));
+            }
+        }
+        report["within_tolerance"] = json!(diffs.is_empty());
+        report["differences"] = json!(diffs);
+    }
+    Ok(report)
+}
+
+/// Typical duration from the journal, so callers can plan before starting a long run.
+pub fn typical_duration(journal: &[Value], name: &str) -> Option<(f64, usize)> {
+    let ds: Vec<f64> = journal.iter().filter(|r| r["instrument"] == name && r["status"] == "ok").filter_map(|r| r["duration_s"].as_f64()).collect();
+    if ds.is_empty() {
+        return None;
+    }
+    let mut s = ds.clone();
+    s.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    Some((s[s.len() / 2], ds.len()))
+}
+
+/// Brings outside files (a case's inputs) into the lab as a journalled `import` run, so later runs
+/// can reference them as "@<id>/<name>" and the journal shows where every input came from.
+pub fn import(lab: &Lab, paths: &[std::path::PathBuf], note: &str) -> Result<Value> {
+    let id = lab.next_id()?;
+    let mut files = Map::new();
+    let mut sources = Map::new();
+    for p in paths {
+        let bytes = fs::read(p).with_context(|| format!("cannot read {}", p.display()))?;
+        let name = p.file_name().context("not a file")?.to_string_lossy().to_string();
+        if files.contains_key(&name) {
+            bail!("two files are called {name}");
+        }
+        files.insert(name.clone(), json!(lab.put(&bytes)?));
+        sources.insert(name, json!(p.to_string_lossy()));
+    }
+    let canonical = serde_json::to_string(&json!({"values": {}, "files": files}))?;
+    let rec = json!({"id": id, "kind": "import", "time": now(), "instrument": "import", "status": "ok",
+        "inputs": {"note": note, "sources": sources}, "values": {}, "files": files,
+        "output_hash": sha256_hex(canonical.as_bytes()), "input_files": {}});
+    lab.append(&rec)?;
+    Ok(rec)
+}

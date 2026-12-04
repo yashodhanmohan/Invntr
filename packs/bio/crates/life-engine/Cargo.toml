@@ -1,0 +1,21 @@
+[package]
+name = "bench-life-engine"
+description = "LifeCraft session and command registry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bench-core = { workspace = true }
+bench-bio = { workspace = true }
+bench-formats = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+base64 = { workspace = true }
+
+[dev-dependencies]
+sha2 = "0.10"

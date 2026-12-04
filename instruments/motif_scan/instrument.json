@@ -1,0 +1,65 @@
+{
+ "name": "motif_scan",
+ "version": "0.1.0",
+ "summary": "Scans DNA/RNA sequences against a Position Frequency Matrix (PFM / JASPAR format) converted to a log-odds PWM: information content (bits), forward & reverse-complement binding site hits, and relative scores.",
+ "command": [
+  "{dir}/bin/bench-motif-scan"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-motif-scan"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "sequence": { "type": "string" },
+   "pfm": { "type": "object", "description": "Object with A, C, G, T arrays of equal length." },
+   "pseudocount": { "type": "number", "unit": "1", "default": 0.5 },
+   "min_rel_score": { "type": "number", "unit": "1", "default": 0.8 },
+   "scan_both_strands": { "type": "boolean", "default": true }
+  },
+  "required": ["sequence", "pfm"]
+ },
+ "outputs": {
+  "motif_width": { "unit": "1" },
+  "information_content_bits": { "unit": "1" },
+  "hit_count": { "unit": "1" },
+  "top_rel_score": { "unit": "1" },
+  "top_position": { "unit": "1" },
+  "hits": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "exact TATA-box TATAAA at position 6 gives 1 hit with rel_score = 1.0",
+   "inputs": {
+    "sequence": "GCGCGTATAAAGCGCGCGCG",
+    "pfm": {
+     "A": [0, 100, 0, 100, 100, 100],
+     "C": [0, 0, 0, 0, 0, 0],
+     "G": [0, 0, 0, 0, 0, 0],
+     "T": [100, 0, 100, 0, 0, 0]
+    },
+    "pseudocount": 0.01,
+    "min_rel_score": 0.9,
+    "scan_both_strands": true
+   },
+   "expect": {
+    "hit_count": { "equals": 1 },
+    "top_position": { "equals": 6 },
+    "top_rel_score": { "value": 1.0, "abs_tol": 1e-9 },
+    "information_content_bits": { "value": 11.98, "abs_tol": 0.05 }
+   }
+  }
+ ],
+ "present": {
+  "title": "TFBS motif PWM scan",
+  "key": [
+   { "key": "hit_count", "label": "Hits", "digits": 4 },
+   { "key": "top_position", "label": "Top position", "digits": 6 },
+   { "key": "top_rel_score", "label": "Top relative score", "digits": 4 },
+   { "key": "information_content_bits", "label": "Info content (bits)", "digits": 4 }
+  ]
+ }
+}

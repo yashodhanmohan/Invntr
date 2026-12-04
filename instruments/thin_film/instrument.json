@@ -1,0 +1,796 @@
+{
+ "name": "thin_film",
+ "version": "0.1.1",
+ "summary": "Multilayer thin-film stack by the transfer-matrix (characteristic-matrix) method: reflectance, transmittance and absorptance for s and p polarisation at one wavelength and angle, across a wavelength band and across an angle scan. Layers are listed from the incident side to the substrate, each with a complex index $n + ik$ ($k \\ge 0$ absorbs) and a thickness in nm or in quarter-waves at the design wavelength. Indices are constants: give them at the wavelength of interest (no dispersion model, no material table). Coherent, flat, isotropic layers; the substrate is semi-infinite (no back-face reflection).",
+ "command": [
+  "{dir}/bin/bench-thin-film"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-thin-film"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "n_incident": {
+    "type": "number",
+    "default": 1.0,
+    "minimum": 0.01,
+    "maximum": 20,
+    "unit": "1",
+    "description": "Refractive index of the lossless medium the light comes from (1.0 for air)."
+   },
+   "layers": {
+    "type": "array",
+    "default": [],
+    "description": "Layers from the incident side to the substrate. Each is {\"n\": index, \"k\": extinction (optional, $\\ge 0$), and either \"d_nm\": physical thickness or \"qwot\": optical thickness in quarter-waves at design_wavelength_nm, \"name\": optional label}. Empty list: a bare interface.",
+    "items": {
+     "type": "object",
+     "properties": {
+      "n": {
+       "type": "number",
+       "minimum": 0.01,
+       "maximum": 20,
+       "unit": "1"
+      },
+      "k": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 50,
+       "unit": "1"
+      },
+      "d_nm": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 10000000.0,
+       "unit": "nm"
+      },
+      "qwot": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 10000.0,
+       "unit": "1"
+      },
+      "name": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "repeat": {
+    "type": "integer",
+    "default": 1,
+    "minimum": 1,
+    "maximum": 500,
+    "unit": "1",
+    "description": "The layer list is laid down this many times in a row, e.g. [H, L] with repeat 8 is a 16-layer mirror. At most 2000 layers in all."
+   },
+   "substrate_n": {
+    "type": "number",
+    "default": 1.52,
+    "minimum": 0.01,
+    "maximum": 20,
+    "unit": "1",
+    "description": "Real part of the substrate (exit medium) index."
+   },
+   "substrate_k": {
+    "type": "number",
+    "default": 0.0,
+    "minimum": 0,
+    "maximum": 50,
+    "unit": "1",
+    "description": "Extinction coefficient of the substrate (0 for a clear one; a metal has $k$ of a few)."
+   },
+   "wavelength_nm": {
+    "type": "number",
+    "default": 550.0,
+    "minimum": 1,
+    "maximum": 10000000.0,
+    "unit": "nm",
+    "description": "Vacuum wavelength of the headline readings and of the angle scan."
+   },
+   "design_wavelength_nm": {
+    "type": "number",
+    "default": 550.0,
+    "minimum": 1,
+    "maximum": 10000000.0,
+    "unit": "nm",
+    "description": "Reference wavelength for thicknesses given as qwot: $d$ = qwot $\\times$ design_wavelength / $(4n)$."
+   },
+   "angle_deg": {
+    "type": "number",
+    "default": 0.0,
+    "minimum": 0,
+    "maximum": 89.999,
+    "unit": "deg",
+    "description": "Angle of incidence from the normal, in the incident medium; used for the headline readings and the spectrum."
+   },
+   "wavelength_min_nm": {
+    "type": "number",
+    "default": 400.0,
+    "minimum": 1,
+    "maximum": 10000000.0,
+    "unit": "nm",
+    "description": "Start of the spectrum."
+   },
+   "wavelength_max_nm": {
+    "type": "number",
+    "default": 800.0,
+    "minimum": 1,
+    "maximum": 10000000.0,
+    "unit": "nm",
+    "description": "End of the spectrum."
+   },
+   "wavelength_points": {
+    "type": "integer",
+    "default": 201,
+    "minimum": 2,
+    "maximum": 5001,
+    "unit": "1",
+    "description": "Points in the spectrum, evenly spaced in wavelength."
+   },
+   "angle_max_deg": {
+    "type": "number",
+    "default": 89.0,
+    "minimum": 0.001,
+    "maximum": 89.999,
+    "unit": "deg",
+    "description": "The angle scan runs from 0 to this angle at wavelength_nm."
+   },
+   "angle_points": {
+    "type": "integer",
+    "default": 90,
+    "minimum": 2,
+    "maximum": 2001,
+    "unit": "1",
+    "description": "Points in the angle scan."
+   }
+  },
+  "required": []
+ },
+ "outputs": {
+  "Rs": {
+   "unit": "1",
+   "description": "Reflectance (fraction of incident power), s polarisation, at wavelength_nm and angle_deg."
+  },
+  "Rp": {
+   "unit": "1",
+   "description": "Reflectance, p polarisation."
+  },
+  "R_avg": {
+   "unit": "1",
+   "description": "Reflectance of unpolarised light, $(R_s + R_p)/2$."
+  },
+  "Ts": {
+   "unit": "1",
+   "description": "Transmittance into the substrate, s; from the transmitted flux, not from $1 - R$."
+  },
+  "Tp": {
+   "unit": "1",
+   "description": "Transmittance into the substrate, p."
+  },
+  "T_avg": {
+   "unit": "1",
+   "description": "Transmittance of unpolarised light."
+  },
+  "As": {
+   "unit": "1",
+   "description": "Absorptance in the layers, $1 - R - T$, s ($|A|$ below $10^{-12}$ is written as 0)."
+  },
+  "Ap": {
+   "unit": "1",
+   "description": "Absorptance in the layers, p."
+  },
+  "A_avg": {
+   "unit": "1",
+   "description": "Absorptance of unpolarised light."
+  },
+  "R_plus_Ts": {
+   "unit": "1",
+   "description": "$R + T$ for s as computed: 1 for a lossless stack, below 1 with absorption."
+  },
+  "R_plus_Tp": {
+   "unit": "1",
+   "description": "$R + T$ for p as computed."
+  },
+  "phase_r_s_deg": {
+   "unit": "deg",
+   "description": "Phase of the amplitude reflection coefficient, s, $\\exp(-i\\omega t)$ convention; null when $r$ is zero."
+  },
+  "phase_r_p_deg": {
+   "unit": "deg",
+   "description": "Phase of $r$ for p in the tangential-E (admittance) convention, in which $r_p = r_s$ at normal incidence; null when $r$ is zero."
+  },
+  "brewster_bare_deg": {
+   "unit": "deg",
+   "description": "$\\arctan$(substrate_n / n_incident), the Brewster angle of the uncoated interface; null for an absorbing substrate."
+  },
+  "critical_angle_deg": {
+   "unit": "deg",
+   "description": "$\\arcsin$(substrate_n / n_incident) when the substrate is the rarer lossless medium; otherwise null."
+  },
+  "R_avg_min": {
+   "unit": "1",
+   "description": "Lowest unpolarised reflectance in the band at angle_deg (grid minimum refined between its neighbours)."
+  },
+  "wavelength_at_R_min_nm": {
+   "unit": "nm"
+  },
+  "R_avg_max": {
+   "unit": "1",
+   "description": "Highest unpolarised reflectance in the band."
+  },
+  "wavelength_at_R_max_nm": {
+   "unit": "nm"
+  },
+  "R_avg_band_mean": {
+   "unit": "1",
+   "description": "Mean unpolarised reflectance over the band (trapezoid rule on the wavelength grid)."
+  },
+  "T_avg_band_mean": {
+   "unit": "1",
+   "description": "Mean unpolarised transmittance over the band."
+  },
+  "Rp_min": {
+   "unit": "1",
+   "description": "Lowest p reflectance in the angle scan."
+  },
+  "angle_at_Rp_min_deg": {
+   "unit": "deg",
+   "description": "Angle of that minimum: the Brewster angle of a bare dielectric, a pseudo-Brewster angle otherwise."
+  },
+  "layer_count": {
+   "unit": "1"
+  },
+  "total_thickness_nm": {
+   "unit": "nm"
+  },
+  "lossless": {
+   "description": "true when every layer and the substrate have $k = 0$."
+  },
+  "energy_ok": {
+   "description": "true when $R + T \\le 1 + 10^{-9}$ and every number is finite at the headline point, over the spectrum and over the angle scan."
+  },
+  "warnings": {
+   "description": "Plain-language cautions: total internal reflection, evanescent layers, very thick layers."
+  },
+  "layers": {
+   "description": "The layer list as resolved (one period), incident side first.",
+   "units": {
+    "*.n": "1",
+    "*.k": "1",
+    "*.d_nm": "nm",
+    "*.qwot": "1"
+   }
+  },
+  "spectrum.csv": {
+   "description": "wavelength_nm, Rs, Rp, R_avg, Ts, Tp, T_avg, As, Ap, A_avg at angle_deg."
+  },
+  "angle_scan.csv": {
+   "description": "angle_deg and the same nine columns at wavelength_nm."
+  }
+ },
+ "replay_rel_tol": 1e-09,
+ "selftest": [
+  {
+   "name": "Fresnel, normal incidence, air to glass $n = 1.5$: $R = ((1 - 1.5)/(1 + 1.5))^2 = 0.04$, $T = 0.96$, reflection phase $180^\\circ$ (Hecht, Optics, sec. 4.6); closed form, $10^{-9}$",
+   "inputs": {
+    "n_incident": 1.0,
+    "substrate_n": 1.5,
+    "layers": []
+   },
+   "expect": {
+    "Rs": {
+     "value": 0.04,
+     "rel_tol": 1e-09
+    },
+    "Rp": {
+     "value": 0.04,
+     "rel_tol": 1e-09
+    },
+    "R_avg": {
+     "value": 0.04,
+     "rel_tol": 1e-09
+    },
+    "Ts": {
+     "value": 0.96,
+     "rel_tol": 1e-09
+    },
+    "Tp": {
+     "value": 0.96,
+     "rel_tol": 1e-09
+    },
+    "phase_r_s_deg": {
+     "value": 180.0,
+     "abs_tol": 1e-09
+    },
+    "layer_count": {
+     "equals": 0
+    }
+   }
+  },
+  {
+   "name": "Ideal quarter-wave antireflection layer, $n_1 = \\sqrt{n_0 n_s} = \\sqrt{1.5}$: $R = 0$ and $T = 1$ at the design wavelength 550 nm, and the band minimum sits there; closed form (abs $10^{-12}$ on $R$; $10^{-3}$ nm on the refined minimum)",
+   "inputs": {
+    "substrate_n": 1.5,
+    "layers": [
+     {
+      "n": 1.224744871391589,
+      "qwot": 1
+     }
+    ],
+    "wavelength_nm": 550,
+    "design_wavelength_nm": 550
+   },
+   "expect": {
+    "Rs": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "Rp": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "Ts": {
+     "value": 1.0,
+     "rel_tol": 1e-09
+    },
+    "R_avg_min": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "wavelength_at_R_min_nm": {
+     "value": 550.0,
+     "abs_tol": 0.001
+    }
+   }
+  },
+  {
+   "name": "Quarter-wave $\\mathrm{MgF_2}$-like layer $n_1 = 1.38$, $d = 552/(4 \\times 1.38) = 100\\,\\mathrm{nm}$, on $n_s = 1.52$ at 552 nm: $R = ((n_0 n_s - n_1^2)/(n_0 n_s + n_1^2))^2 = 0.01260079021463$ (1.26 %), minimum of the band at 552 nm; closed form, $10^{-9}$",
+   "inputs": {
+    "substrate_n": 1.52,
+    "layers": [
+     {
+      "n": 1.38,
+      "d_nm": 100,
+      "name": "MgF2"
+     }
+    ],
+    "wavelength_nm": 552
+   },
+   "expect": {
+    "Rs": {
+     "value": 0.012600790214630288,
+     "rel_tol": 1e-09
+    },
+    "R_avg": {
+     "value": 0.012600790214630288,
+     "rel_tol": 1e-09
+    },
+    "Ts": {
+     "value": 0.9873992097853697,
+     "rel_tol": 1e-09
+    },
+    "R_avg_min": {
+     "value": 0.012600790214630288,
+     "rel_tol": 1e-09
+    },
+    "wavelength_at_R_min_nm": {
+     "value": 552.0,
+     "abs_tol": 0.001
+    },
+    "total_thickness_nm": {
+     "value": 100.0,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "Half-wave (absentee) layer $n_1 = 2.3$ on $n_s = 1.52$: $R$ is the bare-substrate value $((1 - 1.52)/(1 + 1.52))^2 = 0.04257999496095$; closed form, $10^{-9}$",
+   "inputs": {
+    "substrate_n": 1.52,
+    "layers": [
+     {
+      "n": 2.3,
+      "qwot": 2
+     }
+    ],
+    "wavelength_nm": 550,
+    "design_wavelength_nm": 550
+   },
+   "expect": {
+    "Rs": {
+     "value": 0.042579994960947345,
+     "rel_tol": 1e-09
+    },
+    "Rp": {
+     "value": 0.042579994960947345,
+     "rel_tol": 1e-09
+    },
+    "T_avg": {
+     "value": 0.9574200050390527,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "Brewster angle $\\arctan(1.5) = 56.30993247402^\\circ$ on bare glass: $R_p = 0$, $T_p = 1$, $R_s = ((n^2 - 1)/(n^2 + 1))^2 = 0.147928994083$, and the angle scan finds the same angle; closed form (abs $10^{-12}$ on $R_p$, $10^{-5}$ deg on the refined scan minimum)",
+   "inputs": {
+    "substrate_n": 1.5,
+    "layers": [],
+    "angle_deg": 56.309932474020215
+   },
+   "expect": {
+    "Rp": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "Tp": {
+     "value": 1.0,
+     "rel_tol": 1e-09
+    },
+    "Rs": {
+     "value": 0.14792899408284024,
+     "rel_tol": 1e-09
+    },
+    "brewster_bare_deg": {
+     "value": 56.309932474020215,
+     "rel_tol": 1e-12
+    },
+    "angle_at_Rp_min_deg": {
+     "value": 56.309932474020215,
+     "abs_tol": 1e-05
+    },
+    "Rp_min": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "Fresnel at $45^\\circ$ on glass $n = 1.5$: $R_s = \\left(\\frac{\\cos t - \\sqrt{n^2 - \\sin^2 t}}{\\cos t + \\sqrt{n^2 - \\sin^2 t}}\\right)^2 = 0.0920133630455$ and the exact identity $R_p = R_s^2 = 0.00846645897895$; closed form, $10^{-9}$",
+   "inputs": {
+    "substrate_n": 1.5,
+    "layers": [],
+    "angle_deg": 45
+   },
+   "expect": {
+    "Rs": {
+     "value": 0.0920133630455244,
+     "rel_tol": 1e-09
+    },
+    "Rp": {
+     "value": 0.008466458978947475,
+     "rel_tol": 1e-09
+    },
+    "R_plus_Ts": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "R_plus_Tp": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "Quarter-wave mirror $\\text{air}|(HL)^4|\\text{glass}$, $n_H = 2.3$, $n_L = 1.38$, $n_s = 1.52$: $Y = (n_H/n_L)^8 n_s$, $R = ((1 - Y)/(1 + Y))^2 = 0.956760461605$ (Macleod, Thin-Film Optical Filters, quarter-wave stack); closed form, $10^{-9}$",
+   "inputs": {
+    "substrate_n": 1.52,
+    "layers": [
+     {
+      "n": 2.3,
+      "qwot": 1,
+      "name": "H"
+     },
+     {
+      "n": 1.38,
+      "qwot": 1,
+      "name": "L"
+     }
+    ],
+    "repeat": 4,
+    "wavelength_nm": 550,
+    "design_wavelength_nm": 550
+   },
+   "expect": {
+    "Rs": {
+     "value": 0.9567604616052787,
+     "rel_tol": 1e-09
+    },
+    "Ts": {
+     "value": 0.0432395383947213,
+     "rel_tol": 1e-08
+    },
+    "layer_count": {
+     "equals": 8
+    }
+   }
+  },
+  {
+   "name": "Absorbing substrate $N = 0.2 + 3i$ at normal incidence: $R = ((n - 1)^2 + k^2)/((n + 1)^2 + k^2) = 9.64/10.44$, $T = 4n/((n + 1)^2 + k^2) = 0.8/10.44$ (Born and Wolf, metal reflection); closed form, $10^{-9}$",
+   "inputs": {
+    "substrate_n": 0.2,
+    "substrate_k": 3.0,
+    "layers": []
+   },
+   "expect": {
+    "Rs": {
+     "value": 0.9233716475095787,
+     "rel_tol": 1e-09
+    },
+    "Rp": {
+     "value": 0.9233716475095787,
+     "rel_tol": 1e-09
+    },
+    "Ts": {
+     "value": 0.07662835249042146,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "Absorbing film $N = 2.0 + 0.5i$, 80 nm, on $n_s = 1.52$, 600 nm, $30^\\circ$: Airy single-film formula $r = (r_{01} + r_{12} e^{2id})/(1 + r_{01} r_{12} e^{2id})$ with Fresnel coefficients, evaluated apart from this program; closed form, $10^{-9}$",
+   "inputs": {
+    "substrate_n": 1.52,
+    "layers": [
+     {
+      "n": 2.0,
+      "k": 0.5,
+      "d_nm": 80
+     }
+    ],
+    "wavelength_nm": 600,
+    "angle_deg": 30
+   },
+   "expect": {
+    "Rs": {
+     "value": 0.23845495763659075,
+     "rel_tol": 1e-09
+    },
+    "Ts": {
+     "value": 0.34225100570841965,
+     "rel_tol": 1e-09
+    },
+    "As": {
+     "value": 0.4192940366549896,
+     "rel_tol": 1e-09
+    },
+    "Rp": {
+     "value": 0.145144035348462,
+     "rel_tol": 1e-09
+    },
+    "Tp": {
+     "value": 0.3799705277307459,
+     "rel_tol": 1e-09
+    },
+    "Ap": {
+     "value": 0.4748854369207921,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "Total internal reflection, glass $n = 1.5$ to air at $45^\\circ$ (critical angle $\\arcsin(1/1.5) = 41.8103148958^\\circ$): $R = 1$, $T = 0$ for both polarisations; exact",
+   "inputs": {
+    "n_incident": 1.5,
+    "substrate_n": 1.0,
+    "layers": [],
+    "angle_deg": 45
+   },
+   "expect": {
+    "Rs": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "Rp": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "Ts": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "Tp": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "critical_angle_deg": {
+     "value": 41.810314895778596,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "Energy conservation, lossless five-layer stack at $45^\\circ$, 633 nm: $R + T = 1$ and $A = 0$ for s and p ($T$ comes from the transmitted flux, not from $1 - R$); exact, abs $10^{-12}$",
+   "inputs": {
+    "substrate_n": 1.52,
+    "layers": [
+     {
+      "n": 2.35,
+      "d_nm": 57
+     },
+     {
+      "n": 1.46,
+      "d_nm": 112
+     },
+     {
+      "n": 2.35,
+      "d_nm": 83
+     },
+     {
+      "n": 1.46,
+      "d_nm": 140
+     },
+     {
+      "n": 1.9,
+      "d_nm": 31
+     }
+    ],
+    "wavelength_nm": 633,
+    "angle_deg": 45
+   },
+   "expect": {
+    "R_plus_Ts": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "R_plus_Tp": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "A_avg": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "energy_ok": {
+     "equals": true
+    },
+    "lossless": {
+     "equals": true
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Thin-film stack: reflectance and transmittance",
+  "verdict": {
+   "ok": "energy_ok",
+   "warnings": "warnings",
+   "pass": "Energy balance holds over the band and the angle scan",
+   "fail": "Energy balance broken: do not use these numbers",
+   "detail": {
+    "key": "R_avg",
+    "label": "unpolarised reflectance",
+    "scale": 100,
+    "unit": "%",
+    "digits": 4
+   }
+  },
+  "key": [
+   {
+    "key": "R_avg",
+    "label": "Reflectance, unpolarised",
+    "unit": "%",
+    "scale": 100,
+    "digits": 4
+   },
+   {
+    "key": "T_avg",
+    "label": "Transmittance, unpolarised",
+    "unit": "%",
+    "scale": 100,
+    "digits": 4
+   },
+   {
+    "key": "A_avg",
+    "label": "Absorbed in the layers",
+    "unit": "%",
+    "scale": 100,
+    "digits": 4
+   },
+   {
+    "key": "Rs",
+    "label": "Reflectance, s",
+    "unit": "%",
+    "scale": 100,
+    "digits": 4
+   },
+   {
+    "key": "Rp",
+    "label": "Reflectance, p",
+    "unit": "%",
+    "scale": 100,
+    "digits": 4
+   },
+   {
+    "key": "R_avg_min",
+    "label": "Lowest reflectance in the band",
+    "unit": "%",
+    "scale": 100,
+    "digits": 4
+   },
+   {
+    "key": "wavelength_at_R_min_nm",
+    "label": "at wavelength",
+    "unit": "nm",
+    "digits": 5
+   },
+   {
+    "key": "R_avg_band_mean",
+    "label": "Mean reflectance over the band",
+    "unit": "%",
+    "scale": 100,
+    "digits": 4
+   },
+   {
+    "key": "angle_at_Rp_min_deg",
+    "label": "Angle of least p reflectance",
+    "unit": "°",
+    "digits": 4
+   },
+   {
+    "key": "total_thickness_nm",
+    "label": "Total coating thickness",
+    "unit": "nm",
+    "digits": 5
+   }
+  ],
+  "tables": [
+   {
+    "key": "layers",
+    "title": "Layers, incident side first (one period)",
+    "row": "Layer",
+    "columns": [
+     {
+      "key": "n",
+      "label": "n",
+      "digits": 4
+     },
+     {
+      "key": "k",
+      "label": "k",
+      "digits": 4
+     },
+     {
+      "key": "d_nm",
+      "label": "Thickness",
+      "unit": "nm",
+      "digits": 5
+     },
+     {
+      "key": "qwot",
+      "label": "Quarter-waves",
+      "digits": 4
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "wavelength_nm",
+    "label": "Wavelength",
+    "unit": "nm"
+   },
+   {
+    "key": "angle_deg",
+    "label": "Angle of incidence",
+    "unit": "°"
+   },
+   {
+    "key": "substrate_n",
+    "label": "Substrate index"
+   },
+   {
+    "key": "repeat",
+    "label": "Repeats of the layer list"
+   }
+  ],
+  "notes": [
+   "Indices are constants across the band: give n and k at the wavelength that matters. No material table is built in.",
+   "Coherent, flat, isotropic layers on a semi-infinite substrate: no back-face reflection, no roughness, no scattering.",
+   "Absorptance is the total in the layers; it is not split per layer."
+  ]
+ }
+}

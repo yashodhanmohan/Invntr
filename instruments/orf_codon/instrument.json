@@ -1,0 +1,55 @@
+{
+ "name": "orf_codon",
+ "version": "0.1.1",
+ "summary": "Finds Open Reading Frames (ORFs) across all 6 reading frames, translates the longest ORF, and computes sequence GC%, longest-ORF GC3%, and codon usage counts.",
+ "command": [
+  "{dir}/bin/bench-orf-codon"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-orf-codon"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "sequence": { "type": "string" },
+   "min_aa_len": { "type": "integer", "default": 10 }
+  },
+  "required": ["sequence"]
+ },
+ "outputs": {
+  "seq_length_nt": { "unit": "1" },
+  "gc_pct": { "unit": "%" },
+  "orf_count": { "unit": "1" },
+  "longest_orf_aa": { "unit": "1" },
+  "longest_orf_gc3_pct": { "unit": "%" },
+  "longest_protein": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "10-aa poly-Ala ORF (ATG + 9xGCC + TAA) $\\to$ longest_orf_aa 10, 1 ORF, GC3 90.9%",
+   "inputs": {
+    "sequence": "ATGGCCGCCGCCGCCGCCGCCGCCGCCGCCTAA",
+    "min_aa_len": 10
+   },
+   "expect": {
+    "orf_count": { "equals": 1 },
+    "longest_orf_aa": { "equals": 10 },
+    "longest_protein": { "equals": "MAAAAAAAAA" },
+    "gc_pct": { "value": 84.848485, "abs_tol": 1e-4 }
+   }
+  }
+ ],
+ "present": {
+  "title": "6-frame ORF & codon usage",
+  "key": [
+   { "key": "orf_count", "label": "ORFs found", "digits": 4 },
+   { "key": "longest_orf_aa", "label": "Longest ORF (aa)", "digits": 5 },
+   { "key": "gc_pct", "label": "GC content", "unit": "%", "digits": 4 },
+   { "key": "longest_orf_gc3_pct", "label": "Longest ORF GC3", "unit": "%", "digits": 4 }
+  ],
+  "inputs": ["sequence", "min_aa_len"]
+ }
+}

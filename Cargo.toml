@@ -1,0 +1,67 @@
+[package]
+name = "invntr"
+version = "0.1.0"
+edition = "2021"
+description = "Invntr: the lab an AI invents in, over MCP. Instruments are plugins loaded at run time."
+publish = false
+
+[[bin]]
+name = "invntr"
+path = "src/main.rs"
+
+# The old name, kept so existing setups and scripts keep working: it runs invntr.
+[[bin]]
+name = "bench"
+path = "src/bin/bench.rs"
+
+[dependencies]
+anyhow = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+miniz_oxide = "=0.8.9"
+invntr-registry-core = { path = "crates/registry-core" }
+ureq = { version = "2.12", default-features = false, features = ["tls", "json"] }
+getrandom = "0.2"
+toml_edit = "0.22"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# Linux: Landlock, the kernel's own sandbox, where bubblewrap cannot run (Ubuntu 24.04 by default).
+[target.'cfg(target_os = "linux")'.dependencies]
+landlock = "0.4"
+
+[workspace]
+members = [".", "crates/protocol", "crates/scene", "crates/registry-core"]
+exclude = ["crates/view", "packs/draft", "packs/chem", "packs/bio", "packs/core", "packs/science", "packs/science2", "crates/registry-worker"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+
+[workspace.dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+needless_range_loop = "allow"
+field_reassign_with_default = "allow"
+too_many_arguments = "allow"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.release]
+lto = "thin"

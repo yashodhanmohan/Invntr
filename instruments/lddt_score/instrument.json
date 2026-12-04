@@ -1,0 +1,588 @@
+{
+ "name": "lddt_score",
+ "version": "0.1.1",
+ "summary": "lDDT (local distance difference test, Mariani et al. 2013) of a model against a reference structure, per residue and overall, without superposition: the fraction of reference atom pairs of different residues within 15 Å whose distance the model keeps within 0.5, 1, 2 and 4 Å, averaged over the four thresholds. CA atoms or all heavy atoms; PDB or mmCIF text or files, or bare coordinate lists. Atoms are matched by chain, residue number, insertion code and atom name (no sequence alignment, no swap of equivalent side-chain atoms, no stereochemistry check); a reference atom the model lacks loses all its pairs.",
+ "command": [
+  "{dir}/bin/bench-lddt-score"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-lddt-score"
+ ],
+ "timeout_s": 120,
+ "estimate_s": 0.1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "reference_text": {
+    "type": "string",
+    "description": "The reference structure as PDB or mmCIF text (coordinates in Å)."
+   },
+   "reference_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "The reference structure as a PDB or mmCIF file of the lab."
+   },
+   "model_text": {
+    "type": "string",
+    "description": "The model as PDB or mmCIF text, numbered like the reference."
+   },
+   "model_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "The model as a PDB or mmCIF file of the lab."
+   },
+   "reference_xyz": {
+    "type": "array",
+    "unit": "Å",
+    "description": "Instead of structures: one [x, y, z] per residue of the reference."
+   },
+   "model_xyz": {
+    "type": "array",
+    "unit": "Å",
+    "description": "One [x, y, z] per residue of the model, in the same order; null where the model has no residue."
+   },
+   "atoms": {
+    "type": "string",
+    "enum": [
+     "ca",
+     "all"
+    ],
+    "default": "ca",
+    "description": "ca: one CA per residue. all: every heavy atom (hydrogens are left out)."
+   },
+   "chain": {
+    "type": "string",
+    "description": "Score this chain of the reference only (and of the model, unless model_chain is set)."
+   },
+   "model_chain": {
+    "type": "string",
+    "description": "The model's chain letter when it differs from the reference's."
+   },
+   "include_hetatm": {
+    "type": "boolean",
+    "default": false,
+    "description": "Also score HETATM residues (modified residues, ligands; never water)."
+   },
+   "inclusion_radius_A": {
+    "type": "number",
+    "default": 15.0,
+    "exclusiveMinimum": 0,
+    "minimum": 0,
+    "maximum": 100,
+    "unit": "Å",
+    "description": "Reference pairs closer than this are scored (strictly less). lDDT is defined with 15."
+   },
+   "thresholds_A": {
+    "type": "array",
+    "default": [
+     0.5,
+     1.0,
+     2.0,
+     4.0
+    ],
+    "items": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 100,
+     "unit": "Å"
+    },
+    "minItems": 1,
+    "maxItems": 16,
+    "unit": "Å",
+    "description": "A pair is preserved at a threshold when its distance changes by strictly less. lDDT is defined with 0.5, 1, 2, 4."
+   }
+  }
+ },
+ "outputs": {
+  "lddt": {
+   "unit": "1",
+   "description": "Global lDDT, 0 to 1: preserved pairs over all pairs, averaged over the thresholds."
+  },
+  "mean_residue_lddt": {
+   "unit": "1",
+   "description": "Mean of the per-residue scores (not the same number as lddt)."
+  },
+  "min_residue_lddt": {
+   "unit": "1"
+  },
+  "min_residue": {
+   "description": "The residue with the lowest score."
+  },
+  "pairs_total": {
+   "unit": "1",
+   "description": "Reference atom pairs of different residues inside the radius."
+  },
+  "preserved_pairs": {
+   "unit": "1",
+   "description": "Preserved pairs, one count per threshold."
+  },
+  "preserved_fraction": {
+   "unit": "1",
+   "description": "Preserved fraction, one per threshold."
+  },
+  "thresholds_A": {
+   "unit": "Å"
+  },
+  "threshold_table": {
+   "units": {
+    "*.threshold_A": "Å",
+    "*.preserved_pairs": "1",
+    "*.preserved_fraction": "1"
+   }
+  },
+  "inclusion_radius_A": {
+   "unit": "Å"
+  },
+  "reference_residues": {
+   "unit": "1"
+  },
+  "residues_scored": {
+   "unit": "1"
+  },
+  "residues_missing_in_model": {
+   "unit": "1"
+  },
+  "reference_atoms": {
+   "unit": "1"
+  },
+  "atoms_missing_in_model": {
+   "unit": "1"
+  },
+  "model_atoms_not_in_reference": {
+   "unit": "1"
+  },
+  "residue_name_mismatches": {
+   "unit": "1"
+  },
+  "residue_names": {},
+  "residue_lddt": {
+   "unit": "1",
+   "description": "Per residue, in reference order; null for a residue with no pair inside the radius."
+  },
+  "residue_pairs": {
+   "unit": "1"
+  },
+  "lowest_residues": {
+   "units": {
+    "*.lddt": "1",
+    "*.pairs": "1",
+    "*.atoms": "1",
+    "*.atoms_in_model": "1",
+    "*.res_seq": "1"
+   }
+  },
+  "residues": {
+   "units": {
+    "*.lddt": "1",
+    "*.pairs": "1",
+    "*.atoms": "1",
+    "*.atoms_in_model": "1",
+    "*.res_seq": "1"
+   }
+  },
+  "complete": {
+   "description": "true when the model has every scored reference atom."
+  },
+  "warnings": {},
+  "residue_lddt.csv": {
+   "description": "One row per reference residue: atoms, pairs, lDDT and the preserved fraction per threshold."
+  },
+  "thresholds.csv": {
+   "description": "Preserved pairs and fraction per threshold."
+  }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "identical structures (6 CA of an ideal helix): lDDT = 1 by definition, $\\binom{6}{2} = 15$ pairs (Mariani 2013); abs $10^{-9}$, a ratio of counts",
+   "inputs": {
+    "reference_text": "ATOM      1  CA  ALA A   1       2.300   0.000   0.000  1.00  0.00           C\nATOM      2  CA  ALA A   2      -0.399   2.265   1.500  1.00  0.00           C\nATOM      3  CA  ALA A   3      -2.161  -0.787   3.000  1.00  0.00           C\nATOM      4  CA  ALA A   4       1.150  -1.992   4.500  1.00  0.00           C\nATOM      5  CA  ALA A   5       1.762   1.478   6.000  1.00  0.00           C\nATOM      6  CA  ALA A   6      -1.762   1.478   7.500  1.00  0.00           C\n",
+    "model_text": "ATOM      1  CA  ALA A   1       2.300   0.000   0.000  1.00  0.00           C\nATOM      2  CA  ALA A   2      -0.399   2.265   1.500  1.00  0.00           C\nATOM      3  CA  ALA A   3      -2.161  -0.787   3.000  1.00  0.00           C\nATOM      4  CA  ALA A   4       1.150  -1.992   4.500  1.00  0.00           C\nATOM      5  CA  ALA A   5       1.762   1.478   6.000  1.00  0.00           C\nATOM      6  CA  ALA A   6      -1.762   1.478   7.500  1.00  0.00           C\n"
+   },
+   "expect": {
+    "lddt": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "pairs_total": {
+     "equals": 15
+    },
+    "min_residue_lddt": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "preserved_fraction.0": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "rigid copy, all heavy atoms (3 residues x N,CA,C,O; $90^\\circ$ turn about $z$ + shift): distances are invariant, lDDT = 1; pairs $= \\binom{12}{2} - 3\\binom{4}{2} = 48$; abs $10^{-9}$",
+   "inputs": {
+    "reference_text": "ATOM      1  N   GLY A   1      -1.200   0.500   0.000  1.00  0.00           N\nATOM      2  CA  GLY A   1       0.000   0.000   0.000  1.00  0.00           C\nATOM      3  C   GLY A   1       1.200   0.800   0.300  1.00  0.00           C\nATOM      4  O   GLY A   1       1.300   2.000   0.500  1.00  0.00           O\nATOM      5  N   GLY A   2       2.600   0.500   0.000  1.00  0.00           N\nATOM      6  CA  GLY A   2       3.800   0.000   0.000  1.00  0.00           C\nATOM      7  C   GLY A   2       5.000   0.800   0.300  1.00  0.00           C\nATOM      8  O   GLY A   2       5.100   2.000   0.500  1.00  0.00           O\nATOM      9  N   GLY A   3       6.400   0.500   0.000  1.00  0.00           N\nATOM     10  CA  GLY A   3       7.600   0.000   0.000  1.00  0.00           C\nATOM     11  C   GLY A   3       8.800   0.800   0.300  1.00  0.00           C\nATOM     12  O   GLY A   3       8.900   2.000   0.500  1.00  0.00           O\n",
+    "model_text": "ATOM      1  N   GLY A   1       9.500  -6.200   3.000  1.00  0.00           N\nATOM      2  CA  GLY A   1      10.000  -5.000   3.000  1.00  0.00           C\nATOM      3  C   GLY A   1       9.200  -3.800   3.300  1.00  0.00           C\nATOM      4  O   GLY A   1       8.000  -3.700   3.500  1.00  0.00           O\nATOM      5  N   GLY A   2       9.500  -2.400   3.000  1.00  0.00           N\nATOM      6  CA  GLY A   2      10.000  -1.200   3.000  1.00  0.00           C\nATOM      7  C   GLY A   2       9.200   0.000   3.300  1.00  0.00           C\nATOM      8  O   GLY A   2       8.000   0.100   3.500  1.00  0.00           O\nATOM      9  N   GLY A   3       9.500   1.400   3.000  1.00  0.00           N\nATOM     10  CA  GLY A   3      10.000   2.600   3.000  1.00  0.00           C\nATOM     11  C   GLY A   3       9.200   3.800   3.300  1.00  0.00           C\nATOM     12  O   GLY A   3       8.000   3.900   3.500  1.00  0.00           O\n",
+    "atoms": "all"
+   },
+   "expect": {
+    "lddt": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "pairs_total": {
+     "equals": 48
+    },
+    "mean_residue_lddt": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "preserved_fraction.0": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "one residue moved 100 Å (5 CA on a line, 3.8 Å apart; the 15.2 Å end pair is outside 15 Å so 9 pairs; residue 3 owns 4): lDDT = 5/9, per residue 2/3, 3/4, 0, 3/4, 2/3 (counted by hand); abs $10^{-9}$",
+   "inputs": {
+    "reference_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00  0.00           C\nATOM      3  CA  ALA A   3       7.600   0.000   0.000  1.00  0.00           C\nATOM      4  CA  ALA A   4      11.400   0.000   0.000  1.00  0.00           C\nATOM      5  CA  ALA A   5      15.200   0.000   0.000  1.00  0.00           C\n",
+    "model_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00  0.00           C\nATOM      3  CA  ALA A   3       7.600 100.000   0.000  1.00  0.00           C\nATOM      4  CA  ALA A   4      11.400   0.000   0.000  1.00  0.00           C\nATOM      5  CA  ALA A   5      15.200   0.000   0.000  1.00  0.00           C\n"
+   },
+   "expect": {
+    "lddt": {
+     "value": 0.5555555555555556,
+     "abs_tol": 1e-09
+    },
+    "pairs_total": {
+     "equals": 9
+    },
+    "residue_lddt.0": {
+     "value": 0.6666666666666666,
+     "abs_tol": 1e-09
+    },
+    "residue_lddt.1": {
+     "value": 0.75,
+     "abs_tol": 1e-09
+    },
+    "residue_lddt.2": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    },
+    "residue_lddt.3": {
+     "value": 0.75,
+     "abs_tol": 1e-09
+    },
+    "residue_lddt.4": {
+     "value": 0.6666666666666666,
+     "abs_tol": 1e-09
+    },
+    "min_residue": {
+     "equals": "A:3 ALA"
+    }
+   }
+  },
+  {
+   "name": "every distance off by 0.75 Å (regular tetrahedron, edge $e$ against $e + 0.75$): fails 0.5 Å, passes 1, 2, 4 Å, lDDT = 3/4 exactly; abs $10^{-9}$",
+   "inputs": {
+    "reference_xyz": [
+     [
+      2.0,
+      2.0,
+      2.0
+     ],
+     [
+      2.0,
+      -2.0,
+      -2.0
+     ],
+     [
+      -2.0,
+      2.0,
+      -2.0
+     ],
+     [
+      -2.0,
+      -2.0,
+      2.0
+     ]
+    ],
+    "model_xyz": [
+     [
+      2.2651650429449552,
+      2.2651650429449552,
+      2.2651650429449552
+     ],
+     [
+      2.2651650429449552,
+      -2.2651650429449552,
+      -2.2651650429449552
+     ],
+     [
+      -2.2651650429449552,
+      2.2651650429449552,
+      -2.2651650429449552
+     ],
+     [
+      -2.2651650429449552,
+      -2.2651650429449552,
+      2.2651650429449552
+     ]
+    ]
+   },
+   "expect": {
+    "lddt": {
+     "value": 0.75,
+     "abs_tol": 1e-09
+    },
+    "pairs_total": {
+     "equals": 6
+    },
+    "preserved_fraction.0": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    },
+    "preserved_fraction.1": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "preserved_fraction.2": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "preserved_fraction.3": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "residue_lddt.3": {
+     "value": 0.75,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "model lacks residue 3 of the 5-residue line: its 4 of 9 pairs stay in the count and are lost, lDDT = 5/9 (counted by hand); abs $10^{-9}$",
+   "inputs": {
+    "reference_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00  0.00           C\nATOM      3  CA  ALA A   3       7.600   0.000   0.000  1.00  0.00           C\nATOM      4  CA  ALA A   4      11.400   0.000   0.000  1.00  0.00           C\nATOM      5  CA  ALA A   5      15.200   0.000   0.000  1.00  0.00           C\n",
+    "model_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00  0.00           C\nATOM      3  CA  ALA A   4      11.400   0.000   0.000  1.00  0.00           C\nATOM      4  CA  ALA A   5      15.200   0.000   0.000  1.00  0.00           C\n"
+   },
+   "expect": {
+    "lddt": {
+     "value": 0.5555555555555556,
+     "abs_tol": 1e-09
+    },
+    "pairs_total": {
+     "equals": 9
+    },
+    "residues_missing_in_model": {
+     "equals": 1
+    },
+    "residue_lddt.2": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    },
+    "residue_lddt.4": {
+     "value": 0.6666666666666666,
+     "abs_tol": 1e-09
+    },
+    "complete": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "all atoms, pairs inside a residue excluded (2 residues x 2 atoms on a line: 4 pairs, not 6); one atom 3 Å out breaks its 2 pairs at 0.5, 1, 2 Å only: $(2+2+2+4)/16 = 0.625$ (counted by hand); abs $10^{-9}$",
+   "inputs": {
+    "reference_text": "ATOM      1  N   GLY A   1       0.000   0.000   0.000  1.00  0.00           N\nATOM      2  CA  GLY A   1       1.500   0.000   0.000  1.00  0.00           C\nATOM      3  N   GLY A   2       5.000   0.000   0.000  1.00  0.00           N\nATOM      4  CA  GLY A   2       6.500   0.000   0.000  1.00  0.00           C\n",
+    "model_text": "ATOM      1  N   GLY A   1       0.000   0.000   0.000  1.00  0.00           N\nATOM      2  CA  GLY A   1       1.500   0.000   0.000  1.00  0.00           C\nATOM      3  N   GLY A   2       5.000   0.000   0.000  1.00  0.00           N\nATOM      4  CA  GLY A   2       9.500   0.000   0.000  1.00  0.00           C\n",
+    "atoms": "all"
+   },
+   "expect": {
+    "lddt": {
+     "value": 0.625,
+     "abs_tol": 1e-09
+    },
+    "pairs_total": {
+     "equals": 4
+    },
+    "preserved_fraction.0": {
+     "value": 0.5,
+     "abs_tol": 1e-09
+    },
+    "preserved_fraction.3": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "residue_lddt.0": {
+     "value": 0.625,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "the same two residues, CA only: one pair, 5 Å against 8 Å, kept at 4 Å only: lDDT = 1/4; abs $10^{-9}$",
+   "inputs": {
+    "reference_text": "ATOM      1  N   GLY A   1       0.000   0.000   0.000  1.00  0.00           N\nATOM      2  CA  GLY A   1       1.500   0.000   0.000  1.00  0.00           C\nATOM      3  N   GLY A   2       5.000   0.000   0.000  1.00  0.00           N\nATOM      4  CA  GLY A   2       6.500   0.000   0.000  1.00  0.00           C\n",
+    "model_text": "ATOM      1  N   GLY A   1       0.000   0.000   0.000  1.00  0.00           N\nATOM      2  CA  GLY A   1       1.500   0.000   0.000  1.00  0.00           C\nATOM      3  N   GLY A   2       5.000   0.000   0.000  1.00  0.00           N\nATOM      4  CA  GLY A   2       9.500   0.000   0.000  1.00  0.00           C\n"
+   },
+   "expect": {
+    "lddt": {
+     "value": 0.25,
+     "abs_tol": 1e-09
+    },
+    "pairs_total": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "inclusion radius 4 Å on the 5-residue line keeps only the 4 neighbour pairs (3.8 Å); end residue moved 100 Å loses 1: lDDT = 3/4, residue 4 = 1/2, residue 5 = 0 (counted by hand); abs $10^{-9}$",
+   "inputs": {
+    "reference_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00  0.00           C\nATOM      3  CA  ALA A   3       7.600   0.000   0.000  1.00  0.00           C\nATOM      4  CA  ALA A   4      11.400   0.000   0.000  1.00  0.00           C\nATOM      5  CA  ALA A   5      15.200   0.000   0.000  1.00  0.00           C\n",
+    "model_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00  0.00           C\nATOM      3  CA  ALA A   3       7.600   0.000   0.000  1.00  0.00           C\nATOM      4  CA  ALA A   4      11.400   0.000   0.000  1.00  0.00           C\nATOM      5  CA  ALA A   5      15.200 100.000   0.000  1.00  0.00           C\n",
+    "inclusion_radius_A": 4.0
+   },
+   "expect": {
+    "lddt": {
+     "value": 0.75,
+     "abs_tol": 1e-09
+    },
+    "pairs_total": {
+     "equals": 4
+    },
+    "residue_lddt.3": {
+     "value": 0.5,
+     "abs_tol": 1e-09
+    },
+    "residue_lddt.4": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    },
+    "residue_lddt.0": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "lDDT: model against reference",
+  "verdict": {
+   "ok": "complete",
+   "warnings": "warnings",
+   "pass": "The model has every scored reference atom",
+   "fail": "The model lacks reference atoms: their pairs count as lost",
+   "detail": {
+    "key": "lddt",
+    "label": "global lDDT",
+    "digits": 4
+   }
+  },
+  "key": [
+   {
+    "key": "lddt",
+    "label": "lDDT (global)",
+    "digits": 4
+   },
+   {
+    "key": "mean_residue_lddt",
+    "label": "Mean residue lDDT",
+    "digits": 4
+   },
+   {
+    "key": "min_residue_lddt",
+    "label": "Lowest residue lDDT",
+    "digits": 4
+   },
+   {
+    "key": "min_residue",
+    "label": "Lowest residue"
+   },
+   {
+    "key": "pairs_total",
+    "label": "Scored pairs",
+    "digits": 7
+   },
+   {
+    "key": "residues_scored",
+    "label": "Residues scored",
+    "digits": 6
+   },
+   {
+    "key": "residues_missing_in_model",
+    "label": "Residues missing in the model",
+    "digits": 6
+   }
+  ],
+  "tables": [
+   {
+    "key": "threshold_table",
+    "title": "Preserved distances by threshold",
+    "row": "Threshold",
+    "columns": [
+     {
+      "key": "preserved_pairs",
+      "label": "Pairs kept",
+      "digits": 7
+     },
+     {
+      "key": "preserved_fraction",
+      "label": "Fraction",
+      "digits": 4
+     }
+    ]
+   },
+   {
+    "key": "lowest_residues",
+    "title": "Lowest ten residues",
+    "row": "Residue",
+    "columns": [
+     {
+      "key": "lddt",
+      "label": "lDDT",
+      "digits": 4
+     },
+     {
+      "key": "pairs",
+      "label": "Pairs",
+      "digits": 6
+     },
+     {
+      "key": "atoms",
+      "label": "Atoms",
+      "digits": 4
+     },
+     {
+      "key": "atoms_in_model",
+      "label": "In model",
+      "digits": 4
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "atoms",
+    "label": "Atoms scored"
+   },
+   {
+    "key": "inclusion_radius_A",
+    "label": "Inclusion radius",
+    "unit": "Å"
+   },
+   {
+    "key": "chain",
+    "label": "Reference chain"
+   },
+   {
+    "key": "model_chain",
+    "label": "Model chain"
+   }
+  ],
+  "notes": [
+   "No superposition is used: only distances inside each structure are compared.",
+   "Atoms are matched by chain, residue number, insertion code and atom name. A model numbered differently scores near zero: renumber it first.",
+   "Equivalent side-chain atoms (Asp OD1/OD2, Glu OE1/OE2, Phe/Tyr ring sides, Arg NH1/NH2) are compared as named; the reference implementation tries the swap. No stereochemistry check.",
+   "Both comparisons are strict: distance < radius, |change| < threshold."
+  ]
+ }
+}

@@ -1,0 +1,162 @@
+{
+ "name": "kalman_filter",
+ "version": "0.1.1",
+ "summary": "Linear Kalman filter for a small state-space model $x_k = F x_{k-1} + w$ (covariance $Q$), $z_k = H x_k + v$ (covariance $R$): filtered states and covariance (Joseph form), innovation statistics with the NIS $\\chi^2$ consistency band, log-likelihood, the steady-state gain and covariance (Riccati recursion to its fixed point), and the RMS error against a truth track when given. Measurements inline ($z$) or from a csv; a null step is predicted, not updated. States carry the model's own units (declared 1).",
+ "command": ["{dir}/bin/bench-kalman-filter"],
+ "hash_files": ["{dir}/bin/bench-kalman-filter"],
+ "timeout_s": 60,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "F": { "type": "array", "unit": "1", "description": "State transition matrix, n x n (1 to 12 states), as a list of rows, e.g. [[1, 1], [0, 1]] for constant velocity with a step of 1. Model units." },
+   "H": { "type": "array", "unit": "1", "description": "Measurement matrix, m x n (1 to 12 measurements), e.g. [[1, 0]] to measure position only." },
+   "Q": { "type": "array", "unit": "1", "description": "Process noise covariance, n x n, symmetric, variances >= 0. Left out: zero (a deterministic state)." },
+   "R": { "type": "array", "unit": "1", "description": "Measurement noise covariance, m x m, symmetric; positive variances keep the gain defined." },
+   "P0": { "type": "array", "unit": "1", "description": "Prior covariance of x0, n x n. Left out: a diffuse prior, diffuse_variance on every state." },
+   "x0": { "type": "array", "unit": "1", "description": "Prior state, n numbers. Left out: zeros (harmless with the diffuse prior)." },
+   "z": { "type": "array", "unit": "1", "description": "Measurements, one entry per step: a list of m numbers (a bare number when m = 1), or null for a step without a measurement. Leave out z and csv to get the steady state only." },
+   "csv": { "type": "string", "format": "bench-file", "description": "Measurements from a csv with a header row instead of z: columns z (m = 1) or z1..zm, optional truth columns x1_true..xn_true. Empty cell = no measurement." },
+   "z_columns": { "type": "array", "description": "csv column names holding the m measurements, in the order of the rows of H." },
+   "truth_columns": { "type": "array", "description": "csv column names holding the true states, in state order (\"\" for a state without truth)." },
+   "truth": { "type": "array", "unit": "1", "description": "True states inline, one list of n numbers per step (null where unknown); gives the RMS error of the estimates." },
+   "diffuse_variance": { "type": "number", "default": 1e9, "minimum": 0, "unit": "1", "description": "Prior variance on every state when P0 is left out; far above anything the states can take." },
+   "predict_first": { "type": "boolean", "default": true, "description": "true: x0, P0 are at step 0 and the first measurement is at step 1 (predict, then update); false: x0, P0 are at the first measurement." },
+   "confidence": { "type": "number", "default": 0.95, "minimum": 0.5, "maximum": 0.9999, "unit": "1", "description": "Two-sided probability of the NIS chi-square consistency band." }
+  },
+  "required": ["F", "H", "R"]
+ },
+ "outputs": {
+  "n_states": { "unit": "1" },
+  "n_measurements": { "unit": "1" },
+  "n_steps": { "unit": "1" },
+  "n_updates": { "unit": "1" },
+  "prior": { "description": "\"given\" or \"diffuse\"" },
+  "x_final": { "unit": "1", "description": "Filtered state after the last step (model units)." },
+  "P_final": { "unit": "1", "description": "Its covariance." },
+  "sigma_final": { "unit": "1", "description": "Square roots of the diagonal of P_final." },
+  "gain_final": { "unit": "1", "description": "Kalman gain of the last update, n x m." },
+  "innovation_mean": { "unit": "1" },
+  "innovation_rms": { "unit": "1" },
+  "innovation_lag1_autocorrelation": { "unit": "1", "description": "Near 0 for a well-tuned filter (white innovations)." },
+  "nis_mean": { "unit": "1", "description": "Mean normalised innovation squared $v^\\top S^{-1} v$; expected value $m$." },
+  "nis_expected": { "unit": "1" },
+  "nis_band_lo": { "unit": "1", "description": "Lower edge of the chi-square band for the mean NIS (dof = updates x m), divided by the number of updates." },
+  "nis_band_hi": { "unit": "1" },
+  "consistent": { "description": "true when the mean NIS lies inside its band." },
+  "log_likelihood": { "unit": "1", "description": "Gaussian log-likelihood of the innovations (nats)." },
+  "steady_converged": { "description": "Whether the Riccati recursion reached a fixed point (relative change <= 1e-13)." },
+  "steady_iterations": { "unit": "1" },
+  "steady_gain": { "unit": "1", "description": "Steady-state Kalman gain, n x m." },
+  "steady_prior_cov": { "unit": "1", "description": "Steady-state predicted covariance (Riccati fixed point)." },
+  "steady_post_cov": { "unit": "1", "description": "Steady-state updated covariance." },
+  "steady_post_sigma": { "unit": "1" },
+  "rms_error": { "unit": "1", "description": "RMS of estimate - truth per state, over the steps with truth." },
+  "rms_measurement_error": { "unit": "1", "description": "RMS of z - H truth per measurement (the raw sensor error), for comparison." },
+  "states": { "units": { "*.estimate": "1", "*.sigma": "1", "*.steady_sigma": "1", "*.rms_error": "1" } },
+  "warnings": {}
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "scalar random walk $q = 1$, $r = 2$: steady prior $P = \\left(q + \\sqrt{q^2 + 4qr}\\right)/2 = 2$, gain $P/(P + r) = 0.5$, posterior $P r/(P + r) = 1$ (closed-form Riccati fixed point, rel $10^{-6}$)",
+   "inputs": { "F": [[1]], "H": [[1]], "Q": [[1]], "R": [[2]] },
+   "expect": {
+    "steady_converged": { "equals": true },
+    "steady_prior_cov.0.0": { "value": 2.0, "rel_tol": 1e-6 },
+    "steady_gain.0.0": { "value": 0.5, "rel_tol": 1e-6 },
+    "steady_post_cov.0.0": { "value": 1.0, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "scalar random walk $q = r = 1$: steady prior $P = (1 + \\sqrt{5})/2$, the golden ratio 1.6180339887, gain $1/\\varphi = 0.6180339887$ (closed-form Riccati fixed point, rel $10^{-6}$)",
+   "inputs": { "F": [[1]], "H": [[1]], "Q": [[1]], "R": [[1]] },
+   "expect": {
+    "steady_prior_cov.0.0": { "value": 1.618033988749895, "rel_tol": 1e-6 },
+    "steady_gain.0.0": { "value": 0.6180339887498949, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "constant state, $q = 0$, diffuse prior, $r = 4$, $z = [1, 2, 3, 4, 10]$: estimate = running mean 4, $P_n = r/n = 0.8$; truth 4 gives RMS of running means $(-3, -2.5, -2, -1.5, 0) = \\sqrt{4.3}$ (exact; rel $10^{-6}$ covers the $10^{9}$ prior's $\\sim 10^{-9}$ bias)",
+   "inputs": { "F": [[1]], "H": [[1]], "Q": [[0]], "R": [[4]], "z": [1, 2, 3, 4, 10], "truth": [4, 4, 4, 4, 4] },
+   "expect": {
+    "x_final.0": { "value": 4.0, "rel_tol": 1e-6 },
+    "P_final.0.0": { "value": 0.8, "rel_tol": 1e-6 },
+    "rms_error.0": { "value": 2.073644135332772, "rel_tol": 1e-6 },
+    "steady_converged": { "equals": false }
+   }
+  },
+  {
+   "name": "noise-free constant-velocity target $z = 3 + 2k$ ($k = 1 \\ldots 10$), $F = \\begin{bmatrix} 1 & 1 \\\\ 0 & 1 \\end{bmatrix}$, $q = 0$, $r = 1$, diffuse prior: velocity 2 and position 23 exactly; covariance = least-squares line fit: $\\operatorname{var} v = r/S_{xx} = 1/82.5$, $\\operatorname{var} x_{10} = r\\left(\\frac{1}{N} + \\frac{(N - \\bar{t})^2}{S_{xx}}\\right) = 0.345454$, $\\operatorname{cov} = 4.5/82.5$ (exact; rel $10^{-6}$)",
+   "inputs": { "F": [[1, 1], [0, 1]], "H": [[1, 0]], "R": [[1]], "z": [5, 7, 9, 11, 13, 15, 17, 19, 21, 23] },
+   "expect": {
+    "x_final.0": { "value": 23.0, "rel_tol": 1e-6 },
+    "x_final.1": { "value": 2.0, "rel_tol": 1e-6 },
+    "P_final.1.1": { "value": 0.012121212121212121, "rel_tol": 1e-6 },
+    "P_final.0.0": { "value": 0.34545454545454546, "rel_tol": 1e-6 },
+    "P_final.0.1": { "value": 0.05454545454545454, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "$\\alpha$-$\\beta$ steady state (Kalata 1984; Bar-Shalom, Li, Kirubarajan 2001, sec. 6.5): white-acceleration CV model, $T = 1$, tracking index $\\lambda = \\sigma_a T^2/\\sigma_z = 1 \\to \\alpha = 0.75$, $\\beta = 0.5$, gain $[\\alpha, \\beta/T]$, prior $\\operatorname{var} x = \\alpha r/(1 - \\alpha) = 3$ (closed form; rel $10^{-6}$)",
+   "inputs": { "F": [[1, 1], [0, 1]], "H": [[1, 0]], "Q": [[0.25, 0.5], [0.5, 1.0]], "R": [[1]] },
+   "expect": {
+    "steady_converged": { "equals": true },
+    "steady_gain.0.0": { "value": 0.75, "rel_tol": 1e-6 },
+    "steady_gain.1.0": { "value": 0.5, "rel_tol": 1e-6 },
+    "steady_prior_cov.0.0": { "value": 3.0, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "two hand-worked scalar steps ($F = H = Q = R = P_0 = 1$, $x_0 = 0$, $z = [3, 6]$): $S = 3$, $v = 3$, NIS 3; $S = 8/3$, $v = 4$, NIS 6 $\\to x = 4.5$, $P = 5/8$, mean NIS 4.5, log-likelihood $-\\frac{1}{2}\\left(2 \\ln 2\\pi + \\ln 3 + \\ln \\frac{8}{3} + 9\\right)$; 2-dof $\\chi^2$ band from the closed form $F^{-1}(p) = -2 \\ln(1 - p)$: $[-\\ln 0.975, -\\ln 0.025]$ (exact; rel $10^{-6}$)",
+   "inputs": { "F": [[1]], "H": [[1]], "Q": [[1]], "R": [[1]], "P0": [[1]], "x0": [0], "z": [3, 6] },
+   "expect": {
+    "x_final.0": { "value": 4.5, "rel_tol": 1e-6 },
+    "P_final.0.0": { "value": 0.625, "rel_tol": 1e-6 },
+    "nis_mean": { "value": 4.5, "rel_tol": 1e-6 },
+    "innovation_mean.0": { "value": 3.5, "rel_tol": 1e-6 },
+    "log_likelihood": { "value": -7.377597837249263, "rel_tol": 1e-6 },
+    "nis_band_lo": { "value": 0.025317807984289897, "rel_tol": 1e-6 },
+    "nis_band_hi": { "value": 3.6888794541139363, "rel_tol": 1e-6 },
+    "consistent": { "equals": false }
+   }
+  }
+ ],
+ "present": {
+  "title": "Kalman filter",
+  "verdict": {
+   "ok": "consistent",
+   "warnings": "warnings",
+   "pass": "Innovations consistent with the model (mean NIS inside its chi-square band)",
+   "fail": "Model and data disagree, or the run has caveats: see the warnings",
+   "detail": { "key": "nis_mean", "label": "mean NIS (expected = number of measurements)", "digits": 3 }
+  },
+  "key": [
+   { "key": "x_final.0", "label": "Final estimate, state 1", "digits": 5 },
+   { "key": "sigma_final.0", "label": "Its standard deviation", "digits": 4 },
+   { "key": "x_final.1", "label": "Final estimate, state 2", "digits": 5 },
+   { "key": "steady_gain.0.0", "label": "Steady gain K[1,1]", "digits": 5 },
+   { "key": "steady_post_sigma.0", "label": "Steady sigma, state 1", "digits": 4 },
+   { "key": "rms_error.0", "label": "RMS error vs truth, state 1", "digits": 4 },
+   { "key": "rms_measurement_error.0", "label": "RMS raw sensor error", "digits": 4 },
+   { "key": "nis_mean", "label": "Mean NIS", "digits": 3 },
+   { "key": "innovation_lag1_autocorrelation.0", "label": "Innovation lag-1 autocorrelation", "digits": 3 }
+  ],
+  "tables": [
+   { "key": "states", "title": "States", "row": "State",
+     "columns": [
+      { "key": "estimate", "label": "Estimate", "digits": 5 },
+      { "key": "sigma", "label": "Sigma", "digits": 4 },
+      { "key": "steady_sigma", "label": "Steady sigma", "digits": 4 },
+      { "key": "rms_error", "label": "RMS error", "digits": 4 }
+     ] }
+  ],
+  "levers": [
+   { "key": "Q", "label": "Process noise Q" },
+   { "key": "R", "label": "Measurement noise R" },
+   { "key": "P0", "label": "Prior covariance P0" },
+   { "key": "confidence", "label": "NIS band confidence" }
+  ],
+  "notes": ["States and measurements carry the model's own units; the instrument declares them as 1. Pass a reference with \" unchecked\".", "Filtered track per step: out/filtered.csv."]
+ }
+}

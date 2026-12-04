@@ -1,0 +1,291 @@
+{
+ "name": "uncertainty",
+ "version": "0.1.1",
+ "summary": "Measurement uncertainty budget after the GUM (JCGM 100): a formula over named quantities with standard uncertainties, optional dof and correlations gives the combined standard uncertainty from numeric sensitivities, Welch-Satterthwaite effective dof, coverage factor from Student's t, expanded uncertainty, a contribution table, and a fixed-seed Monte Carlo cross-check validated as in GUM Supplement 1 (JCGM 101) section 8.",
+ "command": [
+  "{dir}/bin/bench-uncertainty"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-uncertainty"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.3,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "formula": {
+    "type": "string",
+    "description": "The measurement model $y = f(x)$ over the names in quantities. Operators + - * / ^ (or **), parentheses, constants pi and e, functions sqrt exp ln log10 sin cos tan asin acos atan sinh cosh tanh abs pow hypot atan2. Angles in radians.",
+    "default": "m/(pi*r^2*h)"
+   },
+   "quantities": {
+    "type": "object",
+    "description": "Input quantities by name: {\"value\": best estimate, \"u\": standard uncertainty in the value's unit, or \"u_rel\": standard uncertainty as a fraction of |value|, optional \"dof\": degrees of freedom (left out = infinite), optional \"dist\": \"normal\" (default) or \"rectangular\" for the Monte Carlo draw}. Each quantity carries its own unit; the formula must be consistent in them.",
+    "units": {
+     "*.u_rel": "1",
+     "*.dof": "1"
+    },
+    "default": {
+     "m": {"value": 0.5, "u_rel": 0.002},
+     "r": {"value": 0.02, "u_rel": 0.005},
+     "h": {"value": 0.05, "u_rel": 0.004}
+    }
+   },
+   "correlations": {
+    "type": "array",
+    "description": "Correlation coefficients between pairs of quantities: [{\"a\": name, \"b\": name, \"r\": -1 .. 1}]. Pairs left out are uncorrelated.",
+    "default": [],
+    "items": {"type": "object"}
+   },
+   "coverage_p": {
+    "type": "number",
+    "description": "Coverage probability of the expanded uncertainty and of the Monte Carlo interval.",
+    "default": 0.95,
+    "minimum": 0.5,
+    "maximum": 0.9999,
+    "unit": "1"
+   },
+   "mc_samples": {
+    "type": "integer",
+    "description": "Number of Monte Carlo draws.",
+    "default": 200000,
+    "minimum": 10000,
+    "maximum": 2000000,
+    "unit": "1"
+   },
+   "seed": {
+    "type": "integer",
+    "description": "Seed of the Monte Carlo generator (xoshiro256**); the same seed gives the same draws.",
+    "default": 1,
+    "minimum": 0,
+    "unit": "1"
+   },
+   "y_unit": {
+    "type": "string",
+    "description": "Unit of the formula's result (written on y, u_c, U and the intervals), e.g. \"kg/m^3\". \"1\" for a plain number.",
+    "default": "1"
+   }
+  },
+  "required": ["formula", "quantities"]
+ },
+ "outputs": {
+  "formula": {},
+  "y_unit": {},
+  "y": {"unit_from": "y_unit", "description": "estimate $f(x)$ at the best estimates"},
+  "u_c": {"unit_from": "y_unit", "description": "combined standard uncertainty (GUM eq. 13)"},
+  "u_rel": {"unit": "1", "description": "$u_c/|y|$"},
+  "nu_eff": {"unit": "1", "description": "Welch-Satterthwaite effective degrees of freedom; null when infinite"},
+  "nu_used": {"unit": "1", "description": "nu_eff truncated to the next lower integer (GUM G.6.4)"},
+  "coverage_p": {"unit": "1"},
+  "k": {"unit": "1", "description": "coverage factor: Student's t quantile at nu_used, or the normal quantile"},
+  "U": {"unit_from": "y_unit", "description": "expanded uncertainty $k u_c$"},
+  "low": {"unit_from": "y_unit"},
+  "high": {"unit_from": "y_unit"},
+  "correlation_share_pct": {"unit": "%", "description": "share of $u_c^2$ from the correlation terms"},
+  "contributions": {
+   "description": "per quantity: value, u, dof, dist, sensitivity ($df/dx$), rel_sensitivity ($x/y \\cdot df/dx$), u_y ($|c|\\,u$, in $y$'s unit), share_pct (of $u_c^2$)",
+   "units": {
+    "*.share_pct": "%",
+    "*.rel_sensitivity": "1",
+    "*.dof": "1",
+    "*.u_y": {"unit_from": "y_unit"}
+   }
+  },
+  "mc_samples": {"unit": "1"},
+  "mc_seed": {"unit": "1"},
+  "mc_mean": {"unit_from": "y_unit"},
+  "mc_u": {"unit_from": "y_unit", "description": "standard deviation of the Monte Carlo output"},
+  "mc_u_se": {"unit_from": "y_unit", "description": "sampling error of mc_u (from the sample kurtosis)"},
+  "mc_mean_se": {"unit_from": "y_unit"},
+  "mc_low": {"unit_from": "y_unit"},
+  "mc_high": {"unit_from": "y_unit"},
+  "mc_u_rel_diff": {"unit": "1", "description": "(mc_u - u_c) / u_c"},
+  "mc_check_delta": {"unit_from": "y_unit", "description": "GUM S1 numerical tolerance: half a unit in the 2nd significant digit of $u_c$"},
+  "mc_check_tol": {"unit_from": "y_unit", "description": "delta plus three sampling errors of a Monte Carlo endpoint"},
+  "mc_d_low": {"unit_from": "y_unit"},
+  "mc_d_high": {"unit_from": "y_unit"},
+  "mc_nonfinite": {"unit": "1"},
+  "mc_agrees": {"description": "true when both interval endpoints agree within mc_check_tol"},
+  "warnings": {},
+  "contributions.csv": {"columns": ["name", "value", "u", "dof", "dist", "sensitivity", "rel_sensitivity", "u_y", "share_pct"]},
+  "mc_histogram.csv": {"columns": ["y", "mc_density", "gum_normal_density"]}
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "sum $y = a + b$ (GUM eq. 10 closed form): $u = \\sqrt{0.3^2 + 0.4^2} = 0.5$ exactly, $k$ = normal 97.5 % quantile 1.959963984540054 (textbook), rel $10^{-9}$ (finite-difference sensitivity)",
+   "inputs": {
+    "formula": "a + b",
+    "quantities": {"a": {"value": 10, "u": 0.3}, "b": {"value": 5, "u": 0.4}}
+   },
+   "expect": {
+    "y": {"value": 15.0, "rel_tol": 1e-12},
+    "u_c": {"value": 0.5, "rel_tol": 1e-9},
+    "k": {"value": 1.959963984540054, "rel_tol": 1e-9},
+    "mc_u": {"value": 0.5, "abs_tol": 0.0045},
+    "mc_agrees": {"equals": true}
+   }
+  },
+  {
+   "name": "product $y = a b$ (GUM 5.1.6): relative $u$ adds in quadrature, $\\sqrt{0.01^2 + 0.02^2} = \\sqrt{5 \\times 10^{-4}} = 0.022360679774998$, $u = 6 \\times$ that $= 0.134164078649987$, rel $10^{-9}$",
+   "inputs": {
+    "formula": "a*b",
+    "quantities": {"a": {"value": 2, "u": 0.02}, "b": {"value": 3, "u": 0.06}}
+   },
+   "expect": {
+    "y": {"value": 6.0, "rel_tol": 1e-12},
+    "u_rel": {"value": 0.022360679774997897, "rel_tol": 1e-9},
+    "u_c": {"value": 0.1341640786499874, "rel_tol": 1e-9}
+   }
+  },
+  {
+   "name": "square $y = x^2$: $u = 2 x u_x = 2 \\times 3 \\times 0.1 = 0.6$ (closed form), rel $10^{-9}$",
+   "inputs": {
+    "formula": "x^2",
+    "quantities": {"x": {"value": 3, "u": 0.1}}
+   },
+   "expect": {
+    "y": {"value": 9.0, "rel_tol": 1e-12},
+    "u_c": {"value": 0.6, "rel_tol": 1e-9},
+    "contributions.x.sensitivity": {"value": 6.0, "rel_tol": 1e-9}
+   }
+  },
+  {
+   "name": "difference $a - b$ fully correlated ($r = 1$) with equal $u = 0.2$: $u_c = 0$ exactly (GUM eq. 16); abs $10^{-9}$ for finite-difference roundoff",
+   "inputs": {
+    "formula": "a - b",
+    "quantities": {"a": {"value": 10, "u": 0.2}, "b": {"value": 7, "u": 0.2}},
+    "correlations": [{"a": "a", "b": "b", "r": 1}]
+   },
+   "expect": {
+    "y": {"value": 3.0, "rel_tol": 1e-12},
+    "u_c": {"value": 0.0, "abs_tol": 1e-9},
+    "mc_u": {"value": 0.0, "abs_tol": 1e-9}
+   }
+  },
+  {
+   "name": "cylinder density $m/(\\pi r^2 h)$: $\\rho = 0.5/(\\pi \\cdot 0.02^2 \\cdot 0.05) = 7957.747154594767$, $u_{\\mathrm{rel}} = \\sqrt{0.002^2 + 4 \\cdot 0.005^2 + 0.004^2} = \\sqrt{1.2 \\times 10^{-4}} = 0.010954451150103$ (closed form), rel $10^{-9}$",
+   "inputs": {
+    "formula": "m/(pi*r^2*h)",
+    "quantities": {"m": {"value": 0.5, "u_rel": 0.002}, "r": {"value": 0.02, "u_rel": 0.005}, "h": {"value": 0.05, "u_rel": 0.004}}
+   },
+   "expect": {
+    "y": {"value": 7957.7471545947665, "rel_tol": 1e-12},
+    "u_rel": {"value": 0.010954451150103323, "rel_tol": 1e-9},
+    "u_c": {"value": 87.17275246988208, "rel_tol": 1e-9},
+    "contributions.r.share_pct": {"value": 83.33333333333333, "rel_tol": 1e-9}
+   }
+  },
+  {
+   "name": "Welch-Satterthwaite $a + b$, $u = 1$ and dof = 1 each: $\\nu_{\\mathrm{eff}} = 2^2/(1 + 1) = 2$; $k = t(0.975, 2) = 0.95\\sqrt{2/0.0975} = 4.302652729749461$ (closed form for $\\nu = 2$); $U = k\\sqrt{2}$, rel $10^{-9}$",
+   "inputs": {
+    "formula": "a + b",
+    "quantities": {"a": {"value": 1, "u": 1, "dof": 1}, "b": {"value": 2, "u": 1, "dof": 1}}
+   },
+   "expect": {
+    "nu_eff": {"value": 2.0, "rel_tol": 1e-9},
+    "k": {"value": 4.302652729749461, "rel_tol": 1e-9},
+    "U": {"value": 6.084869844593308, "rel_tol": 1e-9}
+   }
+  },
+  {
+   "name": "$t$ quantile $\\nu = 1$: one quantity with dof 1 gives $k = t(0.975, 1) = \\tan(0.475\\pi) = 12.706204736174696$ (Cauchy closed form), rel $10^{-9}$",
+   "inputs": {
+    "formula": "2*x",
+    "quantities": {"x": {"value": 1, "u": 0.5, "dof": 1}}
+   },
+   "expect": {
+    "nu_eff": {"value": 1.0, "rel_tol": 1e-9},
+    "k": {"value": 12.706204736174696, "rel_tol": 1e-9},
+    "u_c": {"value": 1.0, "rel_tol": 1e-9}
+   }
+  },
+  {
+   "name": "Welch-Satterthwaite with unequal terms, $y = 2a + b$, $u_a = \\sqrt{3}/2$ (dof 3), $u_b = 1$ (dof 1): $c\\,u = \\sqrt{3}$ and 1, $u_c = 2$, $\\nu_{\\mathrm{eff}} = 16/(9/3 + 1/1) = 4$; $k = t(0.975, 4) = 2\\sqrt{q - 1}$, $q = \\cos(\\arccos(\\sqrt{A})/3)/\\sqrt{A}$, $A = 4p(1 - p)$ (closed form for $\\nu = 4$) $= 2.7764451051977934$; $U = 2k$, rel $10^{-9}$",
+   "inputs": {
+    "formula": "2*a + b",
+    "quantities": {"a": {"value": 1, "u": 0.8660254037844386, "dof": 3}, "b": {"value": 2, "u": 1, "dof": 1}}
+   },
+   "expect": {
+    "u_c": {"value": 2.0, "rel_tol": 1e-9},
+    "nu_eff": {"value": 4.0, "rel_tol": 1e-9},
+    "k": {"value": 2.7764451051977934, "rel_tol": 1e-9},
+    "U": {"value": 5.552890210395587, "rel_tol": 1e-9}
+   }
+  },
+  {
+   "name": "truncation of $\\nu_{\\mathrm{eff}}$ (GUM G.6.4) at 99 %: same model with dof_b = 1.8 gives $\\nu_{\\mathrm{eff}} = 16/(3 + 1/1.8) = 4.5$, used as 4; $k = t(0.995, 4) = 4.604094871349992$ (same $\\nu = 4$ closed form), rel $10^{-9}$",
+   "inputs": {
+    "formula": "2*a + b",
+    "quantities": {"a": {"value": 1, "u": 0.8660254037844386, "dof": 3}, "b": {"value": 2, "u": 1, "dof": 1.8}},
+    "coverage_p": 0.99
+   },
+   "expect": {
+    "nu_eff": {"value": 4.5, "rel_tol": 1e-9},
+    "nu_used": {"value": 4.0, "rel_tol": 1e-12},
+    "k": {"value": 4.604094871349992, "rel_tol": 1e-9}
+   }
+  },
+  {
+   "name": "Monte Carlo $y = x^2$, $x \\sim N(1, 0.5)$: exact $E = x^2 + u^2 = 1.25$, $\\mathrm{sd} = \\sqrt{4 x^2 u^2 + 2 u^4} = 1.0606601717798212$ (normal moments); GUM gives 1.0 and is not validated; tol 0.012 = about 4.5 sampling errors at 200000 draws",
+   "inputs": {
+    "formula": "x^2",
+    "quantities": {"x": {"value": 1, "u": 0.5}},
+    "mc_samples": 200000,
+    "seed": 7
+   },
+   "expect": {
+    "u_c": {"value": 1.0, "rel_tol": 1e-9},
+    "mc_mean": {"value": 1.25, "abs_tol": 0.012},
+    "mc_u": {"value": 1.0606601717798212, "abs_tol": 0.012},
+    "mc_agrees": {"equals": false}
+   }
+  }
+ ],
+ "present": {
+  "title": "Measurement uncertainty budget (GUM)",
+  "verdict": {
+   "ok": "mc_agrees",
+   "warnings": "warnings",
+   "pass": "Monte Carlo confirms the linear GUM budget",
+   "fail": "Monte Carlo does not confirm the linear GUM budget",
+   "detail": {"key": "mc_u_rel_diff", "label": "MC u vs GUM u_c (relative)", "digits": 4}
+  },
+  "key": [
+   {"key": "y", "label": "Estimate y", "digits": 6},
+   {"key": "u_c", "label": "Combined standard uncertainty u_c", "digits": 4},
+   {"key": "u_rel", "label": "Relative standard uncertainty", "unit": "%", "scale": 100, "digits": 4},
+   {"key": "nu_eff", "label": "Effective dof (Welch-Satterthwaite)", "digits": 3},
+   {"key": "k", "label": "Coverage factor k", "digits": 4},
+   {"key": "U", "label": "Expanded uncertainty U", "digits": 4},
+   {"key": "mc_u", "label": "Monte Carlo standard deviation", "digits": 4},
+   {"key": "mc_low", "label": "Monte Carlo interval low", "digits": 6},
+   {"key": "mc_high", "label": "Monte Carlo interval high", "digits": 6}
+  ],
+  "tables": [
+   {
+    "key": "contributions",
+    "title": "Uncertainty budget",
+    "row": "Quantity",
+    "columns": [
+     {"key": "value", "label": "Value", "digits": 6},
+     {"key": "u", "label": "u", "digits": 4},
+     {"key": "dof", "label": "dof", "digits": 3},
+     {"key": "sensitivity", "label": "Sensitivity c", "digits": 5},
+     {"key": "u_y", "label": "|c| u", "digits": 4},
+     {"key": "share_pct", "label": "Share of u_c²", "unit": "%", "digits": 3}
+    ]
+   }
+  ],
+  "levers": [
+   {"key": "formula", "label": "Model y = f(x)"},
+   {"key": "quantities", "label": "Quantities (value, u, dof)"},
+   {"key": "correlations", "label": "Correlations"},
+   {"key": "coverage_p", "label": "Coverage probability"}
+  ],
+  "notes": [
+   "The Monte Carlo draws each input with standard deviation u (normal or rectangular) and ignores dof, so it is compared with y ± z·u_c at the normal quantile.",
+   "Welch-Satterthwaite is strictly for uncorrelated inputs."
+  ]
+ }
+}

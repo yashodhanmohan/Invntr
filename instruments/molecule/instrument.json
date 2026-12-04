@@ -1,0 +1,137 @@
+{
+ "name": "molecule",
+ "version": "0.1.1",
+ "summary": "Molecules from SMILES, one per line with an optional name after a space: molecular formula, average mass (g/mol), monoisotopic mass (Da), Crippen $\\log P$, TPSA, Lipinski counts. Files: molecules.csv, library.sdf (2D coordinates). Chemistry core from PotionCraft.",
+ "command": [
+  "{dir}/bin/bench-molecule"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-molecule"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "smiles": {
+    "type": "string",
+    "description": "SMILES, one per line; an optional name follows after whitespace. Lines starting with # are skipped."
+   }
+  },
+  "required": [
+   "smiles"
+  ]
+ },
+ "outputs": {
+  "count": {},
+  "formula": {},
+  "mw": {
+   "unit": "g/mol"
+  },
+  "exact_mass": {
+   "unit": "Da"
+  },
+  "molecules": {
+   "note": "one entry per molecule when more than one"
+  },
+  "molecules.csv": {},
+  "library.sdf": {}
+ },
+ "selftest": [
+  {
+   "name": "aspirin: $\\mathrm{C_9H_8O_4}$, 180.159 g/mol, 180.042259 Da",
+   "inputs": {
+    "smiles": "CC(=O)Oc1ccccc1C(=O)O aspirin"
+   },
+   "expect": {
+    "formula": {
+     "equals": "C9H8O4"
+    },
+    "mw": {
+     "value": 180.159,
+     "abs_tol": 0.005
+    },
+    "exact_mass": {
+     "value": 180.042259,
+     "abs_tol": 1e-05
+    }
+   }
+  },
+  {
+   "name": "caffeine: $\\mathrm{C_8H_{10}N_4O_2}$, 194.19 g/mol, 194.080376 Da",
+   "inputs": {
+    "smiles": "Cn1cnc2c1c(=O)n(C)c(=O)n2C caffeine"
+   },
+   "expect": {
+    "formula": {
+     "equals": "C8H10N4O2"
+    },
+    "mw": {
+     "value": 194.194,
+     "abs_tol": 0.005
+    },
+    "exact_mass": {
+     "value": 194.080376,
+     "abs_tol": 1e-05
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Molecules",
+  "key": [
+   {
+    "key": "count",
+    "label": "Molecules",
+    "digits": 4
+   }
+  ],
+  "tables": [
+   {
+    "key": "molecules",
+    "title": "Molecules",
+    "row": "Molecule",
+    "columns": [
+     {
+      "key": "formula",
+      "label": "Formula"
+     },
+     {
+      "key": "mw",
+      "label": "Mass",
+      "unit": "g/mol",
+      "digits": 5
+     },
+     {
+      "key": "exact_mass",
+      "label": "Exact mass",
+      "unit": "Da",
+      "digits": 8
+     },
+     {
+      "key": "logp",
+      "label": "logP",
+      "digits": 3
+     },
+     {
+      "key": "tpsa",
+      "label": "TPSA",
+      "unit": "\u00c5\u00b2",
+      "digits": 4
+     },
+     {
+      "key": "lipinski_violations",
+      "label": "Lipinski violations",
+      "digits": 2
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "smiles",
+    "label": "SMILES (one per line, name after a space)"
+   }
+  ]
+ }
+}

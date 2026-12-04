@@ -1,0 +1,81 @@
+[workspace]
+members = ["crates/*"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+
+[workspace.dependencies]
+bench-protocol = { path = "../../crates/protocol" }
+bench-scene = { path = "../../crates/scene" }
+bench-draft-cli = { path = "crates/draft-cli" }
+bench-draft-color = { path = "crates/draft-color" }
+bench-draft-constraints = { path = "crates/draft-constraints" }
+bench-draft-doc = { path = "crates/draft-doc" }
+bench-draft-dwg = { path = "crates/draft-dwg" }
+bench-draft-dxf = { path = "crates/draft-dxf" }
+bench-draft-engine = { path = "crates/draft-engine" }
+bench-draft-fonts = { path = "crates/draft-fonts" }
+bench-draft-geom = { path = "crates/draft-geom" }
+bench-draft-io = { path = "crates/draft-io" }
+bench-draft-mcp = { path = "crates/draft-mcp" }
+bench-draft-render = { path = "crates/draft-render" }
+bench-fea = { path = "crates/fea" }
+bench-forge-cad = { path = "crates/forge-cad" }
+bench-forge-draft = { path = "crates/forge-draft" }
+bench-mason-draft = { path = "crates/mason-draft" }
+bench-mason-flow = { path = "crates/mason-flow" }
+bench-mason-rules = { path = "crates/mason-rules" }
+bench-mason-scene = { path = "crates/mason-scene" }
+chrono = { version = "0.4.45", default-features = false, features = ["std"] }
+clap = { version = "4", features = ["derive", "env"] }
+clap_complete = "4.6.11"
+clap_mangen = { version = "0.3.3", features = ["env"] }
+craft-docpath = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "f8f8829cc7be65d466d687dae381d1ca60e31242" }
+craft-pdf = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "f8f8829cc7be65d466d687dae381d1ca60e31242", default-features = false }
+encoding_rs = "0.8.35"
+harfrust = "0.14"
+icu_segmenter = { version = "~2.3", default-features = false, features = ["compiled_data", "lstm"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tga", "tiff", "exr", "hdr", "bmp", "webp"] }
+log = "0.4"
+lyon_tessellation = "1.0.22"
+quick-xml = "0.42"
+rayon = "1"
+same-file = "1"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+skrifa = "0.48"
+thiserror = "2"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd", "png-format"] }
+unicode-bidi = "0.3.18"
+web-time = "1.1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+needless_range_loop = "allow"
+field_reassign_with_default = "allow"
+too_many_arguments = "allow"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.release]
+lto = "thin"
+
+# craft-pdf needs these craft-libs forks (from DraftCore).
+[patch.crates-io]
+krilla = { version = "=0.8.2", git = "https://github.com/storytold/craft-libs", rev = "f8f8829cc7be65d466d687dae381d1ca60e31242" }
+hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "f8f8829cc7be65d466d687dae381d1ca60e31242" }
+hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "f8f8829cc7be65d466d687dae381d1ca60e31242" }

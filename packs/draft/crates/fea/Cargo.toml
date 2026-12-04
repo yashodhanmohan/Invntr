@@ -1,0 +1,24 @@
+[package]
+name = "bench-fea"
+description = "ForgeCraft finite element analysis: 2D linear-elastic plane stress, plane strain and axisymmetric studies on regions (own T6 elements, spade meshing, faer sparse Cholesky)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }
+spade = "2.15"
+# Shewchuk's adaptive exact predicates (orient3d, insphere) for 3D Delaunay meshing.
+robust = "1.2"
+faer = { version = "0.24", default-features = false, features = ["std", "sparse-linalg"] }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+# Native builds factorise on all cores; the wasm build stays single-threaded.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+faer = { version = "0.24", default-features = false, features = ["std", "sparse-linalg", "rayon"] }

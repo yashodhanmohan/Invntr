@@ -1,0 +1,13 @@
+[package]
+name = "invntr-registry-core"
+version = "0.1.0"
+edition = "2021"
+description = "What an Invntr instrument package is: the kernel's fingerprint, safe archive reading, the registry's package rules, and the evidence checks behind ratings and volunteer verification. Shared by the invntr command and the registry (also as WebAssembly)."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+miniz_oxide = "=0.8.9"
+ed25519-dalek = { version = "2.1", default-features = false, features = ["alloc", "fast", "zeroize"] }

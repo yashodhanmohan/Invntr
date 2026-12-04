@@ -1,0 +1,8 @@
+/lab/
+__pycache__/
+.DS_Store
+/tests/corpus-local/
+/packs/bio/tests/corpus-local/
+/packs/*/target/
+/instruments/*/bin/
+/crates/view/target/

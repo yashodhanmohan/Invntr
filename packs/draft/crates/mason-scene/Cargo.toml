@@ -1,0 +1,13 @@
+[package]
+name = "bench-mason-scene"
+description = "MasonCraft site model, catalogue and 3D scene: items read from the plan, meshes and the isometric camera (no GPU)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bench-draft-geom = { workspace = true }
+bench-draft-doc = { workspace = true }

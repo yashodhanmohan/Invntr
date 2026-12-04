@@ -1,0 +1,75 @@
+{
+ "name": "kinetics_fit",
+ "version": "0.1.1",
+ "summary": "Nonlinear Levenberg-Marquardt solver for enzyme kinetics (Michaelis-Menten $V_{max}$, $K_m$) and 4PL Hill dose-response curves ($\\mathrm{IC_{50}}$/$\\mathrm{EC_{50}}$, Hill slope), with Cheng-Prusoff $K_i$ conversion.",
+ "command": [
+  "{dir}/bin/bench-kinetics-fit"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-kinetics-fit"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "model": { "type": "string", "enum": ["michaelis_menten", "hill_ic50"], "default": "michaelis_menten" },
+   "x": { "type": "array", "description": "Substrate or inhibitor concentrations." },
+   "y": { "type": "array", "description": "Observed velocities or responses." },
+   "substrate_conc": { "type": "number", "unit": "1" },
+   "km_substrate": { "type": "number", "unit": "1" }
+  },
+  "required": ["x", "y"]
+ },
+ "outputs": {
+  "vmax": { "unit": "1" },
+  "km": { "unit": "1" },
+  "ic50": { "unit": "1" },
+  "hill_slope": { "unit": "1" },
+  "ki": { "unit": "1" },
+  "r2": { "unit": "1" },
+  "rmse": { "unit": "1" }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "exact Michaelis-Menten ($V_{max} = 100$, $K_m = 5$) recovers both parameters with $R^2 = 1.0$",
+   "inputs": {
+    "model": "michaelis_menten",
+    "x": [1.0, 2.5, 5.0, 10.0, 20.0, 50.0],
+    "y": [16.666666667, 33.333333333, 50.0, 66.666666667, 80.0, 90.909090909]
+   },
+   "expect": {
+    "vmax": { "value": 100.0, "abs_tol": 1e-4 },
+    "km": { "value": 5.0, "abs_tol": 1e-4 },
+    "r2": { "value": 1.0, "abs_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "4PL Hill $\\mathrm{IC_{50}} = 10$, Hill = 1 + Cheng-Prusoff ($[S] = K_m = 10$) $\\to K_i = 5.0$",
+   "inputs": {
+    "model": "hill_ic50",
+    "x": [0.1, 1.0, 5.0, 10.0, 20.0, 100.0, 1000.0],
+    "y": [99.009901, 90.909091, 66.666667, 50.0, 33.333333, 9.090909, 0.990099],
+    "substrate_conc": 10.0,
+    "km_substrate": 10.0
+   },
+   "expect": {
+    "ic50": { "value": 10.0, "abs_tol": 1e-3 },
+    "hill_slope": { "value": 1.0, "abs_tol": 1e-3 },
+    "ki": { "value": 5.0, "abs_tol": 1e-3 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Enzyme kinetics & $\\mathrm{IC_{50}}$ curve fit",
+  "key": [
+   { "key": "vmax", "label": "Vmax", "digits": 4 },
+   { "key": "km", "label": "Km", "digits": 4 },
+   { "key": "ic50", "label": "IC50", "digits": 4 },
+   { "key": "ki", "label": "Ki (Cheng-Prusoff)", "digits": 4 },
+   { "key": "r2", "label": "R²", "digits": 5 }
+  ],
+  "inputs": ["model", "substrate_conc", "km_substrate"]
+ }
+}

@@ -1,0 +1,206 @@
+{
+ "name": "hertz_contact",
+ "version": "0.1.1",
+ "summary": "Hertz contact of two elastic bodies (sphere on flat, sphere on sphere or in a cup, cylinder on flat, parallel cylinders): contact radius or half-width, peak and mean pressure, approach and stiffness, the stresses down the load axis with the largest shear and von Mises stress and their depths, and an optional first-yield check per body. Closed forms of Hertz (1882) as given by K. L. Johnson, Contact Mechanics (1985), chapters 3 and 4.",
+ "command": [
+  "{dir}/bin/bench-hertz-contact"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-hertz-contact"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "geometry": {
+    "type": "string",
+    "enum": ["sphere_on_flat", "sphere_on_sphere", "cylinder_on_flat", "parallel_cylinders"],
+    "default": "sphere_on_flat",
+    "description": "Point contact (sphere_*) or line contact (cylinder_on_flat, parallel_cylinders with parallel axes)."
+   },
+   "force_N": { "type": "number", "default": 100.0, "exclusiveMinimum": 0, "unit": "N", "description": "Normal load pressing the bodies together (for a line contact, the load over the whole length)." },
+   "radius1_mm": { "type": "number", "default": 10.0, "exclusiveMinimum": 0, "unit": "mm", "description": "Radius of body 1, the convex ball or roller." },
+   "radius2_mm": { "type": "number", "default": 10.0, "unit": "mm", "description": "Radius of body 2 (sphere_on_sphere, parallel_cylinders only); negative for a cup or groove, which must be wider than body 1." },
+   "length_mm": { "type": "number", "default": 10.0, "exclusiveMinimum": 0, "unit": "mm", "description": "Length of the line of contact (line contact only)." },
+   "modulus1_GPa": { "type": "number", "default": 210.0, "exclusiveMinimum": 0, "unit": "GPa", "description": "Young's modulus of body 1." },
+   "modulus2_GPa": { "type": "number", "default": 210.0, "exclusiveMinimum": 0, "unit": "GPa", "description": "Young's modulus of body 2 (the flat, for *_on_flat)." },
+   "poisson1": { "type": "number", "default": 0.3, "minimum": 0, "maximum": 0.5, "unit": "1" },
+   "poisson2": { "type": "number", "default": 0.3, "minimum": 0, "maximum": 0.5, "unit": "1" },
+   "yield1_MPa": { "type": "number", "default": 0.0, "minimum": 0, "unit": "MPa", "description": "Yield strength of body 1 for the first-yield check; 0 skips it." },
+   "yield2_MPa": { "type": "number", "default": 0.0, "minimum": 0, "unit": "MPa", "description": "Yield strength of body 2 for the first-yield check; 0 skips it." },
+   "probe_depth_mm": { "type": "number", "default": 0.0, "minimum": 0, "unit": "mm", "description": "Depth below the surface, on the load axis, where the stresses are also reported." },
+   "small_contact_limit": { "type": "number", "default": 0.1, "exclusiveMinimum": 0, "unit": "1", "description": "Largest contact size over the smallest radius accepted before warning that Hertz's half-space assumption is strained." }
+  }
+ },
+ "outputs": {
+  "geometry": { "description": "Text: the geometry solved." },
+  "contact_type": { "description": "Text: point (circle) or line (strip)." },
+  "effective_modulus_GPa": { "unit": "GPa", "description": "$E^*$: $1/E^* = (1-\\nu_1^2)/E_1 + (1-\\nu_2^2)/E_2$." },
+  "effective_radius_mm": { "unit": "mm", "description": "$R$: $1/R = 1/R_1 + 1/R_2$." },
+  "contact_radius_mm": { "unit": "mm", "description": "$a$, point contact only." },
+  "contact_half_width_mm": { "unit": "mm", "description": "$b$, line contact only." },
+  "contact_size_mm": { "unit": "mm", "description": "$a$ or $b$." },
+  "contact_area_mm2": { "unit": "mm^2" },
+  "peak_pressure_MPa": { "unit": "MPa" },
+  "mean_pressure_MPa": { "unit": "MPa" },
+  "approach_mm": { "unit": "mm", "description": "Approach of distant points, $a^2/R$; null for a line contact, where it depends on the bulk shape." },
+  "stiffness_N_per_mm": { "unit": "N/mm", "description": "Contact stiffness $dF/d(\\text{approach}) = 2 E^* a$; null for a line contact." },
+  "max_shear_MPa": { "unit": "MPa", "description": "Largest shear (Tresca) on the load axis, worse of the two bodies." },
+  "max_shear_depth_mm": { "unit": "mm" },
+  "max_shear_over_p0": { "unit": "1" },
+  "max_shear_depth_ratio": { "unit": "1", "description": "Depth over $a$ or $b$." },
+  "max_shear_body": { "description": "Text: body_1 or body_2." },
+  "max_von_mises_MPa": { "unit": "MPa" },
+  "max_von_mises_depth_mm": { "unit": "mm" },
+  "max_von_mises_over_p0": { "unit": "1" },
+  "max_von_mises_body": { "description": "Text: body_1 or body_2." },
+  "edge_tension_MPa": { "unit": "MPa", "description": "Radial tension at the edge of the contact circle, $(1-2 \\nu) p_0 / 3$; null for a line contact." },
+  "probe_depth_mm": { "unit": "mm" },
+  "probe_depth_ratio": { "unit": "1" },
+  "probe_axial_stress_MPa": { "unit": "MPa" },
+  "size_ratio": { "unit": "1" },
+  "small_contact_ok": { "description": "true when size_ratio is at or below small_contact_limit." },
+  "yield_check": { "description": "Text: elastic, yields, or not checked (no yield strength given)." },
+  "min_yield_margin": { "unit": "1" },
+  "yield_load_N": { "unit": "N", "description": "Load at which the first body starts to yield below the surface (von Mises)." },
+  "bodies": {
+   "units": {
+    "*.poisson": "1",
+    "*.max_shear_MPa": "MPa",
+    "*.max_shear_depth_mm": "mm",
+    "*.max_shear_over_p0": "1",
+    "*.max_shear_depth_ratio": "1",
+    "*.max_von_mises_MPa": "MPa",
+    "*.max_von_mises_depth_mm": "mm",
+    "*.max_von_mises_over_p0": "1",
+    "*.max_von_mises_depth_ratio": "1",
+    "*.yield_onset_p0_over_yield": "1",
+    "*.edge_tension_MPa": "MPa",
+    "*.probe_lateral_stress_MPa": "MPa",
+    "*.probe_out_of_plane_stress_MPa": "MPa",
+    "*.probe_shear_MPa": "MPa",
+    "*.probe_shear_over_p0": "1",
+    "*.probe_von_mises_MPa": "MPa",
+    "*.yield_MPa": "MPa",
+    "*.yield_margin": "1",
+    "*.yield_load_N": "N"
+   }
+  },
+  "all_ok": { "description": "true when there is no warning: the contact is small, and no body with a yield strength given yields." },
+  "warnings": { "description": "One line per body that yields, and one if the contact is not small." },
+  "notes": { "description": "Assumptions of the run, in words." }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "Hertz sphere on flat, steel on steel, 100 N on $R$ 10 mm: closed forms $a = (3FR/4E^*)^{1/3}$, $p_0 = 3F/(2 \\pi a^2)$, $p_m = F/(\\pi a^2)$, approach $a^2/R$, stiffness $2E^*a$, centre surface stress $-(1+2\\nu)p_0/2$, edge tension $(1-2\\nu)p_0/3$ (Johnson 1985 eqs 3.44-3.45, 4.22-4.23); rel $10^{-6}$",
+   "inputs": { "geometry": "sphere_on_flat", "force_N": 100.0, "radius1_mm": 10.0, "modulus1_GPa": 210.0, "modulus2_GPa": 210.0, "poisson1": 0.3, "poisson2": 0.3 },
+   "expect": {
+    "effective_modulus_GPa": { "value": 115.384615385, "rel_tol": 1e-6 },
+    "contact_radius_mm": { "value": 0.186625557841, "rel_tol": 1e-6 },
+    "peak_pressure_MPa": { "value": 1370.87907866, "rel_tol": 1e-6 },
+    "mean_pressure_MPa": { "value": 913.919385774, "rel_tol": 1e-6 },
+    "approach_mm": { "value": 0.00348290988394, "rel_tol": 1e-6 },
+    "stiffness_N_per_mm": { "value": 43067.4364248, "rel_tol": 1e-6 },
+    "bodies.body_1.probe_lateral_stress_MPa": { "value": -1096.70326293, "rel_tol": 1e-6 },
+    "edge_tension_MPa": { "value": 182.783877155, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "Hertz parallel cylinders $R$ 10 and 20 mm, steel on aluminium (70 GPa, $\\nu$ 0.33), 1000 N over 10 mm: closed forms $R = R_1R_2/(R_1+R_2)$, $b = \\sqrt{4FR/(\\pi L E^*)}$, $p_0 = 2F/(\\pi b L)$, $p_m = F/(2bL)$, centre surface stress $-p_0$ (Johnson 1985 eqs 4.43-4.45); rel $10^{-6}$",
+   "inputs": { "geometry": "parallel_cylinders", "force_N": 1000.0, "radius1_mm": 10.0, "radius2_mm": 20.0, "length_mm": 10.0, "modulus1_GPa": 210.0, "poisson1": 0.3, "modulus2_GPa": 70.0, "poisson2": 0.33 },
+   "expect": {
+    "effective_modulus_GPa": { "value": 58.6051963274, "rel_tol": 1e-6 },
+    "effective_radius_mm": { "value": 6.66666666667, "rel_tol": 1e-6 },
+    "contact_half_width_mm": { "value": 0.120348689967, "rel_tol": 1e-6 },
+    "peak_pressure_MPa": { "value": 528.979395243, "rel_tol": 1e-6 },
+    "mean_pressure_MPa": { "value": 415.459445499, "rel_tol": 1e-6 },
+    "bodies.body_1.probe_lateral_stress_MPa": { "value": -528.979395243, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "Line contact largest shear, exact: $d/dz$ of $z(1 - z/\\sqrt{1+z^2}) = 0$ gives $z^4 + z^2 = 1$, so depth $= \\varphi^{-1/2} b = 0.786151378\\, b$ and shear $= \\varphi^{-5/2} p_0 = 0.300283106\\, p_0$ (Johnson 1985 eq 4.47 with plane strain, $\\nu$ 0.3); rel $10^{-6}$",
+   "inputs": { "geometry": "cylinder_on_flat", "force_N": 1000.0, "radius1_mm": 10.0, "length_mm": 10.0, "poisson1": 0.3, "poisson2": 0.3 },
+   "expect": {
+    "max_shear_over_p0": { "value": 0.300283106001, "rel_tol": 1e-6 },
+    "max_shear_depth_ratio": { "value": 0.786151377757, "rel_tol": 1e-6 },
+    "approach_mm": { "equals": null }
+   }
+  },
+  {
+   "name": "Sphere on sphere, two 12.7 mm balls, 500 N: $R = R_1/2$ and the point closed forms (Johnson 1985 eqs 4.22-4.23); largest shear $0.31\\, p_0$ at $0.48\\, a$ for $\\nu$ 0.3 (Johnson 1985 sec 3.4, quoted to 2 digits so abs 0.005)",
+   "inputs": { "geometry": "sphere_on_sphere", "force_N": 500.0, "radius1_mm": 12.7, "radius2_mm": 12.7, "poisson1": 0.3, "poisson2": 0.3 },
+   "expect": {
+    "effective_radius_mm": { "value": 6.35, "rel_tol": 1e-6 },
+    "contact_radius_mm": { "value": 0.274295718519, "rel_tol": 1e-6 },
+    "peak_pressure_MPa": { "value": 3173.0238259, "rel_tol": 1e-6 },
+    "approach_mm": { "value": 0.0118485261729, "rel_tol": 1e-6 },
+    "max_shear_over_p0": { "value": 0.31, "abs_tol": 0.005 },
+    "max_shear_depth_ratio": { "value": 0.48, "abs_tol": 0.005 }
+   }
+  },
+  {
+   "name": "First yield of a roller, steel on steel, 1000 N over 10 mm, $\\nu$ 0.3: $p_0 = 606.037\\,\\mathrm{MPa}$ (closed form, eq 4.45) and von Mises yield starts at $p_0 = 1.79\\, Y$ (Johnson 1985 sec 6.2, quoted to 3 digits: abs 0.005, so margins rel 0.3 % and yield load, which goes as $\\text{margin}^2$, rel 0.6 %). Body 1 $Y$ 400 MPa: margin 1.18, elastic; body 2 $Y$ 300 MPa: margin 0.886, yields at $F (1.79\\, Y/p_0)^2 = 785.1\\,\\mathrm{N}$",
+   "inputs": { "geometry": "cylinder_on_flat", "force_N": 1000.0, "radius1_mm": 10.0, "length_mm": 10.0, "poisson1": 0.3, "poisson2": 0.3, "yield1_MPa": 400.0, "yield2_MPa": 300.0 },
+   "expect": {
+    "peak_pressure_MPa": { "value": 606.036828835, "rel_tol": 1e-6 },
+    "bodies.body_1.yield_onset_p0_over_yield": { "value": 1.79, "abs_tol": 0.005 },
+    "bodies.body_1.yield_margin": { "value": 1.18144635, "rel_tol": 0.003 },
+    "bodies.body_2.yield_margin": { "value": 0.886084763, "rel_tol": 0.003 },
+    "bodies.body_1.yield_check": { "equals": "elastic" },
+    "bodies.body_2.yield_check": { "equals": "yields" },
+    "yield_load_N": { "value": 785.146207667, "rel_tol": 0.006 },
+    "yield_check": { "equals": "yields" },
+    "all_ok": { "equals": false }
+   }
+  }
+ ],
+ "present": {
+  "title": "Hertz contact",
+  "verdict": {
+   "ok": "all_ok",
+   "warnings": "warnings",
+   "pass": "No warnings: the contact is small, and elastic where a yield strength was given",
+   "fail": "{n} warnings",
+   "detail": { "key": "min_yield_margin", "label": "tightest yield margin", "digits": 3 }
+  },
+  "key": [
+   { "key": "contact_size_mm", "label": "Contact radius or half-width", "unit": "mm", "digits": 4 },
+   { "key": "peak_pressure_MPa", "label": "Peak pressure p0", "unit": "MPa", "digits": 4 },
+   { "key": "mean_pressure_MPa", "label": "Mean pressure", "unit": "MPa", "digits": 4 },
+   { "key": "approach_mm", "label": "Approach", "unit": "µm", "scale": 1000, "digits": 4 },
+   { "key": "max_shear_MPa", "label": "Largest shear", "unit": "MPa", "digits": 4 },
+   { "key": "max_shear_depth_mm", "label": "Depth of largest shear", "unit": "mm", "digits": 4 },
+   { "key": "max_von_mises_MPa", "label": "Largest von Mises", "unit": "MPa", "digits": 4 },
+   { "key": "effective_modulus_GPa", "label": "Effective modulus E*", "unit": "GPa", "digits": 4 }
+  ],
+  "tables": [
+   {
+    "key": "bodies",
+    "title": "Each body",
+    "row": "Body",
+    "flag": "ok",
+    "columns": [
+     { "key": "poisson", "label": "Poisson", "digits": 3 },
+     { "key": "max_shear_MPa", "label": "Max shear", "unit": "MPa", "digits": 4 },
+     { "key": "max_shear_depth_mm", "label": "at depth", "unit": "mm", "digits": 4 },
+     { "key": "max_von_mises_MPa", "label": "Max von Mises", "unit": "MPa", "digits": 4 },
+     { "key": "yield_margin", "label": "Yield margin", "digits": 3 },
+     { "key": "yield_load_N", "label": "First-yield load", "unit": "N", "digits": 4 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "geometry", "label": "Geometry" },
+   { "key": "force_N", "label": "Load", "unit": "N" },
+   { "key": "radius1_mm", "label": "Radius of body 1", "unit": "mm" },
+   { "key": "radius2_mm", "label": "Radius of body 2", "unit": "mm" },
+   { "key": "yield1_MPa", "label": "Yield strength of body 1", "unit": "MPa" }
+  ],
+  "notes": [
+   "Frictionless, smooth, linear-elastic bodies with a contact much smaller than the radii; stresses are on the load axis.",
+   "A line contact is plane strain: the stress rise at the ends of a finite roller is not modelled."
+  ]
+ }
+}

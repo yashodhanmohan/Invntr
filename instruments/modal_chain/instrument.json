@@ -1,0 +1,184 @@
+{
+ "name": "modal_chain",
+ "version": "0.1.1",
+ "summary": "Undamped modes of a spring-mass chain with $n$ degrees of freedom (fixed-fixed, fixed-free or free-free; uniform or per-element masses and stiffnesses): natural frequencies, mode shapes, participation factors and effective modal masses for base excitation. One-sided Jacobi SVD of $K^{1/2}$-weighted incidence matrix; every result checked against $K$ and $M$.",
+ "command": [
+  "{dir}/bin/bench-modal-chain"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-modal-chain"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "boundary": { "type": "string", "enum": ["fixed_fixed", "fixed_free", "free_free"], "default": "fixed_free", "unit": "1", "description": "Ends of the chain. fixed_fixed: wall-$m_1$ ... $m_n$-wall ($n+1$ springs); fixed_free: wall-$m_1$ ... $m_{n-1}$-$m_n$ ($n$ springs); free_free: $m_1$-$m_2$ ... $m_{n-1}$-$m_n$ ($n-1$ springs). Base excitation moves every wall together." },
+   "n": { "type": "integer", "minimum": 1, "maximum": 200, "unit": "1", "description": "Number of masses. Leave out when masses_kg or stiffnesses_N_per_m is given (the list sets it); 3 when nothing sets it." },
+   "mass_kg": { "type": "number", "default": 1.0, "minimum": 1e-30, "maximum": 1e12, "unit": "kg", "description": "Every mass, for a uniform chain (ignored when masses_kg is given)." },
+   "stiffness_N_per_m": { "type": "number", "default": 1000.0, "minimum": 1e-12, "maximum": 1e15, "unit": "N/m", "description": "Every spring, for a uniform chain (ignored when stiffnesses_N_per_m is given)." },
+   "masses_kg": { "type": "array", "default": [], "items": { "type": "number", "unit": "kg" }, "unit": "kg", "description": "Per-element masses from the left end; empty means uniform mass_kg." },
+   "stiffnesses_N_per_m": { "type": "array", "default": [], "items": { "type": "number", "unit": "N/m" }, "unit": "N/m", "description": "Per-element springs from the left end, walls included (see boundary); empty means uniform stiffness_N_per_m." },
+   "modes_listed": { "type": "integer", "default": 10, "minimum": 1, "maximum": 200, "unit": "1", "description": "How many modes go in the 'modes' table and 'mode_shapes' (all modes are always in out/modes.csv and out/mode_shapes.csv)." }
+  }
+ },
+ "outputs": {
+  "boundary": { "unit": "1" },
+  "n_dof": { "unit": "1" },
+  "n_springs": { "unit": "1" },
+  "total_mass_kg": { "unit": "kg" },
+  "omega_rad_per_s": { "unit": "rad/s", "description": "Natural circular frequencies, lowest first." },
+  "frequency_Hz": { "unit": "Hz" },
+  "period_s": { "unit": "s", "description": "null for a rigid-body mode." },
+  "fundamental_omega_rad_per_s": { "unit": "rad/s", "description": "Lowest non-zero mode." },
+  "fundamental_frequency_Hz": { "unit": "Hz" },
+  "fundamental_period_s": { "unit": "s" },
+  "fundamental_mass_fraction": { "unit": "1" },
+  "highest_frequency_Hz": { "unit": "Hz" },
+  "rigid_body_modes": { "unit": "1" },
+  "effective_mass_kg": { "unit": "kg", "description": "$(\\phi^T M \\mathbf{1})^2 / (\\phi^T M \\phi)$, influence vector all ones." },
+  "effective_mass_fraction": { "unit": "1" },
+  "cumulative_mass_fraction": { "unit": "1" },
+  "effective_mass_sum_kg": { "unit": "kg" },
+  "participation_factor": { "unit": "1", "description": "$\\phi^T M \\mathbf{1} / \\phi^T M \\phi$ with the shape scaled to largest component 1." },
+  "modes_for_90_pct_mass": { "unit": "1" },
+  "rms_omega_rad_per_s": { "unit": "rad/s" },
+  "geometric_mean_omega_rad_per_s": { "unit": "rad/s" },
+  "mode_shapes": { "unit": "1", "description": "Per listed mode, the displacement of each mass, largest component 1." },
+  "sign_changes": { "unit": "1" },
+  "oscillation_ok": { "unit": "1" },
+  "max_residual": { "unit": "1" },
+  "orthogonality_error": { "unit": "1" },
+  "trace_error": { "unit": "1" },
+  "mass_sum_error": { "unit": "1" },
+  "jacobi_sweeps": { "unit": "1" },
+  "checks_ok": { "unit": "1" },
+  "warnings": { "unit": "1" },
+  "modes": { "unit": "1", "units": { "*.omega_rad_per_s": "rad/s", "*.frequency_Hz": "Hz", "*.period_s": "s", "*.effective_mass_kg": "kg", "*.effective_mass_fraction": "1", "*.cumulative_mass_fraction": "1", "*.participation_factor": "1", "*.sign_changes": "1" } }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "uniform fixed-fixed $n = 5$, $k$ = 1000 N/m, $m$ = 1 kg: $\\omega_j = 2\\sqrt{k/m}\\,\\sin(j\\pi/(2(n+1)))$ (closed form); shape $\\sin(ij\\pi/(n+1))$ gives $m_{eff,1} = 2m\\cot^2(\\pi/12)/(n+1)$, $m_{eff,2} = 0$ by symmetry; rel $10^{-9}$",
+   "inputs": { "boundary": "fixed_fixed", "n": 5, "mass_kg": 1.0, "stiffness_N_per_m": 1000.0 },
+   "expect": {
+    "omega_rad_per_s.0": { "value": 16.36915368707627, "rel_tol": 1e-9 },
+    "omega_rad_per_s.4": { "value": 61.09051323707207, "rel_tol": 1e-9 },
+    "effective_mass_kg.0": { "value": 4.642734410091836, "rel_tol": 1e-9 },
+    "effective_mass_kg.1": { "value": 0.0, "abs_tol": 1e-9 },
+    "effective_mass_sum_kg": { "value": 5.0, "rel_tol": 1e-9 },
+    "rigid_body_modes": { "equals": 0 },
+    "checks_ok": { "equals": true }
+   }
+  },
+  {
+   "name": "uniform fixed-fixed $n = 50$, $k$ = 1000 N/m, $m$ = 1 kg: lowest and highest of $\\omega_j = 2\\sqrt{k/m}\\,\\sin(j\\pi/(2(n+1)))$ (closed form; rel $10^{-8}$ for 50x50 rounding)",
+   "inputs": { "boundary": "fixed_fixed", "n": 50, "mass_kg": 1.0, "stiffness_N_per_m": 1000.0 },
+   "expect": {
+    "omega_rad_per_s.0": { "value": 1.9476505143150922, "rel_tol": 1e-8 },
+    "omega_rad_per_s.49": { "value": 63.21555708426596, "rel_tol": 1e-8 },
+    "effective_mass_sum_kg": { "value": 50.0, "rel_tol": 1e-9 },
+    "checks_ok": { "equals": true }
+   }
+  },
+  {
+   "name": "uniform fixed-free $n = 4$, $k$ = 400 N/m, $m$ = 2 kg: $\\omega_j = 2\\sqrt{k/m}\\,\\sin((2j-1)\\pi/(2(2n+1)))$ (closed form, $\\omega_2 = \\sqrt{200}$ exactly); shape $\\sin(i\\pi/(2n+1))$ gives $m_{eff,1}$ = 7.1474305506 kg; rel $10^{-9}$",
+   "inputs": { "boundary": "fixed_free", "n": 4, "mass_kg": 2.0, "stiffness_N_per_m": 400.0 },
+   "expect": {
+    "omega_rad_per_s.0": { "value": 4.911512158758914, "rel_tol": 1e-9 },
+    "omega_rad_per_s.1": { "value": 14.14213562373095, "rel_tol": 1e-9 },
+    "omega_rad_per_s.2": { "value": 21.667008816788073, "rel_tol": 1e-9 },
+    "omega_rad_per_s.3": { "value": 26.578520975546986, "rel_tol": 1e-9 },
+    "effective_mass_kg.0": { "value": 7.147430550561414, "rel_tol": 1e-9 },
+    "effective_mass_sum_kg": { "value": 8.0, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "two equal masses fixed-free ($m$ = 2 kg, $k$ = 800 N/m): $\\omega^2 = \\frac{3 \\mp \\sqrt{5}}{2}\\,k/m$ (closed form); shape (1, golden ratio) gives $m_{eff} = m(1 \\pm 2/\\sqrt{5})$; rel $10^{-9}$",
+   "inputs": { "boundary": "fixed_free", "masses_kg": [2.0, 2.0], "stiffnesses_N_per_m": [800.0, 800.0] },
+   "expect": {
+    "omega_rad_per_s.0": { "value": 12.360679774997896, "rel_tol": 1e-9 },
+    "omega_rad_per_s.1": { "value": 32.3606797749979, "rel_tol": 1e-9 },
+    "effective_mass_kg.0": { "value": 3.7888543819998315, "rel_tol": 1e-9 },
+    "effective_mass_kg.1": { "value": 0.2111456180001683, "rel_tol": 1e-9 },
+    "mode_shapes.0.1": { "value": 1.0, "rel_tol": 1e-9 },
+    "mode_shapes.0.0": { "value": 0.6180339887498949, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "per-element fixed-free, $m$ = [2,1] kg, $k$ = [300 (wall), 100] N/m: $m_1 m_2 \\omega^4 - (m_1 k_2 + m_2(k_1+k_2))\\omega^2 + k_1 k_2 = 0$ gives $\\omega^2 = 150 \\mp \\sqrt{7500}$ (exact quadratic); rel $10^{-9}$",
+   "inputs": { "boundary": "fixed_free", "masses_kg": [2.0, 1.0], "stiffnesses_N_per_m": [300.0, 100.0] },
+   "expect": {
+    "omega_rad_per_s.0": { "value": 7.962252170181257, "rel_tol": 1e-9 },
+    "omega_rad_per_s.1": { "value": 15.381890013208515, "rel_tol": 1e-9 },
+    "effective_mass_sum_kg": { "value": 3.0, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "free-free $m$ = [1,3] kg, $k$ = 300 N/m: one zero mode carrying the total mass, $\\omega = \\sqrt{k(1/m_1 + 1/m_2)}$ = 20 rad/s (exact); zero mode abs $10^{-9}$ rad/s",
+   "inputs": { "boundary": "free_free", "masses_kg": [1.0, 3.0], "stiffnesses_N_per_m": [300.0] },
+   "expect": {
+    "rigid_body_modes": { "equals": 1 },
+    "omega_rad_per_s.0": { "value": 0.0, "abs_tol": 1e-9 },
+    "omega_rad_per_s.1": { "value": 20.0, "rel_tol": 1e-9 },
+    "effective_mass_kg.0": { "value": 4.0, "rel_tol": 1e-9 },
+    "effective_mass_kg.1": { "value": 0.0, "abs_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "uniform free-free $n = 6$, $k$ = 250 N/m, $m$ = 0.5 kg: $\\omega_j = 2\\sqrt{k/m}\\,\\sin(j\\pi/(2n))$, $j = 0..n-1$ (closed form); one zero mode; rel $10^{-9}$",
+   "inputs": { "boundary": "free_free", "n": 6, "mass_kg": 0.5, "stiffness_N_per_m": 250.0 },
+   "expect": {
+    "rigid_body_modes": { "equals": 1 },
+    "omega_rad_per_s.0": { "value": 0.0, "abs_tol": 1e-9 },
+    "omega_rad_per_s.1": { "value": 11.574739574416409, "rel_tol": 1e-9 },
+    "omega_rad_per_s.5": { "value": 43.19751617610021, "rel_tol": 1e-9 },
+    "effective_mass_kg.0": { "value": 3.0, "rel_tol": 1e-9 },
+    "effective_mass_sum_kg": { "value": 3.0, "rel_tol": 1e-9 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Spring-mass chain modes",
+  "verdict": {
+   "ok": "checks_ok",
+   "warnings": "warnings",
+   "pass": "Modes pass every check against K and M",
+   "fail": "Fails {n} of its checks",
+   "detail": { "key": "fundamental_frequency_Hz", "label": "fundamental", "unit": "Hz", "digits": 4 }
+  },
+  "key": [
+   { "key": "fundamental_frequency_Hz", "label": "Fundamental frequency", "unit": "Hz", "digits": 5 },
+   { "key": "fundamental_period_s", "label": "Fundamental period", "unit": "s", "digits": 4 },
+   { "key": "fundamental_mass_fraction", "label": "Mass in fundamental", "unit": "%", "scale": 100, "digits": 3 },
+   { "key": "highest_frequency_Hz", "label": "Highest frequency", "unit": "Hz", "digits": 5 },
+   { "key": "modes_for_90_pct_mass", "label": "Modes for 90 % mass", "digits": 0 },
+   { "key": "rigid_body_modes", "label": "Rigid-body modes", "digits": 0 },
+   { "key": "total_mass_kg", "label": "Total mass", "unit": "kg", "digits": 4 },
+   { "key": "n_dof", "label": "Degrees of freedom", "digits": 0 }
+  ],
+  "tables": [
+   {
+    "key": "modes",
+    "title": "Modes, lowest first",
+    "row": "Mode",
+    "columns": [
+     { "key": "frequency_Hz", "label": "Frequency", "unit": "Hz", "digits": 5 },
+     { "key": "omega_rad_per_s", "label": "ω", "unit": "rad/s", "digits": 5 },
+     { "key": "effective_mass_kg", "label": "Effective mass", "unit": "kg", "digits": 4 },
+     { "key": "cumulative_mass_fraction", "label": "Cumulative mass", "unit": "%", "scale": 100, "digits": 3 },
+     { "key": "participation_factor", "label": "Participation", "digits": 4 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "boundary", "label": "Ends" },
+   { "key": "n", "label": "Masses" },
+   { "key": "mass_kg", "label": "Mass (uniform)", "unit": "kg" },
+   { "key": "stiffness_N_per_m", "label": "Stiffness (uniform)", "unit": "N/m" },
+   { "key": "masses_kg", "label": "Masses (list)", "unit": "kg" },
+   { "key": "stiffnesses_N_per_m", "label": "Stiffnesses (list)", "unit": "N/m" }
+  ],
+  "notes": ["Undamped, linear springs, motion along the chain only. Base excitation moves every wall together (influence vector all ones). Full tables: out/modes.csv, out/mode_shapes.csv."]
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "name": "surface_finish",
+ "version": "0.1.1",
+ "summary": "Generic procedural PBR surface finish & texture synthesizer (pure Rust): generates tileable albedo.png, tangent-space normal.png, glTF metallic_roughness.png, and a 3D embossed swatch scene.glb for brushed_metal, knurled, anodized, carbon_weave, fdm_print, machined_swirl, or smooth finishes, with $R_a$/$R_q$ surface roughness metrics.",
+ "command": [
+  "{dir}/bin/bench-surface-finish"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-surface-finish"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "finish": { "type": "string", "enum": ["smooth", "brushed_metal", "knurled", "anodized", "carbon_weave", "fdm_print", "machined_swirl"], "default": "brushed_metal" },
+   "resolution": { "type": "integer", "minimum": 32, "maximum": 1024, "default": 256 },
+   "tile_size_mm": { "type": "number", "unit": "mm", "default": 20.0 },
+   "depth_mm": { "type": "number", "unit": "mm", "default": 0.05 },
+   "pitch_mm": { "type": "number", "unit": "mm", "default": 1.0 },
+   "base_roughness": { "type": "number", "unit": "1", "default": 0.3 },
+   "metallic": { "type": "number", "unit": "1" },
+   "base_color": { "type": "array" }
+  }
+ },
+ "outputs": {
+  "ra_um": { "unit": "um" },
+  "rq_um": { "unit": "um" },
+  "mean_roughness": { "unit": "1" },
+  "metallic": { "unit": "1" },
+  "normal_unit_error": { "unit": "1" },
+  "albedo.png": {},
+  "normal.png": {},
+  "metallic_roughness.png": {},
+  "scene.glb": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "smooth surface gives $R_a = 0$, $R_q = 0$, unit normals",
+   "inputs": { "finish": "smooth", "resolution": 64, "base_roughness": 0.1 },
+   "expect": {
+    "ra_um": { "value": 0.0, "abs_tol": 1e-9 },
+    "rq_um": { "value": 0.0, "abs_tol": 1e-9 },
+    "normal_unit_error": { "max": 1e-12 }
+   }
+  },
+  {
+   "name": "diamond knurling (pitch 1 mm, depth 0.3 mm) produces positive $R_a$/$R_q$ and unit-length normal map",
+   "inputs": { "finish": "knurled", "resolution": 128, "tile_size_mm": 10.0, "pitch_mm": 1.0, "depth_mm": 0.3 },
+   "expect": {
+    "ra_um": { "min": 50.0, "max": 90.0 },
+    "rq_um": { "min": 60.0, "max": 110.0 },
+    "normal_unit_error": { "max": 1e-12 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Procedural PBR surface finish",
+  "key": [
+   { "key": "ra_um", "label": "Roughness Ra", "unit": "µm", "digits": 3 },
+   { "key": "rq_um", "label": "Roughness Rq", "unit": "µm", "digits": 3 },
+   { "key": "mean_roughness", "label": "PBR roughness", "digits": 3 },
+   { "key": "metallic", "label": "Metallic", "digits": 2 }
+  ],
+  "inputs": ["finish", "depth_mm", "pitch_mm", "base_roughness"]
+ }
+}

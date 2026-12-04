@@ -1,0 +1,201 @@
+{
+ "name": "hardy_weinberg",
+ "version": "0.1.1",
+ "summary": "Hardy-Weinberg analysis of genotype counts at one autosomal locus with two or more alleles: allele frequencies with standard errors, expected counts, Pearson $\\chi^2$, the Levene-Haldane exact test (full enumeration, or seeded Monte Carlo when too large), observed and expected heterozygosity and the inbreeding coefficient $F$. Also: allele and carrier frequency from the incidence of a recessive condition (with optional Wright's $F$), and the $\\chi^2$ upper tail.",
+ "command": [
+  "{dir}/bin/bench-hardy-weinberg"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-hardy-weinberg"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mode": { "type": "string", "enum": ["genotypes", "carrier", "chi_square_p"], "default": "genotypes", "description": "genotypes: test counts for Hardy-Weinberg proportions; carrier: allele and carrier frequency from the incidence of a recessive condition; chi_square_p: upper tail of the $\\chi^2$ distribution." },
+   "counts": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 1000000000, "unit": "1" }, "unit": "1", "description": "Genotype counts in the order A1A1, A1A2, A2A2, A1A3, A2A3, A3A3, ...: $k(k+1)/2$ numbers for $k$ alleles (2 to 12). Two alleles: [AA, AB, BB]. Give this or 'genotypes'." },
+   "genotypes": { "type": "object", "units": { "*": "1" }, "description": "Genotype counts by name, e.g. {\"M/M\": 298, \"M/N\": 489, \"N/N\": 213}. Give this or 'counts'." },
+   "alleles": { "type": "array", "items": { "type": "string" }, "description": "Allele names (optional): fixes their order and lets absent alleles be listed." },
+   "alpha": { "type": "number", "default": 0.05, "exclusiveMinimum": 0, "exclusiveMaximum": 1, "unit": "1", "description": "Significance level for the verdict." },
+   "exact_method": { "type": "string", "enum": ["auto", "enumerate", "monte_carlo", "none"], "default": "auto", "description": "auto: enumerate every table if it fits the budget, else Monte Carlo; none: $\\chi^2$ only." },
+   "mc_draws": { "type": "integer", "default": 20000, "minimum": 1, "maximum": 10000000, "unit": "1", "description": "Random matings of the allele pool for the Monte Carlo exact test." },
+   "seed": { "type": "integer", "default": 1, "minimum": 0, "unit": "1" },
+   "incidence": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "unit": "1", "description": "carrier mode: fraction of people affected by the recessive condition (1 in 2500 is 0.0004)." },
+   "incidence_one_in": { "type": "number", "minimum": 1, "unit": "1", "description": "carrier mode: the same as 1 / incidence, e.g. 2500." },
+   "inbreeding_F": { "type": "number", "default": 0, "minimum": 0, "maximum": 1, "unit": "1", "description": "carrier mode: Wright's inbreeding coefficient of the population (0 random mating, 1/16 first-cousin children)." },
+   "chi_square": { "type": "number", "minimum": 0, "unit": "1", "description": "chi_square_p mode: the statistic." },
+   "df": { "type": "integer", "default": 1, "minimum": 1, "maximum": 10000, "unit": "1", "description": "chi_square_p mode: degrees of freedom." }
+  }
+ },
+ "outputs": {
+  "mode": { "description": "genotypes, carrier or chi_square_p" },
+  "n_individuals": { "unit": "1" },
+  "n_alleles": { "unit": "1" },
+  "allele_freq": { "units": { "*": "1" } },
+  "p": { "unit": "1", "description": "Frequency of the first allele (two alleles only)." },
+  "q": { "unit": "1", "description": "Frequency of the second allele (two alleles), or of the recessive allele (carrier mode)." },
+  "chi_square": { "unit": "1" },
+  "df": { "unit": "1" },
+  "chi_square_p": { "unit": "1" },
+  "exact_p": { "unit": "1", "description": "Levene-Haldane exact test: sum of the probabilities of every genotype table no more probable than the observed one." },
+  "exact_p_het_deficit": { "unit": "1" },
+  "exact_p_het_excess": { "unit": "1" },
+  "exact_p_se": { "unit": "1" },
+  "exact_tables": { "unit": "1" },
+  "exact_prob_sum": { "unit": "1" },
+  "exact_mean_het_count": { "unit": "1" },
+  "observed_het": { "unit": "1" },
+  "expected_het": { "unit": "1" },
+  "expected_het_unbiased": { "unit": "1" },
+  "inbreeding_F": { "unit": "1", "description": "$1 - H_{\\mathrm{obs}} / H_{\\mathrm{exp}}$ (genotypes mode); the input $F$ (carrier mode)." },
+  "min_expected_count": { "unit": "1" },
+  "hwe_p": { "unit": "1", "description": "The p-value the verdict uses: exact when available, else $\\chi^2$." },
+  "hwe_ok": { "description": "true when hwe_p is at or above alpha (genotypes mode)" },
+  "genotype_table": { "units": { "*.observed": "1", "*.expected": "1", "*.difference": "1", "*.chi_square_term": "1" } },
+  "allele_table": { "units": { "*.copies": "1", "*.frequency": "1", "*.standard_error": "1" } },
+  "incidence": { "unit": "1" },
+  "carrier_frequency": { "unit": "1", "description": "$2pq(1-F)$: heterozygote carriers in the whole population." },
+  "carriers_one_in": { "unit": "1" },
+  "carrier_frequency_among_unaffected": { "unit": "1" },
+  "carriers_per_affected": { "unit": "1" }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "MN blood group textbook counts 298/489/213: $p = 1085/2000 = 0.5425$ exactly, expected M/N $= 2Npq = 496.3875$, $\\chi^2 = N F^2 = 0.221490$ (textbook 0.222), df 1 (closed form, rel $10^{-9}$)",
+   "inputs": { "genotypes": { "M/M": 298, "M/N": 489, "N/N": 213 } },
+   "expect": {
+    "p": { "value": 0.5425, "rel_tol": 1e-12 },
+    "q": { "value": 0.4575, "rel_tol": 1e-12 },
+    "genotype_table.M/N.expected": { "value": 496.3875, "rel_tol": 1e-12 },
+    "chi_square": { "value": 0.22148958764658705, "rel_tol": 1e-9 },
+    "inbreeding_F": { "value": 0.014882526252171943, "rel_tol": 1e-9 },
+    "df": { "value": 1, "abs_tol": 0 }
+   }
+  },
+  {
+   "name": "counts exactly $p^2 : 2pq : q^2$ (36/48/16, $p = 0.6$): $\\chi^2$ 0, $F$ 0, $\\chi^2$ $p$ 1 (exact identity, abs $10^{-12}$)",
+   "inputs": { "counts": [36, 48, 16] },
+   "expect": {
+    "p": { "value": 0.6, "rel_tol": 1e-12 },
+    "chi_square": { "value": 0.0, "abs_tol": 1e-12 },
+    "inbreeding_F": { "value": 0.0, "abs_tol": 1e-12 },
+    "chi_square_p": { "value": 1.0, "abs_tol": 1e-12 },
+    "hwe_ok": { "equals": true }
+   }
+  },
+  {
+   "name": "only heterozygotes 0/4/0: $F = -1$, $\\chi^2 = N F^2 = 4$, its $p = \\operatorname{erfc}(\\sqrt{2}) = 0.0455003$, Levene-Haldane exact $p = (3 + 8)/35$ and excess $p = 8/35$ by hand enumeration of 3 tables (rel $10^{-9}$)",
+   "inputs": { "counts": [0, 4, 0] },
+   "expect": {
+    "inbreeding_F": { "value": -1.0, "rel_tol": 1e-12 },
+    "chi_square": { "value": 4.0, "rel_tol": 1e-12 },
+    "chi_square_p": { "value": 0.045500263896358396, "rel_tol": 1e-9 },
+    "exact_p": { "value": 0.3142857142857143, "rel_tol": 1e-9 },
+    "exact_p_het_excess": { "value": 0.22857142857142856, "rel_tol": 1e-9 },
+    "exact_tables": { "value": 3, "abs_tol": 0 }
+   }
+  },
+  {
+   "name": "three alleles in exact proportions ($p$ = .5/.3/.2, $N = 100$: 25/30/9/20/12/4): $\\chi^2$ 0, $F$ 0, df 3, $p_1 = 0.5$ (exact identity)",
+   "inputs": { "counts": [25, 30, 9, 20, 12, 4] },
+   "expect": {
+    "allele_freq.A1": { "value": 0.5, "rel_tol": 1e-12 },
+    "allele_freq.A3": { "value": 0.2, "rel_tol": 1e-12 },
+    "chi_square": { "value": 0.0, "abs_tol": 1e-12 },
+    "inbreeding_F": { "value": 0.0, "abs_tol": 1e-12 },
+    "df": { "value": 3, "abs_tol": 0 }
+   }
+  },
+  {
+   "name": "three alleles, $N = 2$ (A1/A2 + A3/A3): $\\chi^2$ 4 and exact $p = 1/3$ by hand (two possible tables, probabilities 1/3 and 2/3), df 3 (rel $10^{-9}$)",
+   "inputs": { "counts": [0, 1, 0, 0, 0, 1] },
+   "expect": {
+    "chi_square": { "value": 4.0, "rel_tol": 1e-12 },
+    "exact_p": { "value": 0.3333333333333333, "rel_tol": 1e-9 },
+    "exact_tables": { "value": 2, "abs_tol": 0 },
+    "df": { "value": 3, "abs_tol": 0 }
+   }
+  },
+  {
+   "name": "recessive incidence 1/2500: $q = \\sqrt{0.0004} = 0.02$, carriers $2pq = 0.0392$ (textbook), 1 in 25.51 (closed form, rel $10^{-12}$)",
+   "inputs": { "mode": "carrier", "incidence_one_in": 2500 },
+   "expect": {
+    "q": { "value": 0.02, "rel_tol": 1e-12 },
+    "carrier_frequency": { "value": 0.0392, "rel_tol": 1e-12 },
+    "carriers_one_in": { "value": 25.510204081632654, "rel_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "first-cousin $F = 1/16$, incidence $(1-F)q^2 + Fq = 13/8000$ built from $q = 0.02$: $q$ recovered = 0.02, carriers $2pq(1-F) = 0.03675$ (closed form, rel $10^{-12}$)",
+   "inputs": { "mode": "carrier", "incidence": 0.001625, "inbreeding_F": 0.0625 },
+   "expect": {
+    "q": { "value": 0.02, "rel_tol": 1e-12 },
+    "carrier_frequency": { "value": 0.03675, "rel_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "$\\chi^2$ 1 df at its 0.95 quantile 3.841458820694124: $p = \\operatorname{erfc}(\\sqrt{x/2}) = 0.05$ (closed form, rel $10^{-9}$)",
+   "inputs": { "mode": "chi_square_p", "chi_square": 3.841458820694124, "df": 1 },
+   "expect": { "chi_square_p": { "value": 0.05, "rel_tol": 1e-9 } }
+  },
+  {
+   "name": "$\\chi^2$ 2 df at 5.991464547107979: $p = \\exp(-x/2) = 0.05$ (closed form, rel $10^{-9}$)",
+   "inputs": { "mode": "chi_square_p", "chi_square": 5.991464547107979, "df": 2 },
+   "expect": { "chi_square_p": { "value": 0.05, "rel_tol": 1e-9 } }
+  },
+  {
+   "name": "$\\chi^2$ 4 df at 10: $p = \\exp(-5)(1 + 5) = 0.0404277$ (closed form, rel $10^{-9}$)",
+   "inputs": { "mode": "chi_square_p", "chi_square": 10, "df": 4 },
+   "expect": { "chi_square_p": { "value": 0.0404276819945128, "rel_tol": 1e-9 } }
+  }
+ ],
+ "present": {
+  "title": "Hardy-Weinberg equilibrium",
+  "verdict": {
+   "ok": "hwe_ok",
+   "warnings": "warnings",
+   "pass": "Consistent with Hardy-Weinberg proportions",
+   "fail": "Departs from Hardy-Weinberg proportions",
+   "detail": { "key": "hwe_p", "label": "p =", "digits": 4 }
+  },
+  "key": [
+   { "key": "n_individuals", "label": "Individuals", "digits": 6 },
+   { "key": "allele_freq", "label": "Allele frequencies", "digits": 4 },
+   { "key": "chi_square", "label": "Chi-square", "digits": 4 },
+   { "key": "chi_square_p", "label": "Chi-square p", "digits": 4 },
+   { "key": "exact_p", "label": "Exact test p (Levene-Haldane)", "digits": 4 },
+   { "key": "observed_het", "label": "Observed heterozygosity", "digits": 4 },
+   { "key": "expected_het", "label": "Expected heterozygosity", "digits": 4 },
+   { "key": "inbreeding_F", "label": "Inbreeding coefficient F", "digits": 4 },
+   { "key": "departure", "label": "Departure" },
+   { "key": "q", "label": "Recessive allele q (carrier mode)", "digits": 4 },
+   { "key": "carrier_frequency", "label": "Carrier frequency 2pq", "digits": 4 },
+   { "key": "carriers_one_in", "label": "Carriers: 1 in", "digits": 4 }
+  ],
+  "tables": [
+   { "key": "genotype_table", "title": "Genotypes: observed against expected", "row": "Genotype",
+     "columns": [
+      { "key": "observed", "label": "Observed", "digits": 6 },
+      { "key": "expected", "label": "Expected", "digits": 5 },
+      { "key": "difference", "label": "Obs - Exp", "digits": 4 },
+      { "key": "chi_square_term", "label": "Chi-square term", "digits": 4 }
+     ] },
+   { "key": "allele_table", "title": "Alleles", "row": "Allele",
+     "columns": [
+      { "key": "copies", "label": "Copies", "digits": 6 },
+      { "key": "frequency", "label": "Frequency", "digits": 4 },
+      { "key": "standard_error", "label": "Std. error", "digits": 3 }
+     ] }
+  ],
+  "levers": [
+   { "key": "counts", "label": "Genotype counts" },
+   { "key": "alpha", "label": "Significance level" },
+   { "key": "incidence_one_in", "label": "Affected: 1 in (carrier mode)" },
+   { "key": "inbreeding_F", "label": "Inbreeding F (carrier mode)" }
+  ],
+  "inputs": ["counts", "alpha", "exact_method", "incidence_one_in", "inbreeding_F"],
+  "notes": ["Chi-square is unreliable when an expected count is below 5: read the exact p-value.", "Carrier mode assumes one recessive allele class, full penetrance and incidence at birth."]
+ }
+}

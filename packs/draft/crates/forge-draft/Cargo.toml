@@ -1,0 +1,22 @@
+[package]
+name = "bench-forge-draft"
+description = "ForgeCraft's commands on the shared drafting engine: FEA studies (fea.*) and STEP views (cad.view)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bench-draft-engine = { workspace = true }
+bench-draft-doc = { workspace = true }
+bench-draft-geom = { workspace = true }
+bench-draft-color = { workspace = true }
+bench-draft-render = { workspace = true }
+bench-fea = { workspace = true }
+bench-forge-cad = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+web-time = { workspace = true }

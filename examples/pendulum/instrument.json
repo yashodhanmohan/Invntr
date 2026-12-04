@@ -1,0 +1,21 @@
+{
+  "name": "pendulum",
+  "version": "0.1.0",
+  "summary": "Simple pendulum at any amplitude: period by RK4 integration of theta'' = -(g/L) sin(theta). Standard library only. Readings: period, the small-angle period 2 pi sqrt(L/g), and their ratio.",
+  "command": ["python3", "{dir}/run.py"],
+  "timeout_s": 30,
+  "estimate_s": 1,
+  "inputs": {
+    "type": "object",
+    "properties": {
+      "length": {"type": "number", "minimum": 1e-3, "unit": "m", "default": 1.0},
+      "g": {"type": "number", "minimum": 0.01, "unit": "m/s^2", "default": 9.81},
+      "amplitude": {"type": "number", "minimum": 0.01, "maximum": 179, "unit": "deg", "default": 10}
+    }
+  },
+  "outputs": {"period": {"unit": "s"}, "period_small_angle": {"unit": "s"}, "ratio": {"unit": "1"}},
+  "selftest": [
+    {"name": "1 degree: matches 2 pi sqrt(L/g)", "inputs": {"amplitude": 1}, "expect": {"ratio": {"value": 1.0000190, "rel_tol": 1e-5}}},
+    {"name": "90 degrees: T/T0 = 1.18034 (elliptic integral)", "inputs": {"amplitude": 90}, "expect": {"ratio": {"value": 1.180341, "rel_tol": 1e-5}}}
+  ]
+}

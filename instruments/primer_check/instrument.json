@@ -1,0 +1,190 @@
+{
+ "name": "primer_check",
+ "version": "0.1.1",
+ "summary": "PCR primer quality check by counting and exact matching only (no nearest-neighbour tables): length, GC %, GC clamp, homopolymer runs and dinucleotide repeats, self- and cross-complementarity (longest run and longest run at a 3' end), hairpin stems, Wallace and Marmur-Doty melting estimates, and exact primer sites and amplicon size on a template.",
+ "command": ["{dir}/bin/bench-primer-check"],
+ "hash_files": ["{dir}/bin/bench-primer-check"],
+ "timeout_s": 60,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "forward": { "type": "string", "description": "Forward primer, $5' \\to 3'$, A/C/G/T (spaces, digits, hyphens and primes are skipped)." },
+   "reverse": { "type": "string", "default": "", "description": "Reverse primer, $5' \\to 3'$, as ordered (not reverse-complemented). Empty: check the forward primer alone." },
+   "template": { "type": "string", "default": "", "description": "Template top strand $5' \\to 3'$, plain or FASTA. Empty: no amplicon." },
+   "template_file": { "type": "string", "format": "bench-file", "description": "Template as a FASTA or plain-text file (used when template is empty)." },
+   "len_min_nt": { "type": "integer", "default": 18, "minimum": 6, "maximum": 200, "unit": "1", "description": "Shortest acceptable primer, nucleotides." },
+   "len_max_nt": { "type": "integer", "default": 30, "minimum": 6, "maximum": 200, "unit": "1", "description": "Longest acceptable primer, nucleotides." },
+   "gc_min_pct": { "type": "number", "default": 40, "minimum": 0, "maximum": 100, "unit": "%" },
+   "gc_max_pct": { "type": "number", "default": 60, "minimum": 0, "maximum": 100, "unit": "%" },
+   "max_run_nt": { "type": "integer", "default": 4, "minimum": 1, "maximum": 200, "unit": "1", "description": "Longest acceptable run of one base." },
+   "max_dinuc_repeats": { "type": "integer", "default": 4, "minimum": 1, "maximum": 100, "unit": "1", "description": "Most acceptable consecutive copies of a two-base unit (ATATAT = 3)." },
+   "max_3p_bp": { "type": "integer", "default": 3, "minimum": 0, "maximum": 200, "unit": "1", "description": "Longest acceptable complementary run that includes a 3' end (self or cross dimer), base pairs." },
+   "max_any_bp": { "type": "integer", "default": 7, "minimum": 0, "maximum": 200, "unit": "1", "description": "Longest acceptable complementary run anywhere (self or cross dimer), base pairs." },
+   "max_hairpin_bp": { "type": "integer", "default": 3, "minimum": 0, "maximum": 200, "unit": "1", "description": "Longest acceptable hairpin stem, base pairs." },
+   "min_hairpin_loop_nt": { "type": "integer", "default": 3, "minimum": 0, "maximum": 200, "unit": "1", "description": "Smallest hairpin loop counted, nucleotides." },
+   "max_tm_diff_K": { "type": "number", "default": 5, "minimum": 0, "maximum": 100, "unit": "K", "description": "Largest acceptable Marmur-Doty Tm difference between the primers." },
+   "max_amplicon_bp": { "type": "integer", "default": 10000, "minimum": 1, "maximum": 5000000, "unit": "1", "description": "Longest product reported, base pairs." }
+  },
+  "required": ["forward"]
+ },
+ "outputs": {
+  "forward_length_nt": { "unit": "1" },
+  "forward_gc_pct": { "unit": "%" },
+  "forward_gc_clamp": { "unit": "1", "description": "G or C among the last five bases." },
+  "forward_tm_wallace_degC": { "description": "$2(A+T) + 4(G+C)$, in degrees Celsius." },
+  "forward_tm_marmur_doty_degC": { "description": "$64.9 + 41 (G + C - 16.4) / N$, in degrees Celsius." },
+  "forward_max_run_nt": { "unit": "1" },
+  "forward_max_dinuc_repeats": { "unit": "1" },
+  "forward_self_any_bp": { "unit": "1" },
+  "forward_self_3p_bp": { "unit": "1" },
+  "forward_hairpin_stem_bp": { "unit": "1" },
+  "forward_hairpin_loop_nt": { "unit": "1" },
+  "forward_palindrome": { "unit": "1" },
+  "reverse_length_nt": { "unit": "1" },
+  "reverse_gc_pct": { "unit": "%" },
+  "reverse_gc_clamp": { "unit": "1" },
+  "reverse_tm_wallace_degC": { "description": "$2(A+T) + 4(G+C)$, in degrees Celsius." },
+  "reverse_tm_marmur_doty_degC": { "description": "$64.9 + 41 (G + C - 16.4) / N$, in degrees Celsius." },
+  "reverse_max_run_nt": { "unit": "1" },
+  "reverse_max_dinuc_repeats": { "unit": "1" },
+  "reverse_self_any_bp": { "unit": "1" },
+  "reverse_self_3p_bp": { "unit": "1" },
+  "reverse_hairpin_stem_bp": { "unit": "1" },
+  "reverse_hairpin_loop_nt": { "unit": "1" },
+  "reverse_palindrome": { "unit": "1" },
+  "cross_any_bp": { "unit": "1" },
+  "cross_3p_bp": { "unit": "1" },
+  "tm_diff_wallace_K": { "unit": "K" },
+  "tm_diff_marmur_doty_K": { "unit": "K" },
+  "template_length_bp": { "unit": "1" },
+  "forward_sites": { "unit": "1" },
+  "reverse_sites": { "unit": "1" },
+  "amplicon_count": { "unit": "1" },
+  "amplicon_bp": { "unit": "1" },
+  "amplicon_start": { "unit": "1", "description": "1-based position of the first base on the template top strand." },
+  "amplicon_end": { "unit": "1", "description": "1-based position of the last base." },
+  "amplicon_gc_pct": { "unit": "%" },
+  "products": { "units": { "*.start": "1", "*.end": "1", "*.length_bp": "1" } },
+  "primers": { "units": { "*.length_nt": "1", "*.gc_pct": "%", "*.gc_clamp": "1", "*.max_run_nt": "1", "*.max_dinuc_repeats": "1", "*.self_any_bp": "1", "*.self_3p_bp": "1", "*.hairpin_stem_bp": "1", "*.hairpin_loop_nt": "1", "*.warnings": "1" } },
+  "all_ok": { "unit": "1" },
+  "n_warnings": { "unit": "1" },
+  "warnings": { "unit": "1" }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "Wallace $2(A+T)+4(G+C)$, Marmur-Doty $64.9+41(\\mathrm{GC}-16.4)/N$, GC % by count: M13 fwd(-20) GTAAAACGACGGCCAGT has A6 C4 G5 T2 $\\to$ 52 degC, 47.0529411765 degC, 9/17 = 52.9411764706 %; last five CCAGT clamp 3; AAAA run 4 (exact arithmetic, rel $10^{-9}$)",
+   "inputs": { "forward": "GTAAAACGACGGCCAGT" },
+   "expect": {
+    "forward_length_nt": { "equals": 17 },
+    "forward_tm_wallace_degC": { "value": 52.0, "rel_tol": 1e-9 },
+    "forward_tm_marmur_doty_degC": { "value": 47.05294117647059, "rel_tol": 1e-9 },
+    "forward_gc_pct": { "value": 52.94117647058823, "rel_tol": 1e-9 },
+    "forward_gc_clamp": { "equals": 3 },
+    "forward_max_run_nt": { "equals": 4 }
+   }
+  },
+  {
+   "name": "palindrome ACGTGAATTCGAATTCACGT equals its reverse complement, so two copies pair over all 20 bases including both 3' ends; GC 8/20 = 40 %, Wallace $2 \\times 12+4 \\times 8 = 56$ degC, Marmur-Doty $64.9+41(8-16.4)/20 = 47.68$ degC (exact, rel $10^{-9}$)",
+   "inputs": { "forward": "ACGTGAATTCGAATTCACGT" },
+   "expect": {
+    "forward_palindrome": { "equals": true },
+    "forward_self_any_bp": { "equals": 20 },
+    "forward_self_3p_bp": { "equals": 20 },
+    "forward_gc_pct": { "value": 40.0, "rel_tol": 1e-9 },
+    "forward_tm_wallace_degC": { "value": 56.0, "rel_tol": 1e-9 },
+    "forward_tm_marmur_doty_degC": { "value": 47.68, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "amplicon by construction: template = (AC)5 + M13 fwd(17) + C10 T10 + revcomp(M13 rev CAGGAAACAGCTATGAC)(17) + (AC)5 = 74 bp; product $17+20+17 = 54$ bp at 11..64, one site each, GC 27/54 = 50 % (exact counts)",
+   "inputs": {
+    "forward": "GTAAAACGACGGCCAGT",
+    "reverse": "CAGGAAACAGCTATGAC",
+    "template": "ACACACACACGTAAAACGACGGCCAGTCCCCCCCCCCTTTTTTTTTTGTCATAGCTGTTTCCTGACACACACAC"
+   },
+   "expect": {
+    "template_length_bp": { "equals": 74 },
+    "forward_sites": { "equals": 1 },
+    "reverse_sites": { "equals": 1 },
+    "amplicon_count": { "equals": 1 },
+    "amplicon_bp": { "equals": 54 },
+    "amplicon_start": { "equals": 11 },
+    "amplicon_end": { "equals": 64 },
+    "amplicon_gc_pct": { "value": 50.0, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "hairpin by construction: A5 + GGCGG + A4 + CCGCC (its reverse complement) + A5, no T so A pairs nowhere $\\to$ stem 5 bp, loop 4 nt (exact)",
+   "inputs": { "forward": "AAAAAGGCGGAAAACCGCCAAAAA" },
+   "expect": {
+    "forward_length_nt": { "equals": 24 },
+    "forward_hairpin_stem_bp": { "equals": 5 },
+    "forward_hairpin_loop_nt": { "equals": 4 },
+    "forward_max_run_nt": { "equals": 5 }
+   }
+  },
+  {
+   "name": "primer dimer by construction: forward A13+GACCT, reverse C13+AGGTC; the 3' pentamers are reverse complements $\\to$ 3'-end cross run 5 bp; Wallace 42 vs 68 degC, difference 26 K; run A13 (exact counts)",
+   "inputs": { "forward": "AAAAAAAAAAAAAGACCT", "reverse": "CCCCCCCCCCCCCAGGTC" },
+   "expect": {
+    "cross_3p_bp": { "equals": 5 },
+    "cross_any_bp": { "equals": 5 },
+    "forward_tm_wallace_degC": { "value": 42.0, "rel_tol": 1e-9 },
+    "reverse_tm_wallace_degC": { "value": 68.0, "rel_tol": 1e-9 },
+    "tm_diff_wallace_K": { "value": 26.0, "rel_tol": 1e-9 },
+    "forward_max_run_nt": { "equals": 13 },
+    "all_ok": { "equals": false }
+   }
+  }
+ ],
+ "present": {
+  "title": "PCR primer check",
+  "verdict": {
+   "ok": "all_ok",
+   "warnings": "warnings",
+   "pass": "Primers pass every rule-of-thumb check",
+   "fail": "Fails {n} of its checks",
+   "detail": { "key": "tm_diff_marmur_doty_K", "label": "Tm difference (Marmur-Doty)", "unit": "K", "digits": 3 }
+  },
+  "key": [
+   { "key": "forward_tm_marmur_doty_degC", "label": "Forward Tm (Marmur-Doty)", "unit": "degC", "digits": 3 },
+   { "key": "reverse_tm_marmur_doty_degC", "label": "Reverse Tm (Marmur-Doty)", "unit": "degC", "digits": 3 },
+   { "key": "forward_gc_pct", "label": "Forward GC", "unit": "%", "digits": 3 },
+   { "key": "reverse_gc_pct", "label": "Reverse GC", "unit": "%", "digits": 3 },
+   { "key": "cross_3p_bp", "label": "Primer-dimer at a 3' end", "unit": "bp", "digits": 2 },
+   { "key": "amplicon_bp", "label": "Amplicon", "unit": "bp", "digits": 6 }
+  ],
+  "tables": [
+   {
+    "key": "primers",
+    "title": "Per-primer checks",
+    "row": "Primer",
+    "flag": "ok",
+    "columns": [
+     { "key": "sequence", "label": "5'->3'" },
+     { "key": "length_nt", "label": "Length (nt)" },
+     { "key": "gc_pct", "label": "GC (%)", "digits": 3 },
+     { "key": "gc_clamp", "label": "G/C in last 5" },
+     { "key": "tm_wallace_degC", "label": "Tm Wallace (degC)", "digits": 3 },
+     { "key": "tm_marmur_doty_degC", "label": "Tm Marmur-Doty (degC)", "digits": 3 },
+     { "key": "max_run_nt", "label": "Longest run" },
+     { "key": "self_3p_bp", "label": "Self-dimer 3' (bp)" },
+     { "key": "hairpin_stem_bp", "label": "Hairpin stem (bp)" }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "forward", "label": "Forward primer 5'->3'" },
+   { "key": "reverse", "label": "Reverse primer 5'->3'" },
+   { "key": "max_3p_bp", "label": "Max 3' complementary run", "unit": "bp" },
+   { "key": "max_tm_diff_K", "label": "Max Tm difference", "unit": "K" }
+  ],
+  "notes": [
+   "Wallace and Marmur-Doty are counting rules: no salt, primer concentration or nearest-neighbour stacking. Wallace suits primers under about 14-20 nt; use a nearest-neighbour tool before ordering.",
+   "Dimers and hairpins are runs of consecutive Watson-Crick pairs only: no G-T wobble, no bulges, no energies.",
+   "Template sites are exact matches only; a primer with mismatches is not found."
+  ]
+ }
+}

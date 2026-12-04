@@ -1,0 +1,167 @@
+{
+ "name": "diffusion_solid",
+ "version": "0.1.1",
+ "summary": "Diffusion in solids (Fick's second law, constant $D$): Arrhenius diffusivity from $D_0$ and $Q$ (or from $D$ at two temperatures), constant-surface (erfc) and thin-film (Gaussian) profiles in a half-space, finite slab by Fourier series, depth for a target concentration, equivalent time at another temperature, homogenisation time; profile csv. erf/erfc computed in-house (series + continued fraction).",
+ "command": ["{dir}/bin/bench-diffusion-solid"],
+ "hash_files": ["{dir}/bin/bench-diffusion-solid"],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "source": { "type": "string", "enum": ["constant_surface", "thin_film", "slab"], "default": "constant_surface", "description": "constant_surface: half-space, surface held at c_surface (erfc). thin_film: a dose film_dose on (or buried in) the surface (Gaussian). slab: thickness slab_thickness_m, both faces held at c_surface (Fourier series)." },
+   "temperature_K": { "type": "number", "default": 1200, "minimum": 1, "maximum": 5000, "unit": "K", "description": "Temperature of the treatment." },
+   "time_s": { "type": "number", "default": 3600, "exclusiveMinimum": 0, "maximum": 1e12, "unit": "s", "description": "Time at temperature_K." },
+   "d0_m2_s": { "type": "number", "default": 2.3e-5, "exclusiveMinimum": 0, "maximum": 1, "unit": "m^2/s", "description": "Arrhenius pre-factor $D_0$ (from your own data source). Ignored when d_at_t1_m2_s and d_at_t2_m2_s are given." },
+   "q_kJ_per_mol": { "type": "number", "default": 148, "minimum": 0, "maximum": 2000, "unit": "kJ/mol", "description": "Activation energy $Q$ (from your own data source). 0 makes $D = D_0$ at every temperature." },
+   "temperature2_K": { "type": ["number", "null"], "default": null, "minimum": 1, "maximum": 5000, "unit": "K", "description": "Second temperature: gives $D$ there and the time with the same $D t$ (equivalent time); with d_at_t2_m2_s, the temperature of that measurement." },
+   "d_at_t1_m2_s": { "type": ["number", "null"], "default": null, "exclusiveMinimum": 0, "unit": "m^2/s", "description": "Measured $D$ at temperature_K. With d_at_t2_m2_s, $D_0$ and $Q$ are derived from the two points." },
+   "d_at_t2_m2_s": { "type": ["number", "null"], "default": null, "exclusiveMinimum": 0, "unit": "m^2/s", "description": "Measured $D$ at temperature2_K." },
+   "c_surface": { "type": "number", "default": 1.0, "unit": "1", "description": "Surface concentration $C_s$ (any unit; every concentration in the same unit)." },
+   "c_initial": { "type": "number", "default": 0.0, "unit": "1", "description": "Initial uniform concentration $C_0$." },
+   "c_target": { "type": ["number", "null"], "default": null, "unit": "1", "description": "Concentration whose depth is wanted." },
+   "probe_depth_m": { "type": "number", "default": 0, "minimum": 0, "maximum": 10, "unit": "m", "description": "Depth at which the concentration is read; with c_target (constant_surface), the time for c_target to reach this depth." },
+   "film_dose": { "type": "number", "default": 1e-6, "exclusiveMinimum": 0, "unit": "m", "description": "thin_film: amount per area, concentration unit times metre." },
+   "film_buried": { "type": "boolean", "default": false, "description": "thin_film: true for a film inside the body (spreads both ways, half the dose on each side)." },
+   "slab_thickness_m": { "type": "number", "default": 0.01, "exclusiveMinimum": 0, "maximum": 10, "unit": "m", "description": "slab: thickness $L$." },
+   "slab_target_fraction": { "type": "number", "default": 0.99, "exclusiveMinimum": 0, "exclusiveMaximum": 1, "unit": "1", "description": "slab: fraction of the way from $C_0$ to $C_s$ the mean must reach (homogenisation of the slab)." },
+   "segregation_wavelength_m": { "type": ["number", "null"], "default": null, "exclusiveMinimum": 0, "maximum": 1, "unit": "m", "description": "Wavelength of a sinusoidal segregation (dendrite arm spacing): gives its relaxation and homogenisation times." },
+   "residual_fraction": { "type": "number", "default": 0.01, "exclusiveMinimum": 0, "exclusiveMaximum": 1, "unit": "1", "description": "Segregation amplitude left at the homogenisation time, as a fraction of the start." },
+   "depth_max_m": { "type": ["number", "null"], "default": null, "exclusiveMinimum": 0, "maximum": 10, "unit": "m", "description": "Depth of the profile csv (default $4 \\times 2\\sqrt{D t}$; slab: the thickness)." },
+   "points": { "type": "integer", "default": 201, "minimum": 2, "maximum": 5001, "unit": "1", "description": "Points in the profile csv." }
+  }
+ },
+ "outputs": {
+  "source": { "description": "which source was solved" },
+  "arrhenius_from": { "description": "inputs or two_points" },
+  "gas_constant_J_per_mol_K": { "unit": "J/(mol K)" },
+  "d0_m2_s": { "unit": "m^2/s" },
+  "q_kJ_per_mol": { "unit": "kJ/mol" },
+  "diffusivity_m2_s": { "unit": "m^2/s" },
+  "diffusion_length_m": { "unit": "m", "description": "$\\sqrt{D t}$" },
+  "characteristic_depth_m": { "unit": "m", "description": "$2\\sqrt{D t}$" },
+  "z_probe": { "unit": "1", "description": "probe_depth_m / $(2\\sqrt{D t})$" },
+  "erf_z_probe": { "unit": "1" },
+  "erfc_z_probe": { "unit": "1" },
+  "c_at_probe": { "unit": "1" },
+  "depth_for_target_m": { "unit": "m" },
+  "z_for_target": { "unit": "1" },
+  "time_for_target_at_probe_s": { "unit": "s" },
+  "diffusivity2_m2_s": { "unit": "m^2/s" },
+  "time_equivalent_s": { "unit": "s", "description": "time at temperature2_K with the same $D t$" },
+  "segregation_relaxation_time_s": { "unit": "s", "description": "$\\lambda^2 / (4 \\pi^2 D)$" },
+  "segregation_remaining_fraction": { "unit": "1" },
+  "homogenisation_time_s": { "unit": "s" },
+  "uptake_per_area": { "unit": "m", "description": "constant_surface: $2 (C_s - C_0) \\sqrt{D t / \\pi}$, concentration unit times metre" },
+  "surface_flux": { "unit": "m/s", "description": "constant_surface: $(C_s - C_0) \\sqrt{D / (\\pi t)}$, concentration unit times m/s" },
+  "film_peak_c": { "unit": "1" },
+  "film_mass_fraction_in_profile": { "unit": "1" },
+  "slab_fourier_number": { "unit": "1" },
+  "slab_method": { "description": "fourier_series or image_sum" },
+  "slab_terms": { "unit": "1" },
+  "slab_centre_c": { "unit": "1" },
+  "slab_mean_c": { "unit": "1" },
+  "slab_centre_fraction": { "unit": "1" },
+  "slab_mean_fraction": { "unit": "1" },
+  "slab_fourier_number_to_fraction": { "unit": "1" },
+  "slab_time_to_fraction_s": { "unit": "s" },
+  "profile_depth_max_m": { "unit": "m" },
+  "profile_points": { "unit": "1" },
+  "all_ok": { "description": "true when there are no warnings" },
+  "warnings": { "description": "list of warnings" }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "erfc profile at $z = 0.5$: $\\operatorname{erf}(0.5) = 0.5204998778$ (Abramowitz & Stegun Table 7.1), $C = C_s - (C_s - C_0) \\operatorname{erf}(z)$; halfway depth $z = \\operatorname{erfinv}(0.5) = 0.4769362762$; closed form, rel $10^{-9}$",
+   "inputs": { "source": "constant_surface", "d0_m2_s": 2.5e-11, "q_kJ_per_mol": 0, "temperature_K": 1000, "time_s": 10000, "c_surface": 0.8, "c_initial": 0.2, "c_target": 0.5, "probe_depth_m": 0.0005 },
+   "expect": {
+    "characteristic_depth_m": { "value": 0.001, "rel_tol": 1e-12 },
+    "erf_z_probe": { "value": 0.5204998778130465, "rel_tol": 1e-9 },
+    "c_at_probe": { "value": 0.48770007331217213, "rel_tol": 1e-9 },
+    "z_for_target": { "value": 0.476936276204470, "rel_tol": 1e-9 },
+    "depth_for_target_m": { "value": 0.000476936276204470, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "erfc profile at $z = 1$: $\\operatorname{erf}(1) = 0.8427007929$, $\\operatorname{erfc}(1) = 0.1572992071$ (Abramowitz & Stegun Table 7.1); closed form, rel $10^{-9}$",
+   "inputs": { "source": "constant_surface", "d0_m2_s": 2.5e-11, "q_kJ_per_mol": 0, "temperature_K": 1000, "time_s": 10000, "c_surface": 0.8, "c_initial": 0.2, "probe_depth_m": 0.001 },
+   "expect": {
+    "erf_z_probe": { "value": 0.8427007929497148, "rel_tol": 1e-9 },
+    "erfc_z_probe": { "value": 0.15729920705028516, "rel_tol": 1e-9 },
+    "c_at_probe": { "value": 0.2943795242301712, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "depth grows as $\\sqrt{t}$: halfway depth at $t$ is $0.4769363 \\times 2\\sqrt{D t}$, so twice that depth is reached at exactly $4 t = 40000\\,\\mathrm{s}$; closed form, rel $10^{-9}$ (probe given to 15 digits)",
+   "inputs": { "source": "constant_surface", "d0_m2_s": 2.5e-11, "q_kJ_per_mol": 0, "temperature_K": 1000, "time_s": 10000, "c_surface": 1, "c_initial": 0, "c_target": 0.5, "probe_depth_m": 0.00095387255240894 },
+   "expect": {
+    "time_for_target_at_probe_s": { "value": 40000, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Arrhenius from two points: $D = 10^{-14}$ at 1000 K and $10^{-12}$ at 1250 K give $Q = R \\ln(100) / (1/1000 - 1/1250) = 191.4475768\\,\\mathrm{kJ/mol}$ and $D_0 = 10^{-14} \\times 100^5 = 10^{-4}\\,\\mathrm{m^2/s}$; equivalent time at 1250 K $= t / 100$; $R = k_B N_A$ (CODATA exact); closed form, rel $10^{-9}$",
+   "inputs": { "source": "constant_surface", "temperature_K": 1000, "temperature2_K": 1250, "d_at_t1_m2_s": 1e-14, "d_at_t2_m2_s": 1e-12, "time_s": 3600 },
+   "expect": {
+    "gas_constant_J_per_mol_K": { "value": 8.31446261815324, "rel_tol": 1e-12 },
+    "q_kJ_per_mol": { "value": 191.44757680815897, "rel_tol": 1e-9 },
+    "d0_m2_s": { "value": 1e-4, "rel_tol": 1e-9 },
+    "diffusivity_m2_s": { "value": 1e-14, "rel_tol": 1e-9 },
+    "diffusivity2_m2_s": { "value": 1e-12, "rel_tol": 1e-9 },
+    "time_equivalent_s": { "value": 36, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Arrhenius forward: $D_0 = 10^{-4}\\,\\mathrm{m^2/s}$, $Q = 191.4475768\\,\\mathrm{kJ/mol}$ at 1000 K gives $D = 10^{-14}\\,\\mathrm{m^2/s}$ (inverse of the two-point case); closed form, rel $10^{-9}$",
+   "inputs": { "source": "constant_surface", "d0_m2_s": 1e-4, "q_kJ_per_mol": 191.44757680815897, "temperature_K": 1000, "time_s": 3600 },
+   "expect": {
+    "diffusivity_m2_s": { "value": 1e-14, "rel_tol": 1e-9 },
+    "diffusion_length_m": { "value": 6e-6, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "thin film (Crank eq. 3.4, surface film): peak $M / \\sqrt{\\pi D t} = 2 \\times 10^{-3} / \\sqrt{\\pi}$; $C = \\text{peak}/e$ at depth $2\\sqrt{D t} = 1\\,\\mathrm{mm}$; mass conserved (integral = 1, Simpson to $z = 7$, rel $10^{-9}$); sinusoidal segregation $\\tau = \\lambda^2 / (4 \\pi^2 D)$, homogenisation to 1 % $= \\tau \\ln 100$; closed form, rel $10^{-9}$",
+   "inputs": { "source": "thin_film", "d0_m2_s": 2.5e-11, "q_kJ_per_mol": 0, "temperature_K": 1000, "time_s": 10000, "film_dose": 1e-6, "c_initial": 0, "c_target": 0.00041510749742059474, "depth_max_m": 0.0075, "segregation_wavelength_m": 0.0001, "residual_fraction": 0.01 },
+   "expect": {
+    "film_peak_c": { "value": 0.0011283791670955127, "rel_tol": 1e-9 },
+    "depth_for_target_m": { "value": 0.001, "rel_tol": 1e-9 },
+    "film_mass_fraction_in_profile": { "value": 1.0, "rel_tol": 1e-9 },
+    "segregation_relaxation_time_s": { "value": 10.132118364233776, "rel_tol": 1e-9 },
+    "homogenisation_time_s": { "value": 46.660129411871814, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "slab Fourier series (Crank eq. 4.17) at $\\mathrm{Fo} = 10^{-4}$ matches the half-space at early times: $C(z = 1) = \\operatorname{erfc}(1) = 0.1572992071$, mean uptake $= 4\\sqrt{\\mathrm{Fo} / \\pi} = 0.0225675833$; 99 % of the mean at $\\mathrm{Fo} = \\ln(800 / \\pi^2) / \\pi^2 = 0.4453220$ (first term; the next is below $10^{-16}$); image terms below $\\operatorname{erfc}(49)$, rel $10^{-8}$",
+   "inputs": { "source": "slab", "d0_m2_s": 1e-12, "q_kJ_per_mol": 0, "temperature_K": 1000, "time_s": 10000, "slab_thickness_m": 0.01, "c_surface": 1, "c_initial": 0, "probe_depth_m": 0.0002, "slab_target_fraction": 0.99 },
+   "expect": {
+    "slab_method": { "equals": "fourier_series" },
+    "slab_fourier_number": { "value": 1e-4, "rel_tol": 1e-12 },
+    "c_at_probe": { "value": 0.15729920705028516, "rel_tol": 1e-8 },
+    "slab_mean_fraction": { "value": 0.022567583341910252, "rel_tol": 1e-8 },
+    "slab_fourier_number_to_fraction": { "value": 0.44532199846672804, "rel_tol": 1e-9 },
+    "slab_time_to_fraction_s": { "value": 44532199.846672804, "rel_tol": 1e-9 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Diffusion in solids",
+  "verdict": { "ok": "all_ok", "warnings": "warnings", "pass": "Inputs consistent, every figure computed", "fail": "{n} warning(s): see the list" },
+  "key": [
+   { "key": "diffusivity_m2_s", "label": "Diffusivity D", "unit": "m²/s", "digits": 4 },
+   { "key": "diffusion_length_m", "label": "Diffusion length sqrt(D t)", "unit": "mm", "digits": 4, "scale": 1000 },
+   { "key": "depth_for_target_m", "label": "Depth of c_target", "unit": "mm", "digits": 4, "scale": 1000 },
+   { "key": "c_at_probe", "label": "Concentration at probe depth", "digits": 5 },
+   { "key": "time_equivalent_s", "label": "Same D t at temperature2", "unit": "s", "digits": 4 },
+   { "key": "slab_time_to_fraction_s", "label": "Slab homogenisation time", "unit": "s", "digits": 4 },
+   { "key": "homogenisation_time_s", "label": "Segregation homogenisation time", "unit": "s", "digits": 4 },
+   { "key": "q_kJ_per_mol", "label": "Activation energy Q", "unit": "kJ/mol", "digits": 5 }
+  ],
+  "levers": [
+   { "key": "temperature_K", "label": "Temperature", "unit": "K" },
+   { "key": "time_s", "label": "Time", "unit": "s" },
+   { "key": "c_target", "label": "Target concentration" },
+   { "key": "source", "label": "Source" }
+  ],
+  "notes": ["D0 and Q are inputs: take them from your own data source.", "Constant D: no concentration dependence, no phase change, no grain-boundary short circuits.", "Profile written to out/profile.csv (depth_m, z, concentration)."]
+ }
+}

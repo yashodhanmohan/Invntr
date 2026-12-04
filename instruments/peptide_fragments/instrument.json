@@ -1,0 +1,173 @@
+{
+ "name": "peptide_fragments",
+ "version": "0.1.1",
+ "summary": "Peptide fragment ions for tandem MS: a, b, c, x, y, z and z+1 series m/z at chosen charges, built from element monoisotopic masses, with fixed and variable modifications (Da or formula), precursor m/z, and matching of an observed peak list within a ppm window with bond coverage.",
+ "command": ["{dir}/bin/bench-peptide-fragments"],
+ "hash_files": ["{dir}/bin/bench-peptide-fragments"],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "sequence": { "type": "string", "default": "PEPTIDE", "description": "One-letter residue codes (upper case, 2 to 500). A modification goes in brackets after its residue: PEPM[+15.994915]K or PEPS[HPO3]K; N-terminal: [+42.010565]-PEPK; C-terminal: PEPK-[-0.984016]." },
+   "ion_types": { "type": "array", "items": { "type": "string", "enum": ["a", "b", "c", "x", "y", "z", "zdot"] }, "default": ["b", "y"], "description": "Fragment series. z is $y - \\mathrm{NH_3}$, zdot (z+1, the z radical of ECD/ETD) is $z + \\mathrm{H}$." },
+   "charges": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 20, "unit": "1" }, "default": [1], "unit": "1", "description": "Fragment charge states." },
+   "precursor_charge": { "type": "integer", "minimum": 1, "maximum": 100, "default": 2, "unit": "1" },
+   "fixed_mods": { "type": "object", "default": {}, "units": { "*": "Da" }, "description": "Applied to every site: {\"C\": \"C2H3NO\"} (carbamidomethyl), {\"N-term\": 42.010565}. Values are Da or a formula with optional sign." },
+   "variable_mods": { "type": "array", "default": [], "units": { "*.delta_Da": "Da", "*.position": "1" }, "description": "Mods at one site: [{\"position\": 3, \"delta_Da\": 79.966331}] or [{\"position\": \"N-term\", \"formula\": \"C2H2O\"}]. Positions run 1..n." },
+   "tolerance_ppm": { "type": "number", "default": 20, "exclusiveMinimum": 0, "maximum": 100000, "description": "Match window, $|\\text{observed} - \\text{theory}| / \\text{theory}$." },
+   "observed_mz": { "type": "array", "items": { "type": "number", "unit": "1" }, "default": [], "unit": "1", "description": "Observed centroid m/z (Th = Da per elementary charge). Empty: no matching." },
+   "observed_intensity": { "type": "array", "items": { "type": "number", "unit": "1" }, "default": [], "unit": "1", "description": "One intensity per observed peak (optional)." },
+   "precursor_observed_mz": { "type": "number", "exclusiveMinimum": 0, "unit": "1", "description": "Measured precursor m/z (Th), for its ppm error. Optional." }
+  },
+  "required": ["sequence"]
+ },
+ "outputs": {
+  "sequence": { "unit": "1" },
+  "length": { "unit": "1" },
+  "formula_unmodified": { "unit": "1", "description": "Hill-order formula of the unmodified neutral peptide." },
+  "residue_masses_Da": { "unit": "Da" },
+  "n_term_delta_Da": { "unit": "Da" },
+  "c_term_delta_Da": { "unit": "Da" },
+  "neutral_mass_Da": { "unit": "Da", "description": "Monoisotopic neutral mass M." },
+  "mh_mz": { "unit": "1", "description": "$[\\mathrm{M+H}]^+$ m/z in Th." },
+  "precursor_charge": { "unit": "1" },
+  "precursor_mz": { "unit": "1", "description": "$(M + z\\,\\text{proton})/z$ in Th." },
+  "precursor_error_ppm": { "description": "parts per million (no kernel unit for ppm, left undeclared)" },
+  "constants": { "units": { "*": "Da" } },
+  "series_mz": { "units": { "*.*": "1" }, "description": "Per series, singly charged m/z of ions $1 \\ldots n-1$ in Th." },
+  "ions": { "units": { "*.mz": "1", "*.observed_mz": "1", "*.charge": "1", "*.index": "1" } },
+  "ions_total": { "unit": "1" },
+  "complement_residual_max_Da": { "unit": "Da", "description": "$\\max |b_i + y_{n-i} - ([\\mathrm{M+H}]^+ + \\text{proton})|$; zero by construction, a check on the two opposite sums." },
+  "tolerance_ppm": { "description": "parts per million (no kernel unit for ppm, left undeclared)" },
+  "series_coverage": { "units": { "*": "1" } },
+  "peaks": { "units": { "*.observed_mz": "1", "*.theoretical_mz": "1", "*.intensity": "1" } },
+  "ions_matched": { "unit": "1" },
+  "peaks_total": { "unit": "1" },
+  "peaks_matched": { "unit": "1" },
+  "peaks_explained_fraction": { "unit": "1" },
+  "intensity_explained_fraction": { "unit": "1" },
+  "bonds_covered": { "unit": "1" },
+  "bonds_total": { "unit": "1" },
+  "sequence_coverage": { "unit": "1", "description": "Backbone bonds with a matched fragment on either side, over $n-1$." },
+  "mean_error_ppm": { "description": "parts per million (no kernel unit for ppm, left undeclared)" },
+  "rms_error_ppm": { "description": "parts per million (no kernel unit for ppm, left undeclared)" },
+  "max_abs_error_ppm": { "description": "parts per million (no kernel unit for ppm, left undeclared)" },
+  "ladder": { "unit": "1", "description": "Sequence with | at covered bonds and . at uncovered ones." }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "Gly $b_1$ = $\\mathrm{C_2H_3NO}$ residue + proton, closed form from AME2020 element masses + CODATA 2018 proton (58.028740; textbook 58.0287); $y_1$ of Ala = protonated alanine $\\mathrm{C_3H_8NO_2^+}$ (90.054955; textbook 90.0550); rel $10^{-9}$, float sums only",
+   "inputs": { "sequence": "GA", "ion_types": ["b", "y"] },
+   "expect": {
+    "series_mz.b.0": { "value": 58.028740187311, "rel_tol": 1e-9 },
+    "series_mz.y.0": { "value": 90.05495493580099, "rel_tol": 1e-9 },
+    "constants.water_Da": { "value": 18.0105646837, "rel_tol": 1e-9 },
+    "formula_unmodified": { "equals": "C5H10N2O3" }
+   }
+  },
+  {
+   "name": "PEPTIDE $\\mathrm{C_{34}H_{53}N_7O_{15}}$: textbook $[\\mathrm{M+H}]^+$ 800.3672, $y_1$ 148.0604, $b_2$ 227.1026, $y_2$ 263.0874 (4 decimals, abs $5 \\times 10^{-5}$); $M$ and 2+ m/z closed form from element masses (rel $10^{-9}$)",
+   "inputs": { "sequence": "PEPTIDE", "precursor_charge": 2 },
+   "expect": {
+    "mh_mz": { "value": 800.3672, "abs_tol": 5e-5 },
+    "series_mz.y.0": { "value": 148.0604, "abs_tol": 5e-5 },
+    "series_mz.b.1": { "value": 227.1026, "abs_tol": 5e-5 },
+    "series_mz.y.1": { "value": 263.0874, "abs_tol": 5e-5 },
+    "neutral_mass_Da": { "value": 799.35996403275, "rel_tol": 1e-9 },
+    "precursor_mz": { "value": 400.687258482996, "rel_tol": 1e-9 },
+    "formula_unmodified": { "equals": "C34H53N7O15" },
+    "complement_residual_max_Da": { "max": 1e-9 }
+   }
+  },
+  {
+   "name": "a/c/x/z/z+1 offsets (Roepstorff-Fohlman/Biemann), closed form for GA: $a_1$ = Gly immonium $\\mathrm{CH_4N^+}$ 30.033826, $c_1$ 75.055289, $x_1 = y_1 + \\mathrm{CO} - 2\\mathrm{H}$ 116.034219, $z_1 = y_1 - \\mathrm{NH_3}$ 73.028406, z+1 = $z_1 + \\mathrm{H}$ 74.036231; rel $10^{-9}$",
+   "inputs": { "sequence": "GA", "ion_types": ["a", "c", "x", "z", "zdot"] },
+   "expect": {
+    "series_mz.a.0": { "value": 30.033825567741, "rel_tol": 1e-9 },
+    "series_mz.c.0": { "value": 75.055289288431, "rel_tol": 1e-9 },
+    "series_mz.x.0": { "value": 116.03421949091098, "rel_tol": 1e-9 },
+    "series_mz.z.0": { "value": 73.028405834681, "rel_tol": 1e-9 },
+    "series_mz.zdot.0": { "value": 74.036230866911, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "modifications, closed form by composition: ACDK with fixed carbamidomethyl C (+$\\mathrm{C_2H_3NO}$) = $\\mathrm{C_{18}H_{32}N_6O_8S}$, $[\\mathrm{M+H}]^+$ 493.207510 ($z=1$ so precursor m/z equals it); rel $10^{-9}$",
+   "inputs": { "sequence": "ACDK", "fixed_mods": { "C": "C2H3NO" }, "precursor_charge": 1 },
+   "expect": {
+    "mh_mz": { "value": 493.207509655521, "rel_tol": 1e-9 },
+    "precursor_mz": { "value": 493.207509655521, "rel_tol": 1e-9 },
+    "modified": { "equals": true }
+   }
+  },
+  {
+   "name": "variable phospho on S1 of SAK (+$\\mathrm{HPO_3}$), closed form $\\mathrm{C_{12}H_{25}N_4O_8P}$ $[\\mathrm{M+H}]^+$ 385.148277; rel $10^{-9}$",
+   "inputs": { "sequence": "SAK", "variable_mods": [{ "position": 1, "formula": "HPO3" }], "precursor_charge": 1 },
+   "expect": {
+    "mh_mz": { "value": 385.148277245071, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "doubly charged fragment, closed form: PEPTIDE $y_2^{2+} = (\\mathrm{D} + \\mathrm{E} + \\mathrm{H_2O} + 2\\,\\text{proton})/2 = 132.047327$; rel $10^{-9}$",
+   "inputs": { "sequence": "PEPTIDE", "ion_types": ["y"], "charges": [1, 2] },
+   "expect": {
+    "ions.3.mz": { "value": 132.047326865156, "rel_tol": 1e-9 },
+    "ions.3.name": { "equals": "y2(2+)" }
+   }
+  },
+  {
+   "name": "matching, exact by construction: PEPTIDE peaks at $b_2$ +10 ppm, $y_1$ +10, $y_2$ -10, $y_3$ +30 (outside 20 ppm), 500 (decoy) $\\to$ 3 of 5 peaks, bonds 2,5,6 of 6 (coverage 0.5), mean 10/3 ppm, rms 10 ppm, intensity 200/250; ppm abs $10^{-6}$",
+   "inputs": {
+    "sequence": "PEPTIDE",
+    "charges": [1],
+    "tolerance_ppm": 20,
+    "observed_mz": [227.10490443131505, 148.0619148437434, 263.08474638991845, 376.1827263854583, 500.0],
+    "observed_intensity": [100, 50, 50, 25, 25]
+   },
+   "expect": {
+    "peaks_matched": { "value": 3, "abs_tol": 0 },
+    "peaks_explained_fraction": { "value": 0.6, "rel_tol": 1e-12 },
+    "bonds_covered": { "value": 3, "abs_tol": 0 },
+    "sequence_coverage": { "value": 0.5, "rel_tol": 1e-12 },
+    "mean_error_ppm": { "value": 3.3333333333333335, "abs_tol": 1e-6 },
+    "rms_error_ppm": { "value": 10.0, "abs_tol": 1e-6 },
+    "max_abs_error_ppm": { "value": 10.0, "abs_tol": 1e-6 },
+    "intensity_explained_fraction": { "value": 0.8, "rel_tol": 1e-12 },
+    "ladder": { "equals": "P.E|P.T.I|D|E" }
+   }
+  }
+ ],
+ "present": {
+  "title": "Peptide fragment ions",
+  "key": [
+   { "key": "sequence", "label": "Sequence" },
+   { "key": "mh_mz", "label": "[M+H]+ m/z", "digits": 5 },
+   { "key": "precursor_mz", "label": "Precursor m/z", "digits": 5 },
+   { "key": "neutral_mass_Da", "label": "Monoisotopic mass", "unit": "Da", "digits": 5 },
+   { "key": "sequence_coverage", "label": "Bond coverage", "unit": "%", "scale": 100, "digits": 1 },
+   { "key": "peaks_matched", "label": "Peaks matched", "digits": 0 },
+   { "key": "rms_error_ppm", "label": "RMS mass error", "unit": "ppm", "digits": 2 }
+  ],
+  "tables": [
+   { "key": "ions", "title": "Fragment ions", "row": "Ion", "columns": [
+     { "key": "fragment", "label": "Fragment" },
+     { "key": "mz", "label": "m/z", "digits": 5 },
+     { "key": "matched", "label": "Matched" },
+     { "key": "error_ppm", "label": "Error", "unit": "ppm", "digits": 2 }
+   ] },
+   { "key": "peaks", "title": "Observed peaks", "row": "Peak", "flag": "matched", "columns": [
+     { "key": "observed_mz", "label": "Observed m/z", "digits": 5 },
+     { "key": "ion", "label": "Ion" },
+     { "key": "error_ppm", "label": "Error", "unit": "ppm", "digits": 2 }
+   ] }
+  ],
+  "levers": [
+   { "key": "sequence", "label": "Sequence" },
+   { "key": "charges", "label": "Fragment charges" },
+   { "key": "tolerance_ppm", "label": "Tolerance", "unit": "ppm" },
+   { "key": "precursor_charge", "label": "Precursor charge" }
+  ],
+  "notes": ["Monoisotopic masses only; no isotope envelope, no neutral losses beyond the series definitions. Leucine and isoleucine are indistinguishable."]
+ }
+}

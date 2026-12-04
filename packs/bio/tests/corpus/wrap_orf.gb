@@ -1,0 +1,68 @@
+LOCUS       WRAPORF1                1001 bp    DNA     circular SYN 08-NOV-2026
+DEFINITION  Hand-made 1001 bp circular record with an ORF across the origin.
+ACCESSION   WRAPORF1
+VERSION     WRAPORF1.1
+KEYWORDS    .
+SOURCE      synthetic construct
+  ORGANISM  synthetic construct
+            other sequences; artificial sequences.
+FEATURES             Location/Qualifiers
+     source          1..1001
+                     /organism="synthetic construct"
+     CDS             join(901..1001,1..145)
+                     /codon_start=1
+                     /transl_table=11
+                     /translation="MSLNYYIWFTDLRSRRVPAGYRYAIACNNVFVVLLVVGAVLIFEVLALSNACTGLRGRTWCQRAFTEDSRTHPRRKSWTAI"
+ORIGIN
+        1 gcttgtcgta ggcgctgttt tgatattcga agtgttagct ttgagcaacg catgtacggg
+       61 attacggggt agaacgtggt gtcaacgtgc cttcacagag gattcacgca cccatccgag
+      121 gcgcaagagc tggacggcga tctaaatgcc tcaagtcagc aacgtatacc atggaacatc
+      181 gaaggtatgg ttggcagcca cggaaaaaca cttatacgaa atcctccagg gtataggtta
+      241 ctctgcagtt ccccgagtaa tgggaagtct gccagtgtaa tctcgtactt aatatacaag
+      301 acgcagaacc atgcggatgt tgcactcaag tacaagacta tgtaccctag tcgcatgcgg
+      361 gacgtaatac ttaacatttc ttatttttgc tattggacca ccgatctgac tgaaacagcc
+      421 aggtcaggat acttctttcc acggtaaccg gctaatcatg atcacttttt taactgaacc
+      481 tgtggaaccg cggtacacct tgctaagacg cgatagtcat tgcgccaccg gtagatcgct
+      541 ccagtggaca ggatgggatc cgctctttct tcacgcgtga tatggtgctg ccaacccaaa
+      601 tttgagtcga aggaagaacc ggatcgtcat gttcatgtgg gacagctgtt cgtcaacaaa
+      661 atgcccatcg tgcccgtgac cggaatataa taataacgat acgttttaaa ggctggttgt
+      721 taacggtcgg gctttccgca tattaatcgt agggagatca ccctaggtcc actcctctca
+      781 gatcaagggc cacgagcgcg cgttaggcct tgagaccgac ccgcgggaac acgtggaaaa
+      841 ctcgccccgc gcagtcagca aacatgacgg gggctcagat cgcaaaccga cttgtgctac
+      901 atgtcattga attactacat atggtttacc gatttacgat caaggcgggt gcctgcaggc
+      961 tatcgctatg caatagcgtg taataacgtt tttgtcgttt t
+//
+LOCUS       WRAPORF2                1001 bp    DNA     circular SYN 08-NOV-2026
+DEFINITION  Hand-made 1001 bp circular record with an ORF across the origin.
+ACCESSION   WRAPORF2
+VERSION     WRAPORF2.1
+KEYWORDS    .
+SOURCE      synthetic construct
+  ORGANISM  synthetic construct
+            other sequences; artificial sequences.
+FEATURES             Location/Qualifiers
+     source          1..1001
+                     /organism="synthetic construct"
+     CDS             complement(join(857..1001,1..101))
+                     /codon_start=1
+                     /transl_table=11
+                     /translation="MSLNYYIWFTDLRSRRVPAGYRYAIACNNVFVVLLVVGAVLIFEVLALSNACTGLRGRTWCQRAFTEDSRTHPRRKSWTAI"
+ORIGIN
+        1 aaaacgacaa aaacgttatt acacgctatt gcatagcgat agcctgcagg cacccgcctt
+       61 gatcgtaaat cggtaaacca tatgtagtaa ttcaatgaca tgtagcacaa gtcggtttgc
+      121 gatctgagcc cccgtcatgt ttgctgactg cgcggggcga gttttccacg tgttcccgcg
+      181 ggtcggtctc aaggcctaac gcgcgctcgt ggcccttgat ctgagaggag tggacctagg
+      241 gtgatctccc tacgattaat atgcggaaag cccgaccgtt aacaaccagc ctttaaaacg
+      301 tatcgttatt attatattcc ggtcacgggc acgatgggca ttttgttgac gaacagctgt
+      361 cccacatgaa catgacgatc cggttcttcc ttcgactcaa atttgggttg gcagcaccat
+      421 atcacgcgtg aagaaagagc ggatcccatc ctgtccactg gagcgatcta ccggtggcgc
+      481 aatgactatc gcgtcttagc aaggtgtacc gcggttccac aggttcagtt aaaaaagtga
+      541 tcatgattag ccggttaccg tggaaagaag tatcctgacc tggctgtttc agtcagatcg
+      601 gtggtccaat agcaaaaata agaaatgtta agtattacgt cccgcatgcg actagggtac
+      661 atagtcttgt acttgagtgc aacatccgca tggttctgcg tcttgtatat taagtacgag
+      721 attacactgg cagacttccc attactcggg gaactgcaga gtaacctata ccctggagga
+      781 tttcgtataa gtgtttttcc gtggctgcca accatacctt cgatgttcca tggtatacgt
+      841 tgctgacttg aggcatttag atcgccgtcc agctcttgcg cctcggatgg gtgcgtgaat
+      901 cctctgtgaa ggcacgttga caccacgttc taccccgtaa tcccgtacat gcgttgctca
+      961 aagctaacac ttcgaatatc aaaacagcgc ctacgacaag c
+//

@@ -1,0 +1,176 @@
+{
+ "name": "bode_margins",
+ "version": "0.1.1",
+ "summary": "Frequency response of an open loop $L(s) = \\text{gain} \\cdot \\text{num}(s)/\\text{den}(s) \\cdot \\exp(-s T)$ on a log sweep: gain and phase margins with their crossover frequencies, delay margin, $-3$ dB bandwidth and resonant peak of $L$, unity-feedback closed-loop and sensitivity peaks, closed-loop stability by Routh (and delay margin when $T > 0$); bode.csv and crossovers.csv.",
+ "command": [
+  "{dir}/bin/bench-bode-margins"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-bode-margins"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "num": { "type": "array", "items": { "type": "number", "unit": "1" }, "description": "Numerator coefficients, highest power of $s$ first: [1, 2] is $s + 2$. Up to degree 30.", "default": [1] },
+   "den": { "type": "array", "items": { "type": "number", "unit": "1" }, "description": "Denominator coefficients, highest power of $s$ first: [1, 3, 2, 0] is $s^3 + 3 s^2 + 2 s$. Up to degree 30." },
+   "gain": { "type": "number", "unit": "1", "default": 1.0, "description": "Loop gain $K$ multiplying num/den; any finite non-zero number (negative flips the sign)." },
+   "dead_time_s": { "type": "number", "unit": "s", "default": 0.0, "minimum": 0.0, "description": "Pure dead time $T$: the loop is multiplied by $\\exp(-s T)$." },
+   "w_min_rad_s": { "type": "number", "unit": "rad/s", "default": 0.001, "minimum": 1e-9, "maximum": 1e9, "description": "Lowest sweep frequency." },
+   "w_max_rad_s": { "type": "number", "unit": "rad/s", "default": 1000.0, "minimum": 1e-9, "maximum": 1e9, "description": "Highest sweep frequency (above w_min_rad_s)." },
+   "points_per_decade": { "type": "number", "unit": "1", "default": 100, "minimum": 10, "maximum": 2000, "description": "Base sweep density; the sweep is refined further wherever the phase turns fast." },
+   "eval_w_rad_s": { "type": "number", "unit": "rad/s", "minimum": 1e-9, "maximum": 1e9, "description": "Optional: one frequency (inside the sweep) at which to report gain and phase of $L$." }
+  },
+  "required": ["den"]
+ },
+ "outputs": {
+  "gain_margin": { "unit": "1" },
+  "gain_margin_dB": { "description": "Decibels ($20 \\log_{10}$ of the ratio); dB is not in the kernel's unit table, so no unit is declared." },
+  "phase_crossover_rad_s": { "unit": "rad/s" },
+  "phase_margin_deg": { "unit": "deg" },
+  "gain_crossover_rad_s": { "unit": "rad/s" },
+  "delay_margin_s": { "unit": "s" },
+  "closed_loop_stable": { "description": "true/false, or null when not decided (see stability_basis)." },
+  "stability_basis": { "description": "How closed_loop_stable was decided." },
+  "closed_loop_rhp_poles_no_dead_time": { "unit": "1" },
+  "open_loop_rhp_poles": { "unit": "1" },
+  "dc_gain": { "unit": "1" },
+  "dc_gain_dB": { "description": "Decibels ($20 \\log_{10}$ of the ratio); dB is not in the kernel's unit table, so no unit is declared." },
+  "bandwidth_rad_s": { "unit": "rad/s", "description": "First frequency where $|L|$ falls 3.0103 dB below its DC gain." },
+  "peak_gain": { "unit": "1" },
+  "peak_gain_dB": { "description": "Decibels ($20 \\log_{10}$ of the ratio); dB is not in the kernel's unit table, so no unit is declared." },
+  "resonant_peak": { "unit": "1", "description": "Largest $|L|$ inside the sweep divided by $|L(0)|$, when above 1." },
+  "resonant_peak_dB": { "description": "Decibels ($20 \\log_{10}$ of the ratio); dB is not in the kernel's unit table, so no unit is declared." },
+  "resonant_rad_s": { "unit": "rad/s" },
+  "closed_loop_peak": { "unit": "1", "description": "Largest $|L/(1+L)|$ in the sweep." },
+  "closed_loop_peak_rad_s": { "unit": "rad/s" },
+  "closed_loop_bandwidth_rad_s": { "unit": "rad/s" },
+  "sensitivity_peak": { "unit": "1", "description": "Largest $|1/(1+L)|$ in the sweep ($M_s$)." },
+  "sensitivity_peak_rad_s": { "unit": "rad/s" },
+  "gain_at_w": { "unit": "1" },
+  "gain_at_w_dB": { "description": "Decibels ($20 \\log_{10}$ of the ratio); dB is not in the kernel's unit table, so no unit is declared." },
+  "phase_at_w_deg": { "unit": "deg" },
+  "gain_crossover_count": { "unit": "1" },
+  "phase_crossover_count": { "unit": "1" },
+  "sweep_points": { "unit": "1" },
+  "warnings": { "description": "Caveats in words: crossovers outside the sweep, open-loop right-half-plane poles, undecided stability." },
+  "crossovers": {
+   "units": {
+    "*.w_rad_s": "rad/s",
+    "*.phase_margin_deg": "deg",
+    "*.gain_margin": "1",
+    "*.phase_deg": "deg"
+   }
+  },
+  "bode.csv": { "columns": ["w_rad_s", "gain", "gain_dB", "phase_deg", "real", "imag", "closed_loop_gain_dB", "sensitivity_dB"] },
+  "crossovers.csv": { "columns": ["kind", "w_rad_s", "phase_deg", "gain_dB", "margin", "margin_unit"] }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "textbook $K/(s(s+1)(s+2))$, $K=1$: phase crossover at $\\sqrt{2}$ rad/s, gain margin $6/K = 6 = 20 \\log_{10} 6 = 15.563025\\,\\mathrm{dB}$ (closed form, rel $10^{-6}$)",
+   "inputs": { "num": [1], "den": [1, 3, 2, 0], "gain": 1.0 },
+   "expect": {
+    "phase_crossover_rad_s": { "value": 1.4142135623730951, "rel_tol": 1e-6 },
+    "gain_margin": { "value": 6.0, "rel_tol": 1e-6 },
+    "gain_margin_dB": { "value": 15.563025007672874, "rel_tol": 1e-6 },
+    "closed_loop_stable": { "equals": true }
+   }
+  },
+  {
+   "name": "Routh limit of $K/(s(s+1)(s+2))$ is $K = 6$: at $K=10$ the closed loop is unstable and the gain margin is $6/K = 0.6$ (closed form, rel $10^{-6}$)",
+   "inputs": { "num": [1], "den": [1, 3, 2, 0], "gain": 10.0 },
+   "expect": {
+    "gain_margin": { "value": 0.6, "rel_tol": 1e-6 },
+    "phase_crossover_rad_s": { "value": 1.4142135623730951, "rel_tol": 1e-6 },
+    "closed_loop_stable": { "equals": false }
+   }
+  },
+  {
+   "name": "first-order lag $1/(s+1)$ at its corner $\\omega = 1$: $-10 \\log_{10} 2 = -3.0103\\,\\mathrm{dB}$ and $-45^\\circ$; $-3$ dB bandwidth = 1 rad/s (closed form, rel $10^{-6}$)",
+   "inputs": { "num": [1], "den": [1, 1], "eval_w_rad_s": 1.0 },
+   "expect": {
+    "gain_at_w_dB": { "value": -3.010299956639812, "rel_tol": 1e-6 },
+    "phase_at_w_deg": { "value": -45.0, "rel_tol": 1e-6 },
+    "bandwidth_rad_s": { "value": 1.0, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "integrator $1/s$: $|L| = 1$ at $\\omega = 1$ rad/s, phase margin $90^\\circ$, delay margin $\\pi/2$ s, no phase crossover (closed form, rel $10^{-6}$)",
+   "inputs": { "num": [1], "den": [1, 0] },
+   "expect": {
+    "gain_crossover_rad_s": { "value": 1.0, "rel_tol": 1e-6 },
+    "phase_margin_deg": { "value": 90.0, "rel_tol": 1e-6 },
+    "delay_margin_s": { "value": 1.5707963267948966, "rel_tol": 1e-6 },
+    "phase_crossover_count": { "equals": 0 }
+   }
+  },
+  {
+   "name": "integrator with dead time $T = 0.5\\,\\mathrm{s}$: phase margin $90^\\circ - T\\,\\mathrm{rad} = 61.352110^\\circ$ at $\\omega = 1$; phase crossover at $\\pi/(2T) = \\pi$ rad/s with gain margin $\\pi/(2T) = \\pi$; delay margin $\\pi/2 - T$ (closed form, rel $10^{-6}$)",
+   "inputs": { "num": [1], "den": [1, 0], "dead_time_s": 0.5 },
+   "expect": {
+    "phase_margin_deg": { "value": 61.35211024345884, "rel_tol": 1e-6 },
+    "gain_crossover_rad_s": { "value": 1.0, "rel_tol": 1e-6 },
+    "phase_crossover_rad_s": { "value": 3.141592653589793, "rel_tol": 1e-6 },
+    "gain_margin": { "value": 3.141592653589793, "rel_tol": 1e-6 },
+    "delay_margin_s": { "value": 1.0707963267948966, "rel_tol": 1e-6 },
+    "closed_loop_stable": { "equals": true }
+   }
+  },
+  {
+   "name": "second order $\\omega_n^2/(s^2 + 2 \\zeta \\omega_n s + \\omega_n^2)$, $\\omega_n = 2$, $\\zeta = 0.3$: resonant peak $1/(2 \\zeta \\sqrt{1-\\zeta^2}) = 1.7471414$ at $\\omega_n \\sqrt{1-2\\zeta^2} = 1.8110770$ rad/s; bandwidth $\\omega_n \\sqrt{1-2\\zeta^2+\\sqrt{4\\zeta^4-4\\zeta^2+2}} = 2.9073789$ rad/s (closed forms, rel $10^{-6}$; the peak frequency is found by golden section, good to $\\sim 10^{-8}$ relative)",
+   "inputs": { "num": [4], "den": [1, 1.2, 4] },
+   "expect": {
+    "resonant_peak": { "value": 1.7471413945365304, "rel_tol": 1e-6 },
+    "resonant_peak_dB": { "value": 4.846561069116191, "rel_tol": 1e-6 },
+    "resonant_rad_s": { "value": 1.8110770276274835, "rel_tol": 1e-6 },
+    "bandwidth_rad_s": { "value": 2.907378924616588, "rel_tol": 1e-6 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Bode margins",
+  "verdict": {
+   "ok": "closed_loop_stable",
+   "warnings": "warnings",
+   "pass": "Closed loop stable under unity feedback",
+   "fail": "Closed loop unstable",
+   "detail": { "key": "phase_margin_deg", "label": "phase margin", "unit": "deg", "digits": 3 }
+  },
+  "key": [
+   { "key": "gain_margin_dB", "label": "Gain margin", "unit": "dB", "digits": 4 },
+   { "key": "phase_crossover_rad_s", "label": "Phase crossover", "unit": "rad/s", "digits": 4 },
+   { "key": "phase_margin_deg", "label": "Phase margin", "unit": "deg", "digits": 4 },
+   { "key": "gain_crossover_rad_s", "label": "Gain crossover", "unit": "rad/s", "digits": 4 },
+   { "key": "delay_margin_s", "label": "Delay margin", "unit": "s", "digits": 4 },
+   { "key": "bandwidth_rad_s", "label": "Open-loop -3 dB bandwidth", "unit": "rad/s", "digits": 4 },
+   { "key": "resonant_peak_dB", "label": "Resonant peak of L", "unit": "dB", "digits": 4 },
+   { "key": "closed_loop_bandwidth_rad_s", "label": "Closed-loop bandwidth", "unit": "rad/s", "digits": 4 },
+   { "key": "sensitivity_peak", "label": "Sensitivity peak Ms", "digits": 4 },
+   { "key": "stability_basis", "label": "Stability decided by" }
+  ],
+  "tables": [
+   {
+    "key": "crossovers",
+    "title": "Every crossover in the sweep",
+    "row": "Crossover",
+    "columns": [
+     { "key": "w_rad_s", "label": "w", "unit": "rad/s", "digits": 5 },
+     { "key": "phase_margin_deg", "label": "Phase margin", "unit": "deg", "digits": 4 },
+     { "key": "gain_margin_dB", "label": "Gain margin", "unit": "dB", "digits": 4 },
+     { "key": "phase_deg", "label": "Phase", "unit": "deg", "digits": 4 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "gain", "label": "Loop gain K" },
+   { "key": "dead_time_s", "label": "Dead time", "unit": "s" },
+   { "key": "w_max_rad_s", "label": "Sweep top", "unit": "rad/s" }
+  ],
+  "notes": [
+   "Margins are for unity negative feedback around L. With open-loop right-half-plane poles, read them with the Nyquist count.",
+   "Curves: out/bode.csv (gain, phase, Nyquist real/imag, closed-loop and sensitivity gain); out/crossovers.csv."
+  ]
+ }
+}

@@ -1,0 +1,893 @@
+{
+ "recorded_at": "2026-12-02T10:59:44Z",
+ "studies": [
+  {
+   "name": "Patent claim test",
+   "note": "",
+   "records": 16,
+   "runs": 16,
+   "sweeps": 0,
+   "instruments": {
+    "strip": 16
+   },
+   "run_seconds_summed": 19.6,
+   "first": 1795279404.647961,
+   "last": 1795279455.565762
+  },
+  {
+   "name": "HV-1 motor vibration harvester",
+   "note": "Design a self-powered vibration sensor's harvester for a 1480 rpm motor (24.7 Hz, 2.8 mm/s RMS), on the tilted-clamp buckled strip of the patent application: size it, check stress and fatigue, estimate power, write the manufacture spec.",
+   "records": 36,
+   "runs": 36,
+   "sweeps": 0,
+   "instruments": {
+    "draft": 5,
+    "fatigue": 6,
+    "plot": 1,
+    "resonator": 6,
+    "solid": 1,
+    "strip": 17
+   },
+   "run_seconds_summed": 31.0,
+   "first": 1795279734.368382,
+   "last": 1795283452.194531
+  },
+  {
+   "name": "HV-1-repairs-materials",
+   "note": "",
+   "records": 18,
+   "runs": 18,
+   "sweeps": 0,
+   "instruments": {
+    "fatigue": 8,
+    "material": 8,
+    "strip": 2
+   },
+   "run_seconds_summed": 2.4,
+   "first": 1795283715.59182,
+   "last": 1795283719.149324
+  },
+  {
+   "name": "HV-1-repairs-tolerance",
+   "note": "",
+   "records": 201,
+   "runs": 200,
+   "sweeps": 1,
+   "instruments": {
+    "strip": 200
+   },
+   "run_seconds_summed": 196.7,
+   "first": 1795284015.308816,
+   "last": 1795284040.530361
+  },
+  {
+   "name": "HV-1-repairs-dynamics",
+   "note": "",
+   "records": 10,
+   "runs": 10,
+   "sweeps": 0,
+   "instruments": {
+    "dynamics": 9,
+    "strip": 1
+   },
+   "run_seconds_summed": 382.7,
+   "first": 1795287666.289652,
+   "last": 1795367770.504172
+  },
+  {
+   "name": "HV-1-redesign-R0",
+   "note": "",
+   "records": 115,
+   "runs": 113,
+   "sweeps": 2,
+   "instruments": {
+    "beam": 1,
+    "dynamics": 66,
+    "strip": 45,
+    "transducer": 1
+   },
+   "run_seconds_summed": 396.8,
+   "first": 1795367876.405492,
+   "last": 1795371623.844407
+  },
+  {
+   "name": "HV-1 drawings from the solid model",
+   "note": "",
+   "records": 2,
+   "runs": 2,
+   "sweeps": 0,
+   "instruments": {
+    "drawing": 1,
+    "solid": 1
+   },
+   "run_seconds_summed": 16.2,
+   "first": 1795368210.937586,
+   "last": 1795368232.823459
+  },
+  {
+   "name": "HV-2 motor vibration harvester",
+   "note": "HV-2: a spring-steel cantilever with a PZT-5A patch and a tungsten tip mass for a 1480 rpm motor (24.667 Hz, 2.8 mm/s RMS, 30 microwatts). Replaces HV-1 (R0 of the roadmap).",
+   "records": 331,
+   "runs": 322,
+   "sweeps": 9,
+   "instruments": {
+    "circuit": 70,
+    "drawing": 2,
+    "dynamics": 20,
+    "fatigue": 3,
+    "material": 3,
+    "solid": 7,
+    "transducer": 217
+   },
+   "run_seconds_summed": 310.7,
+   "first": 1795371947.666146,
+   "last": 1795373993.911679
+  }
+ ],
+ "totals": {
+  "records": 729,
+  "runs": 717,
+  "sweeps": 12,
+  "run_seconds_summed": 1356.0,
+  "first": 1795279404.647961,
+  "last": 1795373993.911679,
+  "hours_first_to_last": 26.3,
+  "first_date": "2026-11-21",
+  "last_date": "2026-11-23",
+  "not_ok": 9
+ },
+ "readings": {
+  "budget_uW": {
+   "value": 30,
+   "run": "r0551",
+   "instrument": "resonator",
+   "reading": "inputs.power_budget_uW",
+   "status": "ok",
+   "duration_s": 0.219,
+   "time": 1795280233.94253
+  },
+  "motor_Hz": {
+   "value": 24.667,
+   "run": "r0551",
+   "instrument": "resonator",
+   "reading": "inputs.natural_frequency_Hz",
+   "status": "ok",
+   "duration_s": 0.219,
+   "time": 1795280233.94253
+  },
+  "vibration_mmps": {
+   "value": 2.8,
+   "run": "r0551",
+   "instrument": "resonator",
+   "reading": "inputs.velocity_rms_mmps",
+   "status": "ok",
+   "duration_s": 0.219,
+   "time": 1795280233.94253
+  },
+  "speed_drift_pct": {
+   "value": 1.2,
+   "run": "r0551",
+   "instrument": "resonator",
+   "reading": "inputs.detune_pct",
+   "status": "ok",
+   "duration_s": 0.219,
+   "time": 1795280233.94253
+  },
+  "damping_assumed": {
+   "value": 0.01,
+   "run": "r0551",
+   "instrument": "resonator",
+   "reading": "inputs.zeta_mech",
+   "status": "ok",
+   "duration_s": 0.219,
+   "time": 1795280233.94253
+  },
+  "hv1_first_uW": {
+   "value": 253.65226750570073,
+   "run": "r0551",
+   "instrument": "resonator",
+   "reading": "values.power_uW",
+   "status": "ok",
+   "duration_s": 0.219,
+   "time": 1795280233.94253
+  },
+  "hv1_first_margin": {
+   "value": 8.455075583523358,
+   "run": "r0551",
+   "instrument": "resonator",
+   "reading": "values.margin",
+   "status": "ok",
+   "duration_s": 0.219,
+   "time": 1795280233.94253
+  },
+  "hv1_full_uW": {
+   "value": 52.33992061759433,
+   "run": "r0857",
+   "instrument": "dynamics",
+   "reading": "values.power_uW",
+   "status": "ok",
+   "duration_s": 2.132,
+   "time": 1795367442.849748
+  },
+  "hv1_patch_uW": {
+   "value": 13.784141497490953,
+   "run": "r0859",
+   "instrument": "dynamics",
+   "reading": "values.power_load_uW",
+   "status": "ok",
+   "duration_s": 323.141,
+   "time": 1795367447.12413
+  },
+  "linear_peak_uW": {
+   "value": 253.19656704999,
+   "run": "r0994",
+   "instrument": "dynamics",
+   "reading": "values.peak_power_uW",
+   "status": "ok",
+   "duration_s": 13.909,
+   "time": 1795369217.663467
+  },
+  "strip_peak_uW": {
+   "value": 261.30276450208385,
+   "run": "r0997",
+   "instrument": "dynamics",
+   "reading": "values.peak_power_uW",
+   "status": "ok",
+   "duration_s": 15.426,
+   "time": 1795369217.663549
+  },
+  "strip_peak_Hz": {
+   "value": 24.6,
+   "run": "r0997",
+   "instrument": "dynamics",
+   "reading": "values.peak_power_frequency_Hz",
+   "status": "ok",
+   "duration_s": 15.426,
+   "time": 1795369217.663549
+  },
+  "hv2_resistor_uW": {
+   "value": 222.3170651009115,
+   "run": "r1078",
+   "instrument": "dynamics",
+   "reading": "values.power_load_uW",
+   "status": "ok",
+   "duration_s": 11.349,
+   "time": 1795372079.486978
+  },
+  "hv2_resistor_slow_uW": {
+   "value": 122.35081599910033,
+   "run": "r1079",
+   "instrument": "dynamics",
+   "reading": "values.power_load_uW",
+   "status": "ok",
+   "duration_s": 1.111,
+   "time": 1795372091.212222
+  },
+  "hv2_resistor_fast_uW": {
+   "value": 139.7351784300729,
+   "run": "r1080",
+   "instrument": "dynamics",
+   "reading": "values.power_load_uW",
+   "status": "ok",
+   "duration_s": 1.11,
+   "time": 1795372092.717949
+  },
+  "hv2_resistor_double_damping_slow_uW": {
+   "value": 59.302723724012274,
+   "run": "r1084",
+   "instrument": "dynamics",
+   "reading": "values.power_load_uW",
+   "status": "ok",
+   "duration_s": 1.014,
+   "time": 1795372136.41336
+  },
+  "hv2_store_uW": {
+   "value": 138.0658594903266,
+   "run": "r1688",
+   "instrument": "circuit",
+   "reading": "values.measures.p_store",
+   "status": "ok",
+   "duration_s": 1.259,
+   "time": 1795373918.629719
+  },
+  "hv2_store_slow_uW": {
+   "value": 75.42691089547456,
+   "run": "r1704",
+   "instrument": "circuit",
+   "reading": "values.measures.p_store",
+   "status": "ok",
+   "duration_s": 1.123,
+   "time": 1795373924.369532
+  },
+  "hv2_store_worst_uW": {
+   "value": 36.060966453289005,
+   "run": "r1711",
+   "instrument": "circuit",
+   "reading": "values.measures.p_store",
+   "status": "ok",
+   "duration_s": 1.275,
+   "time": 1795373927.499323
+  },
+  "tolerance_units": {
+   "value": 200,
+   "run": "r1097",
+   "instrument": "sweep",
+   "reading": "values.members",
+   "status": "ok",
+   "duration_s": 14.304,
+   "time": 1795372162.991901
+  },
+  "tolerance_p5_Hz": {
+   "value": 23.125471312852287,
+   "run": "r1097",
+   "instrument": "sweep",
+   "reading": "values.stats.sc_frequency_Hz.p5",
+   "status": "ok",
+   "duration_s": 14.304,
+   "time": 1795372162.991901
+  },
+  "tolerance_p95_Hz": {
+   "value": 25.967085663632634,
+   "run": "r1097",
+   "instrument": "sweep",
+   "reading": "values.stats.sc_frequency_Hz.p95",
+   "status": "ok",
+   "duration_s": 14.304,
+   "time": 1795372162.991901
+  },
+  "drawing_sheets": {
+   "value": 9,
+   "run": "r1430",
+   "instrument": "drawing",
+   "reading": "values.n_sheets",
+   "status": "ok",
+   "duration_s": 2.046,
+   "time": 1795372618.132041
+  },
+  "drawing_dimensions": {
+   "value": 83,
+   "run": "r1430",
+   "instrument": "drawing",
+   "reading": "values.n_dimensions",
+   "status": "ok",
+   "duration_s": 2.046,
+   "time": 1795372618.132041
+  }
+ },
+ "curves": {
+  "linear": {
+   "run": "r0994",
+   "points": [
+    [
+     "up",
+     23.6,
+     39.41
+    ],
+    [
+     "up",
+     23.7,
+     46.83
+    ],
+    [
+     "up",
+     23.8,
+     56.2
+    ],
+    [
+     "up",
+     23.9,
+     68.13
+    ],
+    [
+     "up",
+     24.0,
+     83.41
+    ],
+    [
+     "up",
+     24.1,
+     102.95
+    ],
+    [
+     "up",
+     24.2,
+     127.61
+    ],
+    [
+     "up",
+     24.3,
+     157.63
+    ],
+    [
+     "up",
+     24.4,
+     191.51
+    ],
+    [
+     "up",
+     24.5,
+     224.36
+    ],
+    [
+     "up",
+     24.6,
+     247.7
+    ],
+    [
+     "up",
+     24.7,
+     253.2
+    ],
+    [
+     "up",
+     24.8,
+     239.1
+    ],
+    [
+     "up",
+     24.9,
+     211.67
+    ],
+    [
+     "up",
+     25.0,
+     179.72
+    ],
+    [
+     "up",
+     25.1,
+     149.45
+    ],
+    [
+     "up",
+     25.2,
+     123.54
+    ],
+    [
+     "up",
+     25.3,
+     102.41
+    ],
+    [
+     "up",
+     25.4,
+     85.53
+    ],
+    [
+     "up",
+     25.5,
+     72.11
+    ],
+    [
+     "up",
+     25.6,
+     61.42
+    ],
+    [
+     "up",
+     25.7,
+     52.84
+    ],
+    [
+     "up",
+     25.8,
+     45.9
+    ],
+    [
+     "down",
+     25.8,
+     45.9
+    ],
+    [
+     "down",
+     25.7,
+     52.84
+    ],
+    [
+     "down",
+     25.6,
+     61.42
+    ],
+    [
+     "down",
+     25.5,
+     72.11
+    ],
+    [
+     "down",
+     25.4,
+     85.53
+    ],
+    [
+     "down",
+     25.3,
+     102.41
+    ],
+    [
+     "down",
+     25.2,
+     123.54
+    ],
+    [
+     "down",
+     25.1,
+     149.45
+    ],
+    [
+     "down",
+     25.0,
+     179.72
+    ],
+    [
+     "down",
+     24.9,
+     211.67
+    ],
+    [
+     "down",
+     24.8,
+     239.1
+    ],
+    [
+     "down",
+     24.7,
+     253.2
+    ],
+    [
+     "down",
+     24.6,
+     247.7
+    ],
+    [
+     "down",
+     24.5,
+     224.36
+    ],
+    [
+     "down",
+     24.4,
+     191.51
+    ],
+    [
+     "down",
+     24.3,
+     157.63
+    ],
+    [
+     "down",
+     24.2,
+     127.61
+    ],
+    [
+     "down",
+     24.1,
+     102.95
+    ],
+    [
+     "down",
+     24.0,
+     83.41
+    ],
+    [
+     "down",
+     23.9,
+     68.13
+    ],
+    [
+     "down",
+     23.8,
+     56.2
+    ],
+    [
+     "down",
+     23.7,
+     46.83
+    ],
+    [
+     "down",
+     23.6,
+     39.41
+    ]
+   ]
+  },
+  "strip": {
+   "run": "r0997",
+   "points": [
+    [
+     "up",
+     23.6,
+     103.16
+    ],
+    [
+     "up",
+     23.7,
+     117.25
+    ],
+    [
+     "up",
+     23.8,
+     132.42
+    ],
+    [
+     "up",
+     23.9,
+     148.56
+    ],
+    [
+     "up",
+     24.0,
+     165.5
+    ],
+    [
+     "up",
+     24.1,
+     183.03
+    ],
+    [
+     "up",
+     24.2,
+     200.89
+    ],
+    [
+     "up",
+     24.3,
+     218.7
+    ],
+    [
+     "up",
+     24.4,
+     235.86
+    ],
+    [
+     "up",
+     24.5,
+     251.18
+    ],
+    [
+     "up",
+     24.6,
+     261.3
+    ],
+    [
+     "up",
+     24.7,
+     112.2
+    ],
+    [
+     "up",
+     24.8,
+     74.12
+    ],
+    [
+     "up",
+     24.9,
+     57.33
+    ],
+    [
+     "up",
+     25.0,
+     46.8
+    ],
+    [
+     "up",
+     25.1,
+     39.4
+    ],
+    [
+     "up",
+     25.2,
+     33.88
+    ],
+    [
+     "up",
+     25.3,
+     29.58
+    ],
+    [
+     "up",
+     25.4,
+     26.14
+    ],
+    [
+     "up",
+     25.5,
+     23.33
+    ],
+    [
+     "up",
+     25.6,
+     21.0
+    ],
+    [
+     "up",
+     25.7,
+     19.03
+    ],
+    [
+     "up",
+     25.8,
+     17.35
+    ],
+    [
+     "down",
+     25.8,
+     17.35
+    ],
+    [
+     "down",
+     25.7,
+     19.03
+    ],
+    [
+     "down",
+     25.6,
+     21.0
+    ],
+    [
+     "down",
+     25.5,
+     23.33
+    ],
+    [
+     "down",
+     25.4,
+     26.14
+    ],
+    [
+     "down",
+     25.3,
+     29.58
+    ],
+    [
+     "down",
+     25.2,
+     33.88
+    ],
+    [
+     "down",
+     25.1,
+     39.4
+    ],
+    [
+     "down",
+     25.0,
+     46.8
+    ],
+    [
+     "down",
+     24.9,
+     57.33
+    ],
+    [
+     "down",
+     24.8,
+     74.12
+    ],
+    [
+     "down",
+     24.7,
+     112.2
+    ],
+    [
+     "down",
+     24.6,
+     261.3
+    ],
+    [
+     "down",
+     24.5,
+     251.18
+    ],
+    [
+     "down",
+     24.4,
+     235.86
+    ],
+    [
+     "down",
+     24.3,
+     218.7
+    ],
+    [
+     "down",
+     24.2,
+     200.89
+    ],
+    [
+     "down",
+     24.1,
+     183.03
+    ],
+    [
+     "down",
+     24.0,
+     165.5
+    ],
+    [
+     "down",
+     23.9,
+     148.56
+    ],
+    [
+     "down",
+     23.8,
+     132.42
+    ],
+    [
+     "down",
+     23.7,
+     117.25
+    ],
+    [
+     "down",
+     23.6,
+     103.16
+    ]
+   ]
+  }
+ },
+ "instruments": {
+  "beam": {
+   "runs": 1,
+   "first_commit": "2026-11-18"
+  },
+  "circuit": {
+   "runs": 70,
+   "first_commit": "2026-11-23"
+  },
+  "draft": {
+   "runs": 5,
+   "first_commit": "2026-11-18"
+  },
+  "drawing": {
+   "runs": 3,
+   "first_commit": "2026-11-22"
+  },
+  "dynamics": {
+   "runs": 95,
+   "first_commit": "2026-11-22"
+  },
+  "fatigue": {
+   "runs": 17,
+   "first_commit": "2026-11-21"
+  },
+  "material": {
+   "runs": 11,
+   "first_commit": "2026-11-21"
+  },
+  "plot": {
+   "runs": 1,
+   "first_commit": "2026-11-18"
+  },
+  "resonator": {
+   "runs": 6,
+   "first_commit": "2026-11-21"
+  },
+  "solid": {
+   "runs": 9,
+   "first_commit": "2026-11-21"
+  },
+  "strip": {
+   "runs": 281,
+   "first_commit": "2026-11-21"
+  },
+  "transducer": {
+   "runs": 218,
+   "first_commit": "2026-11-22"
+  }
+ },
+ "stale": {
+  "checked": 16,
+  "current": 0
+ },
+ "pictures": {
+  "hv1": {
+   "run": "r0569",
+   "image": "assets/case/hv1.webp"
+  },
+  "hv2": {
+   "run": "r1429",
+   "image": "assets/case/hv2.webp"
+  }
+ }
+}

@@ -1,0 +1,184 @@
+{
+ "name": "formula_from_mass",
+ "version": "0.1.1",
+ "summary": "Candidate elemental formulas (C, H, N, O, S, P, F, Cl, Br, I within limits) for a measured monoisotopic neutral mass, or an m/z with its adduct ([M+H]+, [M-H]-, [M+Na]+, [M+2H]2+, [2M+H]+ ...), within a ppm tolerance. Exhaustive search inside the element limits; ring-and-double-bond equivalents $\\mathrm{RDBE} = C - (H+X)/2 + (N+P)/2 + 1$, the nitrogen rule and H/C limits as filters; ranked by absolute ppm error. Monoisotopic masses are the single IUPAC/AME values of bench_science::iupac, the electron mass CODATA.",
+ "command": [
+  "{dir}/bin/bench-formula-from-mass"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-formula-from-mass"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "neutral_mass": { "type": "number", "minimum": 1, "maximum": 3000, "unit": "Da", "description": "Measured monoisotopic mass of the neutral molecule. Give this or mz, not both." },
+   "mz": { "type": "number", "minimum": 1, "maximum": 3000, "unit": "Da", "description": "Measured m/z of the ion (Da per elementary charge, i.e. thomson). Give this or neutral_mass, not both." },
+   "adduct": { "type": "string", "default": "[M+H]+", "description": "Ion form when mz is given: [M+H]+, [M-H]-, [M+Na]+, [M+K]+, [M+NH4]+, [M+2H]2+, [2M+H]+, [M+FA-H]-, [M-H2O+H]+, [M]+ ... $m/z = (n M + \\text{atoms added} - \\text{atoms lost} - z\\, m_e) / \\lvert z \\rvert$." },
+   "tolerance_ppm": { "type": "number", "default": 5, "minimum": 0.0001, "maximum": 1000, "description": "Half-width of the window, parts per million of the theoretical value on the measured scale." },
+   "c_max": { "type": "integer", "default": 100, "minimum": 0, "maximum": 300, "unit": "1" },
+   "h_max": { "type": "integer", "default": 200, "minimum": 0, "maximum": 600, "unit": "1" },
+   "n_max": { "type": "integer", "default": 10, "minimum": 0, "maximum": 60, "unit": "1" },
+   "o_max": { "type": "integer", "default": 20, "minimum": 0, "maximum": 100, "unit": "1" },
+   "s_max": { "type": "integer", "default": 4, "minimum": 0, "maximum": 20, "unit": "1" },
+   "p_max": { "type": "integer", "default": 3, "minimum": 0, "maximum": 20, "unit": "1" },
+   "f_max": { "type": "integer", "default": 0, "minimum": 0, "maximum": 60, "unit": "1" },
+   "cl_max": { "type": "integer", "default": 0, "minimum": 0, "maximum": 30, "unit": "1" },
+   "br_max": { "type": "integer", "default": 0, "minimum": 0, "maximum": 20, "unit": "1" },
+   "i_max": { "type": "integer", "default": 0, "minimum": 0, "maximum": 20, "unit": "1" },
+   "min_atoms": { "type": "object", "description": "Lower limits per element, e.g. {\"Cl\": 1} when the isotope pattern shows chlorine.", "units": { "*": "1" } },
+   "rdbe_min": { "type": "number", "default": 0, "minimum": -50, "maximum": 400, "unit": "1" },
+   "rdbe_max": { "type": "number", "default": 40, "minimum": -50, "maximum": 400, "unit": "1" },
+   "h_per_c_min": { "type": "number", "default": 0.2, "minimum": 0, "maximum": 1000, "unit": "1" },
+   "h_per_c_max": { "type": "number", "default": 3.1, "minimum": 0, "maximum": 1000, "unit": "1" },
+   "nitrogen_rule": { "type": "boolean", "default": true, "description": "Keep only closed-shell neutral formulas: nominal mass and N count both even or both odd (same as a whole-number RDBE for these ten elements)." },
+   "target_formula": { "type": "string", "description": "Optional expected formula (e.g. C6H12O6): its mass, error, RDBE and why it is or is not listed." },
+   "max_candidates": { "type": "integer", "default": 25, "minimum": 1, "maximum": 500, "unit": "1", "description": "Rows in the candidates reading; out/candidates.csv holds them all." }
+  }
+ },
+ "outputs": {
+  "measured": { "unit": "Da", "description": "The measured value: neutral mass, or m/z in Da per charge." },
+  "neutral_mass_Da": { "unit": "Da" },
+  "tolerance_ppm": { "description": "parts per million (no kernel unit for ppm, left undeclared)" },
+  "window_mDa": { "unit": "mDa", "description": "Half-width of the neutral-mass window." },
+  "in_window_count": { "unit": "1" },
+  "candidate_count": { "unit": "1" },
+  "listed_count": { "unit": "1" },
+  "unique": { "description": "true when exactly one formula passes" },
+  "best_formula": { "description": "Hill formula of the lowest-|error| candidate" },
+  "best_mass_Da": { "unit": "Da" },
+  "best_mz": { "unit": "Da" },
+  "best_error_ppm": { "description": "$(\\text{measured} - \\text{theoretical})/\\text{theoretical} \\times 10^6$, parts per million" },
+  "best_error_mDa": { "unit": "mDa" },
+  "best_rdbe": { "unit": "1" },
+  "best_h_per_c": { "unit": "1" },
+  "best_nominal_mass": { "unit": "Da" },
+  "second_error_ppm": { "description": "parts per million" },
+  "candidates": { "description": "Best first: formula, mass_Da, mz, error_ppm, error_mDa, rdbe, h_per_c, nominal_mass, nitrogen_rule_ok, atoms", "units": { "*.mass_Da": "Da", "*.mz": "Da", "*.error_mDa": "mDa", "*.rdbe": "1", "*.h_per_c": "1", "*.nominal_mass": "Da" } },
+  "target": { "description": "The expected formula, if named", "units": { "mass_Da": "Da", "mz": "Da", "error_mDa": "mDa", "rdbe": "1", "h_per_c": "1", "nominal_mass": "Da" } },
+  "rejected": { "description": "Formulas inside the window rejected by each rule (one formula may fail several)", "units": { "*": "1" } },
+  "warnings": {},
+  "search_nodes": { "unit": "1", "description": "Loop steps taken; out/candidates.csv holds every candidate, best first, with its atom counts." }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "Glucose $\\mathrm{C_6H_{12}O_6}$ at 180.06339 Da, 5 ppm (spec): listed; mass $= 72 + 12 \\times 1.00782503223 + 6 \\times 15.99491461957 = 180.06338810418\\,\\mathrm{Da}$ (IUPAC monoisotopic sum, rel $10^{-12}$); $\\mathrm{RDBE} = 6 - 12/2 + 1 = 1$; error $= (180.06339 - 180.06338810418)/180.06338810418 \\times 10^6 = 0.0105286256\\,\\mathrm{ppm}$ (exact decimal arithmetic, abs $10^{-6}$ ppm)",
+   "inputs": { "neutral_mass": 180.06339, "tolerance_ppm": 5, "target_formula": "C6H12O6" },
+   "expect": {
+    "target.listed": { "equals": true },
+    "target.mass_Da": { "value": 180.06338810418, "rel_tol": 1e-12 },
+    "target.rdbe": { "value": 1.0, "abs_tol": 1e-12 },
+    "target.error_ppm": { "value": 0.0105286256132, "abs_tol": 1e-6 },
+    "best_formula": { "equals": "C6H12O6" }
+   }
+  },
+  {
+   "name": "Caffeine $[\\mathrm{M+H}]^+$ at m/z 195.08765, 5 ppm (spec): best $\\mathrm{C_8H_{10}N_4O_2}$; $m/z = 194.08037557916 + 1.00782503223 - 0.000548579909$ (CODATA $m_e$) $= 195.087652031481$ (rel $10^{-12}$); $\\mathrm{RDBE} = 8 - 10/2 + 4/2 + 1 = 6$; error -0.0104131706 ppm (exact decimal, abs $10^{-6}$ ppm)",
+   "inputs": { "mz": 195.08765, "adduct": "[M+H]+", "tolerance_ppm": 5 },
+   "expect": {
+    "best_formula": { "equals": "C8H10N4O2" },
+    "best_mz": { "value": 195.087652031481, "rel_tol": 1e-12 },
+    "best_rdbe": { "value": 6.0, "abs_tol": 1e-12 },
+    "best_error_ppm": { "value": -0.0104131705869, "abs_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "Benzene $\\mathrm{C_6H_6}$ at 78.04695 Da, 5 ppm (spec): the only formula; $\\mathrm{RDBE} = 6 - 6/2 + 1 = 4$ (three C=C + one ring); mass 78.04695019338 Da (IUPAC sum, rel $10^{-12}$)",
+   "inputs": { "neutral_mass": 78.04695, "tolerance_ppm": 5 },
+   "expect": {
+    "best_formula": { "equals": "C6H6" },
+    "unique": { "equals": true },
+    "best_rdbe": { "value": 4.0, "abs_tol": 1e-12 },
+    "best_mass_Da": { "value": 78.04695019338, "rel_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "Tight tolerance 0.1 ppm at 180.06339 Da returns one formula, $\\mathrm{C_6H_{12}O_6}$ (spec; the 5 ppm runner-up $\\mathrm{C_7H_{16}OS_2}$ sits 4.8 ppm away, checked by an independent brute-force enumeration)",
+   "inputs": { "neutral_mass": 180.06339, "tolerance_ppm": 0.1 },
+   "expect": {
+    "candidate_count": { "equals": 1 },
+    "unique": { "equals": true },
+    "best_formula": { "equals": "C6H12O6" }
+   }
+  },
+  {
+   "name": "Halogen RDBE: chlorobenzene $\\mathrm{C_6H_5Cl}$ at 112.00798 Da, cl_max 2: $\\mathrm{RDBE} = 6 - (5+1)/2 + 1 = 4$; mass $72 + 5 \\times 1.00782503223 + 34.968852682 = 112.00797784315\\,\\mathrm{Da}$ (IUPAC sum, rel $10^{-12}$)",
+   "inputs": { "neutral_mass": 112.00798, "tolerance_ppm": 5, "cl_max": 2, "target_formula": "C6H5Cl" },
+   "expect": {
+    "target.listed": { "equals": true },
+    "target.rdbe": { "value": 4.0, "abs_tol": 1e-12 },
+    "target.mass_Da": { "value": 112.00797784315, "rel_tol": 1e-12 },
+    "best_formula": { "equals": "C6H5Cl" }
+   }
+  },
+  {
+   "name": "Nitrogen rule: radical $\\mathrm{C_5H_6N}$ (nominal 80, one N, RDBE $5 - 6/2 + 1/2 + 1 = 3.5$) at 80.05002 Da is in the 5 ppm window but rejected",
+   "inputs": { "neutral_mass": 80.05002, "tolerance_ppm": 5, "target_formula": "C5H6N" },
+   "expect": {
+    "target.nitrogen_rule_ok": { "equals": false },
+    "target.listed": { "equals": false },
+    "target.nominal_mass": { "equals": 80 },
+    "target.rdbe": { "value": 3.5, "abs_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "Negative mode: glucose $[\\mathrm{M-H}]^-$ at m/z 179.0561, 3 ppm: $m/z = 180.06338810418 - 1.00782503223 + 0.000548579909 = 179.056111651859$ (rel $10^{-12}$; electron added, not removed)",
+   "inputs": { "mz": 179.0561, "adduct": "[M-H]-", "tolerance_ppm": 3 },
+   "expect": {
+    "best_formula": { "equals": "C6H12O6" },
+    "best_mz": { "value": 179.056111651859, "rel_tol": 1e-12 },
+    "charge": { "equals": -1 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Formula from accurate mass",
+  "verdict": {
+   "ok": "unique",
+   "warnings": "warnings",
+   "pass": "One formula fits",
+   "fail": "No single formula: see the note",
+   "detail": { "key": "best_formula", "label": "best" }
+  },
+  "key": [
+   { "key": "best_formula", "label": "Best formula" },
+   { "key": "best_error_ppm", "label": "Error", "unit": "ppm", "digits": 3 },
+   { "key": "best_error_mDa", "label": "Error", "unit": "mDa", "digits": 4 },
+   { "key": "best_rdbe", "label": "RDBE", "digits": 1 },
+   { "key": "best_mass_Da", "label": "Neutral mass of best", "unit": "Da", "digits": 5 },
+   { "key": "neutral_mass_Da", "label": "Measured neutral mass", "unit": "Da", "digits": 5 },
+   { "key": "candidate_count", "label": "Formulas that pass", "digits": 0 },
+   { "key": "second_formula", "label": "Runner-up" },
+   { "key": "second_error_ppm", "label": "Runner-up error", "unit": "ppm", "digits": 3 }
+  ],
+  "tables": [
+   {
+    "key": "candidates",
+    "title": "Candidates, best first",
+    "row": "#",
+    "flag": "nitrogen_rule_ok",
+    "columns": [
+     { "key": "formula", "label": "Formula" },
+     { "key": "error_ppm", "label": "Error", "unit": "ppm", "digits": 3 },
+     { "key": "mz", "label": "m/z", "digits": 5 },
+     { "key": "mass_Da", "label": "Mass", "unit": "Da", "digits": 5 },
+     { "key": "rdbe", "label": "RDBE", "digits": 1 },
+     { "key": "h_per_c", "label": "H/C", "digits": 2 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "tolerance_ppm", "label": "Tolerance", "unit": "ppm" },
+   { "key": "adduct", "label": "Adduct" },
+   { "key": "n_max", "label": "N max" },
+   { "key": "s_max", "label": "S max" },
+   { "key": "cl_max", "label": "Cl max" }
+  ],
+  "notes": [
+   "Mass alone cannot tell isomers apart, and above about 500 Da many formulas fit a few ppm: use the isotope pattern (min_atoms, element maxima) to narrow the list.",
+   "RDBE uses the lowest valences (N, P three; O, S two); hypervalent S or P is not counted."
+  ]
+ }
+}

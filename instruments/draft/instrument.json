@@ -1,0 +1,169 @@
+{
+ "name": "draft",
+ "version": "0.1.1",
+ "summary": "The drafting engine (from DraftCore, with ForgeCraft's and MasonCraft's commands): 2D drawings, dimensions, tables, blocks, DXF/DWG/PDF/SVG/PNG; FEA studies on a drawn profile (fea.*), STEP views (cad.view); site layouts, placement, rules checks, material flow and space programmes (site.*, place.*, rules.*, flow.*, program.*). args are the drafting tool's arguments: [\"commands\"] lists all 516 commands; [\"run\", \"--metric\", \"--cmd\", \"<id> {json}\", ..., \"--save\", \"out/a.dxf\"] runs them. Read staged files from inputs/, write under out/.",
+ "command": [
+  "{dir}/bin/bench-draft"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-draft"
+ ],
+ "timeout_s": 600,
+ "estimate_s": 1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "args": {
+    "type": "array",
+    "description": "The drafting tool's arguments: info <file> | convert <in> <out> | run [files] [--metric] [--cmd \"<id> {json}\"]... [--script \"...\"] [--save out/x.dxf] [--export out/x.png] | commands [--filter]"
+   },
+   "files": {
+    "type": "array",
+    "format": "bench-file",
+    "description": "Files to stage under inputs/, e.g. [\"@r0003/site.dxf\"]."
+   }
+  },
+  "required": [
+   "args"
+  ]
+ },
+ "outputs": {
+  "exit": {},
+  "lines": {
+   "note": "each result the tool printed"
+  },
+  "stdout.txt": {},
+  "out/*": {}
+ },
+ "selftest": [
+  {
+   "name": "a $3 \\times 4$ closed polyline has area 12 and perimeter 14",
+   "inputs": {
+    "args": [
+     "run",
+     "--metric",
+     "--cmd",
+     "pline {\"points\": [[0,0],[3,0],[3,4],[0,4]], \"closed\": true}",
+     "--cmd",
+     "area {\"handle\": \"{last}\"}"
+    ]
+   },
+   "expect": {
+    "lines.1.area": {
+     "value": 12,
+     "abs_tol": 1e-09
+    },
+    "lines.1.perimeter": {
+     "value": 14,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "fea.*: a $100 \\times 10$ plate pulled with 1 MPa: peak von Mises 1 MPa ($\\sigma = F / A$), mesh converged; end displacement $\\sigma L / E = 5 \\times 10^{-4}\\,\\mathrm{mm}$",
+   "inputs": {
+    "args": [
+     "run",
+     "--metric",
+     "--cmd",
+     "fea.study {\"loops\": [[[0, 0], [100, 0], [100, 10], [0, 10]]], \"analysis\": \"planeStress\", \"thickness\": 1, \"meshSize\": 2, \"material\": {\"name\": \"steel\", \"e\": 200000, \"nu\": 0.3}}",
+     "--cmd",
+     "fea.support {\"segment\": [[0, 0], [0, 10]], \"x\": true, \"y\": false}",
+     "--cmd",
+     "fea.support {\"point\": [0, 0], \"x\": true, \"y\": true}",
+     "--cmd",
+     "fea.load {\"type\": \"traction\", \"t\": [1, 0], \"segment\": [[100, 0], [100, 10]]}",
+     "--cmd",
+     "fea.solve {\"plot\": false}"
+    ]
+   },
+   "expect": {
+    "lines.4.maxVonMises": {
+     "value": 1.0,
+     "rel_tol": 1e-06
+    },
+    "lines.4.convergence.points.0.status": {
+     "equals": "converged"
+    },
+    "lines.4.maxDisplacement": {
+     "value": 0.0005,
+     "rel_tol": 0.01
+    }
+   }
+  },
+  {
+   "name": "site.*: a $200 \\times 100\\,\\mathrm{m}$ plot has an area of 20000 $\\mathrm{m^2}$",
+   "inputs": {
+    "args": [
+     "run",
+     "--cmd",
+     "site.new {\"units\": \"m\"}",
+     "--cmd",
+     "site.boundary {\"points\": [[0,0],[200,0],[200,100],[0,100]]}"
+    ]
+   },
+   "expect": {
+    "lines.1.area": {
+     "value": 20000,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "site.scene: one $10 \\times 20 \\times 5\\,\\mathrm{m}$ building is a solid 10 wide, 5 tall, 20 deep",
+   "inputs": {
+    "args": [
+     "run",
+     "--cmd",
+     "site.new {\"units\": \"m\"}",
+     "--cmd",
+     "place.item {\"kind\": \"building\", \"width\": 10, \"depth\": 20, \"height\": 5, \"at\": [0, 0], \"name\": \"B\"}",
+     "--cmd",
+     "site.scene {\"path\": \"out/site.glb\"}"
+    ]
+   },
+   "expect": {
+    "lines.2.items": {
+     "equals": 1
+    },
+    "lines.2.bounds_min.1": {
+     "value": 0,
+     "abs_tol": 1e-06
+    },
+    "lines.2.bounds_max.1": {
+     "value": 5,
+     "abs_tol": 1e-06
+    },
+    "lines.2.bounds_max.0": {
+     "value": 5,
+     "abs_tol": 1e-06
+    },
+    "lines.2.bounds_min.2": {
+     "value": -10,
+     "abs_tol": 1e-06
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Drawing",
+  "verdict": {
+   "ok": {
+    "key": "exit",
+    "equals": 0
+   },
+   "pass": "Every command ran",
+   "fail": "A command failed"
+  },
+  "key": [
+   {
+    "key": "exit",
+    "label": "Exit code",
+    "digits": 3
+   }
+  ],
+  "notes": [
+   "Each command's answer is under Details: Readings; the files it wrote are under Details: Files."
+  ]
+ }
+}

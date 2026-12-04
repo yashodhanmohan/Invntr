@@ -1,0 +1,98 @@
+{
+ "name": "trajectory",
+ "version": "0.1.1",
+ "summary": "Generic 3D point-mass flight and aiming solver (RK4) with quadratic aerodynamic drag, 3D wind, and optional Magnus lift: forward trajectory (range, apex, flight time, impact energy) or inverse aiming (exact azimuth & elevation to hit a 3D target). Writes trajectory.csv, plot.png, and 3D scene.glb.",
+ "command": [
+  "{dir}/bin/bench-trajectory"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-trajectory"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mode": { "type": "string", "enum": ["forward", "aim"], "default": "forward" },
+   "speed_mps": { "type": "number", "unit": "m/s", "default": 20.0 },
+   "elevation_deg": { "type": "number", "unit": "deg", "default": 45.0 },
+   "azimuth_deg": { "type": "number", "unit": "deg", "default": 0.0 },
+   "mass_kg": { "type": "number", "unit": "kg", "default": 0.01 },
+   "diameter_m": { "type": "number", "unit": "m" },
+   "area_m2": { "type": "number", "unit": "m^2" },
+   "cd": { "type": "number", "unit": "1", "default": 0.47 },
+   "air_density_kg_m3": { "type": "number", "unit": "kg/m^3", "default": 1.225 },
+   "g_mps2": { "type": "number", "unit": "m/s^2", "default": 9.80665 },
+   "start_m": { "type": "array", "default": [0, 0, 0] },
+   "target_m": { "type": "array" },
+   "wind_mps": { "type": "array", "default": [0, 0, 0] },
+   "spin_rad_s": { "type": "array", "default": [0, 0, 0] },
+   "cl_magnus": { "type": "number", "unit": "1", "default": 0.0 },
+   "ground_z_m": { "type": "number", "unit": "m", "default": 0.0 },
+   "high_arc": { "type": "boolean", "default": false },
+   "dt_s": { "type": "number", "unit": "s", "default": 0.001 },
+   "max_time_s": { "type": "number", "unit": "s", "default": 20.0 }
+  }
+ },
+ "outputs": {
+  "elevation_deg": { "unit": "deg" },
+  "azimuth_deg": { "unit": "deg" },
+  "range_m": { "unit": "m" },
+  "apex_z_m": { "unit": "m" },
+  "flight_time_s": { "unit": "s" },
+  "impact_speed_mps": { "unit": "m/s" },
+  "launch_energy_J": { "unit": "J" },
+  "impact_energy_J": { "unit": "J" },
+  "terminal_velocity_mps": { "unit": "m/s" },
+  "miss_distance_m": { "unit": "m" },
+  "trajectory.csv": {},
+  "plot.png": {},
+  "scene.glb": {}
+ },
+ "replay_rel_tol": 1e-10,
+ "selftest": [
+  {
+   "name": "vacuum $45^\\circ$ launch at 20 m/s matches exact closed-form range $v_0^2/g$, apex $v_0^2/(4g)$, flight time $\\sqrt{2}\\,v_0/g$",
+   "inputs": {
+    "mode": "forward",
+    "speed_mps": 20.0,
+    "elevation_deg": 45.0,
+    "cd": 0.0,
+    "g_mps2": 9.80665,
+    "dt_s": 0.001
+   },
+   "expect": {
+    "range_m": { "value": 40.7886485, "rel_tol": 1e-4 },
+    "apex_z_m": { "value": 10.1971621, "rel_tol": 1e-4 },
+    "flight_time_s": { "value": 2.8841930, "rel_tol": 1e-4 }
+   }
+  },
+  {
+   "name": "aim mode with quadratic drag + crosswind hits 3D target [4.0, 1.0, 0.5] within 0.5 mm",
+   "inputs": {
+    "mode": "aim",
+    "speed_mps": 12.0,
+    "mass_kg": 0.002,
+    "diameter_m": 0.0127,
+    "cd": 0.5,
+    "wind_mps": [0.0, 1.0, 0.0],
+    "target_m": [4.0, 1.0, 0.5]
+   },
+   "expect": {
+    "reachable": { "equals": true },
+    "miss_distance_m": { "max": 0.0005 }
+   }
+  }
+ ],
+ "present": {
+  "title": "3D flight & aiming trajectory",
+  "key": [
+   { "key": "elevation_deg", "label": "Elevation", "unit": "deg", "digits": 3 },
+   { "key": "azimuth_deg", "label": "Azimuth", "unit": "deg", "digits": 3 },
+   { "key": "range_m", "label": "Range", "unit": "m", "digits": 3 },
+   { "key": "flight_time_s", "label": "Flight time", "unit": "s", "digits": 3 },
+   { "key": "launch_energy_J", "label": "Launch energy", "unit": "J", "digits": 4 }
+  ],
+  "inputs": ["mode", "speed_mps", "elevation_deg", "cd"]
+ }
+}

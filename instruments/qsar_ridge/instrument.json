@@ -1,0 +1,59 @@
+{
+ "name": "qsar_ridge",
+ "version": "0.1.1",
+ "summary": "Small-N standardized Ridge QSAR/ADMET regressor with exact Hat-matrix Leave-One-Out cross-validation ($R^2$, $Q^2_\\mathrm{LOO}$, $\\mathrm{RMSE}_\\mathrm{LOO}$) and leverage applicability-domain checks for candidate predictions.",
+ "command": [
+  "{dir}/bin/bench-qsar-ridge"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-qsar-ridge"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "train_x": { "type": "array", "description": "2D array of training feature vectors." },
+   "train_y": { "type": "array", "description": "Training target values (e.g. pIC50)." },
+   "alpha": { "type": "number", "unit": "1", "default": 1.0 },
+   "predict_x": { "type": "array", "description": "Optional 2D array of candidate feature vectors to score." }
+  },
+  "required": ["train_x", "train_y"]
+ },
+ "outputs": {
+  "n_train": { "unit": "1" },
+  "n_features": { "unit": "1" },
+  "r2_train": { "unit": "1" },
+  "q2_loo": { "unit": "1" },
+  "rmse_train": { "unit": "1" },
+  "rmse_loo": { "unit": "1" },
+  "first_prediction": { "unit": "1" }
+ },
+ "replay_rel_tol": 1e-10,
+ "selftest": [
+  {
+   "name": "exact linear SAR $y = 2x_1 - 3x_2 + 5$ $\\to$ $R^2 = 1.0$, $Q^2_\\mathrm{LOO} = 1.0$, predicts [3,1] = 8.0",
+   "inputs": {
+    "train_x": [[1.0, 0.0], [0.0, 1.0], [2.0, 1.0], [1.0, 2.0], [3.0, 2.0], [2.0, 0.0]],
+    "train_y": [7.0, 2.0, 6.0, 1.0, 5.0, 9.0],
+    "alpha": 1e-6,
+    "predict_x": [[3.0, 1.0]]
+   },
+   "expect": {
+    "r2_train": { "value": 1.0, "abs_tol": 1e-6 },
+    "q2_loo": { "value": 1.0, "abs_tol": 1e-6 },
+    "first_prediction": { "value": 8.0, "abs_tol": 1e-4 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Ridge QSAR / ADMET model",
+  "key": [
+   { "key": "r2_train", "label": "R² (train)", "digits": 4 },
+   { "key": "q2_loo", "label": "Q² (LOO CV)", "digits": 4 },
+   { "key": "rmse_loo", "label": "RMSE (LOO)", "digits": 4 },
+   { "key": "first_prediction", "label": "Top prediction", "digits": 4 }
+  ],
+  "inputs": ["alpha"]
+ }
+}

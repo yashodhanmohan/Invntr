@@ -1,0 +1,488 @@
+{
+ "name": "optics",
+ "version": "0.1.1",
+ "summary": "Light on small spheres in a box: narrow Gaussian beams from projectors outside light chosen spheres among many (a volumetric display of held beads). Per beam, the exact fraction on the target through the spheres in front (offset-disc Gaussian, noncentral $\\chi^2$), the spill onto spheres behind (crosstalk) and the beam that ends on a board or leaves through a tinted wall (eye safety, peak mW). Brightness of each sphere toward each eye (Lambertian sphere mixed with isotropic scattering, phase angle per source), covering by spheres in front (angular disc overlap) and by opaque boards, room light through tinted walls with front-surface reflection and ports, heat (conduction to still air) and light force against the sphere's grip. Pictures from chosen eyes at true angular size. Files: spheres.csv, eyes.csv, view_<eye>.png, scene.glb (Python: NumPy, SciPy, matplotlib).",
+ "command": [
+  "{dir}/bin/bench-optics"
+ ],
+ "timeout_s": 1800,
+ "estimate_s": 10,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mode": {
+    "type": "string",
+    "enum": [
+     "display",
+     "beam",
+     "sphere",
+     "poisson",
+     "walls",
+     "pair"
+    ],
+    "default": "display",
+    "description": "display: the design mode. The others are known-answer checks (see run.py)."
+   },
+   "sites": {
+    "type": "array",
+    "description": "Sphere centres [[x, y, z], ...] in mm (or give sites_file).",
+    "unit": "mm"
+   },
+   "sites_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "A CSV with x_mm, y_mm, z_mm columns, e.g. a levitator run's traps.csv: \"@r2126/traps.csv\". Row order = site index."
+   },
+   "sphere": {
+    "type": "object",
+    "description": "radius_mm (0.5), albedo (0.95), isotropic_fraction (0: Lambertian sphere; 1: isotropic scatterer), absorbed_fraction (0.05), density_kg_m3 (25), grip_g (the weakest sideways grip, in g, for the light-force ratio).",
+    "units": {
+     "radius_mm": "mm",
+     "density_kg_m3": "kg/m^3",
+     "albedo": "1",
+     "isotropic_fraction": "1",
+     "absorbed_fraction": "1",
+     "grip_g": "1"
+    }
+   },
+   "beam": {
+    "type": "object",
+    "description": "waist_mm ($1/e^2$ radius at the spheres, 0.4), pointing_error_mm (aim miss, worst case, 0), reach_min (a projector serves a sphere only if at least this fraction of its beam lands on it, 0.5), per_sphere (up to this many projectors per lit sphere, 3), exit_limit_mW (optional: also refuse a projector whose escaping beam would exceed this).",
+    "units": {
+     "waist_mm": "mm",
+     "pointing_error_mm": "mm",
+     "exit_limit_mW": "mW",
+     "reach_min": "1",
+     "per_sphere": "1"
+    }
+   },
+   "box": {
+    "type": "object",
+    "description": "board_z_mm (boards at $\\pm$), board_hx_mm, board_hy_mm (half sizes), wall_x_mm, wall_y_mm (walls at $\\pm$), wall_transmittance (luminous, one pass), wall_index (1.49 acrylic), port_fraction (clear area of the walls), board_reflectance.",
+    "units": {
+     "board_z_mm": "mm",
+     "board_hx_mm": "mm",
+     "board_hy_mm": "mm",
+     "wall_x_mm": "mm",
+     "wall_y_mm": "mm",
+     "wall_transmittance": "1",
+     "wall_index": "1",
+     "port_fraction": "1",
+     "board_reflectance": "1"
+    }
+   },
+   "room": {
+    "type": "object",
+    "description": "illuminance_lx (300; lux, not in the kernel's unit table), reflectance (0.5) of the room's surfaces."
+   },
+   "projectors": {
+    "type": "array",
+    "description": "[{name, position_mm: [x, y, z] outside the walls, power_mW (optical, 20), efficacy_lm_W (luminous efficacy of its light, 250), scan: vector (one beam steered from sphere to sphere) | raster (a frame), dwell_efficiency (vector, 0.8), frame_area_mm2 (raster)}]"
+   },
+   "lit": {
+    "type": "array",
+    "description": "Indices of the lit sites (the image)."
+   },
+   "colors": {
+    "type": "object",
+    "description": "For pictures: {\"<site>\": [r, g, b] 0-1, \"default\": [...]}"
+   },
+   "eyes": {
+    "type": "array",
+    "description": "[{name, group, position_mm: [x, y, z]}]: where people look from."
+   },
+   "render_eyes": {
+    "type": "array",
+    "description": "Names of the eyes to draw a picture from."
+   },
+   "seen_min": {
+    "type": "number",
+    "default": 0.5,
+    "unit": "1",
+    "description": "A lit sphere counts as seen if at least this fraction of it is uncovered..."
+   },
+   "phase_min": {
+    "type": "number",
+    "default": 0.25,
+    "unit": "1",
+    "description": "...and it is at least this fraction as bright toward the eye as head-on."
+   },
+   "fov_deg": {
+    "type": "number",
+    "default": 34,
+    "unit": "deg"
+   },
+   "air_conductivity_W_mK": {
+    "type": "number",
+    "default": 0.0262,
+    "unit": "W/(m K)"
+   },
+   "nusselt": {
+    "type": "number",
+    "default": 2.0,
+    "unit": "1"
+   },
+   "seed": {
+    "type": "number",
+    "unit": "1"
+   },
+   "mfp_mm": {
+    "type": "number",
+    "unit": "mm"
+   },
+   "lines": {
+    "type": "number",
+    "unit": "1"
+   }
+  }
+ },
+ "outputs": {
+  "reach_fraction": {
+   "unit": "1",
+   "description": "Fraction of all sites (all loaded) that some projector reaches with at least reach_min of its beam (and under exit_limit_mW if set)."
+  },
+  "reach_fraction_any_exit": {
+   "unit": "1"
+  },
+  "two_projector_fraction": {
+   "unit": "1",
+   "description": "Fraction of sites reached that way by at least two projectors."
+  },
+  "lit_n": {
+   "unit": "1"
+  },
+  "unreached_lit_n": {
+   "unit": "1"
+  },
+  "crosstalk_ratio": {
+   "unit": "1",
+   "description": "Brightest unlit sphere (head-on, from beam spill and light scattered by lit spheres) over the median lit sphere."
+  },
+  "max_exit_mW_peak": {
+   "unit": "mW",
+   "description": "Strongest beam leaving the box through a wall while lighting this image (peak power, after the wall)."
+  },
+  "max_dT_K": {
+   "unit": "K"
+  },
+  "light_force_over_grip": {
+   "unit": "1"
+  },
+  "max_sphere_power_mW": {
+   "unit": "mW"
+  },
+  "worst_seen_fraction": {
+   "unit": "1",
+   "description": "Over all eyes: the smallest fraction of lit spheres seen (uncovered and bright enough toward the eye)."
+  },
+  "worst_contrast": {
+   "unit": "1",
+   "description": "Over all eyes: median seen lit sphere over the brightest background (luminance ratio)."
+  },
+  "median_lit_luminance_headon": {
+   "description": "$\\mathrm{cd/m^2}$ (not in the kernel's unit table)."
+  },
+  "fresnel_R": {
+   "unit": "1"
+  },
+  "ghost_ratio": {
+   "unit": "1"
+  },
+  "groups": {
+   "description": "Per eye group: worst_seen_fraction, worst_contrast and which eyes."
+  },
+  "eyes": {
+   "description": "Per eye: seen_fraction, uncovered_fraction, phase_ok_fraction, hidden_by_board, hidden_by_spheres, median_lit_seen ($\\mathrm{cd/m^2}$), contrast."
+  },
+  "projectors": {
+   "description": "Per projector: spheres served, power, mean power on a sphere, strongest escaping beam, reach fraction."
+  },
+  "room": {
+   "description": "Luminances ($\\mathrm{cd/m^2}$) of the background parts: unlit sphere, room through the box, board, wall reflection; inside illuminance (lx)."
+  },
+  "files": {
+   "description": "out/spheres.csv (per site), out/eyes.csv, out/view_<eye>.png, out/scene.glb"
+  }
+ },
+ "selftest": [
+  {
+   "name": "Gaussian beam on a disc: on the axis the fraction is $1 - \\exp(-2R^2/w^2)$ (closed form) for $R/w = 0.5, 1, 2$ ($10^{-9}$); off the axis ($d/w = 0.35, 0.7, 1.4$, $R = w$) the noncentral $\\chi^2$ form against direct polar quadrature of the Gaussian over the disc, 4000 x 8000 cells ($10^{-6}$)",
+   "inputs": {
+    "mode": "beam"
+   },
+   "expect": {
+    "axis_worst_rel_err": {
+     "max": 1e-09
+    },
+    "offaxis_worst_rel_err": {
+     "max": 1e-06
+    },
+    "far_fraction": {
+     "max": 1e-12
+    }
+   }
+  },
+  {
+   "name": "Lambertian sphere (Russell 1916): intensity toward phase angles 0, 45, 90, 135, $180^\\circ$ from a 600 x 1200 facet integration of a sphere lit from one side, against $I(\\alpha) = 2\\rho\\Phi(\\sin\\alpha + (\\pi - \\alpha)\\cos\\alpha)/(3\\pi^2)$ ($10^{-4}$ of the head-on value); the phase function, Lambertian, isotropic and a 50/50 mix, integrates over the sphere to the scattered flux ($10^{-6}$)",
+   "inputs": {
+    "mode": "sphere"
+   },
+   "expect": {
+    "intensity_worst_err_rel_headon": {
+     "max": 0.0001
+    },
+    "flux_lambert": {
+     "value": 1.0,
+     "rel_tol": 1e-06
+    },
+    "flux_mix": {
+     "value": 1.0,
+     "rel_tol": 1e-06
+    },
+    "flux_isotropic": {
+     "value": 1.0,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Beer-Lambert for a Poisson field of spheres: 4000 random lines one mean free path long through spheres ($R$ = 0.5 mm) at random, density $1/(\\pi R^2\\,\\mathrm{mfp})$: the fraction that touches none is $\\exp(-1) = 0.3679$ (abs 0.03, four binomial standard deviations); the thin-beam limit of the beam model is 1 through a sphere and 0 beside it",
+   "inputs": {
+    "mode": "poisson"
+   },
+   "expect": {
+    "clear_fraction": {
+     "value": 0.36787944117144233,
+     "abs_tol": 0.03
+    },
+    "thin_beam_on_sphere": {
+     "min": 0.999999
+    },
+    "thin_beam_off_sphere": {
+     "max": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Closed forms: normal-incidence reflectance of acrylic ($n = 1.49$), $((n-1)/(n+1))^2 = 0.0387252$; an unlit white sphere ($\\rho$ 0.9) behind walls of $T = 0.3$ in 300 lx: $\\rho E T^2/\\pi = 7.73493$ (by hand); a 1 mm sphere in still air ($\\mathrm{Nu} = 2$) absorbing 1 mW warms $P/(4\\pi k R) = 6.07462\\,\\mathrm{K}$ ($k$ = 0.0262 W/m K); two unit discs 1 apart overlap $2\\pi/3 - \\sqrt{3}/2 = 1.2283697$",
+   "inputs": {
+    "mode": "walls"
+   },
+   "expect": {
+    "fresnel_R_acrylic": {
+     "value": 0.038725181851905606,
+     "rel_tol": 1e-09
+    },
+    "unlit_luminance": {
+     "value": 7.7349302342661135,
+     "rel_tol": 1e-09
+    },
+    "heat_rise_K": {
+     "value": 6.074616148545624,
+     "rel_tol": 1e-09
+    },
+    "lens_equal": {
+     "value": 1.2283696986087567,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "Two spheres on a beam's axis ($R$ = 0.5 mm, $w$ = 0.4 mm, aim 0.2 mm off), the far one lit, through the whole display path: its reach is $(1 - (1 - \\exp(-2R^2/w^2))) \\times$ the offset-disc fraction = 0.0386270 and the beam leaving the far wall carries $P(1 - f_0)(1 - f_d) T = 0.0159299\\,\\mathrm{mW}$ of 10 mW (by hand); an eye from the side sees it, an eye on the axis behind the projector does not (the near sphere covers it)",
+   "inputs": {
+    "mode": "pair",
+    "sites": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      10,
+      0,
+      0
+     ]
+    ],
+    "sphere": {
+     "radius_mm": 0.5
+    },
+    "beam": {
+     "waist_mm": 0.4,
+     "pointing_error_mm": 0.2,
+     "reach_min": 0.0001,
+     "per_sphere": 1
+    },
+    "box": {
+     "board_z_mm": 30,
+     "board_hx_mm": 84,
+     "board_hy_mm": 126,
+     "wall_x_mm": 84,
+     "wall_y_mm": 126,
+     "wall_transmittance": 0.3
+    },
+    "projectors": [
+     {
+      "name": "P1",
+      "position_mm": [
+       -150,
+       0,
+       0
+      ],
+      "power_mW": 10,
+      "scan": "vector"
+     }
+    ],
+    "lit": [
+     1
+    ],
+    "eyes": [
+     {
+      "name": "side",
+      "group": "g",
+      "position_mm": [
+       0,
+       500,
+       0
+      ]
+     },
+     {
+      "name": "behind",
+      "group": "g",
+      "position_mm": [
+       -500,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "reach_far": {
+     "value": 0.03862697403650648,
+     "rel_tol": 1e-09
+    },
+    "exit_far_mW": {
+     "value": 0.015929878760702933,
+     "rel_tol": 1e-09
+    },
+    "seen_side": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "seen_behind": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    }
+   }
+  }
+ ],
+ "replay_rel_tol": 1e-09,
+ "hash_files": [
+  "{dir}/bin/bench-optics"
+ ],
+ "present": {
+  "title": "Spheres lit in a box",
+  "key": [
+   {
+    "key": "lit_n",
+    "label": "Spheres lit",
+    "digits": 4
+   },
+   {
+    "key": "reach_fraction",
+    "label": "Sites a projector reaches cleanly",
+    "digits": 3
+   },
+   {
+    "key": "worst_seen_fraction",
+    "label": "Worst eye: lit spheres seen",
+    "digits": 3
+   },
+   {
+    "key": "worst_contrast",
+    "label": "Worst eye: contrast",
+    "digits": 3
+   },
+   {
+    "key": "crosstalk_ratio",
+    "label": "Brightest unlit / median lit",
+    "digits": 3
+   },
+   {
+    "key": "max_exit_mW_peak",
+    "label": "Strongest beam leaving the box",
+    "unit": "mW",
+    "digits": 3
+   },
+   {
+    "key": "max_dT_K",
+    "label": "Hottest sphere warms",
+    "unit": "K",
+    "digits": 3
+   },
+   {
+    "key": "light_force_over_grip",
+    "label": "Light force / grip",
+    "digits": 3
+   }
+  ],
+  "tables": [
+   {
+    "key": "eyes",
+    "title": "Per eye",
+    "row": "Eye",
+    "columns": [
+     {
+      "key": "seen_fraction",
+      "label": "Seen",
+      "digits": 3
+     },
+     {
+      "key": "hidden_by_board",
+      "label": "Behind a board",
+      "digits": 3
+     },
+     {
+      "key": "phase_ok_fraction",
+      "label": "Lit toward the eye",
+      "digits": 3
+     },
+     {
+      "key": "contrast",
+      "label": "Contrast",
+      "digits": 3
+     }
+    ]
+   },
+   {
+    "key": "projectors",
+    "title": "Per projector",
+    "row": "Projector",
+    "columns": [
+     {
+      "key": "spheres",
+      "label": "Spheres",
+      "digits": 4
+     },
+     {
+      "key": "mean_on_sphere_mW",
+      "label": "On a sphere",
+      "unit": "mW",
+      "digits": 3
+     },
+     {
+      "key": "max_exit_mW_peak",
+      "label": "Leaves the box",
+      "unit": "mW",
+      "digits": 3
+     },
+     {
+      "key": "reach_fraction",
+      "label": "Reaches",
+      "digits": 3
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,13 @@
+[package]
+name = "bench-mason-flow"
+description = "MasonCraft flow studies: from-to tables, the distance they cost on a layout, and seeded searches for a cheaper layout or assignment"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bench-draft-geom = { workspace = true }
+serde_json = { workspace = true }

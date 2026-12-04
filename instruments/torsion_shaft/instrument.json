@@ -1,0 +1,210 @@
+{
+ "name": "torsion_shaft",
+ "version": "0.1.1",
+ "summary": "Round shaft in torsion, solid or hollow, stepped in segments carrying one torque in series. From torque, or from power and speed ($P = T\\omega$): peak surface shear stress per segment ($\\tau = T (D/2)/J$, $J = \\pi (D^4 - d^4)/32$), twist per segment ($T L/(G J)$) and total, torsional stiffness (series), and the safety factor against shear yield (Tresca $S_y/2$ or von Mises $S_y/\\sqrt{3}$). Elastic, uniform torque; step fillets only through a user-given kt.",
+ "command": ["{dir}/bin/bench-torsion-shaft"],
+ "hash_files": ["{dir}/bin/bench-torsion-shaft"],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "segments": {
+    "type": "array",
+    "description": "Shaft segments end to end, all carrying the same torque. Each: name, length_mm, outer_diameter_mm, inner_diameter_mm (0 or left out = solid), kt (stress concentration factor on the nominal stress, default 1).",
+    "default": [{"name": "S1", "length_mm": 1000, "outer_diameter_mm": 50, "inner_diameter_mm": 0, "kt": 1}],
+    "items": {
+     "type": "object",
+     "properties": {
+      "name": {"type": "string"},
+      "length_mm": {"type": "number", "unit": "mm", "minimum": 0.001, "maximum": 1000000},
+      "outer_diameter_mm": {"type": "number", "unit": "mm", "minimum": 0.001, "maximum": 100000},
+      "inner_diameter_mm": {"type": "number", "unit": "mm", "minimum": 0, "default": 0},
+      "kt": {"type": "number", "unit": "1", "minimum": 1, "maximum": 20, "default": 1}
+     },
+     "required": ["length_mm", "outer_diameter_mm"]
+    },
+    "units": {"*.length_mm": "mm", "*.outer_diameter_mm": "mm", "*.inner_diameter_mm": "mm", "*.kt": "1"}
+   },
+   "load": {"type": "string", "enum": ["torque", "power"], "default": "torque", "description": "torque: use torque_Nm. power: torque = power_kW / $\\omega$ from speed_rpm."},
+   "torque_Nm": {"type": "number", "unit": "N m", "default": 1000, "minimum": 0, "maximum": 1e9, "description": "Transmitted torque (load 'torque')."},
+   "power_kW": {"type": "number", "unit": "kW", "default": 100, "minimum": 0, "maximum": 1e7, "description": "Transmitted power (load 'power')."},
+   "speed_rpm": {"type": "number", "unit": "rpm", "default": 1500, "minimum": 0, "maximum": 1e6, "description": "Shaft speed; sets torque in 'power' mode, reported power in 'torque' mode."},
+   "shear_modulus_GPa": {"type": "number", "unit": "GPa", "default": 80, "minimum": 0.001, "maximum": 1000, "description": "Shear modulus $G$ of the shaft material (steel about 80)."},
+   "yield_strength_MPa": {"type": "number", "unit": "MPa", "default": 250, "minimum": 0.001, "maximum": 10000, "description": "Tensile yield strength $S_y$ of the material."},
+   "criterion": {"type": "string", "enum": ["tresca", "von_mises"], "default": "tresca", "description": "Shear yield: tresca $\\tau_y = S_y/2$, von_mises $\\tau_y = S_y/\\sqrt{3}$."},
+   "required_safety_factor": {"type": "number", "unit": "1", "default": 2, "minimum": 0.001, "maximum": 100}
+  }
+ },
+ "outputs": {
+  "load": {},
+  "torque_Nm": {"unit": "N m"},
+  "power_kW": {"unit": "kW"},
+  "speed_rpm": {"unit": "rpm"},
+  "shear_modulus_GPa": {"unit": "GPa"},
+  "criterion": {},
+  "shear_yield_MPa": {"unit": "MPa"},
+  "peak_shear_stress_MPa": {"unit": "MPa"},
+  "critical_segment": {},
+  "total_twist_rad": {"unit": "rad"},
+  "total_twist_deg": {"unit": "deg"},
+  "total_length_mm": {"unit": "mm"},
+  "torsional_stiffness_Nm_per_rad": {"unit": "N m/rad"},
+  "min_safety_factor": {"unit": "1"},
+  "required_safety_factor": {"unit": "1"},
+  "all_ok": {},
+  "warnings": {},
+  "segment_count": {"unit": "1"},
+  "segments": {
+   "description": "per segment: name, length_mm, outer_diameter_mm, inner_diameter_mm, J_mm4, kt, shear_stress_MPa, twist_rad, twist_deg, twist_per_length_deg_per_m, stiffness_Nm_per_rad, safety_factor",
+   "units": {
+    "*.length_mm": "mm",
+    "*.outer_diameter_mm": "mm",
+    "*.inner_diameter_mm": "mm",
+    "*.J_mm4": "mm^4",
+    "*.kt": "1",
+    "*.shear_stress_MPa": "MPa",
+    "*.twist_rad": "rad",
+    "*.twist_deg": "deg",
+    "*.twist_per_length_deg_per_m": "deg/m",
+    "*.stiffness_Nm_per_rad": "N m/rad",
+    "*.safety_factor": "1"
+   }
+  },
+  "twist_along_shaft.csv": {"columns": ["x_mm", "twist_deg", "surface_shear_MPa"]},
+  "segments.csv": {"columns": ["segment", "x_start_mm", "x_end_mm", "length_mm", "outer_diameter_mm", "inner_diameter_mm", "J_mm4", "kt", "shear_stress_MPa", "twist_deg", "twist_per_length_deg_per_m", "stiffness_Nm_per_rad", "safety_factor"]}
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "solid shaft closed form (Timoshenko/Gere): $d = 50\\,\\mathrm{mm}$, $L = 1\\,\\mathrm{m}$, $T = 1000\\,\\mathrm{N\\,m}$, $G = 80\\,\\mathrm{GPa} \\to \\tau = 16T/(\\pi d^3) = 40.744\\,\\mathrm{MPa}$, $\\phi = TL/(GJ) = 0.020372\\,\\mathrm{rad}$, $k = GJ/L$, Tresca $\\mathrm{SF} = (S_y/2)/\\tau$; rel $10^{-9}$ (exact arithmetic)",
+   "inputs": {
+    "segments": [{"name": "S1", "length_mm": 1000, "outer_diameter_mm": 50, "inner_diameter_mm": 0, "kt": 1}],
+    "load": "torque", "torque_Nm": 1000, "speed_rpm": 0, "shear_modulus_GPa": 80,
+    "yield_strength_MPa": 250, "criterion": "tresca", "required_safety_factor": 2
+   },
+   "expect": {
+    "peak_shear_stress_MPa": {"value": 40.74366543152521, "rel_tol": 1e-9},
+    "segments.0.J_mm4": {"value": 613592.3151542564, "rel_tol": 1e-9},
+    "total_twist_rad": {"value": 0.020371832715762605, "rel_tol": 1e-9},
+    "total_twist_deg": {"value": 1.1672200355597313, "rel_tol": 1e-9},
+    "torsional_stiffness_Nm_per_rad": {"value": 49087.385212340516, "rel_tol": 1e-9},
+    "min_safety_factor": {"value": 3.067961575771282, "rel_tol": 1e-9},
+    "all_ok": {"equals": true}
+   }
+  },
+  {
+   "name": "hollow shaft closed form: $D = 60$, $d = 40\\,\\mathrm{mm}$, $L = 500\\,\\mathrm{mm}$, $T = 2000\\,\\mathrm{N\\,m}$, $G = 79.3\\,\\mathrm{GPa} \\to J = \\pi(D^4 - d^4)/32$, $\\tau = 16TD/(\\pi(D^4 - d^4)) = 58.765\\,\\mathrm{MPa}$ at the outer surface, $\\phi = TL/(GJ)$; rel $10^{-9}$",
+   "inputs": {
+    "segments": [{"name": "tube", "length_mm": 500, "outer_diameter_mm": 60, "inner_diameter_mm": 40, "kt": 1}],
+    "load": "torque", "torque_Nm": 2000, "speed_rpm": 0, "shear_modulus_GPa": 79.3,
+    "yield_strength_MPa": 250, "criterion": "tresca", "required_safety_factor": 2
+   },
+   "expect": {
+    "segments.0.J_mm4": {"value": 1021017.6124166828, "rel_tol": 1e-9},
+    "peak_shear_stress_MPa": {"value": 58.76490206469982, "rel_tol": 1e-9},
+    "total_twist_rad": {"value": 0.012350757054371546, "rel_tol": 1e-9},
+    "torsional_stiffness_Nm_per_rad": {"value": 161933.3933292859, "rel_tol": 1e-9}
+   }
+  },
+  {
+   "name": "power and speed $P = T\\omega$: 100 kW at 1500 rpm $\\to T = 10^5/(50\\pi) = 636.62\\,\\mathrm{N\\,m}$; solid $d = 40\\,\\mathrm{mm}$, $L = 800\\,\\mathrm{mm}$, $G = 80\\,\\mathrm{GPa} \\to \\tau = 50.661\\,\\mathrm{MPa}$, $\\phi = 0.025330\\,\\mathrm{rad}$; rel $10^{-9}$",
+   "inputs": {
+    "segments": [{"name": "S1", "length_mm": 800, "outer_diameter_mm": 40, "inner_diameter_mm": 0, "kt": 1}],
+    "load": "power", "power_kW": 100, "speed_rpm": 1500, "torque_Nm": 1, "shear_modulus_GPa": 80,
+    "yield_strength_MPa": 250, "criterion": "tresca", "required_safety_factor": 2
+   },
+   "expect": {
+    "torque_Nm": {"value": 636.6197723675814, "rel_tol": 1e-9},
+    "power_kW": {"value": 100.0, "rel_tol": 1e-9},
+    "peak_shear_stress_MPa": {"value": 50.66059182116889, "rel_tol": 1e-9},
+    "total_twist_rad": {"value": 0.02533029591058444, "rel_tol": 1e-9}
+   }
+  },
+  {
+   "name": "stepped shaft, segments in series (twists add, $1/k = \\sum L/(GJ)$): $T = 800\\,\\mathrm{N\\,m}$, $G = 80\\,\\mathrm{GPa}$; A 300 mm x D60, B 400 mm x D45 with kt=1.5, C 200 mm x D50 bore 30 $\\to$ total 0.016039 rad, $k = 49880\\,\\mathrm{N\\,m/rad}$, peak $1.5 \\times 16T/(\\pi \\cdot 45^3) = 67.068\\,\\mathrm{MPa}$ in B; rel $10^{-9}$",
+   "inputs": {
+    "segments": [
+     {"name": "A", "length_mm": 300, "outer_diameter_mm": 60, "inner_diameter_mm": 0, "kt": 1},
+     {"name": "B", "length_mm": 400, "outer_diameter_mm": 45, "inner_diameter_mm": 0, "kt": 1.5},
+     {"name": "C", "length_mm": 200, "outer_diameter_mm": 50, "inner_diameter_mm": 30, "kt": 1}
+    ],
+    "load": "torque", "torque_Nm": 800, "speed_rpm": 0, "shear_modulus_GPa": 80,
+    "yield_strength_MPa": 250, "criterion": "tresca", "required_safety_factor": 2
+   },
+   "expect": {
+    "segments.0.twist_rad": {"value": 0.00235785100876882, "rel_tol": 1e-9},
+    "segments.1.twist_rad": {"value": 0.009935964744770666, "rel_tol": 1e-9},
+    "segments.2.twist_rad": {"value": 0.0037448221903975377, "rel_tol": 1e-9},
+    "segments.0.shear_stress_MPa": {"value": 18.86280807015056, "rel_tol": 1e-9},
+    "segments.2.shear_stress_MPa": {"value": 37.44822190397538, "rel_tol": 1e-9},
+    "total_twist_rad": {"value": 0.016038637943937024, "rel_tol": 1e-9},
+    "total_twist_deg": {"value": 0.9189462633259717, "rel_tol": 1e-9},
+    "torsional_stiffness_Nm_per_rad": {"value": 49879.54730298145, "rel_tol": 1e-9},
+    "peak_shear_stress_MPa": {"value": 67.067762027202, "rel_tol": 1e-9},
+    "critical_segment": {"equals": "B"},
+    "total_length_mm": {"value": 900, "rel_tol": 1e-12}
+   }
+  },
+  {
+   "name": "von Mises shear yield $\\tau_y = S_y/\\sqrt{3}$: $d = 30\\,\\mathrm{mm}$, $T = 300\\,\\mathrm{N\\,m}$, $S_y = 350\\,\\mathrm{MPa} \\to \\tau = 56.588\\,\\mathrm{MPa}$, $\\mathrm{SF} = 3.5709 <$ required 4 so the verdict fails; rel $10^{-9}$",
+   "inputs": {
+    "segments": [{"name": "S1", "length_mm": 250, "outer_diameter_mm": 30, "inner_diameter_mm": 0, "kt": 1}],
+    "load": "torque", "torque_Nm": 300, "speed_rpm": 0, "shear_modulus_GPa": 80,
+    "yield_strength_MPa": 350, "criterion": "von_mises", "required_safety_factor": 4
+   },
+   "expect": {
+    "shear_yield_MPa": {"value": 202.07259421636903, "rel_tol": 1e-9},
+    "peak_shear_stress_MPa": {"value": 56.58842421045168, "rel_tol": 1e-9},
+    "min_safety_factor": {"value": 3.5709174983361165, "rel_tol": 1e-9},
+    "all_ok": {"equals": false}
+   }
+  }
+ ],
+ "present": {
+  "title": "Shaft in torsion",
+  "verdict": {
+   "ok": "all_ok",
+   "warnings": "warnings",
+   "pass": "Holds the torque with the required margin against shear yield",
+   "fail": "Below the required margin against shear yield",
+   "detail": {"key": "min_safety_factor", "label": "lowest safety factor", "digits": 3}
+  },
+  "key": [
+   {"key": "torque_Nm", "label": "Torque", "unit": "N m", "digits": 4},
+   {"key": "peak_shear_stress_MPa", "label": "Peak shear stress", "unit": "MPa", "digits": 4},
+   {"key": "critical_segment", "label": "Critical segment"},
+   {"key": "total_twist_deg", "label": "Total twist", "unit": "deg", "digits": 4},
+   {"key": "torsional_stiffness_Nm_per_rad", "label": "Torsional stiffness", "unit": "N m/rad", "digits": 4},
+   {"key": "min_safety_factor", "label": "Safety factor (shear yield)", "digits": 3},
+   {"key": "power_kW", "label": "Power at speed", "unit": "kW", "digits": 4}
+  ],
+  "tables": [
+   {
+    "key": "segments",
+    "title": "Segments",
+    "row": "Segment",
+    "columns": [
+     {"key": "length_mm", "label": "Length", "unit": "mm", "digits": 4},
+     {"key": "outer_diameter_mm", "label": "Outer D", "unit": "mm", "digits": 4},
+     {"key": "inner_diameter_mm", "label": "Bore", "unit": "mm", "digits": 4},
+     {"key": "shear_stress_MPa", "label": "Shear stress", "unit": "MPa", "digits": 4},
+     {"key": "twist_deg", "label": "Twist", "unit": "deg", "digits": 4},
+     {"key": "twist_per_length_deg_per_m", "label": "Twist rate", "unit": "deg/m", "digits": 3},
+     {"key": "safety_factor", "label": "Safety factor", "digits": 3}
+    ]
+   }
+  ],
+  "levers": [
+   {"key": "torque_Nm", "label": "Torque", "unit": "N m"},
+   {"key": "power_kW", "label": "Power (load = power)", "unit": "kW"},
+   {"key": "speed_rpm", "label": "Speed", "unit": "rpm"},
+   {"key": "segments", "label": "Segments (length, outer and inner diameter, kt)", "unit": "mm"},
+   {"key": "yield_strength_MPa", "label": "Yield strength", "unit": "MPa"}
+  ],
+  "notes": [
+   "Elastic, circular sections, one torque through every segment. The stress at a step fillet is higher than the nominal value: give each segment its kt from a chart, or the result is nominal.",
+   "Shear modulus and yield strength are inputs, not a material table."
+  ]
+ }
+}

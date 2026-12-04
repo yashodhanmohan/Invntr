@@ -1,0 +1,10 @@
+[
+{"enzyme":"I-SceI","notation":"TAGGG_ATAA^CAGGGTAAT","site":"TAGGGATAACAGGGTAAT","case":"two_forward","seq":"CCCCTAGGGATAACAGGGTAATGGGGGGGGGGTAGGGATAACAGGGTAATAAAA","length":54,"topology":"linear","ovhg":4,"overhang_kind":"three_prime","overhang_bases":"ATAA","cuts":[13,41],"fragments":[13,28,13]},
+{"enzyme":"I-SceI","notation":"TAGGG_ATAA^CAGGGTAAT","site":"TAGGGATAACAGGGTAAT","case":"reverse","seq":"TTTTATTACCCTGTTATCCCTACCCCCCCC","length":30,"topology":"linear","ovhg":4,"overhang_kind":"three_prime","overhang_bases":"ATAA","cuts":[17],"fragments":[17,13]},
+{"enzyme":"I-SceI","notation":"TAGGG_ATAA^CAGGGTAAT","site":"TAGGGATAACAGGGTAAT","case":"across_the_origin","seq":"CAGGGTAATGGGGGGGGGGGGGGGGTAGGGATAA","length":34,"topology":"circular","ovhg":4,"overhang_kind":"three_prime","overhang_bases":"ATAA","cuts":[0]},
+{"enzyme":"I-SceI","notation":"TAGGG_ATAA^CAGGGTAAT","site":"TAGGGATAACAGGGTAAT","case":"none","seq":"ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT","length":48,"topology":"linear","ovhg":4,"overhang_kind":"three_prime","overhang_bases":"ATAA","cuts":[],"fragments":[48]},
+{"enzyme":"Lab.ins1","notation":"AT^GCA_GT","site":"ATGCAGT","case":"two_forward","seq":"CCCCATGCAGTGGGGGGGGGGATGCAGTAAAA","length":32,"topology":"linear","ovhg":-3,"overhang_kind":"five_prime","overhang_bases":"GCA","cuts":[6,23],"fragments":[6,17,9]},
+{"enzyme":"Lab.ins1","notation":"AT^GCA_GT","site":"ATGCAGT","case":"reverse","seq":"TTTTACTGCATCCCCCCCC","length":19,"topology":"linear","ovhg":-3,"overhang_kind":"five_prime","overhang_bases":"GCA","cuts":[6],"fragments":[6,13]},
+{"enzyme":"Lab.ins1","notation":"AT^GCA_GT","site":"ATGCAGT","case":"across_the_origin","seq":"CAGTGGGGGGGGGGGGGGGGATG","length":23,"topology":"circular","ovhg":-3,"overhang_kind":"five_prime","overhang_bases":"GCA","cuts":[22]},
+{"enzyme":"Lab.ins1","notation":"AT^GCA_GT","site":"ATGCAGT","case":"none","seq":"ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT","length":48,"topology":"linear","ovhg":-3,"overhang_kind":"five_prime","overhang_bases":"GCA","cuts":[],"fragments":[48]}
+]

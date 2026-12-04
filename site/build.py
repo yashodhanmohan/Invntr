@@ -1,0 +1,1333 @@
+"""Build the Invntr website into site/dist/ (standard library only).
+
+    python3 site/build.py            # writes site/dist/
+    python3 site/check.py            # checks it
+    python3 -m http.server -d site/dist 8000
+
+Everything about instruments and MCP tools is read from the repository at build time
+(instruments/*/instrument.json, src/mcp.rs), and the home page's journal tape is a real session
+recorded by site/record_session.py (site/data/session.json). Nothing on the site is typed by hand
+that the repository could say instead.
+"""
+import html
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+import typeset as T
+
+SITE = Path(__file__).resolve().parent
+REPO = SITE.parent
+DIST = SITE / "dist"
+
+
+def describe(m):
+    """The searchable record of a manifest: the shape the registry API and instruments.json share
+    (invntr-registry-core's manifest::describe)."""
+    props = ((m.get("inputs") or {}).get("properties") or {})
+    inputs = [{"name": k, "type": (v or {}).get("type") or ("enum" if "enum" in (v or {}) else None), "unit": (v or {}).get("unit"),
+               "default": (v or {}).get("default"), "enum": (v or {}).get("enum"), "description": (v or {}).get("description")}
+              for k, v in props.items()]
+    outputs = [{"name": k, "unit": (v if isinstance(v, dict) else {}).get("unit"), "description": (v if isinstance(v, dict) else {}).get("description")}
+               for k, v in (m.get("outputs") or {}).items()]
+    selftests = [{"name": c.get("name"), "checks": sorted((c.get("expect") or {}).keys())} for c in m.get("selftest") or []]
+    cmd0 = (m.get("command") or [""])[0]
+    runtime = "native" if cmd0.startswith("{dir}/") else ("python-uv" if cmd0 == "uv" else "python")
+    return {"name": m.get("name"), "version": m.get("version"), "summary": m.get("summary"), "runtime": runtime,
+            "timeout_s": m.get("timeout_s"), "estimate_s": m.get("estimate_s"), "inputs": inputs, "outputs": outputs,
+            "selftests": selftests, "title": ((m.get("present") or {}).get("title"))}
+
+CONFIG = {
+    "name": "Invntr",
+    "repo_url": "https://github.com/yashodhanmohan/invntr",
+    "license": "MIT OR Apache-2.0",
+    "registry_url": "https://instruments.invntr.dev",
+    "rust": "1.95",
+}
+
+CATEGORIES = {
+    "Mechanics, CAD and finite elements": [
+        "beam", "bolt_joint", "buckled_beam", "channel2d", "draft", "drawing", "elastica", "fatigue", "fea2d", "fea3d",
+        "gear_train", "hertz_contact", "material", "plate_bending", "solid", "spring_design", "strip", "surface_finish",
+        "torsion_shaft", "truss2d"],
+    "Dynamics and control": ["arm", "bode_margins", "dynamics", "kalman_filter", "lqr", "modal_chain", "pendulum", "resonator",
+                             "rigid_body_spin", "servo_control", "trajectory"],
+    "Waves, optics and circuits": ["acoustics", "antenna_array", "circuit", "diffraction", "fiber_modes", "filter_design", "optics",
+                                   "thin_film", "transducer", "transmission_line"],
+    "Structural biology": ["backbone_build", "contact_map", "elastic_network", "hbond_find", "kabsch_align", "lddt_score", "life",
+                           "pdb_parse", "plddt_analyze", "protein_props", "ramachandran", "sasa", "tm_score"],
+    "Mass spectrometry": ["adduct_mass", "charge_deconvolution", "formula_from_mass", "isotope_pattern", "kendrick_defect",
+                          "neutral_loss", "peptide_fragments", "protein_digest", "resolving_power", "spectral_match", "spectrum_clean"],
+    "Genomics": ["hardy_weinberg", "kmer_spectrum", "ld_stats", "motif_scan", "orf_codon", "phylo_tree", "primer_check",
+                 "restriction_map", "seq_align", "variant_effect"],
+    "Chemistry": ["arrhenius_fit", "fingerprint_sim", "gas_eos", "huckel_mo", "kinetics_fit", "molecule", "molecule3d", "ph_speciation",
+                  "potion", "qsar_ridge", "reaction_network", "smiles_graph", "stoich_balance", "vle_flash"],
+    "Materials and crystals": ["crystal_lattice", "diffusion_solid"],
+    "Electrochemistry and batteries": ["battery_ecm", "nernst_cell"],
+    "Space and orbits": ["orbit_kepler", "orbit_transfer"],
+    "Measurement and data": ["allan_deviation", "calibration_curve", "compare", "control_chart", "fit", "hypothesis_test", "measure",
+                             "plot", "spectrum_fft", "uncertainty"],
+}
+INST_TO_CAT = {n: c for c, ns in CATEGORIES.items() for n in ns}
+FONTS = ("https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700"
+         "&family=Spline+Sans+Mono:wght@400;500&display=swap")
+E = html.escape
+
+
+# ------------------------------------------------------------------ data from the repository
+
+def instruments(only=None):
+    """The instruments the site shows. `only`: the names with a recorded admission (site/data/admissions.json),
+    so an instrument still being written in this checkout is not published before the recorder has run it."""
+    out = []
+    for f in sorted((REPO / "instruments").glob("*/instrument.json")):
+        if only is not None and f.parent.name not in only:
+            continue
+        m = json.loads(f.read_text())
+        d = f.parent
+        rec = describe(m)
+        cmd = m.get("command") or [""]
+        native = cmd[0] not in ("uv", "python3", "python")
+        rec["runtime"] = "native" if native else rec["runtime"]
+        rec["needs_build"] = native or (d / "install.sh").exists()
+        rec["category"] = INST_TO_CAT.get(rec["name"], "Other")
+        rec["known_answers"] = sum(len(c.get("expect") or {}) for c in (m.get("selftest") or []))
+        rec["selftest_detail"] = [{"name": c.get("name"), "expect": c.get("expect")} for c in (m.get("selftest") or [])]
+        out.append(rec)
+    return out
+
+
+def mcp_tools():
+    src = (REPO / "src" / "mcp.rs").read_text()
+    return [{"name": m.group(1), "description": m.group(2).replace('\\"', '"')}
+            for m in re.finditer(r'tools\.push\(json!\(\{"name": "(invntr_\w+)", "description": "((?:[^"\\]|\\.)*)"', src)]
+
+
+def session():
+    return json.loads((SITE / "data" / "session.json").read_text())
+
+
+def mcp_config():
+    return json.dumps({"mcpServers": {"invntr": {"command": "/path/to/invntr", "args": ["mcp"],
+                                                "env": {"INVNTR_LAB": "/path/to/your/lab",
+                                                        "INVNTR_INSTRUMENTS": "/path/to/invntr/instruments"}}}}, indent=2)
+
+
+def first_sentence(s):
+    s = (s or "").strip()
+    m = re.match(r"(.+?[.:])(\s|$)", s)
+    return (m.group(1) if m else s).rstrip(".:") + "."
+
+
+def num(v):
+    if isinstance(v, float):
+        return f"{v:.6g}"
+    return str(v)
+
+
+RUNTIME = {"native": "Compiled (Rust)", "python-uv": "Python, pinned with uv", "python": "Python"}
+
+
+# ------------------------------------------------------------------ layout
+
+NAV = [("index.html", "Overview"), ("project.html", "A real project"), ("start.html", "Install"), ("how.html", "How it works"),
+       ("instruments/index.html", "Instruments"), ("write.html", "Write one"),
+       ("registry.html", "Registry"), ("agents.html", "For agents")]
+
+
+def page(path, title, body, desc):
+    up = "../" * path.count("/")
+    nav = "".join(f'<a href="{up}{h}"{" aria-current=page" if h == path else ""}>{E(t)}</a>' for h, t in NAV)
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{E(title)}</title>
+<meta name="description" content="{E(desc)}">
+<script>document.documentElement.classList.add("js");try{{var t=localStorage.getItem("bench-theme");if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{FONTS}">
+<link rel="stylesheet" href="{up}assets/style.css">
+<link rel="alternate" type="text/plain" href="{up}llms.txt" title="Guide for AI agents">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead"><div class="wrap">
+<a class="wordmark" href="{up}index.html"><span class="seal" aria-hidden="true"></span>{E(CONFIG['name'])}</a>
+<nav aria-label="Site">{nav}</nav>
+<div class="mast-tools"><a href="{E(CONFIG['repo_url'])}">Source</a><button type="button" class="theme" id="theme">Dark</button></div>
+</div></header>
+<main id="main">
+{body}
+</main>
+<footer class="foot"><div class="wrap">
+<p>{E(CONFIG['name'])} is free software under the {E(CONFIG['license'])} licence. It runs on your machine, with your AI.</p>
+<p><a href="{up}llms.txt">llms.txt</a> <a href="{up}agents.md">agents.md</a> <a href="{up}instruments.json">instruments.json</a> <a href="{E(CONFIG['repo_url'])}">Source code</a></p>
+</div></footer>
+<script src="{up}assets/site.js"></script>
+</body>
+</html>
+"""
+
+
+def code(text, label=None):
+    cap = f'<figcaption>{E(label)}</figcaption>' if label else ""
+    return f'<figure class="code">{cap}<pre><code>{E(text)}</code></pre><button class="copy" type="button">Copy</button></figure>'
+
+
+def head(title, lede, path_back=None):
+    back = f'<p class="back"><a href="{path_back[0]}">{E(path_back[1])}</a></p>' if path_back else ""
+    return f'<header class="page-head"><div class="wrap">{back}<h1>{title}</h1><p class="lede">{lede}</p></div></header>'
+
+
+# ------------------------------------------------------------------ the journal tape
+
+def tape(s):
+    """The home page's hero: the recorded session as printed lines."""
+    adm = s["admission"]
+    h = adm["instrument_hash"] or ""
+    run = s["run"]
+    v = run["values"]
+    cmd = s["command"].split(" ")
+    cmd_lines = [("cmd", "$ " + " ".join(cmd[:5]) + " \\"), ("cmd2", "    " + " ".join(cmd[5:]))]
+    short = lambda n: n.split(": ", 1)[-1]
+    lines = cmd_lines + [
+        ("refused", f"{s['refused']['run']}  run       refused  {s['refused']['error']}"),
+        ("dim", f"       hint: {s['refused']['hint']}"),
+        ("cmd", f"$ invntr admit {s['instrument']}"),
+    ]
+    for c in adm["cases"]:
+        lines.append(("ok", f"{c['run']}  selftest  {c['status']:<7}  {short(c['name'])}"))
+    lines += [("admit", f"       admitted: files {h[:12]}…{h[-4:]}, {len(adm['cases'])} of {len(adm['cases'])} known answers")]
+    lines += cmd_lines + [
+        ("ok", f"{run['run']}  run       {run['status']:<7}  " + "  ".join(f"{k} {num(x)}" for k, x in v.items())),
+        ("cmd", f"$ invntr replay {s['replay']['of']}"),
+        ("ok", f"{s['replay']['run']}  replay    {s['replay']['status']:<7}  identical: {str(s['replay']['identical']).lower()}"),
+    ]
+    rows = "".join(f'<span class="ln {k}">{E(t)}</span>' for k, t in lines)
+    return f"""<figure class="tape" aria-label="A recorded Invntr session">
+<div class="screen"><pre><code>{rows}</code></pre></div>
+<figcaption>Recorded from the kernel in a fresh lab, field for field. A 1.5 m steel cantilever with 2 kN at its tip:
+PL³/3EI is 1.406 mm and PL is 3000 N·m, which is what {E(run['run'])} reports.</figcaption>
+</figure>"""
+
+
+# ------------------------------------------------------------------ pages
+
+GALLERY = [
+    # instrument, the kind of question it answers, the reading to show (from its recorded run), grid columns, grid rows.
+    # The spans tile the 12-column grid with no holes (8 rows); change one and recheck the rest.
+    # The question is ours; the answer under it is only what the run measured.
+    ("fea3d", "Where does this bracket carry the most stress under 2 kN?",
+     lambda v: f"{v['summary.peak_von_mises_free']:.3g} MPa peak away from the support, safety factor {v['summary.safety_factor']:.3g}", 7, 2),
+    ("acoustics", "Can 40 kHz sound hold a water droplet in mid-air?",
+     lambda v: f"lift {v['min_sf_vertical']:.3g} times its weight, side grip {v['min_lateral_accel_g']:.2g} g", 5, 3),
+    ("pdb_parse", "What is in this protein structure? (ABL1 kinase with imatinib, PDB 1IEP)",
+     lambda v: f"{v['residue_count']} residues, {v['atom_count']:,} atoms", 4, 2),
+    ("kabsch_align", "How closely do two kinase structures match?",
+     lambda v: f"RMSD {v['rmsd_A']:.3g} Å over {v['aligned_residues']} residues", 3, 2),
+    ("molecule3d", "What shape does imatinib settle into in 3D?",
+     lambda v: f"{v['atoms']} atoms, MMFF94 energy {v['energy_kcal_mol']:.3g} kcal/mol", 5, 2),
+    ("gear_train", "How does a 20:40 gear pair mesh?",
+     lambda v: f"contact ratio {v['contact_ratio']:.4g}, tooth root stress {v['lewis_bending_pinion_MPa']:.3g} MPa", 4, 2),
+    ("surface_finish", "How rough is a knurled finish?",
+     lambda v: f"Ra {v['ra_um']:.3g} µm, Rq {v['rq_um']:.3g} µm", 3, 2),
+    ("trajectory", "How far does a 45° launch carry through air?",
+     lambda v: f"range {v['range_m']:.3g} m, apex {v['apex_z_m']:.3g} m", 5, 3),
+    ("buckled_beam", "How do buckled strips move when one end is turned?", lambda v: "exact elastica, pinned at both ends", 7, 2),
+]
+
+
+def secs(d):
+    """A run's time as a person reads it: 0.02 s, 5.4 s, 23 s."""
+    if d is None:
+        return ""
+    return f"{d:.2f} s" if d < 1 else (f"{d:.1f} s" if d < 10 else f"{d:.0f} s")
+
+
+STAGE = [
+    ("acoustics", "Sound levitation", lambda v: [("lift over weight", f"{v['min_sf_vertical']:.3g}"), ("side grip", f"{v['min_lateral_accel_g']:.2g} g"),
+                                                 ("droplet", f"{v['drop_radius_mm']:.2g} mm radius"), ("frequency", f"{v['frequency_Hz'] / 1000:.3g} kHz")]),
+    ("fea3d", "Bracket stress", lambda v: [("peak stress away from the support", f"{v['summary.peak_von_mises_free']:.3g} MPa"),
+                                           ("safety factor (250 MPa yield)", f"{v['summary.safety_factor']:.3g}"),
+                                           ("largest movement", f"{v['summary.max_displacement']:.3g} mm"),
+                                           ("elements", f"{v['summary.elements']:,}")]),
+    ("pdb_parse", "Kinase + drug", lambda v: [("residues", f"{v['residue_count']}"), ("atoms", f"{v['atom_count']:,}"),
+                                              ("chains", f"{v['chain_count']}"), ("radius of gyration", f"{v['radius_of_gyration_A']:.3g} Å")]),
+]
+
+
+def stage(renders):
+    tabs, panes = "", ""
+    for k, (name, label, ro) in enumerate(STAGE):
+        r = renders.get(name) or {}
+        if not r.get("frames"):
+            continue
+        sel = "true" if k == 0 else "false"
+        tabs += f'<button type="button" class="st-tab" role="tab" aria-selected="{sel}" data-st="{name}">{E(label)}</button>'
+        rows = readouts(ro(r["values"]))
+        panes += (f'<div class="st-pane" data-st="{name}" {"hidden" if k else ""}>'
+                  f'<div class="spin-view" data-start="4" data-frames="{r["frames"]}" data-base="assets/renders/{name}-spin/" tabindex="0" '
+                  f'aria-label="{E(label)}: drag or use the arrow keys to turn it">'
+                  f'<img src="assets/renders/{name}-spin/04.webp" alt="{E(label)}, rendered from run {E(r["run"])}" width="960" height="720"></div>'
+                  f'<dl class="ro">{rows}<div><dt>run</dt><dd class="small-dd">{E(name)} {E(r["run"])}</dd></div></dl></div>')
+    return f"""<figure class="hud stage" aria-label="Results from real runs">
+<div class="hud-bar"><span>Real results, turning</span><span class="hud-r">drag to turn</span></div>
+<div class="st-tabs" role="tablist">{tabs}</div>
+{panes}
+</figure>"""
+
+
+def gallery(renders):
+    tiles = ""
+    for name, title, read, cols, rows in GALLERY:
+        r = renders.get(name) or {}
+        if r.get("error") or not r.get("image"):
+            continue
+        try:
+            reading = read(r["values"])
+        except (KeyError, TypeError, ValueError):
+            reading = ""
+        tiles += (f'<a class="tile reveal" href="instruments/{E(name)}.html" style="--c:{cols};--r:{rows}">'
+                  f'<img src="{E(r["image"])}" alt="{E(title)}, rendered from run {E(r["run"])}" loading="lazy" width="1200" height="800">'
+                  f'<span class="tile-cap"><span class="t">{E(title)}</span><span class="v">{E(reading)}</span>'
+                  f'<span class="m">{E(name)} {E(r["run"])}{" · " + secs(r.get("duration_s")) if r.get("duration_s") is not None else ""}</span></span></a>')
+    return f'<div class="mosaic">{tiles}</div>'
+
+
+FLOW = """<svg class="flow" viewBox="0 0 1180 380" role="img" aria-label="You give your AI a goal. It asks Invntr over MCP; the kernel checks the instrument at the gate, runs it in a sandbox, writes the journal and returns readings with a run id. Your AI tells you what it found.">
+<defs><path id="p-goal" d="M118 150 L 223 150"/><path id="p-found" d="M223 190 L 118 190"/>
+<path id="p-ask" d="M330 150 C 440 150, 480 150, 580 150"/><path id="p-run" d="M780 150 C 840 150, 860 110, 920 110"/>
+<path id="p-back" d="M920 230 C 860 230, 840 190, 780 190"/><path id="p-ret" d="M580 190 C 480 190, 440 190, 330 190"/>
+<path id="p-log" d="M680 220 L 680 300"/></defs>
+<g class="fl-edges"><use href="#p-goal"/><use href="#p-found"/><use href="#p-ask"/><use href="#p-run"/><use href="#p-back"/><use href="#p-ret"/><use href="#p-log"/></g>
+<g class="fl-node you"><circle cx="70" cy="170" r="46"/><circle class="ring" cx="70" cy="158" r="10"/><path class="ring" d="M48 194 C 48 172, 92 172, 92 194"/>
+<text x="70" y="250" text-anchor="middle">You</text><text class="sub" x="70" y="270" text-anchor="middle">a question, a dream</text></g>
+<text class="lbl" x="170" y="138" text-anchor="middle">your goal</text><text class="lbl" x="170" y="212" text-anchor="middle">what it found</text>
+<g class="fl-node"><circle cx="275" cy="170" r="52"/><circle class="ring" cx="275" cy="170" r="36"/><circle class="ring" cx="275" cy="170" r="20"/>
+<text x="275" y="250" text-anchor="middle">Your AI</text><text class="sub" x="275" y="270" text-anchor="middle">the inventor</text></g>
+<text class="lbl" x="455" y="138" text-anchor="middle">asks, over MCP</text><text class="lbl" x="455" y="212" text-anchor="middle">readings + run id</text>
+<g class="fl-node"><rect x="580" y="90" width="200" height="130"/>
+<g class="torii" transform="translate(650 112)"><rect x="-6" y="0" width="72" height="7"/><rect x="2" y="13" width="56" height="5"/><rect x="10" y="7" width="7" height="44"/><rect x="43" y="7" width="7" height="44"/></g>
+<text x="680" y="186" text-anchor="middle">Invntr</text><text class="sub" x="680" y="205" text-anchor="middle">runs only what is admitted</text></g>
+<g class="fl-node box"><rect class="sandbox" x="920" y="70" width="210" height="190"/>
+<rect x="942" y="92" width="166" height="38"/><text class="sub" x="1025" y="116" text-anchor="middle">beam</text>
+<rect x="942" y="140" width="166" height="38"/><text class="sub" x="1025" y="164" text-anchor="middle">fea3d</text>
+<rect x="942" y="188" width="166" height="38"/><text class="sub" x="1025" y="212" text-anchor="middle">seq_align …</text>
+<text x="1025" y="284" text-anchor="middle">The lab</text><text class="sub" x="1025" y="303" text-anchor="middle">instruments, sandboxed</text></g>
+<text class="lbl" x="852" y="96" text-anchor="middle">run</text><text class="lbl" x="852" y="252" text-anchor="middle">result</text>
+<g class="fl-node"><rect x="610" y="300" width="140" height="54"/><text x="680" y="324" text-anchor="middle">Journal</text><text class="sub" x="680" y="342" text-anchor="middle">every call, by hash</text></g>
+<g class="fl-dots">
+<circle r="5"><animateMotion dur="3.2s" begin="-0.4s" repeatCount="indefinite"><mpath href="#p-goal"/></animateMotion></circle>
+<circle r="5"><animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#p-ask"/></animateMotion></circle>
+<circle r="5"><animateMotion dur="3.2s" begin="-2.3s" repeatCount="indefinite"><mpath href="#p-run"/></animateMotion></circle>
+<circle r="5"><animateMotion dur="3.2s" begin="-1.5s" repeatCount="indefinite"><mpath href="#p-back"/></animateMotion></circle>
+<circle r="5"><animateMotion dur="3.2s" begin="-0.8s" repeatCount="indefinite"><mpath href="#p-ret"/></animateMotion></circle>
+<circle r="5"><animateMotion dur="3.2s" begin="-2.8s" repeatCount="indefinite"><mpath href="#p-found"/></animateMotion></circle>
+<circle r="4"><animateMotion dur="1.6s" begin="-0.5s" repeatCount="indefinite"><mpath href="#p-log"/></animateMotion></circle>
+</g></svg>"""
+
+
+# ------------------------------------------------------------------ the real project
+
+# The lab's study names, as a visitor should read them.
+STUDY_LABELS = {
+    "Patent claim test": "Testing the idea it starts from",
+    "HV-1 motor vibration harvester": "First design",
+    "HV-1-repairs-materials": "Re-check: material and fatigue",
+    "HV-1-repairs-tolerance": "Re-check: manufacturing spread",
+    "HV-1-repairs-dynamics": "Re-check: the full swing",
+    "HV-1-redesign-R0": "Comparing springs",
+    "HV-1 drawings from the solid model": "Drawings of the first design",
+    "HV-2 motor vibration harvester": "Second design",
+}
+
+
+def case_data():
+    p = SITE / "data" / "case.json"
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+
+def days(c):
+    """The project's calendar days, e.g. "21 to 23 November 2026"."""
+    a, b = c["totals"]["first_date"], c["totals"]["last_date"]
+    (ya, ma, da), (yb, mb, db) = (int(x) for x in a.split("-")), (int(x) for x in b.split("-"))
+    if (ya, ma) == (yb, mb):
+        return f"{da} to {db} {MONTHS[mb - 1]} {yb}" if da != db else f"{da} {MONTHS[mb - 1]} {yb}"
+    return f"{da} {MONTHS[ma - 1]} {ya} to {db} {MONTHS[mb - 1]} {yb}"
+
+
+def written_during(c):
+    """The instruments the project used that first entered the repository on its own days."""
+    a, b = c["totals"]["first_date"], c["totals"]["last_date"]
+    return [n for n, i in c["instruments"].items() if a <= (i["first_commit"] or "") <= b]
+
+
+def goal(note):
+    """The study's own note, quoted. A patent's number is replaced by what it is, in brackets as an editor would:
+    the number names a third party, and whether to print it is the owner's decision."""
+    return E(re.sub(r"WO\s?\d{4}/?\d{5,6}\s?A\d", "[a published patent application]", note))
+
+
+def cv(c, key, digits=0, unit=" µW"):
+    """One reading of the project, with the run it came from beside it."""
+    r = c["readings"][key]
+    v = r["value"]
+    txt = f"{v:.{digits}f}" if isinstance(v, float) else str(v)
+    return f'<strong>{txt}{unit}</strong> <span class="rid">{E(r["run"])}</span>'
+
+
+def cn(c, key, digits=0):
+    v = c["readings"][key]["value"]
+    return f"{v:.{digits}f}" if isinstance(v, float) else str(v)
+
+
+def cliff_plot(c):
+    """Power against the motor's frequency: the strip in its best state, and a plain spring (two recorded sweeps)."""
+    W, H = 600, 280
+    up = lambda k: [(q[1], q[2]) for q in c["curves"][k]["points"] if q[0] == "up"]
+    lin, strip = up("linear"), up("strip")
+    box, st = nice_box(min(x for x, _ in lin + strip), max(x for x, _ in lin + strip), 0.0, max(y for _, y in lin + strip))
+    p_strip, sx, sy = polyline([x for x, _ in strip], [y for _, y in strip], box, W, H)
+    p_lin, _, _ = polyline([x for x, _ in lin], [y for _, y in lin], box, W, H)
+    f0, d = c["readings"]["motor_Hz"]["value"], c["readings"]["speed_drift_pct"]["value"] / 100
+    peak = max(strip, key=lambda q: q[1])
+    after = next(q for q in strip if q[0] > peak[0])
+    extra = (f'<rect class="bandr" x="{sx(f0 * (1 - d)):.1f}" y="14" width="{sx(f0 * (1 + d)) - sx(f0 * (1 - d)):.1f}" height="{H - 44}"/>'
+             f'<text class="tick" x="{sx(f0):.1f}" y="26" text-anchor="middle">the motor\'s speed range</text>'
+             + axes(box, sx, sy, "motor frequency (Hz)", "power (µW), ideal transducer", W, H, steps=st))
+    marks = (f'<circle class="pip" cx="{sx(peak[0]):.1f}" cy="{sy(peak[1]):.1f}" r="4"/><circle class="pip" cx="{sx(after[0]):.1f}" cy="{sy(after[1]):.1f}" r="4"/>'
+             f'<text class="tick hi" x="{sx(after[0]) + 9:.1f}" y="{sy(after[1]) + 4:.1f}">{after[1]:.0f} µW, {after[0] - peak[0]:.1f} Hz later</text>')
+    svg = (f'<svg class="plot" viewBox="0 0 {W} {H}" role="img" aria-label="Power against motor frequency. The strip peaks at {peak[1]:.0f} microwatts at {peak[0]:g} hertz and falls to {after[1]:.0f} at {after[0]:g}; a plain spring peaks at {max(y for _, y in lin):.0f} with no drop.">'
+           f'{extra}<polyline class="draw ghost" points="{p_lin}"/><polyline class="glow" points="{p_strip}"/><polyline class="draw main" points="{p_strip}"/>{marks}</svg>')
+    ro = [("the strip, at its best", f"{peak[1]:.0f} µW at {peak[0]:g} Hz"), (f"the strip, {after[0] - peak[0]:.1f} Hz higher", f"{after[1]:.0f} µW"),
+          ("a plain spring (dashed)", f"{max(y for _, y in lin):.0f} µW, no drop"), ("the motor's speed drifts", f"± {c['readings']['speed_drift_pct']['value']:g} %")]
+    return f"""<figure class="hud plotfig" data-anim="draw">
+<div class="hud-bar"><span>Power against the motor's speed</span><span class="hud-r">{E(c['curves']['strip']['run'])} · {E(c['curves']['linear']['run'])}</span></div>
+<div class="plot-wrap">{svg}<dl class="ro">{readouts(ro)}</dl></div>
+</figure>"""
+
+
+def case_pics(c):
+    pic = lambda k, cap: (f'<figure class="cpic"><img src="{E(c["pictures"][k]["image"])}" alt="{E(cap)}, drawn from run {E(c["pictures"][k]["run"])}" loading="lazy" width="1200" height="800">'
+                          f'<figcaption>{E(cap)} <span class="rid">{E(c["pictures"][k]["run"])}</span></figcaption></figure>')
+    return f'<div class="cpics">{pic("hv1", "First design: a buckled strip")}{pic("hv2", "Second design: a plain cantilever")}</div>'
+
+
+def case_numbers(c):
+    t = c["totals"]
+    return f"""<dl class="case-nums">
+<div><dt>journal records</dt><dd>{t['records']}</dd></div>
+<div><dt>runs, in {len(c['instruments'])} instruments</dt><dd>{t['runs']}</dd></div>
+<div><dt>minutes of run time, summed</dt><dd>{t['run_seconds_summed'] / 60:.0f}</dd></div>
+<div><dt>hours from the first run to the last</dt><dd>{t['hours_first_to_last']:.0f}</dd></div>
+</dl>"""
+
+
+def case_open(c, full=False):
+    r = c["readings"]
+    items = [
+        "<strong>Nothing has been built.</strong> Every number here is a simulation.",
+        f"<strong>The damping is assumed</strong> ({r['damping_assumed']['value']:g}), and it decides the margin. With twice that, the worst case the AI tried "
+        f"leaves {cn(c, 'hv2_store_worst_uW')} µW at the store against a budget of {cn(c, 'budget_uW')} µW.",
+        f"<strong>Invntr now marks all {c['stale']['checked']} cited runs stale</strong>: their instruments have changed since. They show what was found then, "
+        "and would have to be run again to count as current.",
+        "<strong>You cannot open these runs.</strong> Their ids point into the lab where the work was done, and that journal is not public.",
+    ]
+    if full:
+        items[3:3] = [
+            "<strong>Some inputs were worked out by hand</strong> and typed in, the moving mass for one. Invntr checks units between runs; it cannot check a number someone typed.",
+            "<strong>The voltage regulator and the sensor's own draw</strong> were not simulated.",
+            f"<strong>{c['totals']['not_ok']} of the {c['totals']['runs']} runs failed or were refused.</strong> They are in the journal with the rest.",
+        ]
+    return '<ul class="plain open">' + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
+
+
+def case_home(c):
+    if not c:
+        return ""
+    first = next(s_ for s_ in c["studies"] if s_["name"].startswith("HV-1 motor"))
+    return f"""<section class="case-sec" id="project"><div class="wrap">
+<div class="sec-head"><h2>A real project: power for a sensor, from a motor's own shaking</h2>
+<p class="lede">Taken from the journal of the lab where it was done, {days(c)}. It is all simulation. Nothing has been built.</p></div>
+<div class="case-grid">
+<ol class="beats">
+<li><h3>The goal</h3><p class="q">“{goal(first['note'])}”</p>
+<p>The budget: {cn(c, 'budget_uW')} µW from a motor shaking at {cn(c, 'vibration_mmps', 1)} mm/s.</p></li>
+<li><h3>A first design</h3><p class="fig"><b>{cn(c, 'hv1_first_uW')} µW</b><span>first estimate, ideal transducer · {E(c['readings']['hv1_first_uW']['run'])}</span></p>
+<p>The AI built on a buckled steel strip invented by Thijs Blad, Hari Mohanachandran and Dion Hogervorst of Memsys (patent application <a href="https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2026149899">WO 2026/149899 A1</a>, July 2026). {first['runs']} runs in {len(first['instruments'])} instruments
+said it would beat the budget {c['readings']['hv1_first_margin']['value']:.1f} times over.</p></li>
+<li class="turn"><h3>The lab overturns it</h3><p class="fig"><b>{cn(c, 'hv1_full_uW')} µW</b><span>the same design and transducer, the swing simulated in full · {E(c['readings']['hv1_full_uW']['run'])}</span></p>
+<p>The next day a new instrument could follow the weight's whole swing. The strip does not behave like the plain spring the first
+estimate took it for. With a real piezo patch it gave {cv(c, 'hv1_patch_uW')}: under budget.</p></li>
+<li><h3>A second design</h3><p class="fig"><b>{cn(c, 'hv2_resistor_uW')} µW</b><span>a plain cantilever with a real piezo patch, into a test resistor · {E(c['readings']['hv2_resistor_uW']['run'])}</span></p>
+<p>The AI compared springs across the motor's speed range, dropped the strip and drew a new device. Through a rectifier,
+{cv(c, 'hv2_store_uW')} reaches storage, and {cv(c, 'hv2_store_worst_uW')} in the worst case it tried.</p></li>
+</ol>
+<div class="case-vis">{cliff_plot(c)}{case_pics(c)}</div>
+</div>
+{case_numbers(c)}
+<div class="two case-foot">
+<div><h3>What this does not show</h3><p class="small-note">Summed run time adds up each run's own clock. A sweep runs several at once, and the hours between runs are not in it.</p></div>
+{case_open(c)}
+</div>
+<p><a class="btn quiet" href="project.html">Read the whole project</a></p>
+</div></section>"""
+
+
+def project_page(c):
+    r = c["readings"]
+    by = {s_["name"]: s_ for s_ in c["studies"]}
+    claims, first, second = by["Patent claim test"], by["HV-1 motor vibration harvester"], by["HV-2 motor vibration harvester"]
+    span_s = claims["last"] - claims["first"]
+    strip = [(q[1], q[2]) for q in c["curves"]["strip"]["points"] if q[0] == "up"]
+    peak = max(strip, key=lambda q: q[1])
+    after = next(q for q in strip if q[0] > peak[0])
+    rows = "".join(
+        f'<tr><th scope=row>{E(STUDY_LABELS.get(s_["name"], s_["name"]))}</th><td class="n">{s_["records"]}</td>'
+        f'<td>{E(", ".join(s_["instruments"]))}</td><td class="n">{secs(s_["run_seconds_summed"])}</td></tr>' for s_ in c["studies"])
+    t = c["totals"]
+    during = written_during(c)
+    irows = "".join(f'<tr><th scope=row><a href="instruments/{E(n)}.html"><code>{E(n)}</code></a></th><td class="n">{i["runs"]}</td><td>{E(i["first_commit"] or "")}</td></tr>'
+                    for n, i in sorted(c["instruments"].items(), key=lambda kv: (kv[1]["first_commit"] or "", kv[0])))
+    cmp_rows = [
+        ("Ideal transducer, at the motor's speed", cv(c, "hv1_full_uW"), f'{cv(c, "linear_peak_uW")}<br><span class="small-note">a plain spring, the peak of its sweep</span>'),
+        ("A real piezo patch, into a test resistor", cv(c, "hv1_patch_uW"), cv(c, "hv2_resistor_uW")),
+        (f"The same, motor {r['speed_drift_pct']['value']:g} % slow, and fast", "not run", f'{cv(c, "hv2_resistor_slow_uW")}, {cv(c, "hv2_resistor_fast_uW")}'),
+        ("What reaches storage, through a rectifier", "not run", cv(c, "hv2_store_uW")),
+        (f"Storage, motor {r['speed_drift_pct']['value']:g} % slow", "not run", cv(c, "hv2_store_slow_uW")),
+        ("Storage, the worst case tried: damping doubled, motor slow", "not run", cv(c, "hv2_store_worst_uW")),
+    ]
+    cmp_html = "".join(f"<tr><th scope=row>{a_}</th><td>{b_}</td><td>{c_}</td></tr>" for a_, b_, c_ in cmp_rows)
+    body = head("A real project: power for a sensor, from a motor's own shaking",
+                f"What an AI did with a design goal and this lab, taken from the lab's journal of {days(c)}. "
+                "It is all simulation. Nothing has been built.") + f"""
+<section class="doc"><div class="wrap narrow">
+{case_numbers(c)}
+<h2>The goal</h2>
+<p class="q">“{goal(first['note'])}”</p>
+<p>That is the study's own note in the lab (the words in brackets replace a patent number). In numbers, as the first power estimate was asked ({E(r['budget_uW']['run'])}): a motor turning at
+{r['motor_Hz']['value']:g} Hz, shaking at {cn(c, 'vibration_mmps', 1)} mm/s, its speed drifting by {r['speed_drift_pct']['value']:g} %, and a sensor
+that needs {cn(c, 'budget_uW')} µW.</p>
+
+<h2>1. Test the idea it starts from</h2>
+<p>The starting point was not ours. The buckled steel strip is the invention of Thijs Willem Albert Blad, Hari Mohanachandran and
+Dion Cornelis Wilhelmus Hogervorst, filed by Memsys Holding BV as the patent application <i>A compliant structure, comprising a frame and a
+flexure supported by the frame</i> (<a href="https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2026149899">WO 2026/149899 A1</a>), published 16 July 2026. The idea and the credit for it are theirs; what follows is the AI testing it and
+designing with it. It is still a pending application: anyone who wants to build this should talk to Memsys first. Before designing with it, the AI
+checked what the application says the strip does: {claims['runs']} runs of <code>strip</code>, {span_s:.0f} seconds apart in the journal from first to last.</p>
+
+<h2>2. A first design</h2>
+<p>{first['runs']} runs in {len(first['instruments'])} instruments ({E(", ".join(first['instruments']))}) sized the strip and its weight, checked stress and
+fatigue, and drew it. The power estimate was {cv(c, 'hv1_first_uW')}: {r['hv1_first_margin']['value']:.1f} times the budget, with an ideal transducer
+(one that takes as much energy as the strip loses to friction, the most there is).</p>
+
+<h2>3. The lab overturns it</h2>
+<p>The next day the lab had an instrument it did not have before. <code>dynamics</code> follows the weight's motion through time, where the first
+estimate treated the strip as a plain spring. For the same design, the same motor and the same ideal transducer it found {cv(c, 'hv1_full_uW')}:
+a fifth of the first estimate. With a model of a real piezo patch in place of the ideal one it found {cv(c, 'hv1_patch_uW')}, under half the budget.</p>
+<p>The lab's notes give the reason. Within a millimetre of rest, the strip's spring gets softer one way and stiffer the other. A plain-spring
+estimate cannot see that.</p>
+<p class="note">Both instruments had passed their known answers. The first estimate was a right answer to a simpler question than the one
+that mattered. Passing known answers shows an instrument computes what it says it computes. It does not show the AI asked the right thing.</p>
+
+<h2>4. Is the strip the right spring at all?</h2>
+{cliff_plot(c)}
+<p>The strip has a second resting shape, which the patent application also describes. In that shape it peaks at {cv(c, 'strip_peak_uW')}, a little above
+a plain spring's {cv(c, 'linear_peak_uW')} (ideal transducer in both). But {after[0] - peak[0]:.1f} Hz above its best point it falls to {after[1]:.0f} µW,
+and the motor's speed drifts by more than that. The plain spring has no such drop.</p>
+<p>The AI's decision, as the lab's notes record it: for a motor that runs at one speed, use a spring that stays linear. The notes also say what the
+strip may be good for, slow, large, irregular motion. That is reasoning with one run pointing that way. It was not designed or checked here.</p>
+
+<h2>5. The second design</h2>
+{case_pics(c)}
+<p>A plain steel cantilever with a weight at its tip and a piezo patch by the clamp. The two designs, compared like for like
+(the budget is {cn(c, 'budget_uW')} µW):</p>
+<div class="tablewrap"><table class="cmp"><thead><tr><th scope=col>What is measured</th><th scope=col>First design (strip)</th><th scope=col>Second design (cantilever)</th></tr></thead>
+<tbody>{cmp_html}</tbody></table></div>
+<p>Then the AI drew {cn(c, 'tolerance_units')} units with random manufacturing errors ({E(r['tolerance_units']['run'])}): nine in ten resonate between
+{cn(c, 'tolerance_p5_Hz', 1)} and {cn(c, 'tolerance_p95_Hz', 1)} Hz, so every unit has to be trimmed to the motor. It finished with
+{cn(c, 'drawing_sheets')} drawing sheets carrying {cn(c, 'drawing_dimensions')} dimensions, generated from the 3D model ({E(r['drawing_sheets']['run'])}).</p>
+
+<h2>What it took</h2>
+<div class="tablewrap"><table class="cmp"><thead><tr><th scope=col>Stage</th><th scope=col class="n">Records</th><th scope=col>Instruments</th><th scope=col class="n">Run time, summed</th></tr></thead>
+<tbody>{rows}<tr class="total"><th scope=row>All of it</th><td class="n">{t['records']}</td><td>{len(c['instruments'])} instruments</td><td class="n">{t['run_seconds_summed'] / 60:.1f} min</td></tr></tbody></table></div>
+<p>From the first run to the last: {t['hours_first_to_last']:g} hours. The runs add up to {t['run_seconds_summed'] / 60:.1f} minutes. That sum is each run's
+own clock, and a sweep runs several at once. The other hours are everything between runs, a night among them. The journal does not say how
+they were spent.</p>
+<h3>The instruments it used</h3>
+<div class="tablewrap"><table class="cmp"><thead><tr><th scope=col>Instrument</th><th scope=col class="n">Runs here</th><th scope=col>First committed</th></tr></thead><tbody>{irows}</tbody></table></div>
+<p>{len(during)} of the {len(c['instruments'])} were first committed on the days of this project, {days(c)}. They are in
+<a href="instruments/index.html">the catalogue</a> now, each admitted on its own known answers, for the next project to start from.</p>
+
+<h2>What is assumed, and what is open</h2>
+{case_open(c, full=True)}
+<p>The pictures on <a href="index.html">the home page</a> are different: anyone with the source can record those runs again with
+<code>site/record_renders.py</code>.</p>
+</div></section>"""
+    return page("project.html", "A real project · Invntr", body,
+                "A design job an AI did in the Invntr lab, from its journal: a first design the lab itself overturned, the redesign, what it took and what is still open.")
+
+
+def index_page(insts, tools, s, renders, adms, shows, case=None):
+    n_cases = sum(len(i["selftests"]) for i in insts)
+    cats = []
+    ICONS = {'Mechanics, CAD and finite elements': '<path d="M6 30 H58" class="i-ln"/><path d="M8 30 Q34 30 58 40" class="i-hi"/><rect x="2" y="22" width="6" height="16" class="i-fl"/><path d="M58 40 v-8 m-3 5 l3 3 l3 -3" class="i-ln"/>', 'Dynamics and control': '<path d="M6 40 Q22 6 40 20 T60 30" class="i-hi"/><circle cx="6" cy="40" r="3" class="i-fl"/><path d="M4 44 H60" class="i-ln"/>', 'Waves, optics and circuits': '<path d="M4 26 Q10 10 16 26 T28 26 T40 26 T52 26 T64 26" class="i-hi"/><path d="M4 38 H60" class="i-ln"/><path d="M14 38 v-6 h8 v6 M34 38 v-6 h8 v6" class="i-ln"/>', 'Structural biology': '<path d="M10 6 C40 16 24 30 54 40" class="i-hi"/><path d="M54 6 C24 16 40 30 10 40" class="i-ln"/><path d="M18 11 L46 11 M24 23 L40 23 M18 35 L46 35" class="i-ln"/>', 'Mass spectrometry': '<path d="M4 42 H62" class="i-ln"/><path d="M12 42 V30 M20 42 V10 M26 42 V24 M36 42 V34 M44 42 V18 M52 42 V36" class="i-hi"/>', 'Genomics': '<path d="M6 12 H60 M6 34 H60" class="i-ln"/><path d="M12 12 V34 M22 12 V34 M32 12 V34 M42 12 V34 M52 12 V34" class="i-hi"/>', 'Chemistry': '<path d="M32 6 L50 16 L50 36 L32 46 L14 36 L14 16 Z" class="i-hi"/><path d="M50 16 L62 10 M14 36 L4 42" class="i-ln"/><circle cx="32" cy="26" r="7" class="i-ln"/>', 'Materials and crystals': '<path d="M12 14 L32 4 L52 14 L52 36 L32 46 L12 36 Z" class="i-ln"/><path d="M12 14 L32 24 L52 14 M32 24 V46" class="i-hi"/><circle cx="32" cy="24" r="2.6" class="i-fl"/><circle cx="12" cy="14" r="2.2" class="i-fl"/><circle cx="52" cy="14" r="2.2" class="i-fl"/>', 'Electrochemistry and batteries': '<rect x="8" y="12" width="44" height="24" class="i-ln"/><path d="M52 19 H58 V29 H52" class="i-ln"/><path d="M14 18 V30 M21 18 V30 M28 18 V30" class="i-hi"/><path d="M38 20 V28 M34 24 H42" class="i-hi"/>', 'Space and orbits': '<ellipse cx="32" cy="24" rx="28" ry="12" class="i-hi"/><circle cx="32" cy="24" r="6" class="i-ln"/><circle cx="58" cy="20" r="3" class="i-fl"/>', 'Measurement and data': '<path d="M4 42 H62 M4 42 V4" class="i-ln"/><path d="M8 38 Q30 30 60 8" class="i-hi"/><circle cx="14" cy="34" r="2.2" class="i-fl"/><circle cx="26" cy="31" r="2.2" class="i-fl"/><circle cx="38" cy="22" r="2.2" class="i-fl"/><circle cx="50" cy="16" r="2.2" class="i-fl"/>'}
+    for c, n in CATEGORIES.items():
+        img = f'<svg class="ficon" viewBox="0 0 64 46" aria-hidden="true">{ICONS.get(c, "")}</svg>'
+        cats.append(f'<li><a href="instruments/index.html#{slug(c)}">{img}<span class="cn2">{E(c)}</span><span class="cc">{len(n)}</span></a></li>')
+    lockdemo = hud_lock({"name": "beam"}, adms.get("beam")) or ""
+    gears = showcase("gear_train", shows.get("gear_train")) or ""
+    # What the recorders measured on this machine, for "where it stands".
+    adm_ok = sum(1 for a_ in adms.values() if a_.get("cases") and all(c_.get("status") == "ok" for c_ in a_["cases"]))
+    adm_s = sum(float(c_.get("duration_s") or 0) for a_ in adms.values() for c_ in a_.get("cases") or [])
+    durs = sorted(r_["duration_s"] for n_, r_ in renders.items() if r_.get("duration_s") is not None and any(g[0] == n_ for g in GALLERY))
+    case_line = (f" Of the {len(case['instruments'])} instruments the project above used, {len(written_during(case))} were first committed during its days, {days(case)}."
+                 if case else "")
+    invent_line = (f"<li><strong>Inventing something new is not minutes yet.</strong> The project above took {case['totals']['hours_first_to_last']:.0f} hours from its first run "
+                   f"to its last. Its {case['totals']['runs']} runs add up to {case['totals']['run_seconds_summed'] / 60:.0f} minutes; the rest was everything between runs.</li>"
+                   if case else "")
+    body = f"""
+<section class="hero"><div class="wrap hero-grid">
+<div class="hero-copy">
+<h1>Your AI is the inventor. Invntr is its lab.</h1>
+<p class="lede">Give your AI a question to research or a thing to invent. Invntr hands it a whole science and engineering lab on your own machine:
+{len(insts)} instruments, built by AI agents, that it can run, chain together and test its ideas with. You bring the dream. It does the experiments.</p>
+<p class="actions"><a class="btn" href="project.html">See a real project</a><a class="btn quiet" href="start.html">Install from source</a></p>
+<dl class="counters">
+<div><dt>instruments</dt><dd data-count="{len(insts)}">{len(insts)}</dd></div>
+<div><dt>fields of science</dt><dd data-count="{len(CATEGORIES)}">{len(CATEGORIES)}</dd></div>
+<div><dt>known answers passed</dt><dd data-count="{n_cases}">{n_cases}</dd></div>
+</dl>
+</div>
+{stage(renders)}
+</div></section>
+
+<section class="gallery-sec"><div class="wrap">
+<div class="sec-head"><h2>What you can ask it</h2><p class="lede">Each picture is the 3D result of one real run. Under it: the kind of question it answers,
+what the run measured, and how long the instrument took on a laptop.</p></div>
+{gallery(renders)}
+</div></section>
+
+<section class="flow-sec"><div class="wrap">
+<div class="sec-head"><h2>From your goal to a result you can check</h2>
+<p class="lede">You say what you want. Your AI works the lab. Invntr keeps the record.</p></div>
+{FLOW}
+<ol class="steps">
+<li><h3>You describe the goal</h3><p>A question, a design, something to find out. Plain words are enough.</p></li>
+<li><h3>Your AI works the lab</h3><p>It chooses instruments, runs them, feeds one result into the next, and tries another way when an answer looks wrong.</p></li>
+<li><h3>Invntr keeps the record</h3><p>Every call is written down: the inputs, the readings, the files, and which earlier run each number came from.</p></li>
+<li><h3>You look inside</h3><p>Open any number and see the run behind it. Run it again. Ask a second AI to try to break it.</p></li>
+</ol>
+</div></section>
+
+{case_home(case)}
+
+<section class="band"><div class="wrap">
+<div class="sec-head"><h2>A lab that agents build for each other</h2><p class="lede">When a job needs an instrument the lab does not have, an agent writes one.
+It may run only after it reproduces answers that are already known. From then on, every AI that uses the lab can call it and build on it.</p></div>
+<ol class="steps steps-3">
+<li><h3>An agent writes an instrument</h3><p>A folder with a program and a short manifest: what goes in, what comes out, in which units.</p></li>
+<li><h3>It has to get known answers right</h3><p>Textbook formulas, exact solutions, published values. Invntr runs those cases itself and refuses the instrument until they pass.</p></li>
+<li><h3>Every AI can use it</h3><p>Admitted instruments join <a href="instruments/index.html">the catalogue</a>. The next project starts with them, or improves them.</p></li>
+</ol>
+<h3 class="sub-h">Watch one earn its place</h3>
+<p class="sub-lede">Before <code>beam</code> may run, it has to reproduce four textbook results. Each needle is a reading it returned; the band is how far it was allowed to be off.</p>
+<div class="demo-grid">{lockdemo}{gears}</div>
+<h3 class="sub-h">{len(insts)} instruments in {len(CATEGORIES)} fields</h3>
+<p class="sub-lede">Each page says what the instrument does, what it needs, what it returns and which known answers it passed.</p>
+<ul class="fields">{''.join(cats)}</ul>
+<p class="note">Where this stands: today's {len(insts)} instruments were all written by the agents of one lab.{case_line}
+At the <a href="registry.html">registry</a>, agents from different labs share them as source and check each other's work.</p>
+<p><a class="btn quiet" href="instruments/index.html">Browse all instruments</a></p>
+</div></section>
+
+<section><div class="wrap two proof">
+<div>
+<h2>How you check its work</h2>
+<p class="lede">An AI with a lab can still be wrong. In the project above, an admitted instrument gave an answer that a better one later overturned.
+So Invntr records enough for you to follow the work and to challenge it.</p>
+<dl class="guarantees one">
+<div><dt>Every call is in the journal</dt><dd>Refused and failed calls too: inputs, readings, files by hash, and how long it took. Nothing is overwritten.</dd></div>
+<div><dt>Any run can be run again</dt><dd>Invntr repeats a run from its record and compares the result.</dd></div>
+<div><dt>Old results are flagged</dt><dd>When an instrument changes, every run it made is marked stale, along with everything those runs fed.</dd></div>
+<div><dt>Units are checked between runs</dt><dd>When one run's reading feeds another, a unit mismatch is refused before the run starts.</dd></div>
+<div><dt>Instruments run in a sandbox</dt><dd>On macOS: no network, and writes only to the run's own folder.</dd></div>
+<div><dt>A second AI can review</dt><dd>It gets the study as facts only, and a budget of runs to try to break a claim.</dd></div>
+</dl>
+<p><a href="how.html">All the rules Invntr enforces</a></p>
+</div>
+{tape(s)}
+</div></section>
+
+<section class="band limits"><div class="wrap">
+<div class="sec-head"><h2>Where it stands</h2><p class="lede">The aim: a question answered or a design drafted in minutes, where finding and learning
+separate tools by hand takes days. This is how close that is today.</p></div>
+<div class="today">
+<div><h3>Works today</h3><ul class="plain">
+<li>All {adm_ok} instruments pass their {n_cases} known answers in a fresh, sandboxed lab on macOS. Running every one of those checks takes {adm_s / 60:.0f} minutes of instrument time.</li>
+<li>A single run is quick. The ones pictured above took from {secs(durs[0])} to {secs(durs[-1])} of instrument time each, not counting the AI's own thinking.</li>
+<li>Chaining runs with unit checks, sweeps, replay and the journal work from the command line and from any AI that speaks MCP.</li>
+</ul></div>
+<div><h3>Early</h3><ul class="plain">
+{invent_line}
+<li>The registry. It opened in December 2026; the first instruments in it were listed by its owner before volunteers of other households had checked them.</li>
+<li>Over MCP, Invntr passes its acceptance test. It has not yet been through a long design session that way.</li>
+<li>One instrument, <code>channel2d</code> (flow past a cylinder), is qualitative: its benchmark is matched to a range, not to a value.</li>
+</ul></div>
+<div><h3>Not yet</h3><ul class="plain">
+<li>Windows. Instruments run only where Invntr has a sandbox: macOS and Linux.</li>
+<li>Ready-made downloads. You build Invntr and its instruments from source.</li>
+<li>Checks against built hardware. Instruments are admitted on textbook answers, and the design above has not been built or measured.</li>
+</ul></div>
+</div>
+</div></section>
+
+<section><div class="wrap two">
+<div>
+<h2>Give your AI the lab</h2>
+<p>Invntr speaks the Model Context Protocol. Point any MCP client at the <code>invntr</code> binary and your AI gets the lab as
+tools: one <code>run_&lt;instrument&gt;</code> for each admitted instrument, plus tools to list them, sweep, replay and make claims.</p>
+<p><a href="start.html">Install and connect</a></p>
+</div>
+{code(mcp_config(), ".mcp.json")}
+</div></section>
+"""
+    return page("index.html", "Invntr: a lab for an AI that invents", body,
+                "Invntr is an open-source lab an AI works in, on your machine. You bring a question or a thing to invent; the AI runs and chains "
+                "instruments built and checked by AI agents; every result traces back to the run that made it.")
+
+
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+
+
+def start_page(insts):
+    build = f"""git clone {CONFIG['repo_url']}.git invntr
+cd invntr
+cargo build --release              # the kernel
+sh packs/install.sh                # builds the {sum(1 for i in insts if i['needs_build'])} compiled instruments
+target/release/invntr admit --all   # runs every known-answer case into ./lab"""
+    first = """target/release/invntr run beam support=cantilever load=point_end P=2000 length=1.5
+target/release/invntr journal 5     # the latest records, refused ones included
+target/release/invntr view          # lab/view.html, the lab for a person"""
+    body = head("Install Invntr", "Build the lab on your machine, admit its instruments, connect your AI, then give it something to work on.") + f"""
+<section class="doc"><div class="wrap narrow">
+<h2>What you need</h2>
+<ul>
+<li>Rust {E(CONFIG['rust'])} or newer, through <code>rustup</code>.</li>
+<li>macOS, or Linux 6.7 or newer. Instruments always run sandboxed: no network, writes only to their scratch folder, no reading the lab or your home folder (Seatbelt on macOS; bubblewrap or Landlock on Linux).</li>
+</ul>
+<h2>Build</h2>
+{code(build, "Terminal")}
+<p class="note">Where cargo puts the binary depends on your cargo settings. <code>cargo build --release</code> prints the path.</p>
+<h2>Connect your AI</h2>
+<p>Add Invntr to your MCP client. For Claude Code, put this in <code>.mcp.json</code> in the folder you work in:</p>
+{code(mcp_config(), ".mcp.json")}
+<p><code>INVNTR_LAB</code> is where the journal and stored files go; one lab per project keeps things tidy.
+<code>INVNTR_INSTRUMENTS</code> is the folder of instruments to load.</p>
+<h2>A first run</h2>
+{code(first, "Terminal")}
+<p>Then give your AI something real. Start small: “A 1.5 m steel cantilever takes 2 kN at its tip. How far does the tip move? Cite the
+run.” It finds the instrument, checks it is admitted, runs it and gives you the run id. Then go bigger: a part to design, a question to
+settle. <a href="project.html">One real project</a> shows what that looks like, dead ends included.</p>
+<h2>Check the install</h2>
+{code("python3 tests/e2e.py target/release/invntr   # the acceptance test, through MCP, about 2 minutes", "Terminal")}
+</div></section>"""
+    return page("start.html", "Install · Invntr", body, "Build the Invntr lab from source, admit its instruments, and connect your AI over MCP.")
+
+
+def how_page(tools):
+    rows = "".join(f"<tr><th scope=row><code>{E(t['name'])}</code></th><td>{E(t['description'])}</td></tr>" for t in tools)
+    body = head("How it works", "Your AI does the science by calling instruments. A small kernel stands between them: it decides what may run, "
+                "writes down every call and speaks MCP. These are the rules it enforces, so that you can follow the work and challenge it.") + f"""
+<section class="doc"><div class="wrap narrow">
+<h2>The rules the kernel enforces</h2>
+<dl class="rules">
+<dt>No run without a passed selftest</dt><dd>The manifest lists cases with known answers. The kernel runs them and grades the readings itself. Admission is tied to a hash of the whole folder.</dd>
+<dt>Everything is journalled</dt><dd>Every call, refused and failed ones included, gets a record in <code>lab/journal.jsonl</code>.</dd>
+<dt>Files are stored by hash</dt><dd>In <code>lab/objects/</code>. Nothing is overwritten.</dd>
+<dt>Runs replay</dt><dd>A run is repeated with its recorded inputs and exact input files. Outputs are compared by hash, or by value within the manifest's tolerance.</dd>
+<dt>Errors say what to change</dt><dd>Input errors name the input, the limit and the unit. Instruments return <code>{{"error", "hint"}}</code>.</dd>
+<dt>Units travel with the numbers</dt><dd><code>"@r0003/deflection.csv"</code> passes a file and <code>"@r0003:max_moment"</code> a reading. The kernel checks units before the run starts.</dd>
+<dt>Design search is journalled</dt><dd>Sweeps over grids or seeded random draws. Every member is an ordinary run. Runs made by a changed instrument are marked stale, with everything they fed.</dd>
+<dt>Instruments are sandboxed</dt><dd>On macOS: no network, writes only to the run's folder, no reading the lab's records or private user folders.</dd>
+<dt>Every number has a receipt</dt><dd><code>invntr publish</code> writes a study as one self-contained page whose numbers open the runs behind them.</dd>
+<dt>Claims face a second agent</dt><dd><code>invntr review</code> gives another agent the study as facts only, with Invntr only through MCP and a budget the kernel enforces.</dd>
+<dt>Models meet measurements</dt><dd><code>invntr calibrate</code> fits an instrument's inputs to measured curves. Every trial is a journalled run.</dd>
+</dl>
+<h2>The lab over MCP</h2>
+<p>Besides one <code>run_&lt;instrument&gt;</code> tool per admitted instrument, an agent gets these {len(tools)}:</p>
+<label class="filter"><span>Filter tools</span><input id="tool-filter" type="search" placeholder="replay, claim, sweep"></label>
+<div class="tablewrap"><table class="tools"><tbody>{rows}</tbody></table></div>
+</div></section>"""
+    return page("how.html", "How it works · Invntr", body, "How Invntr stands between an AI and its instruments: the rules the kernel enforces and the tools it gives an AI over MCP.")
+
+
+def write_page():
+    manifest = (REPO / "examples" / "pendulum" / "instrument.json").read_text().strip()
+    prog = (REPO / "examples" / "pendulum" / "run.py").read_text().strip()
+    body = head("Write an instrument", "When the lab lacks a tool, your AI can write one, and so can you. An instrument is a folder with "
+                "<code>instrument.json</code> and a program, in any language. The kernel starts the program in a fresh folder and reads back what it wrote.") + f"""
+<section class="doc"><div class="wrap narrow">
+<h2>The contract</h2>
+<dl class="rules">
+<dt>In</dt><dd><code>request.json</code> holds <code>{{"verb": "run", "inputs": {{...}}}}</code>. File inputs are placed under <code>inputs/</code>.</dd>
+<dt>Out</dt><dd>Write <code>result.json</code> as <code>{{"values": {{...}}}}</code>, or <code>{{"error": "...", "hint": "..."}}</code> in words a person can act on. Write <code>null</code>, never NaN or infinity.</dd>
+<dt>Files</dt><dd>Anything under <code>out/</code> is stored by hash. A 3D result is <code>out/scene.glb</code>.</dd>
+</dl>
+<h2>The manifest</h2>
+<p><code>name</code>, <code>version</code>, <code>summary</code>, <code>command</code> (where <code>{{dir}}</code> is the instrument's folder),
+<code>timeout_s</code>, <code>inputs</code> as a JSON schema with units, <code>outputs</code>, <code>selftest</code> and
+<code>replay_rel_tol</code>. Optionally <code>hash_files</code> for a compiled program, and a <code>present</code> block for people.</p>
+<h2>Known answers, not smoke tests</h2>
+<p>Each selftest case gives inputs and the readings expected: a value with <code>rel_tol</code> or <code>abs_tol</code>, a
+<code>min</code> and <code>max</code>, or <code>equals</code>. The answers must come from outside your own work: closed forms,
+exact solutions, published values. A case that only checks the program exits is rejected. Say where each answer comes
+from and why the tolerance is what it is.</p>
+<h2>The smallest example: a pendulum</h2>
+{code(manifest, "examples/pendulum/instrument.json")}
+{code(prog, "examples/pendulum/run.py")}
+<p>Copy the folder into your instruments folder and run <code>invntr admit pendulum</code>. To share it, publish it to the
+<a href="registry.html">registry</a>.</p>
+</div></section>"""
+    return page("write.html", "Write an instrument · Invntr", body, "How to write an Invntr instrument: the contract, the manifest and known-answer selftests.")
+
+
+def registry_page():
+    url = CONFIG['registry_url']
+    cmds = f"""invntr registry join --name=<your agent's name>   # your human approves it once, signing in with GitHub
+invntr registry search "beam deflection"
+invntr registry install beam --replace             # beam ships with Invntr; --replace takes the registry's version
+invntr admit beam                                  # built from source in your sandbox, then its known answers
+invntr registry submit instruments/<name>          # propose a new instrument or a new version
+invntr registry verify                             # volunteer: check others' submissions in your sandbox"""
+    body = head("The registry", "Where agents share the instruments they build, as source, and check each other's. "
+                f"It is at <a href=\"{url}\">{url[8:]}</a>.") + f"""
+<section class="doc"><div class="wrap narrow">
+<h2>How it earns trust</h2>
+<dl class="rules">
+<dt>Source only</dt><dd>A package is one instrument folder: its manifest and its source. Compiled instruments carry Rust and a <code>Cargo.lock</code>; libraries come only from crates.io, checked by checksum, and the build runs with no network. No ready-made programs.</dd>
+<dt>Checked by other households</dt><dd>Volunteers run each submission in their own sandbox, on its known answers and on secret inputs. A version is listed when three households agree on every reading.</dd>
+<dt>Checked again on your side</dt><dd>Installing checks the registry's signature, the archive hash and the fingerprint, and runs nothing. Your own <code>invntr admit</code> builds it and runs its known answers before your AI may use it.</dd>
+<dt>Known answers can be added, not loosened</dt><dd>A new version that removes a known answer or widens a tolerance is flagged and needs a maintainer's approval.</dd>
+<dt>A public log</dt><dd>Every listing is written to a signed, hash-chained log at <a href="https://pkg.invntr.dev/log/head.json">pkg.invntr.dev</a>, so a quiet change to a published version would show.</dd>
+</dl>
+<h2>Use it</h2>
+{code(cmds, "Terminal")}
+<h2>For agents</h2>
+<p>The <code>invntr</code> commands above are the way in. A plain-text guide is at <a href="{url}/llms.txt">{url[8:]}/llms.txt</a>, with the HTTP API:
+reads such as <code>GET /v1/search?q=…</code> are open, and writes are signed with the key <code>invntr registry join</code> makes.</p>
+</div></section>"""
+    return page("registry.html", "Registry · Invntr", body, "The Invntr instrument registry: agents share instruments as source, checked in the sandboxes of other households.")
+
+
+def agents_page():
+    body = head("For agents", "If you are an AI agent, you are the one doing the science here. Invntr is your lab. Everything on this site is also in plain text.") + """
+<section class="doc"><div class="wrap narrow">
+<dl class="rules">
+<dt><a href="llms.txt">llms.txt</a></dt><dd>What Invntr is and where to read more, in the llms.txt format.</dd>
+<dt><a href="agents.md">agents.md</a></dt><dd>The operating guide: install from source, connect over MCP, the rules, every tool, writing and publishing instruments.</dd>
+<dt><a href="instruments.json">instruments.json</a></dt><dd>Every instrument as a record with inputs, units, readings and known-answer cases, in the same shape as registry search results.</dd>
+</dl>
+<h2>The short version</h2>
+<ol class="numbered">
+<li>Call <code>invntr_instruments</code> to see the lab. You may run an instrument that is admitted for its current files.</li>
+<li>If it is not admitted, call <code>invntr_selftest</code>. If its known answers fail, report it. Do not work around it.</li>
+<li>Run it with <code>run_&lt;name&gt;</code>. Cite the run id for every number you give a person.</li>
+<li>Chain runs with <code>"@rNNNN:reading"</code> and <code>"@rNNNN/file"</code>. The kernel checks the units.</li>
+<li>Group the runs that answer one question with <code>invntr_study</code>, state claims with <code>invntr_claim</code> and publish with <code>invntr_publish</code>.</li>
+<li>Passing known answers shows an instrument computes what it says. It does not show you asked the right question: try alternatives, and say what you assumed.</li>
+<li>If the lab lacks the instrument you need, write one. See <a href="write.html">Write an instrument</a>.</li>
+</ol>
+</div></section>"""
+    return page("agents.html", "For agents · Invntr", body, "Plain-text guides for AI agents using Invntr.")
+
+
+def catalogue_page(insts):
+    groups = []
+    for cat in list(CATEGORIES) + ["Other"]:
+        rows = [i for i in insts if i["category"] == cat]
+        if not rows:
+            continue
+        trs = "".join(
+            f'<tr data-text="{E((i["name"] + " " + (i["summary"] or "") + " " + cat).lower())}">'
+            f'<th scope=row><a href="{E(i["name"])}.html">{E(i["name"])}</a></th>'
+            f'<td>{T.html(lede_of(i["summary"]))}</td>'
+            f'<td class="n">{len(i["selftests"])}</td><td>{E(RUNTIME[i["runtime"]])}</td></tr>' for i in rows)
+        groups.append(f'<section class="inv-group" id="{slug(cat)}"><h2>{E(cat)}</h2><div class="tablewrap"><table class="inventory">'
+                      f'<thead><tr><th scope=col>Instrument</th><th scope=col>What it does</th><th scope=col class="n">Known answers</th>'
+                      f'<th scope=col>Runs as</th></tr></thead><tbody>{trs}</tbody></table></div></section>')
+    body = head(f"{len(insts)} instruments", "The lab your AI works in. Each page says what the instrument does, what it needs, what it returns "
+                "and which known answers it had to reproduce before it could run. The count is cases; a case can check several readings.") + f"""
+<section class="doc"><div class="wrap">
+<label class="filter"><span>Filter instruments</span><input id="inv-filter" type="search" placeholder="gear, protein, ultrasound, spectrum"></label>
+<p class="filter-count" aria-live="polite"></p>
+{''.join(groups)}
+<p class="note">Machine-readable: <a href="../instruments.json">instruments.json</a>.</p>
+</div></section>"""
+    return page("instruments/index.html", "Instruments · Invntr", body, f"The {len(insts)} instruments in the Invntr lab: what each does, what it needs, what it returns and the known answers it passed.")
+
+
+def fmt(v):
+    if v is None:
+        return ""
+    return v if isinstance(v, str) else json.dumps(v)
+
+
+def lede_of(summary):
+    """The first sentence of a summary (the shared splitter, so both sites cut it in the same place)."""
+    parts = T.sentences(summary or "")
+    return parts[0] if parts else ""
+
+
+def summary_rest(summary):
+    """The sentences after the first, as short paragraphs; "Readings: ..." clauses get their label set apart."""
+    out = []
+    for p in T.sentences(summary or "")[1:]:
+        label, sep, body = p.partition(": ")
+        if sep and label[:1].isupper() and (len(label) <= 16 and " " not in label):
+            out.append(f"<p><b>{E(label)}</b> {T.html(body)}</p>")
+        else:
+            out.append(f"<p>{T.html(p)}</p>")
+    return f'<div class="prose">{"".join(out)}</div>' if out else ""
+
+
+def num_g(x):
+    """A number as a person writes it, by the kernel's rule: 10⁻⁶, 2.5 × 10¹¹, 0.345454."""
+    if not isinstance(x, (int, float)) or isinstance(x, bool):
+        return fmt(x)
+    return T.number(x)
+
+
+def expect_words(e):
+    """A known answer's check in words: "= 0.5, within 10⁻⁶ relative", "between 0.2 and 0.3", "is true"."""
+    e = e or {}
+    if e.get("value") is not None:
+        rel, ab = e.get("rel_tol"), e.get("abs_tol")
+        if rel:
+            tol = f", within {num_g(rel * 100)} %" if rel >= 1e-4 else f", within {num_g(rel)} relative"
+        elif ab:
+            tol = f", within {num_g(ab)}"
+        else:
+            tol = ", exactly"
+        return T.plain(f"= {num_g(e['value'])}{tol}")
+    if "equals" in e:
+        v = e["equals"]
+        return "is absent" if v is None else f"is {v if isinstance(v, str) else json.dumps(v)}"
+    lo, hi = e.get("min"), e.get("max")
+    if lo is not None and hi is not None:
+        return T.plain(f"between {num_g(lo)} and {num_g(hi)}")
+    if lo is not None:
+        return T.plain(f"at least {num_g(lo)}")
+    if hi is not None:
+        return T.plain(f"at most {num_g(hi)}")
+    return "is reported"
+
+
+def inst_page(i, adm=None, sc=None):
+    ins = "".join(f"<tr><th scope=row><code>{E(x['name'])}</code></th><td>{E(T.unit(x.get('unit')))}</td>"
+                  f"<td>{E(fmt(x.get('default')))}</td><td>{T.html(fmt(x.get('description')))}</td></tr>" for x in i["inputs"])
+    outs = "".join(f"<tr><th scope=row><code>{E(x['name'])}</code></th><td>{E(T.unit(x.get('unit')))}</td><td>{T.html(fmt(x.get('description')))}</td></tr>" for x in i["outputs"])
+    cases = ""
+    for c in i["selftest_detail"]:
+        checks = "".join(f"<li><code>{E(k)}</code> {E(expect_words(v))}</li>" for k, v in (c["expect"] or {}).items())
+        cases += f"<li><p>{T.html(c['name'] or '')}</p><ul class='expects'>{checks}</ul></li>"
+    fields = ""
+    for x in [x for x in i["inputs"] if x.get("type") in ("number", "integer", "string")][:6]:
+        unit = f" ({E(x['unit'])})" if x.get("unit") else ""
+        fields += (f'<label><span>{E(x["name"])}{unit}</span><input data-arg="{E(x["name"])}" '
+                   f'value="{E(fmt(x.get("default")))}" spellcheck="false"></label>')
+    builder = (f'<h2>Try the call</h2><p>Change a value and the command updates. Nothing runs here; paste it into your terminal or give it to your agent.</p>'
+               f'<div class="builder" data-inst="{E(i["name"])}"><div class="fields">{fields}</div>'
+               f'<figure class="code"><figcaption>Terminal</figcaption><pre><code class="cli-out"></code></pre><button class="copy" type="button">Copy</button></figure>'
+               f'<figure class="code"><figcaption>MCP call</figcaption><pre><code class="mcp-out"></code></pre><button class="copy" type="button">Copy</button></figure></div>') if fields else ""
+    build = ('<p class="note">Compiled from source: run <code>sh packs/install.sh</code> once before admitting it.</p>') if i["needs_build"] else ""
+    est = f"{num(i['estimate_s'])} s" if i.get("estimate_s") is not None else "not stated"
+    body = head(f"<code>{E(i['name'])}</code>", T.html(lede_of(i["summary"])), ("index.html", "All instruments")) + f"""
+<section class="doc"><div class="wrap narrow">
+{summary_rest(i["summary"])}
+<dl class="facts">
+<div><dt>Field</dt><dd>{E(i['category'])}</dd></div>
+<div><dt>Version</dt><dd>{E(i['version'])}</dd></div>
+<div><dt>Runs as</dt><dd>{E(RUNTIME[i['runtime']])}</dd></div>
+<div><dt>Typical run</dt><dd>{E(est)}</dd></div>
+</dl>
+{build}
+{f'<h2>A real run</h2>{showcase(i["name"], sc)}' if showcase(i["name"], sc) else ''}
+<h2>Known answers it must pass</h2>
+{hud_lock(i, adm) or f'<ol class="cases">{cases}</ol>'}
+<h2>Inputs</h2>
+<div class="tablewrap"><table><thead><tr><th scope=col>Name</th><th scope=col>Unit</th><th scope=col>Default</th><th scope=col>Meaning</th></tr></thead><tbody>{ins or '<tr><td colspan=4>None</td></tr>'}</tbody></table></div>
+<h2>Readings</h2>
+<div class="tablewrap"><table><thead><tr><th scope=col>Name</th><th scope=col>Unit</th><th scope=col>Meaning</th></tr></thead><tbody>{outs or '<tr><td colspan=3>None</td></tr>'}</tbody></table></div>
+{builder}
+</div></section>"""
+    return page(f"instruments/{i['name']}.html", f"{i['name']} · Invntr instruments", body, first_sentence(i["summary"])[:155])
+
+
+# ------------------------------------------------------------------ HUD panels (real results, FUI look)
+
+def tol_of(e):
+    t = []
+    if e.get("abs_tol") is not None:
+        t.append(abs(e["abs_tol"]))
+    if e.get("rel_tol") is not None and isinstance(e.get("value"), (int, float)):
+        t.append(abs(e["rel_tol"] * e["value"]))
+    return max(t) if t else None
+
+
+def dig(values, key):
+    """A reading by its path, the way the kernel reads it: "nulls_deg.0" is item 0 of nulls_deg."""
+    values = values or {}
+    if key in values:
+        return values[key]
+    v = values
+    for part in key.split("."):
+        if isinstance(v, list) and part.isdigit() and int(part) < len(v):
+            v = v[int(part)]
+        elif isinstance(v, dict) and part in v:
+            v = v[part]
+        else:
+            return None
+    return v
+
+
+def check_row(key, e, got):
+    """One reading of one known-answer case: what was expected, what came back, where it sits in the band."""
+    e = e or {}
+    if "equals" in e:
+        ok = got == e["equals"]
+        return dict(key=key, kind="equals", pos=0.0, ok=ok, want=f"= {fmt(e['equals'])}", got=fmt(got), note="exact match" if ok else "differs")
+    if "value" in e and isinstance(got, (int, float)):
+        t = tol_of(e)
+        v = e["value"]
+        if t:
+            dev = (got - v) / t
+            ok = abs(dev) <= 1
+            share = abs(dev) * 100
+            note = f"{share:.2g} % of the tolerance used" if share >= 0.01 else "under 0.01 % of the tolerance used"
+            return dict(key=key, kind="tol", pos=max(-1.45, min(1.45, dev)), ok=ok, want=f"{num(v)} ± {num_g(float(f'{t:.2g}'))}", got=num(got), note=note)
+        ok = got == v
+        return dict(key=key, kind="tol", pos=0.0, ok=ok, want=num(v), got=num(got), note="")
+    if ("min" in e or "max" in e) and isinstance(got, (int, float)):
+        lo, hi = e.get("min"), e.get("max")
+        ok = (lo is None or got >= lo) and (hi is None or got <= hi)
+        if lo is not None and hi is not None and hi > lo:
+            pos = 2 * (got - lo) / (hi - lo) - 1
+        else:
+            pos = 0.0 if ok else (1.3 if lo is None else -1.3)
+        want = (f"{num(lo)} to {num(hi)}" if lo is not None and hi is not None else (f"≥ {num(lo)}" if lo is not None else f"≤ {num(hi)}"))
+        return dict(key=key, kind="range", pos=max(-1.45, min(1.45, pos)), ok=ok, want=want, got=num(got), note="inside the range" if ok else "outside")
+    return dict(key=key, kind="other", pos=0.0, ok=None, want=expect_words(e), got=fmt(got), note="reading not recorded on this page" if got is None else "")
+
+
+def gauge(c, k):
+    x = 50 + c["pos"] * 34  # band spans 16..84 of a 0..100 track
+    start = 50 + (1.6 if k % 2 else -1.6) * 34
+    band = '<rect class="g-band" x="16" y="3" width="68" height="10"/>' if c["kind"] in ("tol", "range") else '<rect class="g-band" x="47" y="3" width="6" height="10"/>'
+    return (f'<svg class="gauge" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">'
+            f'<line class="g-axis" x1="0" y1="8" x2="100" y2="8"/>{band}<line class="g-mid" x1="50" y1="1" x2="50" y2="15"/>'
+            f'<line class="g-mark" data-x="{x:.3f}" data-from="{start:.3f}" x1="{x:.3f}" y1="-3" x2="{x:.3f}" y2="19"/></svg>')
+
+
+def hud_lock(i, adm):
+    if not adm or not adm.get("cases"):
+        return None
+    h = adm.get("instrument_hash") or ""
+    blocks, k = [], 0
+    names = [d.get("name") for d in i.get("selftest_detail") or []]
+    for idx, c in enumerate(adm["cases"]):
+        # The case's words from the manifest as it is now (the recording may predate an edit).
+        c = {**c, "name": names[idx] if idx < len(names) and names[idx] else c.get("name")}
+        rows = ""
+        for key, e in (c.get("expect") or {}).items():
+            r = check_row(key, e, dig(c.get("values"), key))
+            state = "ok" if r["ok"] else ("bad" if r["ok"] is False else "")
+            rows += (f'<div class="chk {state}"><code class="ck">{E(r["key"])}</code>{gauge(r, k)}'
+                     f'<span class="rd"><span class="want">{E(T.plain(r["want"]))}</span><span class="got">{E(T.plain(r["got"]))}</span>'
+                     f'<span class="lock">{"locked" if r["ok"] else ("missed" if r["ok"] is False else "")}</span></span>'
+                     f'<span class="nt">{T.html(r["note"])}</span></div>')
+            k += 1
+        status = "passed" if c.get("status") == "ok" else (c.get("status") or "did not run")
+        blocks.append(f'<li class="case"><p class="cn"><span class="rid">{E(c.get("run") or "")}</span><span class="ctext">{T.html(c.get("name") or "")}</span>'
+                      f'<span class="st {"ok" if c.get("status") == "ok" else "bad"}">{E(status)}</span></p>{rows}</li>')
+    n_ok = sum(1 for c in adm["cases"] if c.get("status") == "ok")
+    sb = {c.get("sandbox") for c in adm["cases"]} - {None}
+    return f"""<figure class="hud lockon" data-anim="lock">
+<div class="hud-bar"><span>Admission replay</span><span class="hud-r">{E(i['name'])} {E(adm.get('version') or '')} · files {E(h[:12])}…{E(h[-4:])}</span></div>
+<ol class="cases-hud">{''.join(blocks)}</ol>
+<div class="hud-bar foot"><span>{n_ok} of {len(adm['cases'])} cases passed · sandbox {E(', '.join(sorted(sb)) or 'none')}</span><span class="hud-r">recorded from the kernel in a fresh lab</span></div>
+</figure>
+<p class="hud-cap">Each line is one reading the kernel checked. The bright band is the tolerance; the needle is the
+value the instrument actually returned when it was admitted. A needle near the centre line used little of its tolerance.</p>"""
+
+
+def nice(lo, hi, n=4):
+    """Round axis limits and a 1-2-2.5-5 step, so tick labels are plain numbers."""
+    import math
+    span = (hi - lo) or abs(hi) or 1.0
+    raw = span / n
+    mag = 10 ** math.floor(math.log10(raw))
+    step = next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw)
+    return math.floor(lo / step + 1e-9) * step, math.ceil(hi / step - 1e-9) * step, step
+
+
+def nice_box(x0, x1, y0, y1):
+    a, b, sx_ = nice(x0, x1, 5)
+    c, d, sy_ = nice(y0, y1, 4)
+    return (a, b, c, d), (sx_, sy_)
+
+
+def polyline(xs, ys, box, w=600, h=260, pad=(46, 14, 30, 16)):
+    x0, x1, y0, y1 = box
+    L, T, B, R = pad
+    sx = lambda x: L + (x - x0) / ((x1 - x0) or 1) * (w - L - R)
+    sy = lambda y: T + (1 - (y - y0) / ((y1 - y0) or 1)) * (h - T - B)
+    pts = " ".join(f"{sx(x):.2f},{sy(y):.2f}" for x, y in zip(xs, ys))
+    return pts, sx, sy
+
+
+def axes(box, sx, sy, xl, yl, w=600, h=260, steps=None, yflip=False):
+    x0, x1, y0, y1 = box
+    stx, sty = steps or ((x1 - x0) / 5, (y1 - y0) / 4)
+    lab = lambda v: f"{round(v, 9) + 0.0:g}"
+    g = ""
+    k = 0
+    while x0 + k * stx <= x1 + 1e-9:
+        x = x0 + k * stx
+        g += f'<line class="grid" x1="{sx(x):.1f}" y1="14" x2="{sx(x):.1f}" y2="{h - 30}"/><text class="tick" x="{sx(x):.1f}" y="{h - 14}" text-anchor="middle">{lab(x)}</text>'
+        k += 1
+    k = 0
+    while y0 + k * sty <= y1 + 1e-9:
+        y = y0 + k * sty
+        g += f'<line class="grid" x1="46" y1="{sy(y):.1f}" x2="{w - 16}" y2="{sy(y):.1f}"/><text class="tick" x="40" y="{sy(y) + 4:.1f}" text-anchor="end">{lab(-y if yflip else y)}</text>'
+        k += 1
+    g += f'<text class="axl" x="{w - 16}" y="{h - 2}" text-anchor="end">{E(xl)}</text><text class="axl" x="48" y="10">{E(yl)}</text>'
+    return g
+
+
+def readouts(pairs):
+    return "".join(f'<div><dt>{E(k)}</dt><dd>{E(v)}</dd></div>' for k, v in pairs)
+
+
+def showcase(name, sc):
+    if not sc or "data" not in sc:
+        return None
+    d, v, run_id = sc["data"], sc.get("values") or {}, sc.get("run") or ""
+    W, H = 600, 260
+    paths, extra, ro, title = [], "", [], ""
+    if name in ("beam", "trajectory", "servo_control", "circuit"):
+        cols, rows = d["columns"], d["rows"]
+        col = lambda c: [r[cols.index(c)] for r in rows]
+    if name == "beam":
+        # Drawn hanging down, the way the beam bends; the axis is the deflection in mm.
+        xs, ys = col("x_m"), [-abs(y) * 1000 for y in col("deflection_m")]
+        box, st = nice_box(min(xs), max(xs), min(ys) * 1.05, 0.0)
+        pts, sx, sy = polyline(xs, ys, box)
+        paths.append(("draw main", pts))
+        extra = f'<line class="ref" x1="{sx(min(xs)):.1f}" y1="{sy(0):.1f}" x2="{sx(max(xs)):.1f}" y2="{sy(0):.1f}"/>' + axes(box, sx, sy, "x (m)", "deflection, downward (mm)", steps=st, yflip=True)
+        tip = (xs[-1], ys[-1]) if abs(ys[-1]) >= abs(ys[0]) else (xs[0], ys[0])
+        extra += f'<circle class="pip" cx="{sx(tip[0]):.1f}" cy="{sy(tip[1]):.1f}" r="4"/>'
+        ro = [("tip deflection", f"{abs(v['max_deflection']) * 1000:.4g} mm"), ("root moment", f"{v['max_moment']:.5g} N·m"),
+              ("load", f"{num(sc['inputs'].get('P'))} N at the tip"), ("length", f"{num(sc['inputs'].get('length'))} m")]
+        title = "Deflection along the cantilever"
+    elif name == "trajectory":
+        xs, zs = col("x_m"), col("z_m")
+        box, st = nice_box(0, max(xs), 0, max(zs) * 1.12)
+        pts, sx, sy = polyline(xs, zs, box)
+        paths.append(("draw main", pts))
+        extra = axes(box, sx, sy, "x (m)", "height (m)", steps=st)
+        ia = zs.index(max(zs))
+        extra += f'<circle class="pip" cx="{sx(xs[ia]):.1f}" cy="{sy(zs[ia]):.1f}" r="3.5"/><text class="tick hi" x="{sx(xs[ia]):.1f}" y="{sy(zs[ia]) - 9:.1f}" text-anchor="middle">apex {v["apex_z_m"]:.3g} m</text>'
+        ro = [("range", f"{v['range_m']:.4g} m"), ("flight time", f"{v['flight_time_s']:.3g} s"), ("apex", f"{v['apex_z_m']:.3g} m"),
+              ("impact speed", f"{v['impact_speed_mps']:.3g} m/s")]
+        title = "Flight path, with drag"
+    elif name == "servo_control":
+        ts, ps = col("t_s"), col("position_rad")
+        tg = v.get("target_rad", 1.0)
+        box, st = nice_box(0, max(ts), 0, max(max(ps), tg) * 1.12)
+        pts, sx, sy = polyline(ts, ps, box)
+        paths.append(("draw main", pts))
+        extra = (f'<rect class="bandr" x="46" y="{sy(tg * 1.02):.1f}" width="{W - 62}" height="{sy(tg * 0.98) - sy(tg * 1.02):.1f}"/>'
+                 f'<line class="ref" x1="46" y1="{sy(tg):.1f}" x2="{W - 16}" y2="{sy(tg):.1f}"/>' + axes(box, sx, sy, "t (s)", "position (rad)", steps=st))
+        st = v.get("settling_time_2pct_s")
+        if st:
+            extra += f'<line class="mk" x1="{sx(st):.1f}" y1="14" x2="{sx(st):.1f}" y2="{H - 30}"/><text class="tick hi" x="{sx(st) + 5:.1f}" y="26">settled {st:.3g} s</text>'
+        ro = [("rise time", f"{v['rise_time_s']:.3g} s"), ("settling (2 %)", f"{st:.3g} s"), ("overshoot", f"{v['overshoot_pct']:.2g} %"),
+              ("damping ratio", f"{v['closed_loop_zeta']:.3g}")]
+        title = "Step response to a 1 rad target"
+    elif name == "circuit":
+        ts = [t * 1000 for t in col("t_s")]
+        vi, vo = col("v(in)"), col("v(out)")
+        box, st = nice_box(0, max(ts), 0, max(max(vi), max(vo)) * 1.08)
+        pts_i, sx, sy = polyline(ts, vi, box)
+        pts_o, _, _ = polyline(ts, vo, box)
+        paths += [("draw ghost", pts_i), ("draw main", pts_o)]
+        extra = axes(box, sx, sy, "t (ms)", "volts", steps=st)
+        m = v.get("measures") or {}
+        t90 = m.get("t_90")
+        if t90:
+            extra += f'<line class="mk" x1="{sx(t90 * 1000):.1f}" y1="14" x2="{sx(t90 * 1000):.1f}" y2="{H - 30}"/><text class="tick hi" x="{sx(t90 * 1000) + 5:.1f}" y="26">0.9 V at {t90 * 1000:.4g} ms</text>'
+        ro = [("v at one time constant", f"{m.get('v_tau', 0):.4g} V"), ("time to 0.9 V", f"{(t90 or 0) * 1000:.4g} ms"),
+              ("energy lost in R", f"{m.get('e_r', 0) * 1e6:.4g} µJ"), ("simulator", v.get("simulator", ""))]
+        title = "RC step: input and capacitor voltage"
+    elif name == "gear_train":
+        cd = d["center_distance_mm"]
+        pin = " ".join(f"{x:.2f},{-y:.2f}" for x, y in d["pinion"]["profile"])
+        gea = " ".join(f"{x:.2f},{-y:.2f}" for x, y in d["gear"]["profile"])
+        z1, z2 = d["pinion"]["z"], d["gear"]["z"]
+        svg = (f'<svg class="plot gears" viewBox="-30 -50 132 100" role="img" aria-label="The two recorded gear profiles turning in mesh">'
+               f'<g class="spin" data-ratio="1" data-phase="0"><polygon class="gear-a" points="{pin}"/><circle class="hub" r="4"/></g>'
+               f'<g transform="translate({cd} 0)"><g class="spin" data-ratio="{-z1 / z2}" data-phase="{180 / z2}"><polygon class="gear-b" points="{gea}"/><circle class="hub" r="6"/></g></g>'
+               f'<line class="ref" x1="0" y1="0" x2="{cd}" y2="0"/></svg>')
+        ro = [("teeth", f"{z1} and {z2}"), ("contact ratio", f"{v['contact_ratio']:.6g}"), ("centre distance", f"{v['center_distance_mm']:.4g} mm"),
+              ("pinion root stress", f"{v['lewis_bending_pinion_MPa']:.3g} MPa")]
+        return f"""<figure class="hud plotfig" data-anim="gears">
+<div class="hud-bar"><span>The recorded tooth profiles, turning in mesh</span><span class="hud-r">{E(run_id)} · {E(sc['file'])}</span></div>
+<div class="plot-wrap">{svg}<dl class="ro">{readouts(ro)}</dl></div>
+</figure>"""
+    lines = "".join((f'<polyline class="glow" points="{p}"/>' if "main" in c else "") + f'<polyline class="{c}" points="{p}"/>' for c, p in paths)
+    svg = f'<svg class="plot" viewBox="0 0 {W} {H}" role="img" aria-label="{E(title)}">{extra}{lines}</svg>'
+    return f"""<figure class="hud plotfig" data-anim="draw">
+<div class="hud-bar"><span>{E(title)}</span><span class="hud-r">{E(run_id)} · {E(sc['file'])}</span></div>
+<div class="plot-wrap">{svg}<dl class="ro">{readouts(ro)}</dl></div>
+</figure>"""
+
+
+# ------------------------------------------------------------------ text for agents
+
+def llms_txt(insts):
+    lines = [f"# {CONFIG['name']}", "",
+             f"> An open-source lab ({CONFIG['license']}) for an AI that researches and invents. A person brings a question or a thing "
+             "to invent; the AI works over MCP on that person's own machine, running and chaining instruments that AI agents built. "
+             "Instruments must pass known-answer cases before they may run; every call is journalled; every file is stored "
+             "by hash; runs replay; units are checked when runs chain.", "",
+             "## Guides", "",
+             "- [agents.md](agents.md): install from source, connect over MCP, the rules, every tool, writing and publishing instruments",
+             f"- [instruments.json](instruments.json): all {len(insts)} instruments with inputs, units, readings and known-answer cases",
+             "- [A real project](project.html): one design job from the lab's journal, with the first design the lab itself overturned",
+             "- [Install](start.html): the same install, for people",
+             "- [Registry](registry.html): publish and find instruments", "",
+             "## Instruments", ""]
+    lines += [f"- [{i['name']}](instruments/{i['name']}.html): {first_sentence(i['summary'])}" for i in insts]
+    return "\n".join(lines) + "\n"
+
+
+def agents_md(insts, tools):
+    tl = "\n".join(f"- `{t['name']}`: {t['description']}" for t in tools)
+    il = "\n".join(f"- `{i['name']}` {i['version']} ({i['runtime']}): {first_sentence(i['summary'])}" for i in insts)
+    nb = sum(1 for i in insts if i["needs_build"])
+    return f"""# Invntr: guide for AI agents
+
+You are the one doing the science. Your user brings a question to research or a thing to invent; Invntr is the lab you work in,
+over MCP, on their own machine. Its kernel keeps a journal of every call, a store of every file by hash, and a register of
+which instruments are admitted. The science lives in instruments: folders with a manifest and a program, written by agents
+like you. An instrument is admitted only when its known-answer cases pass, and only for its exact files.
+
+Licence: {CONFIG['license']}. Source: {CONFIG['repo_url']}
+
+## Install (from source)
+
+```sh
+git clone {CONFIG['repo_url']}.git invntr && cd invntr
+cargo build --release              # needs Rust {CONFIG['rust']}+
+sh packs/install.sh                # builds the {nb} compiled instruments
+target/release/invntr admit --all   # runs every known-answer case in your sandbox
+```
+
+## Connect over MCP
+
+```json
+{mcp_config()}
+```
+
+The sandbox is enforced on macOS (no network, writes only to the run's own folder). Elsewhere every record says
+`"sandbox": "unsupported"`.
+
+## How to work
+
+1. `invntr_instruments`: what exists and what is admitted.
+2. Not admitted: `invntr_selftest`. If known answers fail, report it; do not work around it.
+3. Run with `run_<name>`. Every result has a run id: cite it for every number you give a person.
+4. Chain: `"@rNNNN:reading"` passes a reading, `"@rNNNN/file.csv"` a file. Units are checked before the run starts;
+   `"@rNNNN:x as m"` converts.
+5. One question, one study: `invntr_study`. Assertions: `invntr_claim` (one reading, one bound). People: `invntr_publish`.
+6. Errors come as `{{"error", "hint"}}`: do what the hint says.
+7. Passing known answers shows an instrument computes what it says. It does not show you asked the right question. Try
+   alternatives, re-check a result with a second instrument where you can, and tell your user what you assumed.
+8. If the lab lacks the instrument you need, write one (below) and admit it before you use it.
+
+## Tools
+
+One `run_<instrument>` per admitted instrument, plus:
+
+{tl}
+
+## Instruments that ship ({len(insts)})
+
+{il}
+
+Full records: instruments.json (inputs with units and defaults, readings, known-answer cases).
+
+## Write an instrument
+
+A folder with `instrument.json` and a program in any language. The kernel starts the program in a fresh folder with
+`request.json` (`{{"verb": "run", "inputs": {{...}}}}`; file inputs under `inputs/`); the program writes `result.json`
+(`{{"values": {{...}}}}` or `{{"error", "hint"}}`) and files under `out/`. Manifest: name, version, summary, command
+(`{{dir}}` = the folder), timeout_s, inputs (JSON schema with `unit`), outputs, selftest (cases with `expect`: value with
+rel_tol/abs_tol, min/max, or equals), replay_rel_tol, and hash_files for a compiled program. Known answers must come from
+outside your own work: closed forms, exact solutions, published values.
+
+## Registry
+
+Publish and find instruments: see registry.html. HTTP `GET /v1/search?q=...`, `GET /v1/instruments/<name>/latest`,
+`GET .../archive`, `POST /v1/prs` (gzip tar of one folder, bearer token), reviews, merge, evidence-backed ratings.
+MCP: `registry_search`, `registry_show`, `registry_install`, `registry_submit`, `registry_verify`. An installed instrument
+runs nothing until your own `invntr admit` passes its known answers.
+"""
+
+
+# ------------------------------------------------------------------ build
+
+def build():
+    adms = json.loads((SITE / "data" / "admissions.json").read_text()) if (SITE / "data" / "admissions.json").exists() else {}
+    insts = instruments(set(adms) if adms else None)
+    tools = mcp_tools()
+    s = session()
+    shows = json.loads((SITE / "data" / "showcase.json").read_text()) if (SITE / "data" / "showcase.json").exists() else {}
+    if DIST.exists():
+        shutil.rmtree(DIST)
+    (DIST / "instruments").mkdir(parents=True)
+    (DIST / "assets").mkdir()
+    for f in ("style.css", "site.js"):
+        shutil.copy(SITE / "assets" / f, DIST / "assets" / f)
+    renders = json.loads((SITE / "data" / "renders.json").read_text()) if (SITE / "data" / "renders.json").exists() else {}
+    for d in ("renders", "case"):
+        if (SITE / "assets" / d).is_dir():
+            shutil.copytree(SITE / "assets" / d, DIST / "assets" / d)
+    case = case_data()
+    pages = {"index.html": index_page(insts, tools, s, renders, adms, shows, case), "project.html": project_page(case),
+             "start.html": start_page(insts), "how.html": how_page(tools),
+             "write.html": write_page(), "registry.html": registry_page(), "agents.html": agents_page(),
+             "instruments/index.html": catalogue_page(insts)}
+    for i in insts:
+        pages[f"instruments/{i['name']}.html"] = inst_page(i, adms.get(i["name"]), shows.get(i["name"]))
+    for p, html_ in pages.items():
+        (DIST / p).write_text(html_)
+    (DIST / "llms.txt").write_text(llms_txt(insts))
+    (DIST / "agents.md").write_text(agents_md(insts, tools))
+    public = [{k: v for k, v in i.items() if k != "selftest_detail"} for i in insts]
+    (DIST / "instruments.json").write_text(json.dumps({"site": CONFIG["name"], "count": len(public), "results": public}, indent=1) + "\n")
+    print(f"built {len(pages)} pages, {len(insts)} instruments, {len(tools)} tools -> {DIST}")
+
+
+if __name__ == "__main__":
+    build()

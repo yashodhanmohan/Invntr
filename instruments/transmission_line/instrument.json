@@ -1,0 +1,222 @@
+{
+ "name": "transmission_line",
+ "version": "0.1.1",
+ "summary": "Lossless transmission line: characteristic impedance (given, air- or dielectric-filled coax, or microstrip by Hammerstad's quasi-static formulas), load reflection coefficient, standing-wave ratio, return and mismatch loss, input impedance of the loaded line at a physical or electrical length, voltage maxima and minima, quarter-wave transformer and single shunt-stub matching (short or open stub, both solutions). No conductor or dielectric loss, no dispersion, zero strip thickness.",
+ "command": [
+  "{dir}/bin/bench-transmission-line"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-transmission-line"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.02,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "line": {
+    "type": "string",
+    "enum": ["z0", "coax", "microstrip"],
+    "default": "z0",
+    "description": "How $Z_0$ is set: z0 (give z0_ohm; eps_r then sets the wavelength), coax (coax_outer_mm, coax_inner_mm, eps_r) or microstrip (strip_width_mm, substrate_height_mm, eps_r)."
+   },
+   "z0_ohm": { "type": "number", "default": 50.0, "minimum": 0.001, "maximum": 1000000.0, "unit": "ohm", "description": "Characteristic impedance, used when line = z0." },
+   "eps_r": { "type": "number", "default": 1.0, "minimum": 1.0, "maximum": 1000.0, "unit": "1", "description": "Relative permittivity of the dielectric (coax filling or microstrip substrate). For line = z0 it is the effective permittivity that sets the guided wavelength." },
+   "coax_outer_mm": { "type": "number", "default": 7.0, "minimum": 1e-06, "maximum": 1000000.0, "unit": "mm", "description": "Inner diameter of the coax shield ($D$)." },
+   "coax_inner_mm": { "type": "number", "default": 3.04, "minimum": 1e-06, "maximum": 1000000.0, "unit": "mm", "description": "Diameter of the coax centre conductor ($d$), smaller than $D$." },
+   "strip_width_mm": { "type": "number", "default": 3.0, "minimum": 1e-06, "maximum": 1000000.0, "unit": "mm", "description": "Microstrip width $w$ (zero thickness assumed)." },
+   "substrate_height_mm": { "type": "number", "default": 1.6, "minimum": 1e-06, "maximum": 1000000.0, "unit": "mm", "description": "Microstrip substrate height $h$ between strip and ground." },
+   "frequency_Hz": { "type": "number", "default": 1000000000.0, "minimum": 0.001, "maximum": 1e15, "unit": "Hz", "description": "Operating frequency; with eps_eff it sets the guided wavelength." },
+   "length_mm": { "type": "number", "minimum": 0, "maximum": 1e12, "unit": "mm", "description": "Physical length of the line from load to input. Give this or length_wavelengths, not both; with neither the line is a quarter wave." },
+   "length_wavelengths": { "type": "number", "minimum": 0, "maximum": 1000000.0, "unit": "1", "description": "Electrical length in guided wavelengths (0.25 = quarter wave)." },
+   "load": { "type": "string", "enum": ["impedance", "short", "open"], "default": "impedance", "description": "The termination: impedance (load_r_ohm + j load_x_ohm), short or open." },
+   "load_r_ohm": { "type": "number", "default": 100.0, "minimum": 0, "maximum": 1000000000.0, "unit": "ohm", "description": "Load resistance (passive: 0 or more)." },
+   "load_x_ohm": { "type": "number", "default": 0.0, "minimum": -1000000000.0, "maximum": 1000000000.0, "unit": "ohm", "description": "Load reactance: positive inductive, negative capacitive." },
+   "swr_limit": { "type": "number", "default": 2.0, "minimum": 1.0, "maximum": 1000000.0, "unit": "1", "description": "Largest SWR accepted; sets the verdict." }
+  },
+  "required": []
+ },
+ "outputs": {
+  "z0_ohm": { "unit": "ohm", "description": "Characteristic impedance of the line." },
+  "eps_eff": { "unit": "1", "description": "Effective relative permittivity (eps_r for coax and z0; Hammerstad's for microstrip)." },
+  "velocity_factor": { "unit": "1", "description": "Phase velocity over $c$, $1/\\sqrt{\\varepsilon_{\\mathrm{eff}}}$." },
+  "phase_velocity_m_per_s": { "unit": "m/s" },
+  "wavelength_mm": { "unit": "mm", "description": "Guided wavelength at frequency_Hz." },
+  "length_mm": { "unit": "mm" },
+  "length_wavelengths": { "unit": "1" },
+  "length_source": { "description": "Which input set the length, or 'default quarter wave'." },
+  "electrical_length_deg": { "unit": "deg" },
+  "gamma_mag": { "unit": "1", "description": "$|\\Gamma|$ of the load." },
+  "gamma_phase_deg": { "unit": "deg", "description": "Phase of $\\Gamma$ at the load; null for a matched load." },
+  "swr": { "unit": "1", "description": "Voltage standing-wave ratio; null (infinite) when $|\\Gamma| = 1$." },
+  "return_loss_dB": { "description": "$-20 \\log_{10} |\\Gamma|$; null (infinite) for a matched load." },
+  "mismatch_loss_dB": { "description": "$-10 \\log_{10}(1 - |\\Gamma|^2)$; null when all power is reflected." },
+  "power_delivered_fraction": { "unit": "1", "description": "$1 - |\\Gamma|^2$." },
+  "zin_r_ohm": { "unit": "ohm", "description": "Input resistance of the loaded line; null when the input impedance is infinite." },
+  "zin_x_ohm": { "unit": "ohm", "description": "Input reactance; null when infinite." },
+  "zin_infinite": { "description": "True when the line presents an open circuit at its input." },
+  "gamma_in_phase_deg": { "unit": "deg" },
+  "vmax_from_load_wavelengths": { "unit": "1", "description": "First voltage maximum, distance from the load in wavelengths (in [0, 0.5))." },
+  "vmin_from_load_wavelengths": { "unit": "1", "description": "First voltage minimum, distance from the load in wavelengths." },
+  "quarter_wave_z_ohm": { "unit": "ohm", "description": "Quarter-wave transformer for a real load, $\\sqrt{Z_0 R_L}$; null for complex, short or open loads." },
+  "quarter_wave_at_vmax_z_ohm": { "unit": "ohm", "description": "Transformer impedance $Z_0 \\sqrt{\\mathrm{SWR}}$ when placed at the voltage maximum." },
+  "quarter_wave_at_vmin_z_ohm": { "unit": "ohm", "description": "Transformer impedance $Z_0/\\sqrt{\\mathrm{SWR}}$ when placed at the voltage minimum." },
+  "stub_match": { "units": { "*.d_wavelengths": "1", "*.d_mm": "mm", "*.stub_susceptance_S": "1/ohm", "*.line_susceptance_S": "1/ohm", "*.short_stub_wavelengths": "1", "*.short_stub_mm": "mm", "*.open_stub_wavelengths": "1", "*.open_stub_mm": "mm" }, "description": "The two single shunt-stub solutions, nearest the load first; empty when matched or unmatchable." },
+  "stub1_d_wavelengths": { "unit": "1" },
+  "stub1_short_wavelengths": { "unit": "1" },
+  "stub1_open_wavelengths": { "unit": "1" },
+  "stub2_d_wavelengths": { "unit": "1" },
+  "stub2_short_wavelengths": { "unit": "1" },
+  "stub2_open_wavelengths": { "unit": "1" },
+  "stub_residual_gamma": { "unit": "1", "description": "Largest $|\\Gamma|$ left at the stub junction after adding the short stub; a check, $\\sim 10^{-16}$." },
+  "swr_limit": { "unit": "1" },
+  "swr_ok": { "description": "SWR at or below swr_limit." },
+  "warnings": { "description": "List of plain-language warnings." }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "Air coax, $D/d = e$: $Z_0 = \\eta_0/(2\\pi)\\,\\ln(D/d) = 59.95849\\,\\Omega$, $\\eta_0 = \\mu_0 c$ (CODATA 2018 $\\mu_0$; Pozar, Microwave Engineering, sec. 2.2); closed form, rel $10^{-9}$",
+   "inputs": { "line": "coax", "coax_outer_mm": 2.718281828459045, "coax_inner_mm": 1.0, "eps_r": 1.0, "frequency_Hz": 1e9, "length_wavelengths": 0.25 },
+   "expect": {
+    "z0_ohm": { "value": 59.95849163263995, "rel_tol": 1e-09 },
+    "eps_eff": { "value": 1.0, "rel_tol": 1e-12 },
+    "phase_velocity_m_per_s": { "value": 299792458.0, "rel_tol": 1e-12 },
+    "wavelength_mm": { "value": 299.792458, "rel_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "PTFE-filled coax $\\varepsilon_r = 2.25$, $D/d = e$: $Z_0 = 59.95849/\\sqrt{2.25} = 39.97233\\,\\Omega$, velocity factor $1/\\sqrt{2.25} = 2/3$; closed form, rel $10^{-9}$",
+   "inputs": { "line": "coax", "coax_outer_mm": 2.718281828459045, "coax_inner_mm": 1.0, "eps_r": 2.25 },
+   "expect": {
+    "z0_ohm": { "value": 39.972327755093296, "rel_tol": 1e-09 },
+    "velocity_factor": { "value": 0.6666666666666666, "rel_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "100 ohm on a 50 ohm line (Pozar sec. 2.3): $|\\Gamma| = 1/3$, SWR = 2, return loss $20 \\log_{10} 3 = 9.5424\\,\\mathrm{dB}$, mismatch loss $-10 \\log_{10}(8/9)$; half-wave line repeats the load; quarter-wave transformer $\\sqrt{50 \\times 100}$; stub at $d = \\arctan(\\sqrt{2})/(2\\pi)\\,\\lambda$ (shunt-stub closed form); closed forms, rel $10^{-9}$",
+   "inputs": { "line": "z0", "z0_ohm": 50.0, "load": "impedance", "load_r_ohm": 100.0, "load_x_ohm": 0.0, "length_wavelengths": 0.5 },
+   "expect": {
+    "gamma_mag": { "value": 0.3333333333333333, "rel_tol": 1e-12 },
+    "swr": { "value": 2.0, "rel_tol": 1e-12 },
+    "return_loss_dB": { "value": 9.542425094393248, "rel_tol": 1e-09 },
+    "mismatch_loss_dB": { "value": 0.5115252244738131, "rel_tol": 1e-09 },
+    "zin_r_ohm": { "value": 100.0, "rel_tol": 1e-09 },
+    "zin_x_ohm": { "value": 0.0, "abs_tol": 1e-09 },
+    "quarter_wave_z_ohm": { "value": 70.71067811865476, "rel_tol": 1e-09 },
+    "vmax_from_load_wavelengths": { "value": 0.0, "abs_tol": 1e-12 },
+    "vmin_from_load_wavelengths": { "value": 0.25, "rel_tol": 1e-12 },
+    "stub1_d_wavelengths": { "value": 0.1520433619923482, "rel_tol": 1e-09 },
+    "stub1_short_wavelengths": { "value": 0.1520433619923482, "rel_tol": 1e-09 },
+    "stub2_d_wavelengths": { "value": 0.3479566380076518, "rel_tol": 1e-09 }
+   }
+  },
+  {
+   "name": "Quarter-wave line: $Z_{in} = Z_0^2/Z_L$ (Pozar eq. 2.45); $Z_0 = 50$, $Z_L = 30 + j40$ gives $Z_{in} = 30 - j40$; 250 mm at 299.792458 MHz in air is exactly $\\lambda/4$; closed form, rel $10^{-9}$",
+   "inputs": { "line": "z0", "z0_ohm": 50.0, "eps_r": 1.0, "frequency_Hz": 299792458.0, "length_mm": 250.0, "load": "impedance", "load_r_ohm": 30.0, "load_x_ohm": 40.0 },
+   "expect": {
+    "length_wavelengths": { "value": 0.25, "rel_tol": 1e-12 },
+    "zin_r_ohm": { "value": 30.0, "rel_tol": 1e-09 },
+    "zin_x_ohm": { "value": -40.0, "rel_tol": 1e-09 }
+   }
+  },
+  {
+   "name": "Short-circuited eighth-wave line: $Z_{in} = j Z_0 \\tan(\\pi/4) = j75\\,\\Omega$ (Pozar eq. 2.46); $|\\Gamma| = 1$, SWR infinite (null), return loss 0 dB; closed form, abs $10^{-9}$",
+   "inputs": { "line": "z0", "z0_ohm": 75.0, "load": "short", "length_wavelengths": 0.125 },
+   "expect": {
+    "zin_r_ohm": { "value": 0.0, "abs_tol": 1e-09 },
+    "zin_x_ohm": { "value": 75.0, "rel_tol": 1e-09 },
+    "gamma_mag": { "value": 1.0, "rel_tol": 1e-12 },
+    "swr": { "equals": null },
+    "return_loss_dB": { "value": 0.0, "abs_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "Matched load 50 ohm on 50 ohm: $\\Gamma = 0$, SWR = 1, return loss infinite (null), $Z_{in} = Z_0$ at any length; closed form, abs $10^{-12}$",
+   "inputs": { "line": "z0", "z0_ohm": 50.0, "load": "impedance", "load_r_ohm": 50.0, "load_x_ohm": 0.0, "length_wavelengths": 0.3 },
+   "expect": {
+    "gamma_mag": { "value": 0.0, "abs_tol": 1e-12 },
+    "swr": { "value": 1.0, "rel_tol": 1e-12 },
+    "return_loss_dB": { "equals": null },
+    "zin_r_ohm": { "value": 50.0, "rel_tol": 1e-12 },
+    "zin_x_ohm": { "value": 0.0, "abs_tol": 1e-09 }
+   }
+  },
+  {
+   "name": "Pozar, Microwave Engineering (4th ed.) Example 5.2, single shunt short stub for $Z_L = 60 - j80$ on 50 ohm: $d$ = 0.110 / 0.260 $\\lambda$, stub 0.095 / 0.405 $\\lambda$; textbook figures to 3 digits, abs $10^{-3}\\,\\lambda$",
+   "inputs": { "line": "z0", "z0_ohm": 50.0, "load": "impedance", "load_r_ohm": 60.0, "load_x_ohm": -80.0, "frequency_Hz": 2e9 },
+   "expect": {
+    "stub1_d_wavelengths": { "value": 0.110, "abs_tol": 0.001 },
+    "stub1_short_wavelengths": { "value": 0.095, "abs_tol": 0.001 },
+    "stub2_d_wavelengths": { "value": 0.260, "abs_tol": 0.001 },
+    "stub2_short_wavelengths": { "value": 0.405, "abs_tol": 0.001 },
+    "stub_residual_gamma": { "max": 1e-09 }
+   }
+  },
+  {
+   "name": "Pozar, Microwave Engineering Example 3.7: microstrip on $\\varepsilon_r = 2.20$, $h = 1.27\\,\\mathrm{mm}$, $W/d = 3.081$ is 50 ohm with $\\varepsilon_e = 1.87$, $90^\\circ$ at 2.5 GHz is 21.9 mm; the book sized $W$ with its synthesis formula, Hammerstad's analysis agrees to ~1 %: rel $10^{-2}$ on $Z_0$, abs $5 \\times 10^{-3}$ on $\\varepsilon_e$, 0.05 mm on length",
+   "inputs": { "line": "microstrip", "strip_width_mm": 3.91287, "substrate_height_mm": 1.27, "eps_r": 2.2, "frequency_Hz": 2.5e9, "length_wavelengths": 0.25 },
+   "expect": {
+    "z0_ohm": { "value": 50.0, "rel_tol": 0.01 },
+    "eps_eff": { "value": 1.87, "abs_tol": 0.005 },
+    "length_mm": { "value": 21.9, "abs_tol": 0.05 }
+   }
+  },
+  {
+   "name": "Microstrip in air ($\\varepsilon_r = 1$), $w/h = 0.5$: $\\varepsilon_{\\mathrm{eff}} = 1$ exactly, $Z_0 = \\eta_0/(2\\pi)\\,\\ln(8/u + u/4) = 166.7068\\,\\Omega$ (Hammerstad narrow-strip closed form); rel $10^{-9}$",
+   "inputs": { "line": "microstrip", "strip_width_mm": 0.8, "substrate_height_mm": 1.6, "eps_r": 1.0 },
+   "expect": {
+    "eps_eff": { "value": 1.0, "rel_tol": 1e-12 },
+    "z0_ohm": { "value": 166.70684310574478, "rel_tol": 1e-09 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Transmission line: impedance, mismatch and matching",
+  "verdict": {
+   "ok": "swr_ok",
+   "warnings": "warnings",
+   "pass": "Load is matched within the SWR limit",
+   "fail": "Mismatched: SWR above the limit",
+   "detail": { "key": "swr", "label": "SWR", "digits": 4 }
+  },
+  "key": [
+   { "key": "z0_ohm", "label": "Characteristic impedance Z0", "unit": "Ω", "digits": 5 },
+   { "key": "eps_eff", "label": "Effective permittivity", "digits": 4 },
+   { "key": "wavelength_mm", "label": "Guided wavelength", "unit": "mm", "digits": 5 },
+   { "key": "gamma_mag", "label": "|Γ| at the load", "digits": 4 },
+   { "key": "swr", "label": "Standing-wave ratio", "digits": 4 },
+   { "key": "return_loss_dB", "label": "Return loss", "unit": "dB", "digits": 4 },
+   { "key": "mismatch_loss_dB", "label": "Mismatch loss", "unit": "dB", "digits": 4 },
+   { "key": "zin_r_ohm", "label": "Input resistance", "unit": "Ω", "digits": 5 },
+   { "key": "zin_x_ohm", "label": "Input reactance", "unit": "Ω", "digits": 5 },
+   { "key": "quarter_wave_z_ohm", "label": "Quarter-wave transformer (real load)", "unit": "Ω", "digits": 5 }
+  ],
+  "tables": [
+   {
+    "key": "stub_match",
+    "title": "Single shunt-stub match (distances from the load)",
+    "row": "Solution",
+    "columns": [
+     { "key": "d_wavelengths", "label": "Stub position", "unit": "λ", "digits": 4 },
+     { "key": "d_mm", "label": "Stub position", "unit": "mm", "digits": 4 },
+     { "key": "short_stub_wavelengths", "label": "Short stub", "unit": "λ", "digits": 4 },
+     { "key": "short_stub_mm", "label": "Short stub", "unit": "mm", "digits": 4 },
+     { "key": "open_stub_wavelengths", "label": "Open stub", "unit": "λ", "digits": 4 },
+     { "key": "open_stub_mm", "label": "Open stub", "unit": "mm", "digits": 4 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "load_r_ohm", "label": "Load resistance", "unit": "Ω" },
+   { "key": "load_x_ohm", "label": "Load reactance", "unit": "Ω" },
+   { "key": "z0_ohm", "label": "Line impedance", "unit": "Ω" },
+   { "key": "frequency_Hz", "label": "Frequency", "unit": "Hz" },
+   { "key": "length_wavelengths", "label": "Line length", "unit": "λ" }
+  ],
+  "notes": [
+   "Lossless line: no conductor or dielectric loss. Microstrip is quasi-static (no dispersion) with a zero-thickness strip; Hammerstad's fit is good to about 1 % for 0.05 < w/h < 20.",
+   "Stub positions and lengths are in guided wavelengths of the main line; a stub built in another line type must be rescaled by its own wavelength.",
+   "Curves: out/standing_wave.csv (|V|, |I|, Z and Γ along the line); out/stub_match.csv."
+  ]
+ }
+}

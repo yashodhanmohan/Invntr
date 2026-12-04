@@ -1,0 +1,327 @@
+{
+ "name": "vle_flash",
+ "version": "0.1.1",
+ "summary": "Vapour-liquid equilibrium of an ideal mixture (Raoult's law, Antoine vapour pressures given as inputs per component): bubble and dew pressure at a temperature, bubble and dew temperature at a pressure, isothermal flash by Rachford-Rice at both, relative volatility; P-x-y and T-x-y csv for a binary.",
+ "command": [
+  "{dir}/bin/bench-vle-flash"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-vle-flash"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "components": {
+    "type": "array",
+    "minItems": 1,
+    "maxItems": 20,
+    "description": "One object per component: {name, A, B, C, T_min, T_max}, with $\\log P = A - B/(T + C)$ in the convention set by antoine_log, antoine_pressure_unit and antoine_temperature_unit. T_min and T_max (optional) are the validity range of the fit, in the Antoine temperature unit. Coefficients are the caller's data: nothing is tabulated in the instrument.",
+    "items": {
+     "type": "object",
+     "properties": {
+      "name": { "type": "string" },
+      "A": { "type": "number", "unit": "1" },
+      "B": { "type": "number", "unit": "K", "exclusiveMinimum": 0, "description": "A temperature interval: the same number in K or degC." },
+      "C": { "type": "number", "description": "In the Antoine temperature unit (an offset, so not converted)." },
+      "T_min": { "type": "number", "description": "In the Antoine temperature unit." },
+      "T_max": { "type": "number", "description": "In the Antoine temperature unit." }
+     },
+     "required": ["A", "B", "C"]
+    },
+    "units": {
+     "*.A": "1",
+     "*.B": "K"
+    }
+   },
+   "z": {
+    "type": "array",
+    "items": { "type": "number", "minimum": 0, "maximum": 1, "unit": "1" },
+    "unit": "1",
+    "description": "Overall mole fractions, one per component in the same order, summing to 1 (within $10^{-6}$, then normalised). May be left out for a single component."
+   },
+   "temperature_K": {
+    "type": "number",
+    "unit": "K",
+    "exclusiveMinimum": 0,
+    "maximum": 10000,
+    "description": "Temperature. Alone: bubble and dew pressure. With pressure_kPa: also the isothermal flash."
+   },
+   "pressure_kPa": {
+    "type": "number",
+    "unit": "kPa",
+    "exclusiveMinimum": 0,
+    "maximum": 1000000,
+    "description": "Absolute pressure (1 atm = 101.325 kPa). Alone: bubble and dew temperature. With temperature_K: also the isothermal flash."
+   },
+   "antoine_log": {
+    "type": "string",
+    "enum": ["log10", "ln"],
+    "default": "log10",
+    "description": "log10 for $\\log_{10} P = A - B/(T + C)$, ln for $\\ln P = A - B/(T + C)$."
+   },
+   "antoine_pressure_unit": {
+    "type": "string",
+    "enum": ["mmHg", "kPa", "bar", "Pa", "atm"],
+    "default": "mmHg",
+    "description": "Pressure unit the coefficients were fitted in. mmHg is taken as 1/760 atm (the torr; the conventional mmHg differs by $1.4 \\times 10^{-7}$ relative)."
+   },
+   "antoine_temperature_unit": {
+    "type": "string",
+    "enum": ["C", "K"],
+    "default": "C",
+    "description": "Temperature unit the coefficients were fitted in: C for degrees Celsius, K for kelvin."
+   },
+   "reference_component": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 20,
+    "unit": "1",
+    "description": "Position (1-based) of the component relative volatilities are taken against: $\\alpha_i = P_i^{\\mathrm{sat}}/P_{\\mathrm{ref}}^{\\mathrm{sat}}$. Default: the last component."
+   },
+   "curve_points": {
+    "type": "integer",
+    "minimum": 2,
+    "maximum": 2001,
+    "default": 41,
+    "unit": "1",
+    "description": "Points on the binary P-x-y and T-x-y curves."
+   }
+  },
+  "required": ["components"]
+ },
+ "outputs": {
+  "mode": { "description": "at temperature, at pressure, or flash at T and P" },
+  "names": { "description": "component names, in input order" },
+  "n_components": { "unit": "1" },
+  "z": { "unit": "1" },
+  "psat_kPa": { "unit": "kPa", "description": "pure vapour pressures at temperature_K" },
+  "bubble_pressure_kPa": { "unit": "kPa", "description": "$\\sum x_i P_i^{\\mathrm{sat}}$, with $x = z$" },
+  "y_at_bubble_pressure": { "unit": "1" },
+  "dew_pressure_kPa": { "unit": "kPa", "description": "$1/\\sum (y_i/P_i^{\\mathrm{sat}})$, with $y = z$" },
+  "x_at_dew_pressure": { "unit": "1" },
+  "relative_volatility": { "unit": "1", "description": "$P_i^{\\mathrm{sat}}/P_{\\mathrm{ref}}^{\\mathrm{sat}}$ at relative_volatility_at_K" },
+  "relative_volatility_at_K": { "unit": "K" },
+  "bubble_temperature_K": { "unit": "K" },
+  "y_at_bubble_temperature": { "unit": "1" },
+  "dew_temperature_K": { "unit": "K" },
+  "x_at_dew_temperature": { "unit": "1" },
+  "boiling_range_K": { "unit": "K", "description": "dew minus bubble temperature" },
+  "pure_boiling_temperature_K": { "unit": "K" },
+  "relative_volatility_at_bubble": { "unit": "1" },
+  "relative_volatility_at_dew": { "unit": "1" },
+  "k_values": { "unit": "1", "description": "$K_i = P_i^{\\mathrm{sat}}(T)/P$" },
+  "phase": { "description": "two-phase, bubble point, dew point, subcooled liquid, superheated vapour, or saturated (pure component on its boiling line: vapour fraction null)" },
+  "vapor_fraction": { "unit": "1", "description": "Rachford-Rice vapour fraction $b$ (molar)" },
+  "x": { "unit": "1", "description": "liquid mole fractions; null for a superheated vapour" },
+  "y": { "unit": "1", "description": "vapour mole fractions; null for a subcooled liquid" },
+  "material_balance_residual": { "unit": "1", "description": "$\\max_i |z_i - (1 - b) x_i - b y_i|$" },
+  "sum_x": { "unit": "1" },
+  "sum_y": { "unit": "1" },
+  "components": {
+   "description": "per component: z, psat_kPa, boiling_temperature_K, relative_volatility, k_value, x, y",
+   "units": {
+    "*.z": "1",
+    "*.psat_kPa": "kPa",
+    "*.boiling_temperature_K": "K",
+    "*.relative_volatility": "1",
+    "*.k_value": "1",
+    "*.x": "1",
+    "*.y": "1"
+   }
+  },
+  "antoine_in_range": { "description": "true when every computed temperature is inside the given Antoine ranges; null when no range was given" },
+  "warnings": { "description": "temperatures outside a given Antoine range" },
+  "files": { "description": "components.csv; pxy.csv (binary, at T); txy.csv (binary, at P)" }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "pure component, $\\log_{10}$ Antoine in kPa and K ($A = 4$, $B = 600$, $C = 0$) at 100 kPa: closed form $T = B/(A - \\log_{10} P) = 300\\,\\mathrm{K}$ exactly, bubble = dew (rel $10^{-9}$: bisection to neighbouring floats)",
+   "inputs": {
+    "antoine_log": "log10",
+    "antoine_pressure_unit": "kPa",
+    "antoine_temperature_unit": "K",
+    "components": [{ "name": "pure", "A": 4, "B": 600, "C": 0 }],
+    "pressure_kPa": 100
+   },
+   "expect": {
+    "bubble_temperature_K": { "value": 300.0, "rel_tol": 1e-9 },
+    "dew_temperature_K": { "value": 300.0, "rel_tol": 1e-9 },
+    "boiling_range_K": { "value": 0.0, "abs_tol": 1e-9 },
+    "pure_boiling_temperature_K.0": { "value": 300.0, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "pure component, $\\log_{10}$ Antoine in mmHg and degC ($A = 7$, $B = 1500$, $C = 200$) at 101.325 kPa = 760 mmHg (exact by definition): closed form $T = B/(A - \\log_{10} 760) - C + 273.15 = 437.299579924097\\,\\mathrm{K}$ (rel $10^{-9}$)",
+   "inputs": {
+    "antoine_log": "log10",
+    "antoine_pressure_unit": "mmHg",
+    "antoine_temperature_unit": "C",
+    "components": [{ "name": "pure", "A": 7, "B": 1500, "C": 200 }],
+    "pressure_kPa": 101.325
+   },
+   "expect": {
+    "bubble_temperature_K": { "value": 437.299579924097, "rel_tol": 1e-9 },
+    "dew_temperature_K": { "value": 437.299579924097, "rel_tol": 1e-9 },
+    "boiling_range_K": { "value": 0.0, "abs_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "binary at 300 K with $P^{\\mathrm{sat}}$ = 100 and 10 kPa by construction ($10^{4 - 600/300}$, $10^{4 - 900/300}$), $z = [0.4, 0.6]$: Raoult $P_{\\mathrm{bubble}} = 46\\,\\mathrm{kPa}$, $y_1 = 40/46 = 20/23$; $P_{\\mathrm{dew}} = 1/(0.4/100 + 0.6/10) = 15.625\\,\\mathrm{kPa}$, $x_1 = 0.0625$; $\\alpha = 10$ (closed forms, rel $10^{-9}$)",
+   "inputs": {
+    "antoine_log": "log10",
+    "antoine_pressure_unit": "kPa",
+    "antoine_temperature_unit": "K",
+    "components": [{ "name": "light", "A": 4, "B": 600, "C": 0 }, { "name": "heavy", "A": 4, "B": 900, "C": 0 }],
+    "z": [0.4, 0.6],
+    "temperature_K": 300
+   },
+   "expect": {
+    "psat_kPa.0": { "value": 100.0, "rel_tol": 1e-9 },
+    "psat_kPa.1": { "value": 10.0, "rel_tol": 1e-9 },
+    "bubble_pressure_kPa": { "value": 46.0, "rel_tol": 1e-9 },
+    "y_at_bubble_pressure.0": { "value": 0.8695652173913043, "rel_tol": 1e-9 },
+    "dew_pressure_kPa": { "value": 15.625, "rel_tol": 1e-9 },
+    "x_at_dew_pressure.0": { "value": 0.0625, "rel_tol": 1e-9 },
+    "relative_volatility.0": { "value": 10.0, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "binary flash at 300 K, 25 kPa ($K$ = 4 and 0.4): lever-rule closed form $x_1 = (1 - K_2)/(K_1 - K_2) = 1/6$, $y_1 = 2/3$, $b = (z_1 - x_1)/(y_1 - x_1) = 7/15$; $z = (1 - b) x + b y$ (rel $10^{-9}$; balance abs $10^{-12}$)",
+   "inputs": {
+    "antoine_log": "log10",
+    "antoine_pressure_unit": "kPa",
+    "antoine_temperature_unit": "K",
+    "components": [{ "name": "light", "A": 4, "B": 600, "C": 0 }, { "name": "heavy", "A": 4, "B": 900, "C": 0 }],
+    "z": [0.4, 0.6],
+    "temperature_K": 300,
+    "pressure_kPa": 25
+   },
+   "expect": {
+    "phase": { "equals": "two-phase" },
+    "vapor_fraction": { "value": 0.4666666666666667, "rel_tol": 1e-9 },
+    "x.0": { "value": 0.16666666666666666, "rel_tol": 1e-9 },
+    "y.0": { "value": 0.6666666666666666, "rel_tol": 1e-9 },
+    "k_values.0": { "value": 4.0, "rel_tol": 1e-9 },
+    "material_balance_residual": { "value": 0.0, "abs_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "binary flash at its own bubble pressure (300 K, 46 kPa from the closed form above): vapour fraction 0, incipient vapour $y_1 = 20/23$ (abs $10^{-9}$ on $b$, rel $10^{-9}$ on $y_1$)",
+   "inputs": {
+    "antoine_log": "log10",
+    "antoine_pressure_unit": "kPa",
+    "antoine_temperature_unit": "K",
+    "components": [{ "name": "light", "A": 4, "B": 600, "C": 0 }, { "name": "heavy", "A": 4, "B": 900, "C": 0 }],
+    "z": [0.4, 0.6],
+    "temperature_K": 300,
+    "pressure_kPa": 46
+   },
+   "expect": {
+    "vapor_fraction": { "value": 0.0, "abs_tol": 1e-9 },
+    "y.0": { "value": 0.8695652173913043, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "binary flash at its own dew pressure (300 K, 15.625 kPa from the closed form above): vapour fraction 1, incipient liquid $x_1 = 0.0625$ (abs $10^{-9}$ on $b$, rel $10^{-9}$ on $x_1$)",
+   "inputs": {
+    "antoine_log": "log10",
+    "antoine_pressure_unit": "kPa",
+    "antoine_temperature_unit": "K",
+    "components": [{ "name": "light", "A": 4, "B": 600, "C": 0 }, { "name": "heavy", "A": 4, "B": 900, "C": 0 }],
+    "z": [0.4, 0.6],
+    "temperature_K": 300,
+    "pressure_kPa": 15.625
+   },
+   "expect": {
+    "vapor_fraction": { "value": 1.0, "abs_tol": 1e-9 },
+    "x.0": { "value": 0.0625, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "binary at 50 kPa with equal $B$ (constant $\\alpha = 10^{A_1 - A_2} = 10$), $z = [0.5, 0.5]$: closed forms $T_{\\mathrm{bubble}} = B/\\log_{10}((x_1 10^{A_1} + x_2 10^{A_2})/P) = 600/\\log_{10}(110)$, $T_{\\mathrm{dew}} = -B/\\log_{10}(P (y_1 10^{-A_1} + y_2 10^{-A_2})) = -600/\\log_{10}(0.0275)$, $y_1 = 10/11$, $x_1 = 1/11$ (rel $10^{-9}$)",
+   "inputs": {
+    "antoine_log": "log10",
+    "antoine_pressure_unit": "kPa",
+    "antoine_temperature_unit": "K",
+    "components": [{ "name": "light", "A": 4, "B": 600, "C": 0 }, { "name": "heavy", "A": 3, "B": 600, "C": 0 }],
+    "z": [0.5, 0.5],
+    "pressure_kPa": 50
+   },
+   "expect": {
+    "bubble_temperature_K": { "value": 293.91699321852667, "rel_tol": 1e-9 },
+    "dew_temperature_K": { "value": 384.4509317444139, "rel_tol": 1e-9 },
+    "y_at_bubble_temperature.0": { "value": 0.9090909090909091, "rel_tol": 1e-9 },
+    "x_at_dew_temperature.0": { "value": 0.09090909090909091, "rel_tol": 1e-9 },
+    "relative_volatility_at_bubble.0": { "value": 10.0, "rel_tol": 1e-9 },
+    "relative_volatility_at_dew.0": { "value": 10.0, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "ternary Rachford-Rice, exact by construction: $P^{\\mathrm{sat}}$ = 100, 10, 1 kPa at 300 K, $P = 10\\,\\mathrm{kPa}$ ($K$ = 10, 1, 0.1); $x = (0.05, 0.45, 0.5)$, $y = K x = (0.5, 0.45, 0.05)$, $b = 0.25$ give $z = (1 - b) x + b y = (0.1625, 0.45, 0.3875)$; RR is monotonic so $b$ is unique (rel $10^{-9}$)",
+   "inputs": {
+    "antoine_log": "log10",
+    "antoine_pressure_unit": "kPa",
+    "antoine_temperature_unit": "K",
+    "components": [{ "name": "a", "A": 4, "B": 600, "C": 0 }, { "name": "b", "A": 3, "B": 600, "C": 0 }, { "name": "c", "A": 2, "B": 600, "C": 0 }],
+    "z": [0.1625, 0.45, 0.3875],
+    "temperature_K": 300,
+    "pressure_kPa": 10
+   },
+   "expect": {
+    "phase": { "equals": "two-phase" },
+    "vapor_fraction": { "value": 0.25, "rel_tol": 1e-9 },
+    "x.0": { "value": 0.05, "rel_tol": 1e-9 },
+    "x.2": { "value": 0.5, "rel_tol": 1e-9 },
+    "y.0": { "value": 0.5, "rel_tol": 1e-9 },
+    "y.2": { "value": 0.05, "rel_tol": 1e-9 },
+    "material_balance_residual": { "value": 0.0, "abs_tol": 1e-12 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Vapour-liquid equilibrium (ideal mixture, Raoult)",
+  "verdict": {
+   "ok": "antoine_in_range",
+   "warnings": "warnings",
+   "pass": "Every computed temperature is inside the given Antoine ranges",
+   "fail": "{n} temperature(s) outside the given Antoine ranges: extrapolated"
+  },
+  "key": [
+   { "key": "phase", "label": "Phase at T and P" },
+   { "key": "vapor_fraction", "label": "Vapour fraction (molar)", "digits": 5 },
+   { "key": "bubble_temperature_K", "label": "Bubble temperature", "unit": "K", "digits": 6 },
+   { "key": "dew_temperature_K", "label": "Dew temperature", "unit": "K", "digits": 6 },
+   { "key": "bubble_pressure_kPa", "label": "Bubble pressure", "unit": "kPa", "digits": 6 },
+   { "key": "dew_pressure_kPa", "label": "Dew pressure", "unit": "kPa", "digits": 6 },
+   { "key": "relative_volatility", "label": "Relative volatility (vs reference)", "digits": 4 }
+  ],
+  "tables": [
+   {
+    "key": "components",
+    "title": "Per component",
+    "row": "Component",
+    "columns": [
+     { "key": "z", "label": "z", "digits": 4 },
+     { "key": "psat_kPa", "label": "Psat at T", "unit": "kPa", "digits": 5 },
+     { "key": "boiling_temperature_K", "label": "Boils at P", "unit": "K", "digits": 6 },
+     { "key": "relative_volatility", "label": "alpha", "digits": 4 },
+     { "key": "k_value", "label": "K", "digits": 4 },
+     { "key": "x", "label": "x (liquid)", "digits": 4 },
+     { "key": "y", "label": "y (vapour)", "digits": 4 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "temperature_K", "label": "Temperature", "unit": "K" },
+   { "key": "pressure_kPa", "label": "Pressure", "unit": "kPa" },
+   { "key": "z", "label": "Feed mole fractions" }
+  ],
+  "notes": [
+   "Ideal liquid and ideal vapour (Raoult's law): no activity coefficients, so no azeotropes and no second liquid phase.",
+   "Antoine coefficients are the caller's data; check their fitted range with T_min and T_max."
+  ]
+ }
+}

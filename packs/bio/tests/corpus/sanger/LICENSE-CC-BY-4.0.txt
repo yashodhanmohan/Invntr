@@ -1,0 +1,11 @@
+These Sanger chromatogram (.ab1) files are redistributed under the
+Creative Commons Attribution 4.0 International License (CC-BY-4.0).
+
+Work:   "Sanger 16S rRNA chromatograms (AB1) for ChromaView validation"
+Author: ZAMAN, Ifthikhar (BRAC University)
+Source: Zenodo record 21641194 (https://doi.org/10.5281/zenodo.21641194)
+License: CC-BY-4.0, full legal code at https://creativecommons.org/licenses/by/4.0/legalcode
+
+No changes were made to the files; they are committed verbatim as test data.
+Only three of the thirty files in the record are committed here (two paired
+reads of Sample 3 and the lowest-quality read, Sample 9).

@@ -1,0 +1,275 @@
+{
+ "name": "control_chart",
+ "version": "0.1.1",
+ "summary": "Statistical process control: $\\bar{X}$ and $R$, $\\bar{X}$ and $S$, and individuals / moving-range charts from subgrouped data, with $d_2$, $d_3$ and $c_4$ computed by integration over the normal distribution (no copied table), Western Electric or Nelson run rules, capability $C_p$, $C_{pk}$, $P_p$, $P_{pk}$ and the expected parts per million outside the specification.",
+ "command": [
+  "{dir}/bin/bench-control-chart"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-control-chart"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "data": {
+    "type": "array",
+    "description": "The measurements: a list of subgroups (each an inner list of equal length), or a flat list cut into subgroups of subgroup_size. Leave out to get the constants (and, with process_mean and process_sigma, the capability of a described process).",
+    "unit_from": "data_unit"
+   },
+   "data_unit": {
+    "type": "string",
+    "default": "1",
+    "description": "Unit of the measurements, the specification limits and the process mean and $\\sigma$ (mm, um, g, ...). Only recorded and passed on to the readings."
+   },
+   "subgroup_size": {
+    "type": "integer",
+    "default": 1,
+    "minimum": 1,
+    "maximum": 50,
+    "unit": "1",
+    "description": "Parts measured together, used to cut a flat data list; 1 charts individuals. Without data: the $n$ of the constants."
+   },
+   "chart": {
+    "type": "string",
+    "enum": ["auto", "xbar_r", "xbar_s", "i_mr"],
+    "default": "auto",
+    "description": "auto: i_mr for single values, xbar_r for subgroups up to 10, xbar_s above."
+   },
+   "rules": {
+    "type": "string",
+    "enum": ["western_electric", "nelson", "limits_only"],
+    "default": "western_electric",
+    "description": "western_electric: beyond limits, 2 of 3 beyond $2\\sigma$, 4 of 5 beyond $1\\sigma$, 8 in a row on one side. nelson adds trend of 6, 14 alternating, 15 within $1\\sigma$, 8 beyond $1\\sigma$ on both sides, and takes 9 in a row. Every set also flags the dispersion chart beyond its limits."
+   },
+   "limit_sigmas": {
+    "type": "number",
+    "default": 3,
+    "minimum": 1,
+    "maximum": 6,
+    "unit": "1",
+    "description": "Control limits at this many standard deviations of the plotted statistic."
+   },
+   "lsl": { "type": "number", "unit_from": "data_unit", "description": "Lower specification limit (optional)." },
+   "usl": { "type": "number", "unit_from": "data_unit", "description": "Upper specification limit (optional)." },
+   "process_mean": { "type": "number", "unit_from": "data_unit", "description": "Known (standard) process mean: centres the chart. Without data, the mean of the described process." },
+   "process_sigma": { "type": "number", "unit_from": "data_unit", "description": "Known (standard) process standard deviation, greater than 0: sets the limits. Without data, the $\\sigma$ of the described process." },
+   "constants_table_max_n": {
+    "type": "integer",
+    "default": 0,
+    "minimum": 0,
+    "maximum": 25,
+    "unit": "1",
+    "description": "If 2 or more, also tabulate $d_2$, $d_3$, $c_4$, $A_2$, $A_3$, $B_3$-$B_6$, $D_1$-$D_4$, $E_2$ for $n = 2$ up to this, at limit_sigmas (out/constants.csv)."
+   }
+  }
+ },
+ "outputs": {
+  "data_unit": { "unit": "1", "description": "The unit the location readings are in." },
+  "mode": { "unit": "1", "description": "\"data\" (charted measurements) or \"model\" (constants and a described process)." },
+  "chart": { "unit": "1" },
+  "subgroup_size": { "unit": "1" },
+  "subgroups_n": { "unit": "1" },
+  "observations_n": { "unit": "1" },
+  "limit_sigmas": { "unit": "1" },
+  "false_alarm_rate": { "unit": "1", "description": "Probability that one in-control point falls beyond the limits, $2 (1 - \\Phi(L))$." },
+  "arl_in_control": { "unit": "1", "description": "Average run length between false alarms, in points." },
+  "mean": { "unit_from": "data_unit", "description": "Grand mean of the data (or the described process mean)." },
+  "sigma_within": { "unit_from": "data_unit", "description": "Mean range / $d_2$, mean $s$ / $c_4$, or mean moving range / $d_2(2)$." },
+  "sigma_overall": { "unit_from": "data_unit", "description": "Sample standard deviation of every observation ($n - 1$)." },
+  "dispersion_mean": { "unit_from": "data_unit" },
+  "location_cl": { "unit_from": "data_unit" },
+  "location_lcl": { "unit_from": "data_unit" },
+  "location_ucl": { "unit_from": "data_unit" },
+  "dispersion_cl": { "unit_from": "data_unit" },
+  "dispersion_lcl": { "unit_from": "data_unit" },
+  "dispersion_ucl": { "unit_from": "data_unit" },
+  "in_control": { "unit": "1", "description": "true when no rule fired; null without data." },
+  "signals_n": { "unit": "1" },
+  "signal_points_n": { "unit": "1" },
+  "signals": { "unit": "1" },
+  "signals_detail": { "unit": "1", "units": { "*.value": { "unit_from": "data_unit" } } },
+  "rule_counts": { "unit": "1" },
+  "cp": { "unit": "1", "description": "(USL - LSL) / 6 sigma_within." },
+  "cpk": { "unit": "1", "description": "min(USL - mean, mean - LSL) / 3 sigma_within." },
+  "cpu": { "unit": "1" },
+  "cpl": { "unit": "1" },
+  "pp": { "unit": "1", "description": "(USL - LSL) / 6 sigma_overall." },
+  "ppk": { "unit": "1", "description": "As $C_{pk}$ with sigma_overall." },
+  "sigma_level": { "unit": "1", "description": "$3 C_{pk}$: the distance from the mean to the nearer specification limit in sigma_within." },
+  "fraction_outside_expected": { "unit": "1", "description": "ppm_expected / $10^6$: the fraction of parts expected outside the specification, the number to chain into other runs." },
+  "ppm_expected": { "description": "No unit the kernel can check (ppm is not in its table): read it as a count per million. Parts per million expected outside the specification, normal with the mean and sigma_within (a count per million parts, not a fraction)." },
+  "ppm_below_lsl": { "description": "No unit the kernel can check (ppm is not in its table): read it as a count per million. Parts per million expected below LSL." },
+  "ppm_above_usl": { "description": "No unit the kernel can check (ppm is not in its table): read it as a count per million. Parts per million expected above USL." },
+  "ppm_expected_overall": { "description": "No unit the kernel can check (ppm is not in its table): read it as a count per million. Parts per million expected outside, with sigma_overall." },
+  "ppm_observed": { "description": "No unit the kernel can check (ppm is not in its table): read it as a count per million. Parts per million of the measurements that fall outside the specification." },
+  "constants": { "unit": "1", "description": "$d_2$, $d_3$, $c_4$ (by integration), c4_gamma (Gamma-function check), and $A_2$, $A_3$, $B_3$-$B_6$, $D_1$-$D_4$, $E_2$ at limit_sigmas for the subgroup size." },
+  "constants_table": { "unit": "1" },
+  "points": { "unit": "1", "units": { "*.location": { "unit_from": "data_unit" }, "*.dispersion": { "unit_from": "data_unit" } } },
+  "points_truncated": { "unit": "1" },
+  "notes": { "unit": "1" }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "$n = 2$ closed forms: $d_2 = 2/\\sqrt{\\pi}$, $d_3 = \\sqrt{2 - 4/\\pi}$, $c_4 = \\sqrt{2/\\pi}$, $D_4 = 1 + 3 \\sqrt{\\pi/2 - 1}$ (textbook 3.267); $d_2$, $d_3$ by 12-point Gauss-Legendre quadrature, rel $10^{-8}$",
+   "inputs": { "subgroup_size": 2 },
+   "expect": {
+    "constants.d2": { "value": 1.1283791670955126, "rel_tol": 1e-8 },
+    "constants.d3": { "value": 0.8525024664274217, "rel_tol": 1e-8 },
+    "constants.c4": { "value": 0.7978845608028654, "rel_tol": 1e-9 },
+    "constants.c4_gamma": { "value": 0.7978845608028654, "rel_tol": 1e-12 },
+    "constants.D4": { "value": 3.2665319192886013, "rel_tol": 1e-8 }
+   }
+  },
+  {
+   "name": "$n = 3$ closed forms: $d_2 = 3/\\sqrt{\\pi}$, $c_4 = \\Gamma(3/2) = \\sqrt{\\pi}/2$, rel $10^{-8}$ (quadrature)",
+   "inputs": { "subgroup_size": 3 },
+   "expect": {
+    "constants.d2": { "value": 1.692568750643269, "rel_tol": 1e-8 },
+    "constants.c4": { "value": 0.8862269254527579, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "$n = 5$: $c_4 = \\sqrt{2/4}\\, \\Gamma(5/2)/\\Gamma(2) = 3 \\sqrt{\\pi}/(4 \\sqrt{2})$, $A_3 = 3/(c_4 \\sqrt{5})$ (closed forms, rel $10^{-9}$); $d_2(5) = 2.32593$ and $A_2(5) = 0.577$ (Tippett 1925 / ASTM STP 15D textbook table, abs to its last digit)",
+   "inputs": { "subgroup_size": 5 },
+   "expect": {
+    "constants.c4": { "value": 0.9399856029866251, "rel_tol": 1e-9 },
+    "constants.A3": { "value": 1.427299292922217, "rel_tol": 1e-9 },
+    "constants.d2": { "value": 2.32593, "abs_tol": 5e-6 },
+    "constants.A2": { "value": 0.577, "abs_tol": 5e-4 }
+   }
+  },
+  {
+   "name": "centred process, $\\sigma = (\\mathrm{USL} - \\mathrm{LSL})/6$: $C_p = C_{pk} = 1$, $\\mathrm{ppm} = 10^6 \\operatorname{erfc}(3/\\sqrt{2}) = 2699.796$ (textbook 2700), $\\mathrm{ARL} = 1/\\operatorname{erfc}(3/\\sqrt{2}) = 370.4$; closed forms, rel $10^{-6}$",
+   "inputs": { "subgroup_size": 5, "process_mean": 10.0, "process_sigma": 0.1, "lsl": 9.7, "usl": 10.3 },
+   "expect": {
+    "cp": { "value": 1.0, "rel_tol": 1e-9 },
+    "cpk": { "value": 1.0, "rel_tol": 1e-9 },
+    "ppm_expected": { "value": 2699.7960632601913, "rel_tol": 1e-6 },
+    "false_alarm_rate": { "value": 0.0026997960632601913, "rel_tol": 1e-9 },
+    "arl_in_control": { "value": 370.39834734495855, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "six sigma with a $1.5\\sigma$ shift (Motorola): $C_p = 2$, $C_{pk} = 1.5$, $\\mathrm{ppm} = 10^6 (Q(4.5) + Q(7.5)) = 3.3977$ (textbook 3.4); closed forms, rel $10^{-6}$",
+   "inputs": { "process_mean": 1.5, "process_sigma": 1.0, "lsl": -6.0, "usl": 6.0 },
+   "expect": {
+    "cp": { "value": 2.0, "rel_tol": 1e-9 },
+    "cpk": { "value": 1.5, "rel_tol": 1e-9 },
+    "ppm_expected": { "value": 3.397673156638978, "rel_tol": 1e-6 },
+    "fraction_outside_expected": { "value": 3.397673156638978e-6, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "I-MR by hand on 1,3,2,4,3: mean 2.6, mean MR 1.5, $\\sigma = 1.5 \\sqrt{\\pi}/2$, $\\mathrm{UCL} = 2.6 + 3 \\sigma$, MR $\\mathrm{UCL} = 1.5 (1 + 3 \\sqrt{\\pi/2 - 1})$, $s = \\sqrt{1.3}$; exact arithmetic, rel $10^{-8}$ ($d_2$, $d_3$ by quadrature)",
+   "inputs": { "data": [1, 3, 2, 4, 3] },
+   "expect": {
+    "chart": { "equals": "i_mr" },
+    "mean": { "value": 2.6, "rel_tol": 1e-12 },
+    "dispersion_mean": { "value": 1.5, "rel_tol": 1e-12 },
+    "sigma_within": { "value": 1.329340388179137, "rel_tol": 1e-8 },
+    "location_ucl": { "value": 6.588021164537411, "rel_tol": 1e-8 },
+    "location_lcl": { "value": -1.388021164537411, "rel_tol": 1e-8 },
+    "dispersion_ucl": { "value": 4.899797878932902, "rel_tol": 1e-8 },
+    "sigma_overall": { "value": 1.140175425099138, "rel_tol": 1e-12 },
+    "in_control": { "equals": true }
+   }
+  },
+  {
+   "name": "$\\bar{X}$ $R$ by hand on four subgroups $(-1, 1)$, specs $-6\\ldots6$: $\\sigma_\\mathrm{within} = R/d_2 = \\sqrt{\\pi}$, $C_p = C_{pk} = 2/\\sqrt{\\pi}$, $s = \\sqrt{8/7}$, $P_p = 2 \\sqrt{7/8}$, $\\mathrm{UCL} = 3 \\sqrt{\\pi/2}$, $R$ $\\mathrm{UCL} = 2 (1 + 3 \\sqrt{\\pi/2 - 1})$; exact arithmetic, rel $10^{-8}$",
+   "inputs": { "data": [[-1, 1], [-1, 1], [-1, 1], [-1, 1]], "lsl": -6.0, "usl": 6.0 },
+   "expect": {
+    "chart": { "equals": "xbar_r" },
+    "sigma_within": { "value": 1.7724538509055159, "rel_tol": 1e-8 },
+    "cp": { "value": 1.1283791670955126, "rel_tol": 1e-8 },
+    "cpk": { "value": 1.1283791670955126, "rel_tol": 1e-8 },
+    "pp": { "value": 1.8708286933869707, "rel_tol": 1e-12 },
+    "ppk": { "value": 1.8708286933869707, "rel_tol": 1e-12 },
+    "location_ucl": { "value": 3.7599424119465006, "rel_tol": 1e-8 },
+    "dispersion_ucl": { "value": 6.533063838577203, "rel_tol": 1e-8 },
+    "ppm_observed": { "value": 0.0, "abs_tol": 0.0 }
+   }
+  },
+  {
+   "name": "rules by construction, standards mean 0 $\\sigma$ 1: a $4\\sigma$ spike gives 1 point beyond $3\\sigma$ and 2 moving ranges of 4 above $(d_2 + 3 d_3) = 3.686$; then 8 points at $+0.5\\sigma$ give one run of 8 (Western Electric)",
+   "inputs": {
+    "data": [0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    "process_mean": 0.0,
+    "process_sigma": 1.0
+   },
+   "expect": {
+    "in_control": { "equals": false },
+    "rule_counts.beyond_limits": { "equals": 1 },
+    "rule_counts.dispersion_beyond_limits": { "equals": 2 },
+    "rule_counts.run_same_side": { "equals": 1 },
+    "rule_counts.two_of_three_beyond_2_sigma": { "equals": 0 },
+    "rule_counts.four_of_five_beyond_1_sigma": { "equals": 0 },
+    "dispersion_ucl": { "value": 3.6858865663777776, "rel_tol": 1e-8 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Control chart and process capability",
+  "verdict": {
+   "ok": "in_control",
+   "warnings": "signals",
+   "pass": "In statistical control",
+   "fail": "Out of control: {n} rule signals",
+   "detail": { "key": "cpk", "label": "Cpk", "digits": 3 }
+  },
+  "key": [
+   { "key": "chart", "label": "Chart" },
+   { "key": "mean", "label": "Grand mean", "digits": 5 },
+   { "key": "sigma_within", "label": "Sigma within", "digits": 4 },
+   { "key": "location_lcl", "label": "Location LCL", "digits": 5 },
+   { "key": "location_ucl", "label": "Location UCL", "digits": 5 },
+   { "key": "dispersion_ucl", "label": "Dispersion UCL", "digits": 4 },
+   { "key": "cp", "label": "Cp", "digits": 3 },
+   { "key": "cpk", "label": "Cpk", "digits": 3 },
+   { "key": "ppk", "label": "Ppk", "digits": 3 },
+   { "key": "ppm_expected", "label": "Expected outside spec", "unit": "ppm", "digits": 3 },
+   { "key": "constants.d2", "label": "d2", "digits": 6 },
+   { "key": "constants.c4", "label": "c4", "digits": 6 }
+  ],
+  "tables": [
+   {
+    "key": "points",
+    "title": "Chart points",
+    "row": "Point",
+    "flag": "ok",
+    "columns": [
+     { "key": "location", "label": "Location", "digits": 5 },
+     { "key": "dispersion", "label": "Dispersion", "digits": 4 },
+     { "key": "z", "label": "z", "digits": 3 },
+     { "key": "rules", "label": "Rules fired" }
+    ]
+   },
+   {
+    "key": "constants_table",
+    "title": "Control-chart constants",
+    "row": "n",
+    "columns": [
+     { "key": "n", "label": "n" },
+     { "key": "d2", "label": "d2", "digits": 5 },
+     { "key": "d3", "label": "d3", "digits": 5 },
+     { "key": "c4", "label": "c4", "digits": 5 },
+     { "key": "A2", "label": "A2", "digits": 4 },
+     { "key": "D4", "label": "D4", "digits": 4 }
+    ]
+   }
+  ],
+  "levers": [
+   { "key": "chart", "label": "Chart" },
+   { "key": "rules", "label": "Run rules" },
+   { "key": "lsl", "label": "Lower spec" },
+   { "key": "usl", "label": "Upper spec" },
+   { "key": "limit_sigmas", "label": "Limits at", "unit": "sigma" }
+  ],
+  "notes": [
+   "Capability is meaningful only when the chart is in control.",
+   "ppm figures assume a normal process."
+  ]
+ }
+}

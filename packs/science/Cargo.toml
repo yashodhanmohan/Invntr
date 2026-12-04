@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "bench-science"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+publish = false
+
+[dependencies]
+bench-protocol = { path = "../../crates/protocol" }
+bench-scene = { path = "../../crates/scene" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+needless_range_loop = "allow"
+field_reassign_with_default = "allow"
+too_many_arguments = "allow"
+
+[profile.release]
+lto = "thin"

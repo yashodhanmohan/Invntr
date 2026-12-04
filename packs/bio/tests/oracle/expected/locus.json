@@ -1,0 +1,1767 @@
+{
+ "biopython": "1.88",
+ "entries": [
+  {
+   "name_in": "AF234296.1",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       AF234296.1              8958 bp            linear",
+   "error": null,
+   "name": "AF234296.1",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "AF234296.1",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       AF234296.1              8958 bp            linear                  ",
+   "error": null,
+   "name": "AF234296.1",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "AF234296.1",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       AF234296.1              8958 bp            circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "AF234296.1",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       AF234296.1              8958 bp            circular                ",
+   "error": null,
+   "name": "AF234296.1",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "AF234296.1",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       AF234296.1              8958 bp    DNA     linear",
+   "error": null,
+   "name": "AF234296.1",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "AF234296.1",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       AF234296.1              8958 bp    DNA     linear                  ",
+   "error": null,
+   "name": "AF234296.1",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "AF234296.1",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       AF234296.1              8958 bp    DNA     circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "AF234296.1",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       AF234296.1              8958 bp    DNA     circular                ",
+   "error": null,
+   "name": "AF234296.1",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "synthetic_valid",
+   "length_in": 240,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       synthetic_valid          240 bp            linear",
+   "error": null,
+   "name": "synthetic_valid",
+   "length": 240,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "synthetic_valid",
+   "length_in": 240,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       synthetic_valid          240 bp            linear                  ",
+   "error": null,
+   "name": "synthetic_valid",
+   "length": 240,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "synthetic_valid",
+   "length_in": 240,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       synthetic_valid          240 bp            circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "synthetic_valid",
+   "length_in": 240,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       synthetic_valid          240 bp            circular                ",
+   "error": null,
+   "name": "synthetic_valid",
+   "length": 240,
+   "topology": "circular",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "synthetic_valid",
+   "length_in": 240,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       synthetic_valid          240 bp    DNA     linear",
+   "error": null,
+   "name": "synthetic_valid",
+   "length": 240,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "synthetic_valid",
+   "length_in": 240,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       synthetic_valid          240 bp    DNA     linear                  ",
+   "error": null,
+   "name": "synthetic_valid",
+   "length": 240,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "synthetic_valid",
+   "length_in": 240,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       synthetic_valid          240 bp    DNA     circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "synthetic_valid",
+   "length_in": 240,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       synthetic_valid          240 bp    DNA     circular                ",
+   "error": null,
+   "name": "synthetic_valid",
+   "length": 240,
+   "topology": "circular",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_with_insert_v2",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_with_insert_v2    8958 bp            linear",
+   "error": null,
+   "name": "pUC19_with_insert_v2",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_with_insert_v2",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC19_with_insert_v2    8958 bp            linear                  ",
+   "error": null,
+   "name": "pUC19_with_insert_v2",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_with_insert_v2",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_with_insert_v2    8958 bp            circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_with_insert_v2",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC19_with_insert_v2    8958 bp            circular                ",
+   "error": null,
+   "name": "pUC19_with_insert_v2",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_with_insert_v2",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_with_insert_v2    8958 bp    DNA     linear",
+   "error": null,
+   "name": "pUC19_with_insert_v2",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_with_insert_v2",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC19_with_insert_v2    8958 bp    DNA     linear                  ",
+   "error": null,
+   "name": "pUC19_with_insert_v2",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_with_insert_v2",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_with_insert_v2    8958 bp    DNA     circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_with_insert_v2",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC19_with_insert_v2    8958 bp    DNA     circular                ",
+   "error": null,
+   "name": "pUC19_with_insert_v2",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "a_thirty_character_record_name",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       a_thirty_character_record_name 8958 bp            linear",
+   "error": null,
+   "name": "a_thirty_character_record_name",
+   "length": 8958,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "a_thirty_character_record_name",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       a_thirty_character_record_name 8958 bp            linear           ",
+   "error": null,
+   "name": "a_thirty_character_record_name",
+   "length": 8958,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "a_thirty_character_record_name",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       a_thirty_character_record_name 8958 bp            circular",
+   "error": null,
+   "name": "a_thirty_character_record_name",
+   "length": 8958,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "a_thirty_character_record_name",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       a_thirty_character_record_name 8958 bp            circular         ",
+   "error": null,
+   "name": "a_thirty_character_record_name",
+   "length": 8958,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "a_thirty_character_record_name",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       a_thirty_character_record_name 8958 bp    DNA     linear",
+   "error": null,
+   "name": "a_thirty_character_record_name",
+   "length": 8958,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "a_thirty_character_record_name",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       a_thirty_character_record_name 8958 bp    DNA     linear           ",
+   "error": null,
+   "name": "a_thirty_character_record_name",
+   "length": 8958,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "a_thirty_character_record_name",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       a_thirty_character_record_name 8958 bp    DNA     circular",
+   "error": null,
+   "name": "a_thirty_character_record_name",
+   "length": 8958,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "a_thirty_character_record_name",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       a_thirty_character_record_name 8958 bp    DNA     circular         ",
+   "error": null,
+   "name": "a_thirty_character_record_name",
+   "length": 8958,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_\u0394ins_v2",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_\u0394ins_v2           8958 bp            linear",
+   "error": null,
+   "name": "pUC19_\u0394ins_v2",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_\u0394ins_v2",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC19_\u0394ins_v2           8958 bp            linear                  ",
+   "error": null,
+   "name": "pUC19_\u0394ins_v2",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_\u0394ins_v2",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_\u0394ins_v2           8958 bp            circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_\u0394ins_v2",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC19_\u0394ins_v2           8958 bp            circular                ",
+   "error": null,
+   "name": "pUC19_\u0394ins_v2",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_\u0394ins_v2",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_\u0394ins_v2           8958 bp    DNA     linear",
+   "error": null,
+   "name": "pUC19_\u0394ins_v2",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_\u0394ins_v2",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC19_\u0394ins_v2           8958 bp    DNA     linear                  ",
+   "error": null,
+   "name": "pUC19_\u0394ins_v2",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_\u0394ins_v2",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_\u0394ins_v2           8958 bp    DNA     circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_\u0394ins_v2",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC19_\u0394ins_v2           8958 bp    DNA     circular                ",
+   "error": null,
+   "name": "pUC19_\u0394ins_v2",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "twenty_characters_ab",
+   "length_in": 1000000,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       twenty_characters_ab 1000000 bp            linear",
+   "error": null,
+   "name": "twenty_characters_ab",
+   "length": 1000000,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "twenty_characters_ab",
+   "length_in": 1000000,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       twenty_characters_ab 1000000 bp            linear                  ",
+   "error": null,
+   "name": "twenty_characters_ab",
+   "length": 1000000,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "twenty_characters_ab",
+   "length_in": 1000000,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       twenty_characters_ab 1000000 bp            circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "twenty_characters_ab",
+   "length_in": 1000000,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       twenty_characters_ab 1000000 bp            circular                ",
+   "error": null,
+   "name": "twenty_characters_ab",
+   "length": 1000000,
+   "topology": "circular",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "twenty_characters_ab",
+   "length_in": 1000000,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       twenty_characters_ab 1000000 bp    DNA     linear",
+   "error": null,
+   "name": "twenty_characters_ab",
+   "length": 1000000,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "twenty_characters_ab",
+   "length_in": 1000000,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       twenty_characters_ab 1000000 bp    DNA     linear                  ",
+   "error": null,
+   "name": "twenty_characters_ab",
+   "length": 1000000,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "twenty_characters_ab",
+   "length_in": 1000000,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       twenty_characters_ab 1000000 bp    DNA     circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "twenty_characters_ab",
+   "length_in": 1000000,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       twenty_characters_ab 1000000 bp    DNA     circular                ",
+   "error": null,
+   "name": "twenty_characters_ab",
+   "length": 1000000,
+   "topology": "circular",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "twenty_one_characters",
+   "length_in": 1000000,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       twenty_one_characters 1000000 bp            linear",
+   "error": null,
+   "name": "twenty_one_characters",
+   "length": 1000000,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "twenty_one_characters",
+   "length_in": 1000000,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       twenty_one_characters 1000000 bp            linear                 ",
+   "error": null,
+   "name": "twenty_one_characters",
+   "length": 1000000,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "twenty_one_characters",
+   "length_in": 1000000,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       twenty_one_characters 1000000 bp            circular",
+   "error": null,
+   "name": "twenty_one_characters",
+   "length": 1000000,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "twenty_one_characters",
+   "length_in": 1000000,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       twenty_one_characters 1000000 bp            circular               ",
+   "error": null,
+   "name": "twenty_one_characters",
+   "length": 1000000,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "twenty_one_characters",
+   "length_in": 1000000,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       twenty_one_characters 1000000 bp    DNA     linear",
+   "error": null,
+   "name": "twenty_one_characters",
+   "length": 1000000,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "twenty_one_characters",
+   "length_in": 1000000,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       twenty_one_characters 1000000 bp    DNA     linear                 ",
+   "error": null,
+   "name": "twenty_one_characters",
+   "length": 1000000,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "twenty_one_characters",
+   "length_in": 1000000,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       twenty_one_characters 1000000 bp    DNA     circular",
+   "error": null,
+   "name": "twenty_one_characters",
+   "length": 1000000,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "twenty_one_characters",
+   "length_in": 1000000,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       twenty_one_characters 1000000 bp    DNA     circular               ",
+   "error": null,
+   "name": "twenty_one_characters",
+   "length": 1000000,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Malformed LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_PCR_M13-fwd-M13-r",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_PCR_M13-fwd-M13-r 8958 bp            linear",
+   "error": null,
+   "name": "pUC19_PCR_M13-fwd-M13-r",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_PCR_M13-fwd-M13-r",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC19_PCR_M13-fwd-M13-r 8958 bp            linear                  ",
+   "error": null,
+   "name": "pUC19_PCR_M13-fwd-M13-r",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_PCR_M13-fwd-M13-r",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_PCR_M13-fwd-M13-r 8958 bp            circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_PCR_M13-fwd-M13-r",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC19_PCR_M13-fwd-M13-r 8958 bp            circular                ",
+   "error": null,
+   "name": "pUC19_PCR_M13-fwd-M13-r",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_PCR_M13-fwd-M13-r",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_PCR_M13-fwd-M13-r 8958 bp    DNA     linear",
+   "error": null,
+   "name": "pUC19_PCR_M13-fwd-M13-r",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_PCR_M13-fwd-M13-r",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC19_PCR_M13-fwd-M13-r 8958 bp    DNA     linear                  ",
+   "error": null,
+   "name": "pUC19_PCR_M13-fwd-M13-r",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_PCR_M13-fwd-M13-r",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_PCR_M13-fwd-M13-r 8958 bp    DNA     circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_PCR_M13-fwd-M13-r",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC19_PCR_M13-fwd-M13-r 8958 bp    DNA     circular                ",
+   "error": null,
+   "name": "pUC19_PCR_M13-fwd-M13-r",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_backbone_fragment",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_backbone_fragment 8958 bp            linear",
+   "error": null,
+   "name": "pUC19_backbone_fragment",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_backbone_fragment",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC19_backbone_fragment 8958 bp            linear                  ",
+   "error": null,
+   "name": "pUC19_backbone_fragment",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_backbone_fragment",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_backbone_fragment 8958 bp            circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_backbone_fragment",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC19_backbone_fragment 8958 bp            circular                ",
+   "error": null,
+   "name": "pUC19_backbone_fragment",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_backbone_fragment",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_backbone_fragment 8958 bp    DNA     linear",
+   "error": null,
+   "name": "pUC19_backbone_fragment",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_backbone_fragment",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC19_backbone_fragment 8958 bp    DNA     linear                  ",
+   "error": null,
+   "name": "pUC19_backbone_fragment",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19_backbone_fragment",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19_backbone_fragment 8958 bp    DNA     circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19_backbone_fragment",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC19_backbone_fragment 8958 bp    DNA     circular                ",
+   "error": null,
+   "name": "pUC19_backbone_fragment",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19__ins_v2_with_a_lo",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19__ins_v2_with_a_lo 8958 bp            linear",
+   "error": null,
+   "name": "pUC19__ins_v2_with_a_lo",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19__ins_v2_with_a_lo",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC19__ins_v2_with_a_lo 8958 bp            linear                  ",
+   "error": null,
+   "name": "pUC19__ins_v2_with_a_lo",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19__ins_v2_with_a_lo",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19__ins_v2_with_a_lo 8958 bp            circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19__ins_v2_with_a_lo",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC19__ins_v2_with_a_lo 8958 bp            circular                ",
+   "error": null,
+   "name": "pUC19__ins_v2_with_a_lo",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19__ins_v2_with_a_lo",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19__ins_v2_with_a_lo 8958 bp    DNA     linear",
+   "error": null,
+   "name": "pUC19__ins_v2_with_a_lo",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19__ins_v2_with_a_lo",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC19__ins_v2_with_a_lo 8958 bp    DNA     linear                  ",
+   "error": null,
+   "name": "pUC19__ins_v2_with_a_lo",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19__ins_v2_with_a_lo",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19__ins_v2_with_a_lo 8958 bp    DNA     circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19__ins_v2_with_a_lo",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC19__ins_v2_with_a_lo 8958 bp    DNA     circular                ",
+   "error": null,
+   "name": "pUC19__ins_v2_with_a_lo",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "SYNPUC19CV_PCR_F1-R1",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       SYNPUC19CV_PCR_F1-R1    8958 bp            linear",
+   "error": null,
+   "name": "SYNPUC19CV_PCR_F1-R1",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "SYNPUC19CV_PCR_F1-R1",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       SYNPUC19CV_PCR_F1-R1    8958 bp            linear                  ",
+   "error": null,
+   "name": "SYNPUC19CV_PCR_F1-R1",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "SYNPUC19CV_PCR_F1-R1",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       SYNPUC19CV_PCR_F1-R1    8958 bp            circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "SYNPUC19CV_PCR_F1-R1",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       SYNPUC19CV_PCR_F1-R1    8958 bp            circular                ",
+   "error": null,
+   "name": "SYNPUC19CV_PCR_F1-R1",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "SYNPUC19CV_PCR_F1-R1",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       SYNPUC19CV_PCR_F1-R1    8958 bp    DNA     linear",
+   "error": null,
+   "name": "SYNPUC19CV_PCR_F1-R1",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "SYNPUC19CV_PCR_F1-R1",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       SYNPUC19CV_PCR_F1-R1    8958 bp    DNA     linear                  ",
+   "error": null,
+   "name": "SYNPUC19CV_PCR_F1-R1",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "SYNPUC19CV_PCR_F1-R1",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       SYNPUC19CV_PCR_F1-R1    8958 bp    DNA     circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "SYNPUC19CV_PCR_F1-R1",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       SYNPUC19CV_PCR_F1-R1    8958 bp    DNA     circular                ",
+   "error": null,
+   "name": "SYNPUC19CV_PCR_F1-R1",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19__ins_v2",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19__ins_v2           8958 bp            linear",
+   "error": null,
+   "name": "pUC19__ins_v2",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19__ins_v2",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC19__ins_v2           8958 bp            linear                  ",
+   "error": null,
+   "name": "pUC19__ins_v2",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19__ins_v2",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19__ins_v2           8958 bp            circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19__ins_v2",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC19__ins_v2           8958 bp            circular                ",
+   "error": null,
+   "name": "pUC19__ins_v2",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19__ins_v2",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19__ins_v2           8958 bp    DNA     linear",
+   "error": null,
+   "name": "pUC19__ins_v2",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19__ins_v2",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC19__ins_v2           8958 bp    DNA     linear                  ",
+   "error": null,
+   "name": "pUC19__ins_v2",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC19__ins_v2",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC19__ins_v2           8958 bp    DNA     circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC19__ins_v2",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC19__ins_v2           8958 bp    DNA     circular                ",
+   "error": null,
+   "name": "pUC19__ins_v2",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC_",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC_                    8958 bp            linear",
+   "error": null,
+   "name": "pUC_",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC_",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC_                    8958 bp            linear                  ",
+   "error": null,
+   "name": "pUC_",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC_",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC_                    8958 bp            circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC_",
+   "length_in": 8958,
+   "mol_in": "",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC_                    8958 bp            circular                ",
+   "error": null,
+   "name": "pUC_",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": null,
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC_",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "trimmed",
+   "line": "LOCUS       pUC_                    8958 bp    DNA     linear",
+   "error": null,
+   "name": "pUC_",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC_",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "linear",
+   "end": "padded",
+   "line": "LOCUS       pUC_                    8958 bp    DNA     linear                  ",
+   "error": null,
+   "name": "pUC_",
+   "length": 8958,
+   "topology": "linear",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  },
+  {
+   "name_in": "pUC_",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "trimmed",
+   "line": "LOCUS       pUC_                    8958 bp    DNA     circular",
+   "error": "LOCUS line does not contain space at position 64:",
+   "name": null,
+   "length": null,
+   "topology": null,
+   "molecule_type": null,
+   "warnings": [
+    "Truncated LOCUS line found - is this correct?"
+   ],
+   "accepted": false
+  },
+  {
+   "name_in": "pUC_",
+   "length_in": 8958,
+   "mol_in": "DNA",
+   "topology_in": "circular",
+   "end": "padded",
+   "line": "LOCUS       pUC_                    8958 bp    DNA     circular                ",
+   "error": null,
+   "name": "pUC_",
+   "length": 8958,
+   "topology": "circular",
+   "molecule_type": "DNA",
+   "warnings": [],
+   "accepted": true
+  }
+ ],
+ "comments": [
+  {
+   "locus_name": "pUC19_PCR_M13-fwd-M13-r",
+   "full_name": "pUC19 PCR M13-fwd-M13-rev",
+   "comment_lines": [
+    "LifeCraft name \"pUC19 PCR M13-fwd-M13-rev\""
+   ],
+   "ascii": true,
+   "error": null,
+   "warnings": [],
+   "topology": "circular",
+   "comment": "LifeCraft name \"pUC19 PCR M13-fwd-M13-rev\"",
+   "accepted": true
+  },
+  {
+   "locus_name": "pUC19_backbone_fragment",
+   "full_name": "pUC19_backbone_fragment_1+insert_fragment_2_from_pBR322_with_a_long_tail_pUC19_backbone_fragment_1+insert_fragment_2_from_pBR322_with_a_long_tail_",
+   "comment_lines": [
+    "LifeCraft name \"pUC19_backbone_fragment_1+insert_fragment_2_from_pB",
+    "R322_with_a_long_tail_pUC19_backbone_fragment_1+insert_fragment_2_f",
+    "rom_pBR322_with_a_long_tail_\""
+   ],
+   "ascii": true,
+   "error": null,
+   "warnings": [],
+   "topology": "circular",
+   "comment": "LifeCraft name \"pUC19_backbone_fragment_1+insert_fragment_2_from_pB\nR322_with_a_long_tail_pUC19_backbone_fragment_1+insert_fragment_2_f\nrom_pBR322_with_a_long_tail_\"",
+   "accepted": true
+  },
+  {
+   "locus_name": "pUC19__ins_v2_with_a_lo",
+   "full_name": "pUC19_\u0394ins_v2_with_a_long_tail",
+   "comment_lines": [
+    "LifeCraft name \"pUC19_\\u{394}ins_v2_with_a_long_tail\""
+   ],
+   "ascii": true,
+   "error": null,
+   "warnings": [],
+   "topology": "circular",
+   "comment": "LifeCraft name \"pUC19_\\u{394}ins_v2_with_a_long_tail\"",
+   "accepted": true
+  },
+  {
+   "locus_name": "SYNPUC19CV_PCR_F1-R1",
+   "full_name": "SYNPUC19CV PCR F1-R1",
+   "comment_lines": [
+    "LifeCraft name \"SYNPUC19CV PCR F1-R1\""
+   ],
+   "ascii": true,
+   "error": null,
+   "warnings": [],
+   "topology": "circular",
+   "comment": "LifeCraft name \"SYNPUC19CV PCR F1-R1\"",
+   "accepted": true
+  },
+  {
+   "locus_name": "pUC19__ins_v2",
+   "full_name": "pUC19_\u0394ins_v2",
+   "comment_lines": [
+    "LifeCraft name \"pUC19_\\u{394}ins_v2\""
+   ],
+   "ascii": true,
+   "error": null,
+   "warnings": [],
+   "topology": "circular",
+   "comment": "LifeCraft name \"pUC19_\\u{394}ins_v2\"",
+   "accepted": true
+  },
+  {
+   "locus_name": "pUC_",
+   "full_name": "pUC\ud83e\uddec",
+   "comment_lines": [
+    "LifeCraft name \"pUC\\u{1f9ec}\""
+   ],
+   "ascii": true,
+   "error": null,
+   "warnings": [],
+   "topology": "circular",
+   "comment": "LifeCraft name \"pUC\\u{1f9ec}\"",
+   "accepted": true
+  }
+ ]
+}

@@ -1,0 +1,61 @@
+{
+ "name": "contact_map",
+ "version": "0.1.1",
+ "summary": "Analyzes 3D protein-protein or protein-ligand contacts from PDB/mmCIF: heavy-atom contacts within cutoff, interface residue counts, H-bond candidates, salt bridges, steric clashes, and an interface scene.glb.",
+ "command": [
+  "{dir}/bin/bench-contact-map"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-contact-map"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "structure_text": { "type": "string" },
+   "structure_file": { "type": "string", "format": "bench-file" },
+   "chain_a": { "type": "string" },
+   "chain_b": { "type": "string" },
+   "cutoff_A": { "type": "number", "unit": "Å", "default": 4.5 }
+  }
+ },
+ "outputs": {
+  "contact_count": { "unit": "1" },
+  "interface_residues_a": { "unit": "1" },
+  "interface_residues_b": { "unit": "1" },
+  "hbond_candidates": { "unit": "1" },
+  "salt_bridges": { "unit": "1" },
+  "clash_count": { "unit": "1" },
+  "min_distance_A": { "unit": "Å" },
+  "scene.glb": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "ASP OD1 (chain A) and LYS NZ (chain B) at 3.2 Å $\\to$ 1 salt bridge, 1 H-bond candidate",
+   "inputs": {
+    "structure_text": "ATOM      1  OD1 ASP A  10       0.000   0.000   0.000  1.00 20.00           O\nATOM      2  NZ  LYS B  20       3.200   0.000   0.000  1.00 20.00           N\nATOM      3  CA  ALA B  21      15.000   0.000   0.000  1.00 20.00           C\n",
+    "chain_a": "A",
+    "chain_b": "B",
+    "cutoff_A": 4.5
+   },
+   "expect": {
+    "contact_count": { "equals": 1 },
+    "salt_bridges": { "equals": 1 },
+    "hbond_candidates": { "equals": 1 },
+    "min_distance_A": { "value": 3.2, "abs_tol": 1e-6 }
+   }
+  }
+ ],
+ "present": {
+  "title": "3D molecular interface contacts",
+  "key": [
+   { "key": "contact_count", "label": "Contacts", "digits": 5 },
+   { "key": "hbond_candidates", "label": "H-bond candidates", "digits": 4 },
+   { "key": "salt_bridges", "label": "Salt bridges", "digits": 4 },
+   { "key": "min_distance_A", "label": "Min distance", "unit": "Å", "digits": 3 }
+  ],
+  "inputs": ["chain_a", "chain_b", "cutoff_A"]
+ }
+}

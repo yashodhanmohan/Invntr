@@ -1,0 +1,225 @@
+{
+ "name": "resonator",
+ "version": "0.1.1",
+ "summary": "A vibration energy harvester as a base-excited mass-spring-damper (Williams and Yates): mass, tuned frequency, mechanical and electrical damping, the source's vibration (RMS acceleration or velocity). Readings: harvested power, relative swing, half-power bandwidth, the power when the source runs off tune, the margin against a power budget, the piezo coupling needed (estimate). File: power.csv (power and swing across $\\pm 20$ % of the tuned frequency).",
+ "command": [
+  "{dir}/bin/bench-resonator"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mass_kg": {
+    "type": "number",
+    "minimum": 0,
+    "unit": "kg",
+    "default": 0.01
+   },
+   "natural_frequency_Hz": {
+    "type": "number",
+    "minimum": 0,
+    "unit": "Hz",
+    "default": 25.0
+   },
+   "zeta_mech": {
+    "type": "number",
+    "minimum": 0,
+    "default": 0.01,
+    "description": "Mechanical damping ratio (air, clamps, material).",
+    "unit": "1"
+   },
+   "zeta_elec": {
+    "description": "Harvested (electrical) damping ratio, or \"matched\" (= mechanical: the most power).",
+    "default": "matched",
+    "unit": "1"
+   },
+   "frequency_Hz": {
+    "type": "number",
+    "unit": "Hz",
+    "description": "The source's frequency (default: the tuned one)."
+   },
+   "accel_rms_mps2": {
+    "type": "number",
+    "unit": "m/s^2"
+   },
+   "velocity_rms_mmps": {
+    "type": "number",
+    "unit": "mm/s",
+    "description": "RMS vibration velocity, as machine-condition standards give it."
+   },
+   "detune_pct": {
+    "type": "number",
+    "default": 2.0,
+    "unit": "%"
+   },
+   "power_budget_uW": {
+    "type": "number",
+    "unit": "\u00b5W"
+   }
+  }
+ },
+ "outputs": {
+  "power_uW": {
+   "unit": "\u00b5W"
+  },
+  "swing_mm": {
+   "unit": "mm"
+  },
+  "bandwidth_Hz": {
+   "unit": "Hz"
+  },
+  "power_detuned_uW": {
+   "unit": "\u00b5W"
+  },
+  "margin": {
+   "unit": "1"
+  },
+  "power.csv": {},
+  "zeta_total": {
+   "unit": "1"
+  },
+  "coupling_k2_needed": {
+   "unit": "1"
+  },
+  "stiffness_N_per_m": {
+   "unit": "N/m"
+  },
+  "base_accel_peak_mps2": {
+   "unit": "m/s^2"
+  },
+  "peak_power_uW": {
+   "unit": "\u00b5W"
+  },
+  "power_budget_uW": {
+   "unit": "\u00b5W"
+  },
+  "detune_pct": {
+   "unit": "%"
+  }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "tuned, matched damping: $P = m A^2 / (16 \\zeta \\omega_n)$ (Williams and Yates)",
+   "inputs": {
+    "mass_kg": 0.01,
+    "natural_frequency_Hz": 25.0,
+    "zeta_mech": 0.01,
+    "accel_rms_mps2": 0.5
+   },
+   "expect": {
+    "power_uW": {
+     "value": 198.9436788648692,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "far below resonance the mass follows the base: swing $\\to A/\\omega_n^2$ ($A/\\omega_n^2$ at 1 % of $f_n$, to $10^{-3}$)",
+   "inputs": {
+    "mass_kg": 0.01,
+    "natural_frequency_Hz": 25.0,
+    "zeta_mech": 0.01,
+    "accel_rms_mps2": 0.5,
+    "frequency_Hz": 0.25
+   },
+   "expect": {
+    "swing_mm": {
+     "value": 0.028657958412537817,
+     "rel_tol": 0.001
+    }
+   }
+  },
+  {
+   "name": "half-power bandwidth = $2\\zeta_\\mathrm{total} f_n$ for light damping (to 2 %)",
+   "inputs": {
+    "mass_kg": 0.01,
+    "natural_frequency_Hz": 25.0,
+    "zeta_mech": 0.01,
+    "accel_rms_mps2": 0.5
+   },
+   "expect": {
+    "bandwidth_Hz": {
+     "value": 1.0,
+     "rel_tol": 0.02
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Harvester power",
+  "verdict": {
+   "ok": "meets_budget_detuned",
+   "warnings": "warnings",
+   "pass": "Meets the power budget, even off tune",
+   "fail": "Misses the power budget when off tune",
+   "detail": {
+    "key": "margin",
+    "label": "margin when tuned",
+    "digits": 3
+   }
+  },
+  "key": [
+   {
+    "key": "power_uW",
+    "label": "Power",
+    "unit": "\u00b5W",
+    "digits": 3
+   },
+   {
+    "key": "power_detuned_uW",
+    "label": "Power off tune",
+    "unit": "\u00b5W",
+    "digits": 3
+   },
+   {
+    "key": "detune_pct",
+    "label": "Off tune by",
+    "unit": "%",
+    "digits": 3
+   },
+   {
+    "key": "swing_mm",
+    "label": "Mass swing",
+    "unit": "mm",
+    "digits": 3
+   },
+   {
+    "key": "bandwidth_Hz",
+    "label": "Bandwidth",
+    "unit": "Hz",
+    "digits": 3
+   },
+   {
+    "key": "coupling_k2_needed",
+    "label": "Piezo coupling k\u00b2 needed",
+    "digits": 3
+   }
+  ],
+  "levers": [
+   {
+    "key": "mass_kg",
+    "label": "Mass",
+    "unit": "kg"
+   },
+   {
+    "key": "natural_frequency_Hz",
+    "label": "Tuned frequency",
+    "unit": "Hz"
+   },
+   {
+    "key": "zeta_mech",
+    "label": "Mechanical damping"
+   },
+   {
+    "key": "detune_pct",
+    "label": "Off tune",
+    "unit": "%"
+   }
+  ]
+ },
+ "hash_files": [
+  "{dir}/bin/bench-resonator"
+ ]
+}

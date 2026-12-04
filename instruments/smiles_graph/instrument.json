@@ -1,0 +1,61 @@
+{
+ "name": "smiles_graph",
+ "version": "0.1.1",
+ "summary": "Pure-Rust SMILES molecular graph analyzer: Hill formula, exact monoisotopic mass (Da), average MW (g/mol), RDBE, SSSR ring count, aromaticity, HBD/HBA, rotatable bonds, Ertl TPSA (Å²), and Lipinski/Veber drug-likeness checks.",
+ "command": [
+  "{dir}/bin/bench-smiles-graph"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-smiles-graph"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "smiles": { "type": "string", "description": "SMILES string of a molecule." }
+  },
+  "required": ["smiles"]
+ },
+ "outputs": {
+  "formula": {},
+  "exact_mass_Da": { "unit": "Da" },
+  "mw_g_per_mol": { "unit": "g/mol" },
+  "rdbe": { "unit": "1" },
+  "heavy_atoms": { "unit": "1" },
+  "rings": { "unit": "1" },
+  "hbd": { "unit": "1" },
+  "hba": { "unit": "1" },
+  "rotatable_bonds": { "unit": "1" },
+  "tpsa_A2": { "unit": "Å^2" },
+  "lipinski_pass": {},
+  "veber_pass": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "aspirin CC(=O)Oc1ccccc1C(=O)O: $\\mathrm{C_9H_8O_4}$, 180.042259 Da, RDBE 6, 1 ring, TPSA 63.60 Å²",
+   "inputs": { "smiles": "CC(=O)Oc1ccccc1C(=O)O" },
+   "expect": {
+    "formula": { "equals": "C9H8O4" },
+    "exact_mass_Da": { "value": 180.042259, "abs_tol": 1e-5 },
+    "rdbe": { "value": 6.0, "abs_tol": 1e-9 },
+    "rings": { "equals": 1 },
+    "hbd": { "equals": 1 },
+    "hba": { "equals": 4 },
+    "tpsa_A2": { "value": 63.60, "abs_tol": 0.05 }
+   }
+  }
+ ],
+ "present": {
+  "title": "SMILES graph & drug-likeness",
+  "key": [
+   { "key": "formula", "label": "Formula" },
+   { "key": "exact_mass_Da", "label": "Exact mass", "unit": "Da", "digits": 6 },
+   { "key": "tpsa_A2", "label": "TPSA", "unit": "Å²", "digits": 4 },
+   { "key": "rings", "label": "Rings", "digits": 3 },
+   { "key": "rotatable_bonds", "label": "Rotatable bonds", "digits": 3 }
+  ],
+  "inputs": ["smiles"]
+ }
+}

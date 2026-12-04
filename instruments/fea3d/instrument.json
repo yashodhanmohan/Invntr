@@ -1,0 +1,771 @@
+{
+ "name": "fea3d",
+ "version": "0.1.1",
+ "summary": "3D linear elastic stress and deflection of a solid part, on proven open-source code: gmsh 4.14 (OpenCASCADE) builds or reads the part and meshes it with quadratic curved tetrahedra; scikit-fem 11 assembles linear elasticity; SciPy (direct) or PyAMG (smoothed aggregation + CG) solves it. Part: box, cylinder, tube (optionally a sector), a 2D outline with holes and corner fillets extruded through a thickness, or a STEP file (mm). Supports and loads act on CAD faces picked by plane, box or hole; loads are pressure, total force, traction, or a pin bearing on a hole (cosine pressure, as fea2d). Readings: peak von Mises and where, the peak away from supports, the governing peak after the mesh convergence check (fea2d's rules: $h/2$ and $h/4$ balls of refinement, converged under 2 %, singular when it keeps growing), safety factor on yield, largest displacement, applied load against the sum of reactions, mesh size and quality, probes at exact points. Files: scene.glb (the part coloured by von Mises, with a legend), results.csv (the readings), nodes.csv (every node: position, displacement, stress), part.step (the part as built). Units: whatever the inputs use consistently (mm, N, MPa).",
+ "command": [
+  "{dir}/bin/bench-fea3d"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-fea3d",
+  "{dir}/bin/gmsh"
+ ],
+ "timeout_s": 1800,
+ "estimate_s": 30,
+ "replay_rel_tol": 1e-06,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "name": {
+    "type": "string",
+    "description": "A name for the part (the scene's title)."
+   },
+   "part": {
+    "type": "object",
+    "description": "The solid. {kind: box, size: [lx, ly, lz], origin?} | {kind: cylinder, radius, length, axis?: x|y|z|[ax,ay,az], base?: [x,y,z], angle_deg?: 360} | {kind: tube, inner_radius, outer_radius, length, axis?, base?, angle_deg?} (angle_deg < 360 gives a sector, e.g. a quarter model) | {kind: extrude, outline: [[x, y], ...], holes?: [{center: [x, y], radius}], fillets?: [{at: [x, y] (an outline corner), radius}], thickness, z0? (default -thickness/2: mid-plane at z = 0)} | {kind: step} with the step input, or {kind: step, sample: <file in the instrument's samples/>}."
+   },
+   "step": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "A STEP file (.step/.stp) of one solid, in millimetres, for part {kind: step}."
+   },
+   "material": {
+    "type": "object",
+    "description": "{E, nu, yield?} in the model's units (mm, N, MPa: steel E 210000, nu 0.3). With yield, the safety factor is yield / the governing peak."
+   },
+   "mesh_size": {
+    "type": "number",
+    "unit": "model length",
+    "description": "Largest element edge. About a third of the thinnest wall is a start; curved faces are graded finer (curve_elements)."
+   },
+   "supports": {
+    "type": "array",
+    "description": "[{at: selector, fix?: [\"x\", \"y\", \"z\"] (default all: held), label?}]. A symmetry plane is a support fixing the direction normal to it; a plane held only along its normal counts as one (symmetry: true/false overrides) and is not a 'support' for the peak away from supports, since a frictionless roller makes no singularity. Selectors pick faces of the part (every point of a face must satisfy it): {\"plane\": \"x\", \"at\": 0} the face(s) at x = 0; {\"box\": {\"min\": [x, y, z], \"max\": [x, y, z]}} faces inside a box; {\"hole\": {\"center\": [x, y, z], \"axis\": \"z\", \"radius\": r}} a hole's (or a cylinder's) wall. Optional \"tol\" widens the match."
+   },
+   "loads": {
+    "type": "array",
+    "description": "[{kind: pressure, at, p} (p > 0 pushes into the part) | {kind: force, at, force: [Fx, Fy, Fz]} (total, spread evenly over the faces' area) | {kind: traction, at, t: [tx, ty, tz]} (force per area) | {kind: bearing, at: {hole: ...}, force: [Fx, Fy, Fz]} (a pin pushing on a hole: pressure ~ cos on the half facing the load, scaled to the total), label?}. Selectors pick faces of the part (every point of a face must satisfy it): {\"plane\": \"x\", \"at\": 0} the face(s) at x = 0; {\"box\": {\"min\": [x, y, z], \"max\": [x, y, z]}} faces inside a box; {\"hole\": {\"center\": [x, y, z], \"axis\": \"z\", \"radius\": r}} a hole's (or a cylinder's) wall. Optional \"tol\" widens the match."
+   },
+   "probes": {
+    "type": "array",
+    "description": "Points [x, y, z]; each returns the displacement, stress [sxx, syy, szz, syz, sxz, sxy] and von Mises there (interpolated in the element holding it)."
+   },
+   "convergence": {
+    "type": "boolean",
+    "default": true,
+    "description": "Run the mesh convergence check (re-solves the part with finer balls of elements around each peak)."
+   },
+   "solver": {
+    "type": "string",
+    "default": "auto",
+    "description": "auto (SciPy direct up to 60 000 free dofs, PyAMG smoothed aggregation + CG beyond), direct, or amg."
+   },
+   "curve_elements": {
+    "type": "number",
+    "default": 24,
+    "description": "Elements around a full circle on curved faces (gmsh Mesh.MeshSizeFromCurvature)."
+   },
+   "stress_unit": {
+    "type": "string",
+    "default": "MPa",
+    "description": "The stress unit the inputs imply, for the legend."
+   }
+  },
+  "required": [
+   "part",
+   "material",
+   "mesh_size",
+   "supports",
+   "loads"
+  ]
+ },
+ "outputs": {
+  "summary": {
+   "description": "peak_away_finest, peak_away_status, safety_factor_away (the peak away from supports on the finest mesh of the check, its status, yield over it), peak_von_mises(_at), peak_von_mises_free(_at) (away from supports: farther than 1.5 mesh_size from every held node), governing_peak (the value the part is judged by, on the finest mesh of the check), governing, safety_factor, max_displacement(_at, _vector), applied and reactions [x, y, z], equilibrium_error $\\lvert \\text{applied} + \\text{reactions} \\rvert / \\lvert \\text{applied} \\rvert$, residual, solver, elements, nodes, dofs, quality_min/mean (gmsh minSICN: 1 regular, 0 flat), bbox_min/max"
+  },
+  "convergence": {
+   "description": "status converged | notConverged | singular | notChecked, reason, points [{label, at, sizes, values, change, ratio, slope, extrapolated, status}], governing (index into points)"
+  },
+  "warnings": {},
+  "probes": {},
+  "selections": {
+   "description": "each support and load: faces picked and their area"
+  },
+  "scene.glb": {
+   "note": "the part coloured by nodal von Mises (12 bands), CAD edges as lines; the legend's top is the reported peak"
+  },
+  "results.csv": {},
+  "nodes.csv": {
+   "columns": [
+    "x",
+    "y",
+    "z",
+    "ux",
+    "uy",
+    "uz",
+    "sxx",
+    "syy",
+    "szz",
+    "syz",
+    "sxz",
+    "sxy",
+    "von_mises"
+   ]
+  },
+  "part.step": {}
+ },
+ "selftest": [
+  {
+   "name": "Cantilever $200 \\times 10 \\times 10$ mm, $E = 200$ GPa, $\\nu = 0.3$, 100 N at the free end, wall face clamped: tip deflection $PL^3/3EI + PL/(kGA) = 1.6031\\,\\mathrm{mm}$ (Timoshenko, $k = 5/6$) within 1%; bending stress $M c / I = 6P(L - x)/(b h^2) = 108\\,\\mathrm{MPa}$ at $x = 20$ and 60 MPa at $x = 100$ on the top face within 1%; the clamped edge's peak is singular (a rigid wall with $\\nu > 0$) and the part is judged by the peak away from it",
+   "inputs": {
+    "name": "cantilever",
+    "part": {
+     "kind": "box",
+     "size": [
+      200,
+      10,
+      10
+     ]
+    },
+    "material": {
+     "E": 200000,
+     "nu": 0.3,
+     "yield": 250
+    },
+    "mesh_size": 3,
+    "supports": [
+     {
+      "at": {
+       "plane": "x",
+       "at": 0
+      },
+      "label": "wall"
+     }
+    ],
+    "loads": [
+     {
+      "kind": "force",
+      "at": {
+       "plane": "x",
+       "at": 200
+      },
+      "force": [
+       0,
+       0,
+       -100
+      ],
+      "label": "100 N"
+     }
+    ],
+    "probes": [
+     [
+      200,
+      5,
+      5
+     ],
+     [
+      20,
+      5,
+      10
+     ],
+     [
+      100,
+      5,
+      10
+     ]
+    ]
+   },
+   "expect": {
+    "probes.0.displacement.2": {
+     "value": -1.6031,
+     "rel_tol": 0.01
+    },
+    "probes.1.stress.0": {
+     "value": 108.0,
+     "rel_tol": 0.01
+    },
+    "probes.2.stress.0": {
+     "value": 60.0,
+     "rel_tol": 0.01
+    },
+    "convergence.points.0.status": {
+     "equals": "singular"
+    },
+    "convergence.status": {
+     "equals": "converged"
+    },
+    "summary.equilibrium_error": {
+     "max": 1e-08
+    },
+    "summary.residual": {
+     "max": 1e-08
+    },
+    "summary.applied.2": {
+     "value": -100,
+     "rel_tol": 1e-09
+    },
+    "scene.legend_max_is_reported_peak": {
+     "equals": true
+    },
+    "scene.bounds_max.0": {
+     "value": 200,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Axial bar $100 \\times 10 \\times 10$ mm on three symmetry planes, 1000 N on the end face: stress $F/A = 10\\,\\mathrm{MPa}$ everywhere, extension $FL/EA = 0.005\\,\\mathrm{mm}$, lateral strain $-\\nu F/(EA)$ ($u_y = -7.5 \\times 10^{-5}\\,\\mathrm{mm}$ at $y = 5$); exact for any mesh, within $10^{-6}$",
+   "inputs": {
+    "name": "axial bar",
+    "part": {
+     "kind": "box",
+     "size": [
+      100,
+      10,
+      10
+     ]
+    },
+    "material": {
+     "E": 200000,
+     "nu": 0.3
+    },
+    "mesh_size": 4,
+    "supports": [
+     {
+      "at": {
+       "plane": "x",
+       "at": 0
+      },
+      "fix": [
+       "x"
+      ],
+      "label": "symmetry x"
+     },
+     {
+      "at": {
+       "plane": "y",
+       "at": 0
+      },
+      "fix": [
+       "y"
+      ],
+      "label": "symmetry y"
+     },
+     {
+      "at": {
+       "plane": "z",
+       "at": 0
+      },
+      "fix": [
+       "z"
+      ],
+      "label": "symmetry z"
+     }
+    ],
+    "loads": [
+     {
+      "kind": "force",
+      "at": {
+       "plane": "x",
+       "at": 100
+      },
+      "force": [
+       1000,
+       0,
+       0
+      ]
+     }
+    ],
+    "probes": [
+     [
+      100,
+      5,
+      5
+     ],
+     [
+      50,
+      3,
+      7
+     ]
+    ]
+   },
+   "expect": {
+    "probes.0.displacement.0": {
+     "value": 0.005,
+     "rel_tol": 1e-06
+    },
+    "probes.0.displacement.1": {
+     "value": -7.5e-05,
+     "rel_tol": 1e-06
+    },
+    "probes.1.stress.0": {
+     "value": 10.0,
+     "rel_tol": 1e-06
+    },
+    "summary.peak_von_mises": {
+     "value": 10.0,
+     "rel_tol": 1e-06
+    },
+    "summary.max_displacement": {
+     "value": 0.0050045,
+     "rel_tol": 1e-05
+    },
+    "convergence.status": {
+     "equals": "converged"
+    }
+   }
+  },
+  {
+   "name": "Lame thick cylinder, $r_i = 50$, $r_o = 100$, open ends, $p = 10$ inside (quarter model on symmetry planes): hoop stress 16.667 at the bore and 6.667 outside, bore radial displacement 0.0049167 mm, peak von Mises 23.333 at the bore, all within 1%; the peak converges. Solved with the AMG-CG branch (solver amg) that large parts use",
+   "inputs": {
+    "name": "Lame cylinder",
+    "part": {
+     "kind": "tube",
+     "inner_radius": 50,
+     "outer_radius": 100,
+     "length": 20,
+     "angle_deg": 90
+    },
+    "material": {
+     "E": 200000,
+     "nu": 0.3
+    },
+    "mesh_size": 6,
+    "supports": [
+     {
+      "at": {
+       "plane": "x",
+       "at": 0
+      },
+      "fix": [
+       "x"
+      ],
+      "label": "symmetry x"
+     },
+     {
+      "at": {
+       "plane": "y",
+       "at": 0
+      },
+      "fix": [
+       "y"
+      ],
+      "label": "symmetry y"
+     },
+     {
+      "at": {
+       "plane": "z",
+       "at": 0
+      },
+      "fix": [
+       "z"
+      ],
+      "label": "symmetry z"
+     }
+    ],
+    "solver": "amg",
+    "loads": [
+     {
+      "kind": "pressure",
+      "at": {
+       "hole": {
+        "center": [
+         0,
+         0,
+         0
+        ],
+        "axis": "z",
+        "radius": 50
+       }
+      },
+      "p": 10,
+      "label": "10 MPa inside"
+     }
+    ],
+    "probes": [
+     [
+      50,
+      0,
+      10
+     ],
+     [
+      100,
+      0,
+      10
+     ],
+     [
+      75,
+      0,
+      10
+     ]
+    ]
+   },
+   "expect": {
+    "probes.0.stress.1": {
+     "value": 16.6667,
+     "rel_tol": 0.01
+    },
+    "probes.1.stress.1": {
+     "value": 6.6667,
+     "rel_tol": 0.01
+    },
+    "probes.2.stress.1": {
+     "value": 9.2593,
+     "rel_tol": 0.01
+    },
+    "probes.0.displacement.0": {
+     "value": 0.0049167,
+     "rel_tol": 0.01
+    },
+    "summary.peak_von_mises": {
+     "value": 23.3333,
+     "rel_tol": 0.01
+    },
+    "convergence.status": {
+     "equals": "converged"
+    },
+    "summary.applied.0": {
+     "value": 10000,
+     "rel_tol": 1e-06
+    },
+    "scene.legend_max_is_reported_peak": {
+     "equals": true
+    },
+    "scene.bounds_max.0": {
+     "value": 100,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Solid cylinder $r = 10$, 100 long on $z$, base clamped, traction 10 MPa along $z$ on the far end picked by a box: the load is $t \\pi r^2 = 3141.59\\,\\mathrm{N}$ within 0.1% (the curved face's area), the stress at mid-length is $t = 10\\,\\mathrm{MPa}$ within 1% (St Venant: 2.5 diameters from the clamp)",
+   "inputs": {
+    "name": "cylinder in tension",
+    "part": {
+     "kind": "cylinder",
+     "radius": 10,
+     "length": 100,
+     "axis": "z"
+    },
+    "material": {
+     "E": 200000,
+     "nu": 0.3
+    },
+    "mesh_size": 4,
+    "supports": [
+     {
+      "at": {
+       "plane": "z",
+       "at": 0
+      },
+      "label": "base"
+     }
+    ],
+    "loads": [
+     {
+      "kind": "traction",
+      "at": {
+       "box": {
+        "min": [
+         -20,
+         -20,
+         99.5
+        ],
+        "max": [
+         20,
+         20,
+         100.5
+        ]
+       }
+      },
+      "t": [
+       0,
+       0,
+       10
+      ]
+     }
+    ],
+    "probes": [
+     [
+      0,
+      0,
+      50
+     ],
+     [
+      5,
+      3,
+      50
+     ]
+    ],
+    "convergence": false
+   },
+   "expect": {
+    "summary.applied.2": {
+     "value": 3141.593,
+     "rel_tol": 0.001
+    },
+    "probes.0.stress.2": {
+     "value": 10.0,
+     "rel_tol": 0.01
+    },
+    "probes.1.stress.2": {
+     "value": 10.0,
+     "rel_tol": 0.01
+    },
+    "selections.1.area": {
+     "value": 314.1593,
+     "rel_tol": 0.001
+    }
+   }
+  },
+  {
+   "name": "Pin-loaded lug: plate $60 \\times 20 \\times 5$ mm held at $x = 0$, a pin pulls its hole ($r = 4$ at $x = 45$) with 1000 N (cosine bearing pressure): the assembled load is 1000 N, the reactions balance it, and the shank carries $F/A = 10\\,\\mathrm{MPa}$ at $x = 20$ within 2% (St Venant: 16 mm from the hole, 20 from the wall)",
+   "inputs": {
+    "name": "lug",
+    "part": {
+     "kind": "extrude",
+     "outline": [
+      [
+       0,
+       0
+      ],
+      [
+       60,
+       0
+      ],
+      [
+       60,
+       20
+      ],
+      [
+       0,
+       20
+      ]
+     ],
+     "holes": [
+      {
+       "center": [
+        45,
+        10
+       ],
+       "radius": 4
+      }
+     ],
+     "thickness": 5
+    },
+    "material": {
+     "E": 200000,
+     "nu": 0.3
+    },
+    "mesh_size": 2,
+    "supports": [
+     {
+      "at": {
+       "plane": "x",
+       "at": 0
+      },
+      "label": "wall"
+     }
+    ],
+    "loads": [
+     {
+      "kind": "bearing",
+      "at": {
+       "hole": {
+        "center": [
+         45,
+         10,
+         0
+        ],
+        "radius": 4
+       }
+      },
+      "force": [
+       1000,
+       0,
+       0
+      ],
+      "label": "pin"
+     }
+    ],
+    "probes": [
+     [
+      20,
+      10,
+      0
+     ]
+    ],
+    "convergence": false
+   },
+   "expect": {
+    "summary.applied.0": {
+     "value": 1000,
+     "rel_tol": 1e-09
+    },
+    "summary.reactions.0": {
+     "value": -1000,
+     "rel_tol": 1e-06
+    },
+    "probes.0.stress.0": {
+     "value": 10.0,
+     "rel_tol": 0.02
+    },
+    "summary.bbox_max.2": {
+     "value": 2.5,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "The cantilever read from a STEP file (samples/bar_200x10x10_mm.step, written by OpenCASCADE): the part is 200 mm long (units read as mm) and its tip deflection is 1.6031 mm within 1%",
+   "inputs": {
+    "name": "cantilever from STEP",
+    "part": {
+     "kind": "step",
+     "sample": "bar_200x10x10_mm.step"
+    },
+    "material": {
+     "E": 200000,
+     "nu": 0.3,
+     "yield": 250
+    },
+    "mesh_size": 3,
+    "supports": [
+     {
+      "at": {
+       "plane": "x",
+       "at": 0
+      },
+      "label": "wall"
+     }
+    ],
+    "loads": [
+     {
+      "kind": "force",
+      "at": {
+       "plane": "x",
+       "at": 200
+      },
+      "force": [
+       0,
+       0,
+       -100
+      ],
+      "label": "100 N"
+     }
+    ],
+    "probes": [
+     [
+      200,
+      5,
+      5
+     ]
+    ],
+    "convergence": false
+   },
+   "expect": {
+    "summary.bbox_max.0": {
+     "value": 200,
+     "abs_tol": 0.001
+    },
+    "summary.bbox_max.2": {
+     "value": 10,
+     "abs_tol": 0.001
+    },
+    "probes.0.displacement.2": {
+     "value": -1.6031,
+     "rel_tol": 0.01
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Stress analysis (3D)",
+  "verdict": {
+   "ok": {
+    "key": "convergence.status",
+    "equals": "converged"
+   },
+   "warnings": "warnings",
+   "pass": "Mesh converged: the peak can be trusted",
+   "fail": "Mesh not converged or peak singular: read the warnings before trusting the peak",
+   "detail": {
+    "key": "summary.governing_peak",
+    "label": "governing peak",
+    "unit": "MPa",
+    "digits": 4
+   }
+  },
+  "key": [
+   {
+    "key": "summary.governing_peak",
+    "label": "Governing peak, fea2d's rule: overall unless singular (finest mesh)",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "summary.peak_away_finest",
+    "label": "Peak stress away from supports (finest mesh)",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "summary.safety_factor_away",
+    "label": "Safety factor on yield, away from supports",
+    "digits": 3
+   },
+   {
+    "key": "summary.peak_von_mises",
+    "label": "Peak stress, supports included",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "summary.safety_factor",
+    "label": "Safety factor on yield, judged peak",
+    "digits": 3
+   },
+   {
+    "key": "summary.max_displacement",
+    "label": "Largest displacement",
+    "unit": "mm",
+    "digits": 4
+   },
+   {
+    "key": "summary.equilibrium_error",
+    "label": "Reactions against applied load (error)",
+    "digits": 2
+   },
+   {
+    "key": "summary.elements",
+    "label": "Elements (quadratic tetrahedra)",
+    "digits": 7
+   },
+   {
+    "key": "summary.quality_min",
+    "label": "Worst element quality (1 = regular)",
+    "digits": 3
+   }
+  ],
+  "levers": [
+   {
+    "key": "mesh_size",
+    "label": "Mesh size",
+    "unit": "mm"
+   },
+   {
+    "key": "part.thickness",
+    "label": "Thickness (extruded parts)",
+    "unit": "mm"
+   },
+   {
+    "key": "material.yield",
+    "label": "Yield strength",
+    "unit": "MPa"
+   }
+  ],
+  "notes": [
+   "Linear elastic, small displacements. Supports are rigid: a peak at one is singular and the part is judged by the peak away from it.",
+   "Selectors pick whole CAD faces; the selections reading lists each one's area."
+  ]
+ }
+}

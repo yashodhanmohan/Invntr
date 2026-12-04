@@ -1,0 +1,697 @@
+{
+ "name": "arm",
+ "version": "0.1.1",
+ "summary": "A serial robot arm on a weighted base (yaw, pitch joints, roll wrist, gripper), sized by statics and rigid-body dynamics. Per joint: the torque needed in the worst pose (arm straight out, level, payload at the fingertips, plus inertia at the given angular acceleration) against what its drive gives (motor $\\times$ usable fraction $\\times$ ratio $\\times$ efficiency, capped at the gearbox rating), and the margin. Per tube link: weight, cantilever sag, root stress. Whole arm: reach, mass, tip sag, tip-over margin, joint speeds, fingertip of the shown pose. Motor, gearbox and material figures are inputs (assumptions until replaced by datasheets). Files: parts.csv, joints.csv, shoulder_torque.csv, scene.glb (the arm in its pose, metres, one mesh per part, metal finishes).",
+ "command": [
+  "{dir}/bin/bench-arm"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-arm"
+ ],
+ "timeout_s": 120,
+ "estimate_s": 2,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "payload_kg": {
+    "type": "number",
+    "minimum": 0,
+    "unit": "kg",
+    "default": 1.5,
+    "description": "Held at the fingertips."
+   },
+   "accel_deg_s2": {
+    "type": "number",
+    "minimum": 0,
+    "unit": "deg/s^2",
+    "default": 90,
+    "description": "Peak angular acceleration of every joint, for the inertia torque."
+   },
+   "required_margin": {
+    "type": "number",
+    "minimum": 1,
+    "default": 2.0,
+    "description": "Torque and stress margin a joint or link must reach.",
+    "unit": "1"
+   },
+   "pose_deg": {
+    "type": "array",
+    "default": [
+     -35,
+     55,
+     -80,
+     -40,
+     0
+    ],
+    "description": "Shown pose: yaw, then each pitch joint (relative, degrees from level for the first), then roll.",
+    "unit": "deg"
+   },
+   "payload_offset_m": {
+    "type": "number",
+    "unit": "m",
+    "default": 0.02,
+    "description": "How far the payload's centre sits off the roll axis."
+   },
+   "payload_size_m": {
+    "type": "number",
+    "unit": "m",
+    "default": 0.06,
+    "description": "Edge of the payload cube shown in the gripper."
+   },
+   "base": {
+    "type": "object",
+    "default": {
+     "height_m": 0.3,
+     "radius_m": 0.22,
+     "mass_kg": 30
+    },
+    "description": "height_m (shoulder axis height), radius_m, mass_kg."
+   },
+   "links": {
+    "type": "array",
+    "default": [
+     {
+      "name": "upper arm",
+      "length_m": 0.6,
+      "od_m": 0.08,
+      "wall_m": 0.004
+     },
+     {
+      "name": "forearm",
+      "length_m": 0.5,
+      "od_m": 0.06,
+      "wall_m": 0.003
+     },
+     {
+      "name": "wrist",
+      "length_m": 0.1,
+      "od_m": 0.05,
+      "wall_m": 0.003
+     }
+    ],
+    "description": "Tubes from the shoulder out: name, length_m, od_m, wall_m (or mass_kg)."
+   },
+   "tool": {
+    "type": "object",
+    "default": {
+     "name": "two-finger gripper",
+     "length_m": 0.16,
+     "mass_kg": 0.65,
+     "stroke_m": 0.08,
+     "grip_force_N": 60,
+     "radius_m": 0.04
+    },
+    "description": "Gripper: name, length_m, mass_kg, stroke_m, grip_force_N, radius_m."
+   },
+   "material": {
+    "type": "object",
+    "default": {
+     "name": "aluminium 6061-T6",
+     "E_Pa": 68900000000.0,
+     "density_kg_m3": 2700,
+     "yield_Pa": 276000000.0
+    },
+    "description": "Tube material: name, E_Pa, density_kg_m3, yield_Pa."
+   },
+   "joints": {
+    "type": "array",
+    "default": [
+     {
+      "key": "J1_base_yaw",
+      "name": "J1 base yaw",
+      "axis": "yaw",
+      "motor": {
+       "kind": "NEMA 23 stepper",
+       "torque_Nm": 1.9,
+       "usable_fraction": 0.6,
+       "speed_rpm": 600,
+       "mass_kg": 1.0,
+       "frame_m": 0.057,
+       "body_length_m": 0.076
+      },
+      "gearbox": {
+       "kind": "planetary",
+       "ratio": 20,
+       "efficiency": 0.85,
+       "rated_output_Nm": 40,
+       "mass_kg": 0.9,
+       "length_m": 0.06
+      }
+     },
+     {
+      "key": "J2_shoulder",
+      "name": "J2 shoulder",
+      "axis": "pitch",
+      "motor": {
+       "kind": "NEMA 34 stepper",
+       "torque_Nm": 8.5,
+       "usable_fraction": 0.6,
+       "speed_rpm": 400,
+       "mass_kg": 3.8,
+       "frame_m": 0.086,
+       "body_length_m": 0.118
+      },
+      "gearbox": {
+       "kind": "cycloidal",
+       "ratio": 50,
+       "efficiency": 0.8,
+       "rated_output_Nm": 200,
+       "mass_kg": 3.2,
+       "length_m": 0.075
+      }
+     },
+     {
+      "key": "J3_elbow",
+      "name": "J3 elbow",
+      "axis": "pitch",
+      "motor": {
+       "kind": "NEMA 23 stepper",
+       "torque_Nm": 2.4,
+       "usable_fraction": 0.6,
+       "speed_rpm": 500,
+       "mass_kg": 1.15,
+       "frame_m": 0.057,
+       "body_length_m": 0.1
+      },
+      "gearbox": {
+       "kind": "planetary",
+       "ratio": 30,
+       "efficiency": 0.85,
+       "rated_output_Nm": 60,
+       "mass_kg": 1.0,
+       "length_m": 0.06
+      }
+     },
+     {
+      "key": "J4_wrist_pitch",
+      "name": "J4 wrist pitch",
+      "axis": "pitch",
+      "motor": {
+       "kind": "NEMA 17 stepper",
+       "torque_Nm": 0.59,
+       "usable_fraction": 0.6,
+       "speed_rpm": 500,
+       "mass_kg": 0.5,
+       "frame_m": 0.042,
+       "body_length_m": 0.06
+      },
+      "gearbox": {
+       "kind": "planetary",
+       "ratio": 27,
+       "efficiency": 0.85,
+       "rated_output_Nm": 18,
+       "mass_kg": 0.45,
+       "length_m": 0.045
+      }
+     },
+     {
+      "key": "J5_wrist_roll",
+      "name": "J5 wrist roll",
+      "axis": "roll",
+      "motor": {
+       "kind": "NEMA 17 stepper",
+       "torque_Nm": 0.45,
+       "usable_fraction": 0.6,
+       "speed_rpm": 600,
+       "mass_kg": 0.35,
+       "frame_m": 0.042,
+       "body_length_m": 0.04
+      },
+      "gearbox": {
+       "kind": "planetary",
+       "ratio": 10,
+       "efficiency": 0.9,
+       "rated_output_Nm": 8,
+       "mass_kg": 0.25,
+       "length_m": 0.035
+      }
+     }
+    ],
+    "description": "key, name, axis (yaw | pitch | roll; one pitch joint per link, in order), motor {kind, torque_Nm, usable_fraction, speed_rpm, mass_kg, frame_m, body_length_m}, gearbox {kind, ratio, efficiency, rated_output_Nm, mass_kg, length_m}. Assumed figures.",
+    "units": {
+     "*.gearbox.ratio": "1",
+     "*.gearbox.efficiency": "1",
+     "*.motor.usable_fraction": "1"
+    }
+   },
+   "g": {
+    "type": "number",
+    "unit": "m/s^2",
+    "default": 9.80665
+   }
+  }
+ },
+ "outputs": {
+  "reach_m": {
+   "unit": "m"
+  },
+  "max_height_m": {
+   "unit": "m"
+  },
+  "total_mass_kg": {
+   "unit": "kg"
+  },
+  "moving_mass_kg": {
+   "unit": "kg"
+  },
+  "tip_sag_m": {
+   "unit": "m"
+  },
+  "tipover_margin": {
+   "unit": "1"
+  },
+  "min_torque_margin": {
+   "unit": "1"
+  },
+  "all_ok": {},
+  "joints": {
+   "description": "per joint: required_Nm, static_Nm, dynamic_Nm, available_Nm, margin, speed_deg_s, limited_by, ok",
+   "units": {
+    "*.margin": "1"
+   }
+  },
+  "links": {
+   "description": "per link: tip_deflection_m, end_slope_rad, root_moment_Nm, root_stress_MPa, stress_margin, end_force_N, I_m4",
+   "units": {
+    "*.stress_margin": "1"
+   }
+  },
+  "parts": {
+   "units": {
+    "*.qty": "1"
+   }
+  },
+  "upper_arm_I_m4": {
+   "unit": "m^4"
+  },
+  "upper_arm_end_force_N": {
+   "unit": "N"
+  },
+  "upper_arm_length_m": {
+   "unit": "m"
+  },
+  "upper_arm_point_deflection_m": {
+   "unit": "m"
+  },
+  "E_Pa": {
+   "unit": "Pa"
+  },
+  "parts.csv": {},
+  "joints.csv": {},
+  "shoulder_torque.csv": {
+   "columns": [
+    "shoulder_deg",
+    "static_Nm",
+    "available_Nm"
+   ]
+  },
+  "scene.glb": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "one level link of 2 kg, 1 m, 1 kg at its end: shoulder torque $g(mL/2 + PL) = 19.6133\\,\\mathrm{N\\,m}$, reach 1 m",
+   "inputs": {
+    "payload_kg": 1.0,
+    "accel_deg_s2": 0,
+    "links": [
+     {
+      "name": "link",
+      "length_m": 1.0,
+      "mass_kg": 2.0
+     }
+    ],
+    "tool": {
+     "length_m": 0,
+     "mass_kg": 0
+    },
+    "joints": [
+     {
+      "key": "J2",
+      "name": "J2",
+      "axis": "pitch",
+      "motor": {
+       "torque_Nm": 100,
+       "mass_kg": 0
+      },
+      "gearbox": {
+       "ratio": 1,
+       "efficiency": 1
+      }
+     }
+    ],
+    "pose_deg": [
+     0,
+     0
+    ],
+    "base": {
+     "height_m": 0.5,
+     "radius_m": 0.2,
+     "mass_kg": 100
+    }
+   },
+   "expect": {
+    "joints.J2.required_Nm": {
+     "value": 19.6133,
+     "rel_tol": 1e-12
+    },
+    "reach_m": {
+     "value": 1.0,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "two 1 m links, shoulder up $90^\\circ$, elbow $-90^\\circ$: fingertip at $x = 1$, $y = 0.5 + 1$; shoulder torque level $g(1 \\times 0.5 + 1 \\times 1.5) = 19.6133\\,\\mathrm{N\\,m}$",
+   "inputs": {
+    "payload_kg": 0,
+    "accel_deg_s2": 0,
+    "links": [
+     {
+      "name": "a",
+      "length_m": 1.0,
+      "mass_kg": 1.0
+     },
+     {
+      "name": "b",
+      "length_m": 1.0,
+      "mass_kg": 1.0
+     }
+    ],
+    "tool": {
+     "length_m": 0,
+     "mass_kg": 0
+    },
+    "joints": [
+     {
+      "key": "J1",
+      "name": "J1",
+      "axis": "yaw",
+      "motor": {
+       "torque_Nm": 1,
+       "mass_kg": 0
+      },
+      "gearbox": {
+       "ratio": 1,
+       "efficiency": 1
+      }
+     },
+     {
+      "key": "J2",
+      "name": "J2",
+      "axis": "pitch",
+      "motor": {
+       "torque_Nm": 100,
+       "mass_kg": 0
+      },
+      "gearbox": {
+       "ratio": 1,
+       "efficiency": 1
+      }
+     },
+     {
+      "key": "J3",
+      "name": "J3",
+      "axis": "pitch",
+      "motor": {
+       "torque_Nm": 100,
+       "mass_kg": 0
+      },
+      "gearbox": {
+       "ratio": 1,
+       "efficiency": 1
+      }
+     }
+    ],
+    "pose_deg": [
+     0,
+     90,
+     -90
+    ],
+    "base": {
+     "height_m": 0.5,
+     "radius_m": 0.2,
+     "mass_kg": 100
+    }
+   },
+   "expect": {
+    "fingertip_m.0": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "fingertip_m.1": {
+     "value": 1.5,
+     "abs_tol": 1e-12
+    },
+    "fingertip_m.2": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "joints.J2.required_Nm": {
+     "value": 19.6133,
+     "rel_tol": 1e-12
+    },
+    "joints.J3.required_Nm": {
+     "value": 4.903325,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "a $50 \\times 5$ mm aluminium tube, 1 m, under its own weight: sag $wL^4/8EI$",
+   "inputs": {
+    "payload_kg": 0,
+    "accel_deg_s2": 0,
+    "links": [
+     {
+      "name": "tube",
+      "length_m": 1.0,
+      "od_m": 0.05,
+      "wall_m": 0.005
+     }
+    ],
+    "tool": {
+     "length_m": 0,
+     "mass_kg": 0
+    },
+    "joints": [
+     {
+      "key": "J2",
+      "name": "J2",
+      "axis": "pitch",
+      "motor": {
+       "torque_Nm": 100,
+       "mass_kg": 0
+      },
+      "gearbox": {
+       "ratio": 1,
+       "efficiency": 1
+      }
+     }
+    ],
+    "material": {
+     "E_Pa": 70000000000.0,
+     "density_kg_m3": 2700,
+     "yield_Pa": 276000000.0
+    },
+    "pose_deg": [
+     0,
+     0
+    ],
+    "base": {
+     "height_m": 0.5,
+     "radius_m": 0.2,
+     "mass_kg": 100
+    }
+   },
+   "expect": {
+    "links.tube.tip_deflection_m": {
+     "value": 0.00018451536585365854,
+     "rel_tol": 1e-09
+    },
+    "tip_sag_m": {
+     "value": 0.00018451536585365854,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "the default arm builds: at least 15 parts in the scene, reach 1.36 m",
+   "inputs": {},
+   "expect": {
+    "scene.meshes": {
+     "min": 15
+    },
+    "reach_m": {
+     "value": 1.36,
+     "rel_tol": 1e-12
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Robot arm",
+  "verdict": {
+   "ok": "all_ok",
+   "warnings": "warnings",
+   "pass": "Passes every check",
+   "fail": "Fails {n} of its checks",
+   "detail": {
+    "key": "min_torque_margin",
+    "label": "tightest torque margin",
+    "digits": 3
+   }
+  },
+  "key": [
+   {
+    "key": "reach_m",
+    "label": "Reach",
+    "unit": "m",
+    "digits": 3
+   },
+   {
+    "key": "payload_kg",
+    "label": "Payload",
+    "unit": "kg",
+    "digits": 3
+   },
+   {
+    "key": "total_mass_kg",
+    "label": "Total mass",
+    "unit": "kg",
+    "digits": 3
+   },
+   {
+    "key": "moving_mass_kg",
+    "label": "Moving mass",
+    "unit": "kg",
+    "digits": 3
+   },
+   {
+    "key": "joints.J2_shoulder.speed_deg_s",
+    "label": "Shoulder speed",
+    "unit": "\u00b0/s",
+    "digits": 3
+   },
+   {
+    "key": "tip_sag_m",
+    "label": "Tip sag (arm level)",
+    "unit": "mm",
+    "scale": 1000,
+    "digits": 2
+   },
+   {
+    "key": "tipover_margin",
+    "label": "Tip-over margin",
+    "digits": 3
+   }
+  ],
+  "tables": [
+   {
+    "key": "joints",
+    "title": "Joint torque budget",
+    "row": "Joint",
+    "flag": "ok",
+    "columns": [
+     {
+      "key": "required_Nm",
+      "label": "Needs",
+      "unit": "N m",
+      "digits": 3
+     },
+     {
+      "key": "available_Nm",
+      "label": "Has",
+      "unit": "N m",
+      "digits": 3
+     },
+     {
+      "key": "margin",
+      "label": "Margin",
+      "digits": 3
+     },
+     {
+      "key": "speed_deg_s",
+      "label": "Speed",
+      "unit": "\u00b0/s",
+      "digits": 3
+     },
+     {
+      "key": "limited_by",
+      "label": "Limited by"
+     }
+    ]
+   },
+   {
+    "key": "links",
+    "title": "Tubes",
+    "row": "Tube",
+    "columns": [
+     {
+      "key": "tip_deflection_m",
+      "label": "Sag",
+      "unit": "mm",
+      "scale": 1000,
+      "digits": 2
+     },
+     {
+      "key": "root_stress_MPa",
+      "label": "Root stress",
+      "unit": "MPa",
+      "digits": 3
+     },
+     {
+      "key": "stress_margin",
+      "label": "Stress margin",
+      "digits": 3
+     }
+    ]
+   },
+   {
+    "key": "parts",
+    "title": "Parts",
+    "row": "Part",
+    "columns": [
+     {
+      "key": "what",
+      "label": "What"
+     },
+     {
+      "key": "mass_kg",
+      "label": "Mass",
+      "unit": "kg",
+      "digits": 3
+     },
+     {
+      "key": "spec",
+      "label": "Spec"
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "payload_kg",
+    "label": "Payload",
+    "unit": "kg"
+   },
+   {
+    "key": "accel_deg_s2",
+    "label": "Joint acceleration",
+    "unit": "\u00b0/s\u00b2"
+   },
+   {
+    "key": "required_margin",
+    "label": "Required margin"
+   },
+   {
+    "key": "pose_deg",
+    "label": "Pose (yaw, shoulder, elbow, wrist, roll)",
+    "unit": "\u00b0"
+   }
+  ],
+  "notes": [
+   "Motor, gearbox and material figures are assumptions until replaced by datasheet values."
+  ]
+ }
+}

@@ -1,0 +1,352 @@
+{
+ "1": {
+  "name": "Standard",
+  "amino_acids": "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG",
+   "TGA"
+  ],
+  "starts": [
+   "TTG",
+   "CTG",
+   "ATG"
+  ]
+ },
+ "2": {
+  "name": "Vertebrate Mitochondrial",
+  "amino_acids": "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIMMTTTTNNKKSS**VVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG",
+   "AGA",
+   "AGG"
+  ],
+  "starts": [
+   "ATT",
+   "ATC",
+   "ATA",
+   "ATG",
+   "GTG"
+  ]
+ },
+ "3": {
+  "name": "Yeast Mitochondrial",
+  "amino_acids": "FFLLSSSSYY**CCWWTTTTPPPPHHQQRRRRIIMMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG"
+  ],
+  "starts": [
+   "ATA",
+   "ATG",
+   "GTG"
+  ]
+ },
+ "4": {
+  "name": "Mold Mitochondrial",
+  "amino_acids": "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG"
+  ],
+  "starts": [
+   "TTA",
+   "TTG",
+   "CTG",
+   "ATT",
+   "ATC",
+   "ATA",
+   "ATG",
+   "GTG"
+  ]
+ },
+ "5": {
+  "name": "Invertebrate Mitochondrial",
+  "amino_acids": "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIMMTTTTNNKKSSSSVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG"
+  ],
+  "starts": [
+   "TTG",
+   "ATT",
+   "ATC",
+   "ATA",
+   "ATG",
+   "GTG"
+  ]
+ },
+ "6": {
+  "name": "Ciliate Nuclear",
+  "amino_acids": "FFLLSSSSYYQQCC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TGA"
+  ],
+  "starts": [
+   "ATG"
+  ]
+ },
+ "9": {
+  "name": "Echinoderm Mitochondrial",
+  "amino_acids": "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIIMTTTTNNNKSSSSVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG"
+  ],
+  "starts": [
+   "ATG",
+   "GTG"
+  ]
+ },
+ "10": {
+  "name": "Euplotid Nuclear",
+  "amino_acids": "FFLLSSSSYY**CCCWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG"
+  ],
+  "starts": [
+   "ATG"
+  ]
+ },
+ "11": {
+  "name": "Bacterial",
+  "amino_acids": "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG",
+   "TGA"
+  ],
+  "starts": [
+   "TTG",
+   "CTG",
+   "ATT",
+   "ATC",
+   "ATA",
+   "ATG",
+   "GTG"
+  ]
+ },
+ "12": {
+  "name": "Alternative Yeast Nuclear",
+  "amino_acids": "FFLLSSSSYY**CC*WLLLSPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG",
+   "TGA"
+  ],
+  "starts": [
+   "CTG",
+   "ATG"
+  ]
+ },
+ "13": {
+  "name": "Ascidian Mitochondrial",
+  "amino_acids": "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIMMTTTTNNKKSSGGVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG"
+  ],
+  "starts": [
+   "TTG",
+   "ATA",
+   "ATG",
+   "GTG"
+  ]
+ },
+ "14": {
+  "name": "Alternative Flatworm Mitochondrial",
+  "amino_acids": "FFLLSSSSYYY*CCWWLLLLPPPPHHQQRRRRIIIMTTTTNNNKSSSSVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAG"
+  ],
+  "starts": [
+   "ATG"
+  ]
+ },
+ "15": {
+  "name": "Blepharisma Macronuclear",
+  "amino_acids": "FFLLSSSSYY*QCC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TGA"
+  ],
+  "starts": [
+   "ATG"
+  ]
+ },
+ "16": {
+  "name": "Chlorophycean Mitochondrial",
+  "amino_acids": "FFLLSSSSYY*LCC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TGA"
+  ],
+  "starts": [
+   "ATG"
+  ]
+ },
+ "21": {
+  "name": "Trematode Mitochondrial",
+  "amino_acids": "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIMMTTTTNNNKSSSSVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG"
+  ],
+  "starts": [
+   "ATG",
+   "GTG"
+  ]
+ },
+ "22": {
+  "name": "Scenedesmus obliquus Mitochondrial",
+  "amino_acids": "FFLLSS*SYY*LCC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TCA",
+   "TAA",
+   "TGA"
+  ],
+  "starts": [
+   "ATG"
+  ]
+ },
+ "23": {
+  "name": "Thraustochytrium Mitochondrial",
+  "amino_acids": "FF*LSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TTA",
+   "TAA",
+   "TAG",
+   "TGA"
+  ],
+  "starts": [
+   "ATT",
+   "ATG",
+   "GTG"
+  ]
+ },
+ "24": {
+  "name": "Pterobranchia Mitochondrial",
+  "amino_acids": "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSSKVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG"
+  ],
+  "starts": [
+   "TTG",
+   "CTG",
+   "ATG",
+   "GTG"
+  ]
+ },
+ "25": {
+  "name": "Candidate Division SR1",
+  "amino_acids": "FFLLSSSSYY**CCGWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG"
+  ],
+  "starts": [
+   "TTG",
+   "ATG",
+   "GTG"
+  ]
+ },
+ "26": {
+  "name": "Pachysolen tannophilus Nuclear",
+  "amino_acids": "FFLLSSSSYY**CC*WLLLAPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG",
+   "TGA"
+  ],
+  "starts": [
+   "CTG",
+   "ATG"
+  ]
+ },
+ "27": {
+  "name": "Karyorelict Nuclear",
+  "amino_acids": "FFLLSSSSYYQQCCWWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TGA"
+  ],
+  "starts": [
+   "ATG"
+  ]
+ },
+ "28": {
+  "name": "Condylostoma Nuclear",
+  "amino_acids": "FFLLSSSSYYQQCCWWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG",
+   "TGA"
+  ],
+  "starts": [
+   "ATG"
+  ]
+ },
+ "29": {
+  "name": "Mesodinium Nuclear",
+  "amino_acids": "FFLLSSSSYYYYCC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TGA"
+  ],
+  "starts": [
+   "ATG"
+  ]
+ },
+ "30": {
+  "name": "Peritrich Nuclear",
+  "amino_acids": "FFLLSSSSYYEECC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TGA"
+  ],
+  "starts": [
+   "ATG"
+  ]
+ },
+ "31": {
+  "name": "Blastocrithidia Nuclear",
+  "amino_acids": "FFLLSSSSYYEECCWWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TAG"
+  ],
+  "starts": [
+   "ATG"
+  ]
+ },
+ "32": {
+  "name": "Balanophoraceae Plastid",
+  "amino_acids": "FFLLSSSSYY*WCC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAA",
+   "TGA"
+  ],
+  "starts": [
+   "TTG",
+   "CTG",
+   "ATT",
+   "ATC",
+   "ATA",
+   "ATG",
+   "GTG"
+  ]
+ },
+ "33": {
+  "name": "Cephalodiscidae Mitochondrial",
+  "amino_acids": "FFLLSSSSYYY*CCWWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSSKVVVVAAAADDEEGGGG",
+  "stops": [
+   "TAG"
+  ],
+  "starts": [
+   "TTG",
+   "CTG",
+   "ATG",
+   "GTG"
+  ]
+ }
+}

@@ -1,0 +1,212 @@
+{
+ "name": "calibration_curve",
+ "version": "0.1.1",
+ "summary": "Instrument calibration: unweighted or weighted least-squares straight line (or quadratic) of response against standard concentration, with residuals, $R^2$, standard errors, detection and quantitation limits ($k s$ / slope), inverse prediction of an unknown with its confidence interval, and a lack-of-fit $F$ test from replicate standards. Student's $t$ and Fisher's $F$ are computed from the incomplete beta function; no table is stored.",
+ "command": ["{dir}/bin/bench-calibration-curve"],
+ "hash_files": ["{dir}/bin/bench-calibration-curve"],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "x": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 20000, "unit_from": "x_unit", "description": "Concentrations of the standards, one per reading; replicate readings repeat the concentration." },
+   "y": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 20000, "unit_from": "y_unit", "description": "Instrument response of each standard, paired with x." },
+   "x_unit": { "type": "string", "default": "1", "description": "Unit of concentration (e.g. \"mg/L\"); the concentration readings carry it. \"1\" for arbitrary units." },
+   "y_unit": { "type": "string", "default": "1", "description": "Unit of the response; the response readings carry it. \"1\" for arbitrary units (absorbance, counts, peak area)." },
+   "model": { "type": "string", "enum": ["linear", "quadratic"], "default": "linear", "description": "$y = a + b x$, or $y = a + b x + c x^2$." },
+   "weighting": { "type": "string", "enum": ["none", "1/x", "1/x^2", "1/y", "1/y^2", "custom"], "default": "none", "description": "Weights of the standards; they are rescaled so they sum to n (textbook convention)." },
+   "weights": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "unit": "1", "description": "With weighting=\"custom\": one weight per reading, e.g. $1/s_i^2$." },
+   "weight_unknown": { "type": "number", "exclusiveMinimum": 0, "unit": "1", "description": "With weighting=\"custom\": the weight of one reading of the unknown, on the scale of weights. Default: the mean weight." },
+   "y_unknown": { "type": "array", "items": { "type": "number" }, "maxItems": 1000, "unit_from": "y_unit", "description": "Replicate responses of the unknown sample ($m$ of them); its concentration is read from the curve." },
+   "confidence": { "type": "number", "default": 0.95, "minimum": 0.5, "maximum": 0.9999, "unit": "1", "description": "Two-sided confidence level for $t$ intervals and the lack-of-fit test ($\\alpha = 1 - \\text{confidence}$)." },
+   "lod_basis": { "type": "string", "enum": ["residual", "intercept", "blank"], "default": "residual", "description": "$\\sigma$ in $\\mathrm{LOD} = k_\\mathrm{lod}\\, \\sigma / b$: the residual standard deviation $s_{y/x}$, the standard error of the intercept, or blank_sd." },
+   "blank_sd": { "type": "number", "minimum": 0, "unit_from": "y_unit", "description": "Standard deviation of replicate blank readings, with lod_basis=\"blank\"." },
+   "k_lod": { "type": "number", "default": 3.3, "exclusiveMinimum": 0, "maximum": 100, "unit": "1", "description": "Detection-limit factor (ICH Q2: 3.3)." },
+   "k_loq": { "type": "number", "default": 10, "exclusiveMinimum": 0, "maximum": 1000, "unit": "1", "description": "Quantitation-limit factor (ICH Q2: 10)." }
+  },
+  "required": ["x", "y"]
+ },
+ "outputs": {
+  "model": { "description": "linear or quadratic" },
+  "equation": { "description": "the fitted curve as text" },
+  "intercept": { "unit_from": "y_unit", "description": "$a$" },
+  "slope": { "description": "$b$, in the unit of $y$ per unit of $x$ (sensitivity)" },
+  "quadratic": { "description": "$c$, in the unit of $y$ per unit of $x$ squared; null for a line" },
+  "se_intercept": { "unit_from": "y_unit" },
+  "se_slope": { "description": "in the unit of $y$ per unit of $x$" },
+  "se_quadratic": { "description": "in the unit of $y$ per unit of $x$ squared" },
+  "slope_ci_low": { "description": "in the unit of $y$ per unit of $x$" },
+  "slope_ci_high": { "description": "in the unit of $y$ per unit of $x$" },
+  "intercept_ci_low": { "unit_from": "y_unit" },
+  "intercept_ci_high": { "unit_from": "y_unit" },
+  "x_min": { "unit_from": "x_unit" },
+  "x_max": { "unit_from": "x_unit" },
+  "x_mean": { "unit_from": "x_unit", "description": "weighted mean concentration" },
+  "y_mean": { "unit_from": "y_unit", "description": "weighted mean response" },
+  "sxx": { "description": "weighted sum of squared deviations of $x$, unit of $x$ squared" },
+  "ss_residual": { "description": "weighted residual sum of squares, unit of $y$ squared" },
+  "residual_sd": { "unit_from": "y_unit", "description": "$s_{y/x} = \\sqrt{SS_\\mathrm{res} / (n - p)}$" },
+  "max_abs_residual": { "unit_from": "y_unit" },
+  "residuals": { "unit_from": "y_unit" },
+  "r2": { "unit": "1" },
+  "adjusted_r2": { "unit": "1" },
+  "t_critical": { "unit": "1", "description": "two-sided Student $t$ at the confidence level, $n - p$ degrees of freedom" },
+  "lod_sigma": { "unit_from": "y_unit" },
+  "lod": { "unit_from": "x_unit", "description": "detection limit $k_\\mathrm{lod}\\, \\sigma / |b|$" },
+  "loq": { "unit_from": "x_unit", "description": "quantitation limit $k_\\mathrm{loq}\\, \\sigma / |b|$" },
+  "y_unknown_mean": { "unit_from": "y_unit" },
+  "x_unknown": { "unit_from": "x_unit", "description": "$x_0 = (y_0 - a) / b$" },
+  "s_x_unknown": { "unit_from": "x_unit", "description": "$(s/b) \\sqrt{1/(m w_0) + 1/n + (y_0 - \\bar{y})^2 / (b^2 S_{xx})}$" },
+  "x_unknown_ci_low": { "unit_from": "x_unit" },
+  "x_unknown_ci_high": { "unit_from": "x_unit" },
+  "x_unknown_ci_half_width": { "unit_from": "x_unit" },
+  "x_unknown_rel_sd_pct": { "unit": "%" },
+  "weight_unknown_scaled": { "unit": "1" },
+  "g_factor": { "unit": "1", "description": "$(t s_b / b)^2$; above 0.05 the symmetric interval is approximate" },
+  "ss_pure_error": { "description": "unit of $y$ squared" },
+  "ss_lack_of_fit": { "description": "unit of $y$ squared" },
+  "lack_of_fit_f": { "unit": "1" },
+  "lack_of_fit_p": { "unit": "1" },
+  "lack_of_fit_significant": { "description": "true when $p < 1 - \\text{confidence}$; null when it cannot be tested" },
+  "point_count": { "unit": "1" },
+  "level_count": { "unit": "1" },
+  "degrees_of_freedom": { "unit": "1" },
+  "df_pure_error": { "unit": "1" },
+  "df_lack_of_fit": { "unit": "1" },
+  "unknown_replicates": { "unit": "1" },
+  "points": { "units": { "*.x": { "unit_from": "x_unit" }, "*.y": { "unit_from": "y_unit" }, "*.fitted": { "unit_from": "y_unit" }, "*.residual": { "unit_from": "y_unit" }, "*.weight": "1" } },
+  "all_ok": { "description": "no warnings" },
+  "warnings": {},
+  "notes": {},
+  "files": { "description": "out/points.csv (x, y, weight, fitted, residual, standardised residual) and out/curve.csv (fit with confidence band of the mean and prediction band of a single reading)" }
+ },
+ "replay_rel_tol": 1e-9,
+ "selftest": [
+  {
+   "name": "exact line $y = 2x + 1$ (closed form): slope 2, intercept 1, residuals 0, $R^2$ 1; inverse of $y_0 = 8$ is $x_0 = 3.5$ exactly (rounding tolerance only)",
+   "inputs": { "x": [0, 1, 2, 3, 4], "y": [1, 3, 5, 7, 9], "y_unknown": [8] },
+   "expect": {
+    "slope": { "value": 2.0, "rel_tol": 1e-12 },
+    "intercept": { "value": 1.0, "rel_tol": 1e-12 },
+    "max_abs_residual": { "value": 0.0, "abs_tol": 1e-12 },
+    "residual_sd": { "value": 0.0, "abs_tol": 1e-12 },
+    "r2": { "value": 1.0, "abs_tol": 1e-12 },
+    "x_unknown": { "value": 3.5, "rel_tol": 1e-12 },
+    "lod": { "value": 0.0, "abs_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "five-point set worked by hand with exact fractions ($S_{xx}=10$, $S_{xy}=98/5$): $b=49/25$, $a=11/50$, $SS_\\mathrm{res}=11/250$, $s=\\sqrt{11/750}$; $\\mathrm{LOD}=3.3s/b$, $\\mathrm{LOQ}=10s/b$; $t(0.975,3)$ from the closed-form $\\nu=3$ $t$ cdf; $x_0=(7-a)/b$ with the textbook $s_{x_0}$ (rel $10^{-9}$: exact arithmetic; $t$ from a root solve, rel $10^{-9}$)",
+   "inputs": { "x": [1, 2, 3, 4, 5], "y": [2.2, 4.1, 6.2, 7.9, 10.1], "y_unknown": [7.0] },
+   "expect": {
+    "slope": { "value": 1.96, "rel_tol": 1e-9 },
+    "intercept": { "value": 0.22, "rel_tol": 1e-9 },
+    "ss_residual": { "value": 0.044, "rel_tol": 1e-9 },
+    "residual_sd": { "value": 0.12110601416389967, "rel_tol": 1e-9 },
+    "se_slope": { "value": 0.038297084310253526, "rel_tol": 1e-9 },
+    "se_intercept": { "value": 0.1270170592217177, "rel_tol": 1e-9 },
+    "r2": { "value": 0.9988559542381695, "rel_tol": 1e-9 },
+    "lod": { "value": 0.20390298303105556, "rel_tol": 1e-9 },
+    "loq": { "value": 0.6178878273668351, "rel_tol": 1e-9 },
+    "t_critical": { "value": 3.182446305283706, "rel_tol": 1e-9 },
+    "x_unknown": { "value": 3.459183673469388, "rel_tol": 1e-9 },
+    "s_x_unknown": { "value": 0.06827828143717289, "rel_tol": 1e-9 },
+    "x_unknown_ci_half_width": { "value": 0.21729196449085192, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "four standards, dof 2, unknown read twice ($m=2$): $b=24/25$, $a=3/50$, $SS_\\mathrm{res}=4/125$; $t(0.975,2)=0.95/\\sqrt{2 \\cdot 0.975 \\cdot 0.025}$ in closed form; $x_0=2.125$ and $s_{x_0}$ with $1/m$ (rel $10^{-9}$)",
+   "inputs": { "x": [0, 1, 2, 3], "y": [0.1, 0.9, 2.1, 2.9], "y_unknown": [2.0, 2.2] },
+   "expect": {
+    "slope": { "value": 0.96, "rel_tol": 1e-9 },
+    "intercept": { "value": 0.06, "rel_tol": 1e-9 },
+    "residual_sd": { "value": 0.12649110640673517, "rel_tol": 1e-9 },
+    "t_critical": { "value": 4.302652729749464, "rel_tol": 1e-9 },
+    "x_unknown": { "value": 2.125, "rel_tol": 1e-9 },
+    "s_x_unknown": { "value": 0.11990483784605561, "rel_tol": 1e-9 },
+    "x_unknown_ci_low": { "value": 1.609091122131502, "rel_tol": 1e-9 },
+    "x_unknown_ci_high": { "value": 2.640908877868498, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "weighted line, weights 4:3:2:1 rescaled to sum $n$ (exact fractions): $\\bar{x}_w=2$, $b=47/50$, $a=1/5$, $SS_{\\mathrm{res},w}=9/125$, $s_b=s/2$, $s_a=s\\sqrt{1/4+1}$; unknown $y_0=3$ with weight 3 $\\to x_0=(3-a)/b$ and weighted $s_{x_0}$ (rel $10^{-9}$)",
+   "inputs": { "x": [1, 2, 3, 4], "y": [1.2, 1.9, 3.2, 3.9], "weighting": "custom", "weights": [4, 3, 2, 1], "weight_unknown": 3, "y_unknown": [3.0] },
+   "expect": {
+    "slope": { "value": 0.94, "rel_tol": 1e-9 },
+    "intercept": { "value": 0.2, "rel_tol": 1e-9 },
+    "residual_sd": { "value": 0.18973665961010275, "rel_tol": 1e-9 },
+    "se_slope": { "value": 0.09486832980505137, "rel_tol": 1e-9 },
+    "se_intercept": { "value": 0.21213203435596426, "rel_tol": 1e-9 },
+    "x_unknown": { "value": 2.978723404255319, "rel_tol": 1e-9 },
+    "s_x_unknown": { "value": 0.2321516835237149, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "lack of fit, duplicates at 3 levels: $SS_\\mathrm{pe}=6/100$, $SS_\\mathrm{lof}=1/3$, $F(1,3)=50/3$; $p$ from $F(1,3)=t(3)^2$ and the closed-form $\\nu=3$ $t$ cdf (rel $10^{-9}$)",
+   "inputs": { "x": [1, 1, 2, 2, 3, 3], "y": [1.1, 0.9, 2.6, 2.4, 3.1, 2.9] },
+   "expect": {
+    "slope": { "value": 1.0, "rel_tol": 1e-9 },
+    "intercept": { "value": 0.16666666666666666, "rel_tol": 1e-9 },
+    "ss_pure_error": { "value": 0.06, "rel_tol": 1e-9 },
+    "ss_lack_of_fit": { "value": 0.3333333333333333, "rel_tol": 1e-9 },
+    "lack_of_fit_f": { "value": 16.666666666666668, "rel_tol": 1e-9 },
+    "lack_of_fit_p": { "value": 0.02654788546719944, "rel_tol": 1e-8 },
+    "lack_of_fit_significant": { "equals": true }
+   }
+  },
+  {
+   "name": "exact quadratic $y = 1 + 2x + 0.5x^2$ (closed form): coefficients recovered, $y_0 = 11.5$ inverts to the root $x_0 = 3$; $t(0.975, \\nu=1) = \\tan(0.475 \\pi) = 12.7062\\ldots$ (Cauchy, closed form)",
+   "inputs": { "x": [0, 1, 2, 3], "y": [1, 3.5, 7, 11.5], "model": "quadratic", "y_unknown": [11.5] },
+   "expect": {
+    "intercept": { "value": 1.0, "rel_tol": 1e-10 },
+    "slope": { "value": 2.0, "rel_tol": 1e-10 },
+    "quadratic": { "value": 0.5, "rel_tol": 1e-10 },
+    "x_unknown": { "value": 3.0, "rel_tol": 1e-10 },
+    "t_critical": { "value": 12.706204736174696, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "blank-based limits on the five-point set: $\\mathrm{LOD} = 3.3 \\times 0.05 / 1.96$, $\\mathrm{LOQ} = 10 \\times 0.05 / 1.96$ (closed form, rel $10^{-9}$)",
+   "inputs": { "x": [1, 2, 3, 4, 5], "y": [2.2, 4.1, 6.2, 7.9, 10.1], "lod_basis": "blank", "blank_sd": 0.05 },
+   "expect": {
+    "lod": { "value": 0.08418367346938777, "rel_tol": 1e-9 },
+    "loq": { "value": 0.25510204081632654, "rel_tol": 1e-9 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Calibration curve",
+  "verdict": { "ok": "all_ok", "warnings": "warnings", "pass": "Calibration usable: no warnings", "fail": "{n} warning(s) on this calibration", "detail": { "key": "r2", "label": "R²", "digits": 5 } },
+  "key": [
+   { "key": "equation", "label": "Fit" },
+   { "key": "slope", "label": "Sensitivity (slope b)", "digits": 5 },
+   { "key": "intercept", "label": "Intercept a", "digits": 4 },
+   { "key": "r2", "label": "R²", "digits": 6 },
+   { "key": "residual_sd", "label": "Residual SD s_y/x", "digits": 4 },
+   { "key": "lod", "label": "Detection limit (LOD)", "digits": 4 },
+   { "key": "loq", "label": "Quantitation limit (LOQ)", "digits": 4 },
+   { "key": "x_unknown", "label": "Unknown concentration x0", "digits": 5 },
+   { "key": "x_unknown_ci_half_width", "label": "± (confidence interval)", "digits": 3 },
+   { "key": "x_unknown_rel_sd_pct", "label": "Relative SD of x0", "unit": "%", "digits": 3 },
+   { "key": "lack_of_fit_p", "label": "Lack-of-fit p", "digits": 3 }
+  ],
+  "tables": [
+   { "key": "points", "title": "Standards and residuals", "row": "Point",
+     "columns": [
+      { "key": "x", "label": "x", "digits": 5 },
+      { "key": "y", "label": "y", "digits": 5 },
+      { "key": "fitted", "label": "Fitted", "digits": 5 },
+      { "key": "residual", "label": "Residual", "digits": 3 },
+      { "key": "weight", "label": "Weight", "digits": 3 }
+     ] }
+  ],
+  "levers": [
+   { "key": "model", "label": "Model" },
+   { "key": "weighting", "label": "Weighting" },
+   { "key": "y_unknown", "label": "Unknown responses" },
+   { "key": "confidence", "label": "Confidence" },
+   { "key": "lod_basis", "label": "LOD basis" }
+  ],
+  "notes": ["Concentrations and responses carry the units given in x_unit and y_unit; the slope is in y per x.", "Curves with confidence and prediction bands are in out/curve.csv; points and standardised residuals in out/points.csv."]
+ }
+}

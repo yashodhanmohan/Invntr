@@ -1,0 +1,89 @@
+{
+ "name": "servo_control",
+ "version": "0.1.1",
+ "summary": "Generic closed-loop PID electromechanical actuator simulator (RK4) with torque saturation, anti-windup, viscous damping, and load torque: computes rise time, 2% settling time, percent overshoot, steady-state error, peak torque, and mechanical energy. Writes response.csv and plot.png.",
+ "command": [
+  "{dir}/bin/bench-servo-control"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-servo-control"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "inertia_kg_m2": { "type": "number", "unit": "kg m^2", "default": 0.005 },
+   "viscous_damping_Nm_s_per_rad": { "type": "number", "unit": "N m s/rad", "default": 0.01 },
+   "kp": { "type": "number", "unit": "1", "default": 5.0 },
+   "ki": { "type": "number", "unit": "1", "default": 0.0 },
+   "kd": { "type": "number", "unit": "1", "default": 0.3 },
+   "max_torque_Nm": { "type": "number", "unit": "N m", "default": 1000.0 },
+   "load_torque_Nm": { "type": "number", "unit": "N m", "default": 0.0 },
+   "target_rad": { "type": "number", "unit": "rad", "default": 1.0 },
+   "duration_s": { "type": "number", "unit": "s", "default": 2.0 },
+   "dt_s": { "type": "number", "unit": "s", "default": 0.0005 }
+  }
+ },
+ "outputs": {
+  "final_position_rad": { "unit": "rad" },
+  "steady_state_error_rad": { "unit": "rad" },
+  "overshoot_pct": { "unit": "%" },
+  "rise_time_s": { "unit": "s" },
+  "settling_time_2pct_s": { "unit": "s" },
+  "peak_torque_Nm": { "unit": "N m" },
+  "saturation_pct": { "unit": "%" },
+  "mechanical_energy_J": { "unit": "J" },
+  "closed_loop_wn_rad_s": { "unit": "rad/s" },
+  "closed_loop_zeta": { "unit": "1" },
+  "response.csv": {},
+  "plot.png": {}
+ },
+ "replay_rel_tol": 1e-10,
+ "selftest": [
+  {
+   "name": "critically damped PD ($J = 1$, kp=100, kd=20 $\\to \\omega_n = 10$, $\\zeta = 1.0$): 0% overshoot, exact settling",
+   "inputs": {
+    "inertia_kg_m2": 1.0,
+    "viscous_damping_Nm_s_per_rad": 0.0,
+    "kp": 100.0,
+    "ki": 0.0,
+    "kd": 20.0,
+    "target_rad": 1.0,
+    "duration_s": 2.0
+   },
+   "expect": {
+    "closed_loop_wn_rad_s": { "value": 10.0, "abs_tol": 1e-9 },
+    "closed_loop_zeta": { "value": 1.0, "abs_tol": 1e-9 },
+    "overshoot_pct": { "value": 0.0, "abs_tol": 1e-6 },
+    "steady_state_error_rad": { "value": 0.0, "abs_tol": 1e-5 }
+   }
+  },
+  {
+   "name": "underdamped PD ($\\zeta = 0.5$) matches exact analytical overshoot $\\exp(-\\pi/\\sqrt{3}) = 16.303$%",
+   "inputs": {
+    "inertia_kg_m2": 1.0,
+    "viscous_damping_Nm_s_per_rad": 0.0,
+    "kp": 100.0,
+    "ki": 0.0,
+    "kd": 10.0,
+    "target_rad": 1.0,
+    "duration_s": 2.0
+   },
+   "expect": {
+    "closed_loop_zeta": { "value": 0.5, "abs_tol": 1e-9 },
+    "overshoot_pct": { "value": 16.30335, "abs_tol": 0.05 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Closed-loop actuator control",
+  "key": [
+   { "key": "settling_time_2pct_s", "label": "Settling time (2%)", "unit": "s", "digits": 3 },
+   { "key": "overshoot_pct", "label": "Overshoot", "unit": "%", "digits": 3 },
+   { "key": "peak_torque_Nm", "label": "Peak torque", "unit": "N m", "digits": 3 },
+   { "key": "closed_loop_zeta", "label": "Damping ratio", "digits": 3 }
+  ],
+  "inputs": ["inertia_kg_m2", "kp", "ki", "kd", "max_torque_Nm"]
+ }
+}

@@ -1,0 +1,55 @@
+{
+ "name": "kabsch_align",
+ "version": "0.1.1",
+ "summary": "Exact Horn quaternion Kabsch 3D superposition of two protein structures (CA atoms): RMSD (Å), TM-score, GDT-TS, rotation matrix, translation vector, and superposed 3D scene.glb.",
+ "command": [
+  "{dir}/bin/bench-kabsch-align"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-kabsch-align"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mobile_text": { "type": "string" },
+   "mobile_file": { "type": "string", "format": "bench-file" },
+   "reference_text": { "type": "string" },
+   "reference_file": { "type": "string", "format": "bench-file" },
+   "chain": { "type": "string" }
+  }
+ },
+ "outputs": {
+  "aligned_residues": { "unit": "1" },
+  "rmsd_A": { "unit": "Å" },
+  "tm_score": { "unit": "1" },
+  "gdt_ts": { "unit": "1" },
+  "max_deviation_A": { "unit": "Å" },
+  "scene.glb": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "rigid $90^\\circ$ rotation + translation recovers RMSD = 0.0 Å and TM-score = 1.0",
+   "inputs": {
+    "reference_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 90.00           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00 90.00           C\nATOM      3  CA  ALA A   3       3.800   3.800   0.000  1.00 90.00           C\nATOM      4  CA  ALA A   4       3.800   3.800   3.800  1.00 90.00           C\n",
+    "mobile_text": "ATOM      1  CA  ALA A   1      10.000  -5.000   3.000  1.00 90.00           C\nATOM      2  CA  ALA A   2      10.000  -1.200   3.000  1.00 90.00           C\nATOM      3  CA  ALA A   3       6.200  -1.200   3.000  1.00 90.00           C\nATOM      4  CA  ALA A   4       6.200  -1.200   6.800  1.00 90.00           C\n"
+   },
+   "expect": {
+    "rmsd_A": { "value": 0.0, "abs_tol": 1e-6 },
+    "tm_score": { "value": 1.0, "abs_tol": 1e-6 },
+    "gdt_ts": { "value": 1.0, "abs_tol": 1e-6 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Kabsch 3D structural alignment",
+  "key": [
+   { "key": "rmsd_A", "label": "RMSD", "unit": "Å", "digits": 4 },
+   { "key": "tm_score", "label": "TM-score", "digits": 4 },
+   { "key": "gdt_ts", "label": "GDT-TS", "digits": 4 },
+   { "key": "aligned_residues", "label": "Residues", "digits": 5 }
+  ]
+ }
+}

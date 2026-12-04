@@ -1,0 +1,58 @@
+{
+ "name": "plddt_analyze",
+ "version": "0.1.1",
+ "summary": "Analyzes AlphaFold pLDDT confidence scores from PDB/mmCIF B-factors: mean/median pLDDT, 4-band confidence fractions, contiguous disordered spans ($<50$) and confident domains ($\\ge 70$), plus a pLDDT-colored 3D scene.glb.",
+ "command": [
+  "{dir}/bin/bench-plddt-analyze"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-plddt-analyze"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "structure_text": { "type": "string" },
+   "structure_file": { "type": "string", "format": "bench-file" },
+   "chain": { "type": "string" }
+  }
+ },
+ "outputs": {
+  "residue_count": { "unit": "1" },
+  "mean_plddt": { "unit": "1" },
+  "median_plddt": { "unit": "1" },
+  "very_high_pct": { "unit": "%" },
+  "confident_pct": { "unit": "%" },
+  "low_pct": { "unit": "%" },
+  "disordered_pct": { "unit": "%" },
+  "disordered_region_count": { "unit": "1" },
+  "confident_domain_count": { "unit": "1" },
+  "scene.glb": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "6 residues [95,92,78,42,35,85] $\\to$ mean 71.167, 33.33% disordered, 1 disordered span",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 95.00           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00 92.00           C\nATOM      3  CA  ALA A   3       7.600   0.000   0.000  1.00 78.00           C\nATOM      4  CA  ALA A   4      11.400   0.000   0.000  1.00 42.00           C\nATOM      5  CA  ALA A   5      15.200   0.000   0.000  1.00 35.00           C\nATOM      6  CA  ALA A   6      19.000   0.000   0.000  1.00 85.00           C\n"
+   },
+   "expect": {
+    "mean_plddt": { "value": 71.166667, "abs_tol": 1e-4 },
+    "very_high_pct": { "value": 33.333333, "abs_tol": 1e-3 },
+    "disordered_pct": { "value": 33.333333, "abs_tol": 1e-3 },
+    "disordered_region_count": { "equals": 1 },
+    "confident_domain_count": { "equals": 2 }
+   }
+  }
+ ],
+ "present": {
+  "title": "AlphaFold pLDDT confidence",
+  "key": [
+   { "key": "mean_plddt", "label": "Mean pLDDT", "digits": 4 },
+   { "key": "very_high_pct", "label": "Very high (>=90)", "unit": "%", "digits": 3 },
+   { "key": "disordered_pct", "label": "Disordered (<50)", "unit": "%", "digits": 3 },
+   { "key": "confident_domain_count", "label": "Confident domains", "digits": 3 }
+  ]
+ }
+}

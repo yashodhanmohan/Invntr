@@ -1,0 +1,119 @@
+{
+ "name": "potion",
+ "version": "0.1.0",
+ "summary": "PotionCraft's chemistry engine: draw structures and reactions from SMILES, formula and masses, reaction tables (mmol, equivalents, limiting reagent, yield), MOL/SD/SVG/PNG export, 1D NMR processing. Runs a batch of engine commands on one document (new, smiles, or a staged file); commands=\"<filter>\" lists them with parameters. Save under out/.",
+ "command": [
+  "{dir}/bin/bench-potion"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-potion"
+ ],
+ "timeout_s": 300,
+ "estimate_s": 1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "steps": {
+    "type": "array",
+    "description": "Commands in order: [{\"id\": \"draw.reactionSmiles\", \"params\": {\"text\": \"A.B>>C\"}}, {\"id\": \"reaction.setAmount\", \"params\": {\"row\": 0, \"massMg\": 500, \"reference\": true}}, {\"id\": \"reaction.table\"}, ...]"
+   },
+   "smiles": {
+    "type": "string",
+    "description": "Start from this structure instead of an empty document."
+   },
+   "open": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "Start from a staged file (.potion, .mol, .sdf, ...)."
+   },
+   "save": {
+    "type": "string",
+    "description": "Save the document after the steps, e.g. out/route.potion."
+   },
+   "commands": {
+    "type": "string",
+    "description": "List the engine's commands whose id contains this text instead of running steps."
+   }
+  }
+ },
+ "outputs": {
+  "completed": {},
+  "results": {
+   "note": "one per step"
+  },
+  "batch.json": {},
+  "out/*": {}
+ },
+ "selftest": [
+  {
+   "name": "aspirin from 1.000 g salicylic acid (138.122 g/mol): 7.240 mmol; 1.000 g aspirin back is a 76.7 % yield",
+   "inputs": {
+    "steps": [
+     {
+      "id": "draw.reactionSmiles",
+      "params": {
+       "text": "OC(=O)c1ccccc1O.CC(=O)OC(C)=O>>CC(=O)Oc1ccccc1C(=O)O"
+      }
+     },
+     {
+      "id": "reaction.setAmount",
+      "params": {
+       "row": 0,
+       "massMg": 1000,
+       "reference": true
+      }
+     },
+     {
+      "id": "reaction.setAmount",
+      "params": {
+       "row": 2,
+       "obtainedMg": 1000
+      }
+     },
+     {
+      "id": "reaction.table",
+      "params": {}
+     }
+    ]
+   },
+   "expect": {
+    "results.3.rows.0.mw": {
+     "value": 138.122,
+     "abs_tol": 0.005
+    },
+    "results.3.rows.0.mmol": {
+     "value": 7.24,
+     "abs_tol": 0.001
+    },
+    "results.3.rows.2.formula": {
+     "equals": "C9H8O4"
+    },
+    "results.3.rows.2.yield": {
+     "value": 76.7,
+     "abs_tol": 0.1
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Chemistry batch",
+  "verdict": {
+   "ok": {
+    "key": "failed",
+    "equals": null
+   },
+   "pass": "Every step ran",
+   "fail": "A step failed"
+  },
+  "key": [
+   {
+    "key": "completed",
+    "label": "Steps run",
+    "digits": 6
+   }
+  ],
+  "notes": [
+   "Each step's result is under Details: Readings."
+  ]
+ }
+}

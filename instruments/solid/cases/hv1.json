@@ -1,0 +1,83 @@
+{
+ "name": "HV-1 motor vibration harvester",
+ "about": "From SciCraft/designs/HV-1 (README and HV-1-drawing.pdf). Assembly frame: the frame's corner at the origin, x along its 70 mm length, y across (30 mm, the strip's flex direction), z up (20 mm). The strip is shown flat (as cut), straight between the clamp edges, not buckled. Choices the drawing leaves open are listed in NOTES.md.",
+ "parameters": {
+  "t": 0.080,
+  "strip_L": 60,
+  "strip_W": 10,
+  "hole_d": 2.2,
+  "hole_end": 2.5,
+  "hole_y1": 2.5,
+  "hole_y2": 7.5,
+  "gap": 49.5,
+  "alpha": 6.0,
+  "FL": 70, "FW": 30, "FH": 20,
+  "wall_end": 3, "wall_side": 2, "floor": 4, "mount_d": 3.4,
+  "CL": 6, "CW": 12, "CH": 16, "seat_depth": 5,
+  "R": 5.6, "ML": 10,
+  "zc": "floor + CH / 2"
+ },
+ "parts": {
+  "strip": {
+   "material": "1.4310 spring stainless, cold rolled",
+   "density_g_cm3": 7.9,
+   "color": [200, 205, 212],
+   "features": [
+    {"op": "box", "size": ["strip_L", "strip_W", "t"]},
+    {"op": "hole", "at": ["hole_end", "hole_y1", "t"], "diameter": "hole_d"},
+    {"op": "hole", "at": ["hole_end", "hole_y2", "t"], "diameter": "hole_d"},
+    {"op": "hole", "at": ["strip_L - hole_end", "hole_y1", "t"], "diameter": "hole_d"},
+    {"op": "hole", "at": ["strip_L - hole_end", "hole_y2", "t"], "diameter": "hole_d"}
+   ]
+  },
+  "frame": {
+   "material": "aluminium 6061-T6",
+   "density_g_cm3": 2.70,
+   "features": [
+    {"op": "box", "size": ["FL", "FW", "FH"]},
+    {"op": "box", "mode": "cut", "corner": ["wall_end", "wall_side", "floor"], "size": ["FL - 2 * wall_end", "FW - 2 * wall_side", "FH - floor + 1"]},
+    {"op": "hole", "at": [15, 6, "floor"], "diameter": "mount_d"},
+    {"op": "hole", "at": [55, 6, "floor"], "diameter": "mount_d"},
+    {"op": "hole", "at": [15, 24, "floor"], "diameter": "mount_d"},
+    {"op": "hole", "at": [55, 24, "floor"], "diameter": "mount_d"}
+   ]
+  },
+  "clamp": {
+   "material": "steel, hardened and ground",
+   "density_g_cm3": 7.85,
+   "color": [150, 156, 166],
+   "features": [
+    {"op": "box", "corner": ["-CL", "-CW / 2", 0], "size": ["CL", "CW", "CH"]},
+    {"op": "extrude", "mode": "cut", "origin": [0, 0, -1], "distance": "CH + 2",
+     "profile": [
+      ["0.5 * cos(alpha) - t / 2 * sin(alpha)", "0.5 * sin(alpha) + t / 2 * cos(alpha)"],
+      ["-seat_depth * cos(alpha) - t / 2 * sin(alpha)", "-seat_depth * sin(alpha) + t / 2 * cos(alpha)"],
+      ["-seat_depth * cos(alpha) + t / 2 * sin(alpha)", "-seat_depth * sin(alpha) - t / 2 * cos(alpha)"],
+      ["0.5 * cos(alpha) + t / 2 * sin(alpha)", "0.5 * sin(alpha) - t / 2 * cos(alpha)"]
+     ]},
+    {"op": "cylinder", "mode": "cut", "diameter": "hole_d", "height": "2 * CW",
+     "base": ["-hole_end * cos(alpha) + CW * sin(alpha)", "-hole_end * sin(alpha) - CW * cos(alpha)", "zc - floor - strip_W / 2 + hole_y1"],
+     "axis": ["-sin(alpha)", "cos(alpha)", 0]},
+    {"op": "cylinder", "mode": "cut", "diameter": "hole_d", "height": "2 * CW",
+     "base": ["-hole_end * cos(alpha) + CW * sin(alpha)", "-hole_end * sin(alpha) - CW * cos(alpha)", "zc - floor - strip_W / 2 + hole_y2"],
+     "axis": ["-sin(alpha)", "cos(alpha)", 0]}
+   ]
+  },
+  "tip_mass": {
+   "material": "tungsten heavy alloy W90",
+   "density_g_cm3": 17.0,
+   "features": [
+    {"op": "cylinder", "radius": "R", "height": "ML"},
+    {"op": "box", "mode": "cut", "corner": ["-R - 1", "-R - 1", -1], "size": ["2 * R + 2", "R + 1", "ML + 2"]}
+   ]
+  }
+ },
+ "assembly": [
+  {"name": "frame", "part": "frame"},
+  {"name": "clamp_left", "part": "clamp", "position": ["FL / 2 - gap / 2", "FW / 2", "floor"]},
+  {"name": "clamp_right", "part": "clamp", "rotate": [{"axis": "Z", "deg": 180}], "position": ["FL / 2 + gap / 2", "FW / 2", "floor"]},
+  {"name": "strip", "part": "strip", "rotate": [{"axis": "X", "deg": 90}], "position": ["FL / 2 - strip_L / 2", "FW / 2 + t / 2", "zc - strip_W / 2"]},
+  {"name": "tip_mass_front", "part": "tip_mass", "position": ["FL / 2", "FW / 2 + t / 2", "zc - ML / 2"]},
+  {"name": "tip_mass_back", "part": "tip_mass", "rotate": [{"axis": "Z", "deg": 180}], "position": ["FL / 2", "FW / 2 - t / 2", "zc - ML / 2"]}
+ ]
+}

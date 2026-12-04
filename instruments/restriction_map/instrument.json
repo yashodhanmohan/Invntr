@@ -1,0 +1,1003 @@
+{
+ "name": "restriction_map",
+ "version": "0.1.1",
+ "summary": "Restriction digest of one DNA sequence, linear or circular, with named enzymes (66 common sites built in, IUPAC degenerate codes, type IIS enzymes that cut outside their site, custom sites): every cut on both strands, overhang type and sequence, fragments in map order and by size, single cutters and non-cutters, and a gel-like band table that says which fragments would run together. It finds sites by exact matching on both strands; it knows nothing of methylation, star activity or buffer.",
+ "command": [
+  "{dir}/bin/bench-restriction-map"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-restriction-map"
+ ],
+ "timeout_s": 120,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "sequence": {
+    "type": "string",
+    "description": "DNA, plain or one FASTA or GenBank record; A C G T (U read as T) and IUPAC codes; white space and digits are ignored. Up to 5 000 000 bases. A second FASTA record is refused. An ambiguous base matches a site only if every expansion fits."
+   },
+   "sequence_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "A staged FASTA, GenBank or plain-text file with one sequence, used when sequence is empty."
+   },
+   "topology": {
+    "type": "string",
+    "enum": [
+     "linear",
+     "circular"
+    ],
+    "default": "linear",
+    "description": "circular: sites across the origin are found and $n$ cuts give $n$ fragments."
+   },
+   "enzymes": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "default": [
+     "EcoRI",
+     "BamHI",
+     "HindIII"
+    ],
+    "description": "Built-in enzyme names (case ignored), or [\"all\"] for every built-in one."
+   },
+   "custom_sites": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "default": [],
+    "description": "Extra sites as \"Name=SITE\": IUPAC letters with ^ at the top-strand cut (G^AATTC), _ at the bottom-strand cut for a non-palindromic site (GAGTCNNNN^N_), or SITE(a/b) for cuts a and b bases past the site on top and bottom strand (GGTCTC(1/5))."
+   },
+   "resolution_pct": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 50,
+    "default": 5,
+    "unit": "%",
+    "description": "Fragments whose sizes differ by less than this share of the larger one are reported as one gel band."
+   }
+  }
+ },
+ "outputs": {
+  "length_bp": {
+   "unit": "1",
+   "description": "sequence length, base pairs"
+  },
+  "gc_percent": {
+   "unit": "%"
+  },
+  "n_enzymes": {
+   "unit": "1"
+  },
+  "n_cuts": {
+   "unit": "1",
+   "description": "distinct top-strand cut positions, all enzymes together"
+  },
+  "n_fragments": {
+   "unit": "1",
+   "description": "0 for an uncut circle"
+  },
+  "fragments_bp": {
+   "unit": "1",
+   "description": "combined digest, largest first, base pairs"
+  },
+  "fragments_in_order_bp": {
+   "unit": "1",
+   "description": "combined digest in map order, base pairs"
+  },
+  "sum_fragments_bp": {
+   "unit": "1"
+  },
+  "largest_fragment_bp": {
+   "unit": "1"
+  },
+  "smallest_fragment_bp": {
+   "unit": "1"
+  },
+  "n_bands": {
+   "unit": "1"
+  },
+  "enzymes": {
+   "units": {
+    "*.overhang_nt": "1",
+    "*.n_cuts": "1",
+    "*.cuts_top_after_bp": "1",
+    "*.cuts_bottom_after_bp": "1",
+    "*.fragments_bp": "1"
+   },
+   "description": "Per enzyme alone: site, cuts as 'after base p' (1-based, top-strand numbering) on each strand, overhang, its own fragments largest first."
+  },
+  "cuts": {
+   "units": {
+    "*.site_start_bp": "1",
+    "*.cut_top_after_bp": "1",
+    "*.cut_bottom_after_bp": "1"
+   },
+   "description": "Every cut in map order (first 2000; all in out/cuts.csv). strand: + site on top, - on bottom, both palindromic."
+  },
+  "fragments": {
+   "units": {
+    "*.start_bp": "1",
+    "*.end_bp": "1",
+    "*.size_bp": "1"
+   },
+   "description": "Combined digest in map order (first 2000; all in out/fragments.csv)."
+  },
+  "gel": {
+   "units": {
+    "*.size_bp": "1",
+    "*.smallest_bp": "1",
+    "*.fragments": "1",
+    "*.mass_fraction": "1"
+   },
+   "description": "Bands largest first; mass_fraction is the share of the DNA in the band."
+  },
+  "files": {
+   "description": "out/cuts.csv, out/fragments.csv, out/gel.csv"
+  }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "site placement by hand, EcoRI G^AATTC on a linear 50-mer with sites starting at bases 11 and 37: top strand cut after 11 and 37, bottom after 15 and 41 (4-nt 5' overhang AATT); a palindromic site is counted once (2 cuts, not 4); linear $n$ cuts give $n + 1 = 3$ fragments of 11, 26, 13 bp summing to 50 (exact counts)",
+   "inputs": {
+    "sequence": "CCCCCCCCCCGAATTCCCCCCCCCCCCCCCCCCCCCGAATTCCCCCCCCC",
+    "enzymes": [
+     "EcoRI"
+    ],
+    "topology": "linear"
+   },
+   "expect": {
+    "length_bp": {
+     "equals": 50
+    },
+    "n_cuts": {
+     "equals": 2
+    },
+    "n_fragments": {
+     "equals": 3
+    },
+    "fragments_in_order_bp": {
+     "equals": [
+      11,
+      26,
+      13
+     ]
+    },
+    "sum_fragments_bp": {
+     "equals": 50
+    },
+    "enzymes.EcoRI.cuts_top_after_bp": {
+     "equals": [
+      11,
+      37
+     ]
+    },
+    "enzymes.EcoRI.cuts_bottom_after_bp": {
+     "equals": [
+      15,
+      41
+     ]
+    },
+    "enzymes.EcoRI.overhang_type": {
+     "equals": "5'"
+    },
+    "enzymes.EcoRI.overhang_nt": {
+     "equals": 4
+    },
+    "enzymes.EcoRI.palindromic": {
+     "equals": true
+    },
+    "cuts.0.overhang": {
+     "equals": "AATT"
+    },
+    "non_cutters": {
+     "equals": []
+    },
+    "single_cutters": {
+     "equals": []
+    }
+   }
+  },
+  {
+   "name": "the same 50-mer as a circle: $n = 2$ cuts give $n = 2$ fragments, $37 - 11 = 26$ bp and $50 - 26 = 24$ bp (exact counts)",
+   "inputs": {
+    "sequence": "CCCCCCCCCCGAATTCCCCCCCCCCCCCCCCCCCCCGAATTCCCCCCCCC",
+    "enzymes": [
+     "EcoRI"
+    ],
+    "topology": "circular"
+   },
+   "expect": {
+    "n_cuts": {
+     "equals": 2
+    },
+    "n_fragments": {
+     "equals": 2
+    },
+    "fragments_bp": {
+     "equals": [
+      26,
+      24
+     ]
+    },
+    "sum_fragments_bp": {
+     "equals": 50
+    },
+    "enzymes.EcoRI.cuts_top_after_bp": {
+     "equals": [
+      11,
+      37
+     ]
+    }
+   }
+  },
+  {
+   "name": "site across the origin of a 20-bp circle (AATTC...G, the G is base 20): one EcoRI cut after base 20 on top and after base 4 on the bottom strand, the circle opens to one 20-bp fragment (exact counts)",
+   "inputs": {
+    "sequence": "AATTCCCCCCCCCCCCCCCG",
+    "enzymes": [
+     "EcoRI"
+    ],
+    "topology": "circular"
+   },
+   "expect": {
+    "n_cuts": {
+     "equals": 1
+    },
+    "n_fragments": {
+     "equals": 1
+    },
+    "fragments_bp": {
+     "equals": [
+      20
+     ]
+    },
+    "enzymes.EcoRI.cuts_top_after_bp": {
+     "equals": [
+      20
+     ]
+    },
+    "enzymes.EcoRI.cuts_bottom_after_bp": {
+     "equals": [
+      4
+     ]
+    },
+    "cuts.0.overhang": {
+     "equals": "AATT"
+    },
+    "single_cutters": {
+     "equals": [
+      "EcoRI"
+     ]
+    }
+   }
+  },
+  {
+   "name": "the same 20-mer read as linear has no complete site: 0 cuts, 1 fragment of 20 bp, EcoRI a non-cutter (exact counts)",
+   "inputs": {
+    "sequence": "AATTCCCCCCCCCCCCCCCG",
+    "enzymes": [
+     "EcoRI"
+    ],
+    "topology": "linear"
+   },
+   "expect": {
+    "n_cuts": {
+     "equals": 0
+    },
+    "n_fragments": {
+     "equals": 1
+    },
+    "fragments_bp": {
+     "equals": [
+      20
+     ]
+    },
+    "non_cutters": {
+     "equals": [
+      "EcoRI"
+     ]
+    }
+   }
+  },
+  {
+   "name": "overhang types from the textbook sites, one site each on a linear 34-mer: EcoRI G^AATTC at 5 cuts after 5/9 (5' overhang, 4 nt), PstI CTGCA^G at 15 cuts after 19/15 (3' overhang, 4 nt, TGCA), EcoRV GAT^ATC at 25 cuts after 27/27 (blunt); fragments 5, 14, 8, 7 bp (exact counts)",
+   "inputs": {
+    "sequence": "AAAAGAATTCAAAACTGCAGAAAAGATATCAAAA",
+    "enzymes": [
+     "EcoRI",
+     "PstI",
+     "EcoRV"
+    ]
+   },
+   "expect": {
+    "n_cuts": {
+     "equals": 3
+    },
+    "n_fragments": {
+     "equals": 4
+    },
+    "fragments_in_order_bp": {
+     "equals": [
+      5,
+      14,
+      8,
+      7
+     ]
+    },
+    "fragments_bp": {
+     "equals": [
+      14,
+      8,
+      7,
+      5
+     ]
+    },
+    "sum_fragments_bp": {
+     "equals": 34
+    },
+    "enzymes.EcoRI.cuts_top_after_bp": {
+     "equals": [
+      5
+     ]
+    },
+    "enzymes.EcoRI.cuts_bottom_after_bp": {
+     "equals": [
+      9
+     ]
+    },
+    "enzymes.EcoRI.overhang_type": {
+     "equals": "5'"
+    },
+    "enzymes.EcoRI.overhang_nt": {
+     "equals": 4
+    },
+    "enzymes.PstI.cuts_top_after_bp": {
+     "equals": [
+      19
+     ]
+    },
+    "enzymes.PstI.cuts_bottom_after_bp": {
+     "equals": [
+      15
+     ]
+    },
+    "enzymes.PstI.overhang_type": {
+     "equals": "3'"
+    },
+    "enzymes.PstI.overhang_nt": {
+     "equals": 4
+    },
+    "enzymes.EcoRV.cuts_top_after_bp": {
+     "equals": [
+      27
+     ]
+    },
+    "enzymes.EcoRV.cuts_bottom_after_bp": {
+     "equals": [
+      27
+     ]
+    },
+    "enzymes.EcoRV.overhang_type": {
+     "equals": "blunt"
+    },
+    "enzymes.EcoRV.overhang_nt": {
+     "equals": 0
+    },
+    "cuts.1.overhang": {
+     "equals": "TGCA"
+    },
+    "single_cutters": {
+     "equals": [
+      "EcoRI",
+      "PstI",
+      "EcoRV"
+     ]
+    }
+   }
+  },
+  {
+   "name": "degenerate site matches every expansion: HincII GTY^RAC cuts GTCAAC, GTCGAC, GTTAAC, GTTGAC (sites at 5, 15, 25, 35: cuts after 7, 17, 27, 37) and not the near miss GTAAAC at 45; SalI G^TCGAC cuts only the second (after 15), HpaI GTT^AAC only the third (after 27, shared with HincII); 5 distinct cuts, fragments 7, 8, 2, 10, 10, 17 bp summing to 54 (exact counts)",
+   "inputs": {
+    "sequence": "CCCCGTCAACCCCCGTCGACCCCCGTTAACCCCCGTTGACCCCCGTAAACCCCC",
+    "enzymes": [
+     "HincII",
+     "SalI",
+     "HpaI"
+    ]
+   },
+   "expect": {
+    "enzymes.HincII.n_cuts": {
+     "equals": 4
+    },
+    "enzymes.HincII.cuts_top_after_bp": {
+     "equals": [
+      7,
+      17,
+      27,
+      37
+     ]
+    },
+    "enzymes.HincII.overhang_type": {
+     "equals": "blunt"
+    },
+    "enzymes.SalI.cuts_top_after_bp": {
+     "equals": [
+      15
+     ]
+    },
+    "enzymes.SalI.cuts_bottom_after_bp": {
+     "equals": [
+      19
+     ]
+    },
+    "enzymes.HpaI.cuts_top_after_bp": {
+     "equals": [
+      27
+     ]
+    },
+    "n_cuts": {
+     "equals": 5
+    },
+    "n_fragments": {
+     "equals": 6
+    },
+    "fragments_in_order_bp": {
+     "equals": [
+      7,
+      8,
+      2,
+      10,
+      10,
+      17
+     ]
+    },
+    "sum_fragments_bp": {
+     "equals": 54
+    },
+    "single_cutters": {
+     "equals": [
+      "SalI",
+      "HpaI"
+     ]
+    }
+   }
+  },
+  {
+   "name": "type IIS enzyme from its definition GGTCTC(1/5), on both strands of a linear 52-mer: the forward site at 11-16 cuts 1 nt past it on top (after 17) and 5 nt past on the bottom (after 21); the reverse-strand site (GAGACC on top at 37-42) cuts 5 nt before it on top (after 31) and 1 nt before on the bottom (after 35); 4-nt 5' overhangs; fragments 17, 14, 21 bp (exact counts)",
+   "inputs": {
+    "sequence": "AAAAAAAAAAGGTCTCAAAAAAAAAAAAAAAAAAAAGAGACCAAAAAAAAAA",
+    "enzymes": [
+     "BsaI"
+    ]
+   },
+   "expect": {
+    "n_cuts": {
+     "equals": 2
+    },
+    "enzymes.BsaI.palindromic": {
+     "equals": false
+    },
+    "enzymes.BsaI.cuts_top_after_bp": {
+     "equals": [
+      17,
+      31
+     ]
+    },
+    "enzymes.BsaI.cuts_bottom_after_bp": {
+     "equals": [
+      21,
+      35
+     ]
+    },
+    "enzymes.BsaI.overhang_type": {
+     "equals": "5'"
+    },
+    "enzymes.BsaI.overhang_nt": {
+     "equals": 4
+    },
+    "cuts.0.strand": {
+     "equals": "+"
+    },
+    "cuts.1.strand": {
+     "equals": "-"
+    },
+    "fragments_in_order_bp": {
+     "equals": [
+      17,
+      14,
+      21
+     ]
+    },
+    "sum_fragments_bp": {
+     "equals": 52
+    }
+   }
+  },
+  {
+   "name": "custom site X=GG^CC against built-in HaeIII (GG^CC, blunt) on a linear 20-mer with GGCC at 5 and 14: both cut after 6 and 15, 2 distinct cuts, fragments 6, 9, 5 bp (exact counts)",
+   "inputs": {
+    "sequence": "TTTTGGCCTTTTTGGCCTTT",
+    "enzymes": [
+     "HaeIII"
+    ],
+    "custom_sites": [
+     "X=GG^CC"
+    ]
+   },
+   "expect": {
+    "n_enzymes": {
+     "equals": 2
+    },
+    "n_cuts": {
+     "equals": 2
+    },
+    "enzymes.HaeIII.cuts_top_after_bp": {
+     "equals": [
+      6,
+      15
+     ]
+    },
+    "enzymes.X.cuts_top_after_bp": {
+     "equals": [
+      6,
+      15
+     ]
+    },
+    "enzymes.X.cuts_bottom_after_bp": {
+     "equals": [
+      6,
+      15
+     ]
+    },
+    "enzymes.X.overhang_type": {
+     "equals": "blunt"
+    },
+    "fragments_in_order_bp": {
+     "equals": [
+      6,
+      9,
+      5
+     ]
+    },
+    "sum_fragments_bp": {
+     "equals": 20
+    }
+   }
+  },
+  {
+   "name": "IUPAC N in a site, by hand: HinfI G^ANTC on a linear 54-mer with GAATC, GACTC, GAGTC, GATTC starting at bases 5, 15, 25, 35 (all four expansions of N) and the near miss GAAATC at 45: top cuts after 5, 15, 25, 35, bottom after 8, 18, 28, 38 (3-nt 5' overhangs AAT, ACT, AGT, ATT); fragments 5, 10, 10, 10, 19 bp (exact counts)",
+   "inputs": {
+    "sequence": "TTTTGAATCTTTTTGACTCTTTTTGAGTCTTTTTGATTCTTTTTGAAATCTTTT",
+    "enzymes": [
+     "HinfI"
+    ]
+   },
+   "expect": {
+    "n_cuts": {
+     "equals": 4
+    },
+    "enzymes.HinfI.cuts_top_after_bp": {
+     "equals": [
+      5,
+      15,
+      25,
+      35
+     ]
+    },
+    "enzymes.HinfI.cuts_bottom_after_bp": {
+     "equals": [
+      8,
+      18,
+      28,
+      38
+     ]
+    },
+    "enzymes.HinfI.overhang_type": {
+     "equals": "5'"
+    },
+    "enzymes.HinfI.overhang_nt": {
+     "equals": 3
+    },
+    "cuts.0.overhang": {
+     "equals": "AAT"
+    },
+    "cuts.1.overhang": {
+     "equals": "ACT"
+    },
+    "cuts.2.overhang": {
+     "equals": "AGT"
+    },
+    "cuts.3.overhang": {
+     "equals": "ATT"
+    },
+    "fragments_in_order_bp": {
+     "equals": [
+      5,
+      10,
+      10,
+      10,
+      19
+     ]
+    },
+    "sum_fragments_bp": {
+     "equals": 54
+    }
+   }
+  },
+  {
+   "name": "reverse-strand cuts of non-palindromic sites, by hand from the definitions, linear 40-mer: ACTGG(1/-1) (top cut 1 nt past the site, bottom 1 nt inside it; 2-nt 3' overhang) lies on the bottom strand where the top reads CCAGT at 13-17, so the top strand is cut after 13 and the bottom after 11; the same enzyme written ACTG_GN^ must agree; built-in SapI GCTCTTC(1/4) lies on the bottom strand where the top reads GAAGAGC at 26-32: top cut 4 nt before it (after 21), bottom 1 nt before it (after 24), 3-nt 5' overhang; fragments 13, 8, 19 bp (exact counts)",
+   "inputs": {
+    "sequence": "TTTTTTTTTTTTCCAGTTTTTTTTTGAAGAGCTTTTTTTT",
+    "enzymes": [
+     "SapI"
+    ],
+    "custom_sites": [
+     "X=ACTGG(1/-1)",
+     "Y=ACTG_GN^"
+    ]
+   },
+   "expect": {
+    "n_enzymes": {
+     "equals": 3
+    },
+    "n_cuts": {
+     "equals": 2
+    },
+    "enzymes.X.palindromic": {
+     "equals": false
+    },
+    "enzymes.X.cuts_top_after_bp": {
+     "equals": [
+      13
+     ]
+    },
+    "enzymes.X.cuts_bottom_after_bp": {
+     "equals": [
+      11
+     ]
+    },
+    "enzymes.X.overhang_type": {
+     "equals": "3'"
+    },
+    "enzymes.X.overhang_nt": {
+     "equals": 2
+    },
+    "enzymes.Y.cuts_top_after_bp": {
+     "equals": [
+      13
+     ]
+    },
+    "enzymes.Y.cuts_bottom_after_bp": {
+     "equals": [
+      11
+     ]
+    },
+    "enzymes.Y.overhang_type": {
+     "equals": "3'"
+    },
+    "enzymes.Y.overhang_nt": {
+     "equals": 2
+    },
+    "enzymes.SapI.cuts_top_after_bp": {
+     "equals": [
+      21
+     ]
+    },
+    "enzymes.SapI.cuts_bottom_after_bp": {
+     "equals": [
+      24
+     ]
+    },
+    "enzymes.SapI.overhang_type": {
+     "equals": "5'"
+    },
+    "enzymes.SapI.overhang_nt": {
+     "equals": 3
+    },
+    "cuts.0.strand": {
+     "equals": "-"
+    },
+    "cuts.0.overhang": {
+     "equals": "TC"
+    },
+    "cuts.2.strand": {
+     "equals": "-"
+    },
+    "cuts.2.overhang": {
+     "equals": "TTT"
+    },
+    "fragments_in_order_bp": {
+     "equals": [
+      13,
+      8,
+      19
+     ]
+    },
+    "sum_fragments_bp": {
+     "equals": 40
+    },
+    "single_cutters": {
+     "equals": [
+      "SapI",
+      "X",
+      "Y"
+     ]
+    }
+   }
+  },
+  {
+   "name": "non-palindromic site across the origin of a 30-bp circle, by hand: BsaI GGTCTC(1/5) with GGT at bases 28-30 and CTC at 1-3; the top cut is 1 nt past the site (after base 4), the bottom 5 nt past (after base 8), overhang bases 5-8 = ACGT; one cut opens the circle to one 30-bp fragment (exact counts)",
+   "inputs": {
+    "sequence": "CTCAACGTAAAAAAAAAAAAAAAAAAAGGT",
+    "enzymes": [
+     "BsaI"
+    ],
+    "topology": "circular"
+   },
+   "expect": {
+    "n_cuts": {
+     "equals": 1
+    },
+    "n_fragments": {
+     "equals": 1
+    },
+    "fragments_bp": {
+     "equals": [
+      30
+     ]
+    },
+    "enzymes.BsaI.cuts_top_after_bp": {
+     "equals": [
+      4
+     ]
+    },
+    "enzymes.BsaI.cuts_bottom_after_bp": {
+     "equals": [
+      8
+     ]
+    },
+    "enzymes.BsaI.overhang_type": {
+     "equals": "5'"
+    },
+    "enzymes.BsaI.overhang_nt": {
+     "equals": 4
+    },
+    "cuts.0.strand": {
+     "equals": "+"
+    },
+    "cuts.0.site_start_bp": {
+     "equals": 28
+    },
+    "cuts.0.overhang": {
+     "equals": "ACGT"
+    },
+    "single_cutters": {
+     "equals": [
+      "BsaI"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ambiguous bases in the sequence, by the rule that every expansion must fit, linear 33-mer: GANTC at 5 is a HinfI site whatever N is (cut after 5, bottom after 8); GRATTC at 14 is not an EcoRI site (GGATTC is not); GAATTC at 24 is (cut after 24); fragments 5, 19, 9 bp (exact counts)",
+   "inputs": {
+    "sequence": "AAAAGANTCAAAAGRATTCAAAAGAATTCAAAA",
+    "enzymes": [
+     "HinfI",
+     "EcoRI"
+    ]
+   },
+   "expect": {
+    "n_cuts": {
+     "equals": 2
+    },
+    "enzymes.HinfI.cuts_top_after_bp": {
+     "equals": [
+      5
+     ]
+    },
+    "enzymes.HinfI.cuts_bottom_after_bp": {
+     "equals": [
+      8
+     ]
+    },
+    "enzymes.EcoRI.cuts_top_after_bp": {
+     "equals": [
+      24
+     ]
+    },
+    "enzymes.EcoRI.cuts_bottom_after_bp": {
+     "equals": [
+      28
+     ]
+    },
+    "fragments_in_order_bp": {
+     "equals": [
+      5,
+      19,
+      9
+     ]
+    },
+    "sum_fragments_bp": {
+     "equals": 33
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Restriction map",
+  "verdict": {
+   "ok": "all_bands_resolved",
+   "warnings": "warnings",
+   "pass": "Every fragment is its own band",
+   "fail": "Some fragments run as one band",
+   "detail": {
+    "key": "n_fragments",
+    "label": "fragments",
+    "digits": 0
+   }
+  },
+  "key": [
+   {
+    "key": "length_bp",
+    "label": "Length",
+    "unit": "bp",
+    "digits": 0
+   },
+   {
+    "key": "topology",
+    "label": "Topology"
+   },
+   {
+    "key": "n_cuts",
+    "label": "Cuts",
+    "digits": 0
+   },
+   {
+    "key": "n_fragments",
+    "label": "Fragments",
+    "digits": 0
+   },
+   {
+    "key": "largest_fragment_bp",
+    "label": "Largest fragment",
+    "unit": "bp",
+    "digits": 0
+   },
+   {
+    "key": "smallest_fragment_bp",
+    "label": "Smallest fragment",
+    "unit": "bp",
+    "digits": 0
+   },
+   {
+    "key": "n_bands",
+    "label": "Gel bands",
+    "digits": 0
+   },
+   {
+    "key": "single_cutters",
+    "label": "Single cutters"
+   },
+   {
+    "key": "non_cutters",
+    "label": "Non-cutters"
+   }
+  ],
+  "tables": [
+   {
+    "key": "fragments",
+    "title": "Fragments in map order (first 2000; all in out/fragments.csv)",
+    "row": "Fragment",
+    "columns": [
+     {
+      "key": "size_bp",
+      "label": "Size",
+      "unit": "bp",
+      "digits": 0
+     },
+     {
+      "key": "start_bp",
+      "label": "From",
+      "digits": 0
+     },
+     {
+      "key": "end_bp",
+      "label": "To",
+      "digits": 0
+     },
+     {
+      "key": "left_end",
+      "label": "Left end"
+     },
+     {
+      "key": "right_end",
+      "label": "Right end"
+     }
+    ]
+   },
+   {
+    "key": "gel",
+    "title": "Gel bands",
+    "row": "Band",
+    "columns": [
+     {
+      "key": "size_bp",
+      "label": "Size",
+      "unit": "bp",
+      "digits": 0
+     },
+     {
+      "key": "fragments",
+      "label": "Fragments",
+      "digits": 0
+     },
+     {
+      "key": "mass_fraction",
+      "label": "Share of DNA",
+      "digits": 3
+     }
+    ]
+   },
+   {
+    "key": "cuts",
+    "title": "Cuts (first 2000; all in out/cuts.csv)",
+    "row": "Enzyme",
+    "columns": [
+     {
+      "key": "site_start_bp",
+      "label": "Site at",
+      "digits": 0
+     },
+     {
+      "key": "strand",
+      "label": "Strand"
+     },
+     {
+      "key": "cut_top_after_bp",
+      "label": "Top cut after",
+      "digits": 0
+     },
+     {
+      "key": "cut_bottom_after_bp",
+      "label": "Bottom cut after",
+      "digits": 0
+     },
+     {
+      "key": "overhang_type",
+      "label": "Overhang"
+     },
+     {
+      "key": "overhang",
+      "label": "Overhang bases"
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "enzymes",
+    "label": "Enzymes"
+   },
+   {
+    "key": "topology",
+    "label": "Topology"
+   },
+   {
+    "key": "resolution_pct",
+    "label": "Gel resolution",
+    "unit": "%"
+   }
+  ],
+  "notes": [
+   "Positions are 'cut after base p', 1-based, top-strand numbering.",
+   "Exact site matching only: no methylation sensitivity, star activity or partial digestion.",
+   "On a linear sequence a site whose cut falls at or past an end is not counted (see notes)."
+  ]
+ }
+}

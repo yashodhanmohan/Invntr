@@ -1,0 +1,19 @@
+[package]
+name = "bench-instr-fea"
+description = "Bench instrument: 2D linear and elastic-plastic finite elements (from ForgeCraft)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "bench-fea2d"
+path = "src/main.rs"
+
+[dependencies]
+bench-fea = { workspace = true }
+bench-scene = { workspace = true }
+bench-protocol = { workspace = true }
+serde_json = { workspace = true }

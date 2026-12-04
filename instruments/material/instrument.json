@@ -1,0 +1,853 @@
+{
+ "name": "material",
+ "version": "0.1.1",
+ "summary": "A material's properties with the source of every value, and a design endurance limit derived as a run. action=library: a built-in material from open sources only (MIL-HDBK-5J, NASA TN D-2899), values as printed with document, table and page, converted exactly to SI. action=record: a property set from outside the library with its source (URL or document, where, date read, trust), validated and journalled, so a design cites the run instead of a typed number. action=endurance: the endurance limit of the part as made from a test value: Goodman mean-stress conversion, life change (Basquin slope, flat, or a stated factor), surface, size, loading, temperature, other and reliability factors (normal distribution), each with its formula or source. Readings feed other instruments: @run:E_Pa (strip), @run:arm_material (arm), @run:ultimate_MPa, @run:yield_MPa, @run:design.endurance_MPa (fatigue).",
+ "command": [
+  "{dir}/bin/bench-material"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 1,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "action": {
+    "type": "string",
+    "enum": [
+     "library",
+     "list",
+     "record",
+     "endurance"
+    ],
+    "description": "library (default when material is given), list, record, endurance."
+   },
+   "material": {
+    "type": "string",
+    "description": "library: the material id (action list shows them), e.g. aisi301-full-hard, 6061-T6-drawn-tube."
+   },
+   "basis": {
+    "type": "string",
+    "default": "A",
+    "description": "library: design basis wanted (A, B; S-basis or typical tables give what they print)."
+   },
+   "direction": {
+    "type": "string",
+    "default": "L",
+    "description": "library: grain direction wanted (L, LT)."
+   },
+   "fatigue_cycles": {
+    "type": "number",
+    "default": 10000000,
+    "description": "library: life at which to read an S-N law.",
+    "unit": "1"
+   },
+   "stress_ratio": {
+    "type": "number",
+    "default": -1,
+    "description": "library: stress ratio $R$ at which to read an S-N law.",
+    "unit": "1"
+   },
+   "name": {
+    "type": "string",
+    "description": "record: the material's name."
+   },
+   "condition": {
+    "type": "string",
+    "description": "record: temper or condition."
+   },
+   "properties": {
+    "type": "object",
+    "description": "record: {property: {value, unit as printed, where?, basis?, direction?}}; properties ultimate, yield, E, Ec, G, poisson, density, elongation."
+   },
+   "fatigue": {
+    "type": "object",
+    "description": "record: a fatigue test value: {amplitude: {value, unit}, mean?: {value, unit}, cycles, survival (0.5 = median), loading: bending|axial|torsion, where?, conditions?}."
+   },
+   "source": {
+    "type": "object",
+    "description": "record: {url or document, where, date_read YYYY-MM-DD, trust: high|medium|low, note}."
+   },
+   "test": {
+    "type": "object",
+    "description": "endurance: the test value: a record's fatigue_test (\"@run:fatigue_test\") or {amplitude, mean?, cycles, survival, loading, source, trust?} in stress_unit.",
+    "units": {
+     "amplitude_MPa": "MPa",
+     "mean_MPa": "MPa",
+     "amplitude": {
+      "unit_from": "stress_unit"
+     },
+     "mean": {
+      "unit_from": "stress_unit"
+     },
+     "cycles": "1",
+     "survival": "1",
+     "ultimate_MPa": "MPa"
+    }
+   },
+   "estimate_from_ultimate": {
+    "type": "boolean",
+    "description": "endurance, steels: $S'_e = 0.5\\,S_{ut}$ ($S_{ut}$ up to 1400 MPa) in place of a test value."
+   },
+   "ultimate": {
+    "type": "number",
+    "description": "endurance: the part's tensile strength, in stress_unit (for a test with a mean stress, a machined surface, or the estimate).",
+    "unit_from": "stress_unit"
+   },
+   "stress_unit": {
+    "type": "string",
+    "enum": [
+     "MPa",
+     "ksi"
+    ],
+    "default": "MPa"
+   },
+   "life_cycles": {
+    "type": "number",
+    "description": "endurance: the part's life; default the test's.",
+    "unit": "1"
+   },
+   "life": {
+    "type": "object",
+    "description": "endurance, when the life differs from the test's: {method: basquin, k, source} | {method: flat, source} | {method: factor, value, source}; assumption: true marks an unsourced step."
+   },
+   "reliability": {
+    "type": "number",
+    "description": "endurance: survival probability wanted (0.99); default the test's.",
+    "unit": "1"
+   },
+   "cov": {
+    "type": "number",
+    "default": 0.08,
+    "description": "endurance: coefficient of variation of the endurance strength.",
+    "unit": "1"
+   },
+   "surface": {
+    "description": "endurance: as_tested | {method: machined} | {method: factor, value, source}."
+   },
+   "size": {
+    "description": "endurance: as_tested | {method: round_rotating, d_mm or d_in} | {method: factor, value, source}."
+   },
+   "loading": {
+    "description": "endurance: as_tested | {method: factor, value, source}."
+   },
+   "temperature": {
+    "description": "endurance: as_tested | {method: factor, value, source}."
+   },
+   "other": {
+    "description": "endurance: as_tested | {method: factor, value, source}."
+   }
+  }
+ },
+ "outputs": {
+  "E_Pa": {
+   "unit": "Pa"
+  },
+  "E_GPa": {
+   "unit": "GPa"
+  },
+  "density_kg_m3": {
+   "unit": "kg/m^3"
+  },
+  "poisson": {
+   "unit": "1"
+  },
+  "yield_MPa": {
+   "unit": "MPa"
+  },
+  "ultimate_MPa": {
+   "unit": "MPa"
+  },
+  "arm_material": {
+   "description": "the arm instrument's material object",
+   "units": {
+    "E_Pa": "Pa",
+    "density_kg_m3": "kg/m^3",
+    "yield_Pa": "Pa"
+   }
+  },
+  "values": {
+   "description": "each property: value (SI), printed value and unit, basis, direction, source, where"
+  },
+  "fatigue_test": {
+   "description": "record: the test value, for action endurance",
+   "units": {
+    "amplitude_MPa": "MPa",
+    "mean_MPa": "MPa",
+    "cycles": "1",
+    "survival": "1",
+    "ultimate_MPa": "MPa"
+   }
+  },
+  "design": {
+   "description": "endurance: endurance_MPa, endurance_Pa, life_cycles, reliability, total_factor",
+   "units": {
+    "endurance_MPa": "MPa",
+    "endurance_Pa": "Pa",
+    "endurance": {
+     "unit_from": "stress_unit"
+    },
+    "test_amplitude": {
+     "unit_from": "stress_unit"
+    },
+    "test_amplitude_MPa": "MPa",
+    "life_cycles": "1",
+    "reliability": "1",
+    "total_factor": "1",
+    "test_cycles": "1",
+    "test_survival": "1",
+    "ultimate_MPa": "MPa"
+   }
+  },
+  "factors": {
+   "description": "endurance: each factor with its formula and source"
+  },
+  "G_Pa": {
+   "unit": "Pa"
+  },
+  "G_GPa": {
+   "unit": "GPa"
+  },
+  "Ec_Pa": {
+   "unit": "Pa"
+  },
+  "Ec_GPa": {
+   "unit": "GPa"
+  },
+  "ultimate_Pa": {
+   "unit": "Pa"
+  },
+  "yield_Pa": {
+   "unit": "Pa"
+  },
+  "elongation_pct": {
+   "unit": "%"
+  },
+  "fatigue": {
+   "units": {
+    "amplitude_MPa": "MPa",
+    "mean_MPa": "MPa",
+    "max_MPa": "MPa",
+    "cycles": "1",
+    "stress_ratio": "1",
+    "test_for_endurance.amplitude_MPa": "MPa",
+    "test_for_endurance.mean_MPa": "MPa",
+    "test_for_endurance.cycles": "1",
+    "test_for_endurance.survival": "1"
+   }
+  },
+  "k_e": {
+   "unit": "1"
+  },
+  "k_life": {
+   "unit": "1"
+  },
+  "k_loading": {
+   "unit": "1"
+  },
+  "k_mean_stress": {
+   "unit": "1"
+  },
+  "k_other": {
+   "unit": "1"
+  },
+  "k_reliability": {
+   "unit": "1"
+  },
+  "k_size": {
+   "unit": "1"
+  },
+  "k_surface": {
+   "unit": "1"
+  },
+  "k_temperature": {
+   "unit": "1"
+  },
+  "z_R": {
+   "unit": "1"
+  }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "library read-back: AISI 301 full hard, A basis, L: MIL-HDBK-5J Table 2.7.1.0(b) p. 2-223 prints $F_{tu}$ 174 ksi, $E$ $26.0 \\times 10^{3}$ ksi, $\\mu$ 0.27, $w$ 0.286 $\\mathrm{lb/in^3}$; exact conversion",
+   "inputs": {
+    "action": "library",
+    "material": "aisi301-full-hard"
+   },
+   "expect": {
+    "ultimate_MPa": {
+     "value": 1199.6877690112947,
+     "rel_tol": 1e-13
+    },
+    "E_GPa": {
+     "value": 179.26368962237737,
+     "rel_tol": 1e-13
+    },
+    "density_kg_m3": {
+     "value": 7916.452747118093,
+     "rel_tol": 1e-13
+    },
+    "poisson": {
+     "value": 0.27,
+     "rel_tol": 1e-15
+    },
+    "values.ultimate.printed": {
+     "equals": 174
+    },
+    "values.ultimate.printed_unit": {
+     "equals": "ksi"
+    },
+    "values.E.where": {
+     "equals": "Table 2.7.1.0(b), p. 2-223 (PDF p. 277)"
+    },
+    "source.statement": {
+     "equals": "Cover: 'DISTRIBUTION STATEMENT A. Approved for public release; distribution is unlimited.' Work of the US Government."
+    }
+   }
+  },
+  {
+   "name": "library read-back: 6061-T6 drawn tube, MIL-HDBK-5J Table 3.6.2.0(c1) p. 3-267: $F_{ty}$ 35 ksi (S basis), $E$ $9.9 \\times 10^{3}$ ksi, $w$ 0.098 $\\mathrm{lb/in^3}$, as the arm's material object",
+   "inputs": {
+    "action": "library",
+    "material": "6061-T6-drawn-tube"
+   },
+   "expect": {
+    "arm_material.yield_Pa": {
+     "value": 241316505.26089263,
+     "rel_tol": 1e-13
+    },
+    "arm_material.E_Pa": {
+     "value": 68258097202.36677,
+     "rel_tol": 1e-13
+    },
+    "arm_material.density_kg_m3": {
+     "value": 2712.6306615999065,
+     "rel_tol": 1e-13
+    },
+    "values.yield.basis": {
+     "equals": "S"
+    },
+    "values.yield.where": {
+     "equals": "Table 3.6.2.0(c1), p. 3-267 (PDF p. 569)"
+    }
+   }
+  },
+  {
+   "name": "library read-back: Ti-6Al-4V annealed sheet and 7075-T6 sheet, MIL-HDBK-5J Tables 5.4.1.0(b) p. 5-53 ($E$ $16.0 \\times 10^{3}$ ksi, $F_{ty}$ A L 126 ksi) and 3.7.6.0(b1) p. 3-371",
+   "inputs": {
+    "action": "library",
+    "material": "ti6al4v-annealed-sheet"
+   },
+   "expect": {
+    "E_GPa": {
+     "value": 110.31611669069378,
+     "rel_tol": 1e-13
+    },
+    "yield_MPa": {
+     "value": 868.7394189392135,
+     "rel_tol": 1e-13
+    },
+    "density_kg_m3": {
+     "value": 4428.7847536325,
+     "rel_tol": 1e-12
+    },
+    "values.E.where": {
+     "equals": "Table 5.4.1.0(b), p. 5-53 (PDF p. 945)"
+    }
+   }
+  },
+  {
+   "name": "library read-back: 7075-T6 sheet 0.040-0.125 in, B basis, LT: $F_{tu}$ 80 ksi, $F_{ty}$ 71 ksi (MIL-HDBK-5J Table 3.7.6.0(b1), p. 3-371)",
+   "inputs": {
+    "action": "library",
+    "material": "7075-T6-sheet",
+    "basis": "B",
+    "direction": "LT"
+   },
+   "expect": {
+    "ultimate_MPa": {
+     "value": 551.5805834534689,
+     "rel_tol": 1e-13
+    },
+    "yield_MPa": {
+     "value": 489.5277678149536,
+     "rel_tol": 1e-13
+    },
+    "values.yield.printed": {
+     "equals": 71
+    }
+   }
+  },
+  {
+   "name": "6061-T6 S-N law of MIL-HDBK-5J Fig. 3.6.2.2.8 (p. 3-289): $\\log N = 20.68 - 9.84 \\log S_{eq}$, $S_{eq} = S_{max} (1-R)^{0.63}$; at $10^{7}$ cycles, $R = -1$: $S_a = 10^{13.68/9.84}/2^{0.63}$ ksi",
+   "inputs": {
+    "action": "library",
+    "material": "6061-T6-sheet",
+    "fatigue_cycles": 10000000.0,
+    "stress_ratio": -1
+   },
+   "expect": {
+    "fatigue.amplitude_MPa": {
+     "value": 109.4243531652711,
+     "rel_tol": 1e-12
+    },
+    "fatigue.basquin_k": {
+     "equals": 9.84
+    }
+   }
+  },
+  {
+   "name": "NASA TN D-2899 Table IV(d) transcribed: 35 unnotched AISI 301 points, 5 run-outs, every printed $\\mathrm{MN/m^2}$ within 1.1 of ksi $\\times$ 6.894757",
+   "inputs": {
+    "action": "library",
+    "material": "aisi301-50cr-nasa"
+   },
+   "expect": {
+    "fatigue.count": {
+     "equals": 35
+    },
+    "fatigue.runouts": {
+     "equals": 5
+    },
+    "fatigue.rows_consistent": {
+     "equals": true
+    },
+    "ultimate_MPa": {
+     "value": 1489.2675753243661,
+     "rel_tol": 1e-13
+    }
+   }
+  },
+  {
+   "name": "exact unit conversions on a record (synthetic values): 100 ksi = 689.4757293168361 MPa, 10 Msi = 68.94757293168361 GPa, 0.1 $\\mathrm{lb/in^3}$ = 2767.9904710203125 $\\mathrm{kg/m^3}$ (lbf, in, lb exact); low trust flagged",
+   "inputs": {
+    "action": "record",
+    "name": "test alloy",
+    "condition": "synthetic",
+    "properties": {
+     "ultimate": {
+      "value": 100,
+      "unit": "ksi"
+     },
+     "E": {
+      "value": 10,
+      "unit": "Msi"
+     },
+     "density": {
+      "value": 0.1,
+      "unit": "lb/in^3"
+     },
+     "poisson": {
+      "value": 0.3,
+      "unit": "1"
+     }
+    },
+    "source": {
+     "document": "selftest, synthetic numbers",
+     "where": "-",
+     "date_read": "2026-11-21",
+     "trust": "low",
+     "note": "made up for the unit test"
+    }
+   },
+   "expect": {
+    "ultimate_MPa": {
+     "value": 689.4757293168361,
+     "rel_tol": 1e-14
+    },
+    "E_GPa": {
+     "value": 68.94757293168361,
+     "rel_tol": 1e-14
+    },
+    "density_kg_m3": {
+     "value": 2767.9904710203127,
+     "rel_tol": 1e-14
+    },
+    "low_trust": {
+     "equals": true
+    },
+    "ok": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "reliability factor from the normal distribution: $z$ at 99 % = 2.326 (standard normal tables, NIST/SEMATECH e-Handbook 1.3.6.7.1); $k_e = 1 - 0.08 z = 0.814$ (Shigley 8th ed. Table 6-6, printed in Example 7-1)",
+   "inputs": {
+    "action": "endurance",
+    "test": {
+     "amplitude": 100,
+     "cycles": 1000000.0,
+     "survival": 0.5,
+     "loading": "bending",
+     "source": "synthetic"
+    },
+    "reliability": 0.99
+   },
+   "expect": {
+    "z_R": {
+     "value": 2.326,
+     "abs_tol": 0.0005
+    },
+    "k_reliability": {
+     "value": 0.814,
+     "abs_tol": 0.0005
+    },
+    "design.endurance_MPa": {
+     "value": 81.4,
+     "abs_tol": 0.05
+    }
+   }
+  },
+  {
+   "name": "reliability 99.9 %: $z = 3.090$ (standard normal tables, NIST/SEMATECH e-Handbook 1.3.6.7.1)",
+   "inputs": {
+    "action": "endurance",
+    "test": {
+     "amplitude": 100,
+     "cycles": 1000000.0,
+     "survival": 0.5,
+     "loading": "bending",
+     "source": "synthetic"
+    },
+    "reliability": 0.999
+   },
+   "expect": {
+    "z_R": {
+     "value": 3.09,
+     "abs_tol": 0.0005
+    }
+   }
+  },
+  {
+   "name": "published worked example: Budynas and Nisbett, Shigley's Mechanical Engineering Design, 8th ed., Example 7-1 (pp. 358-359): $S_{ut}$ 105 kpsi machined 1.100 in shaft, 99 %: $k_a$ 0.787, $k_b$ 0.870, $k_e$ 0.814, $S_e$ 29.3 kpsi. The book multiplies the factors already rounded to 3 digits ($0.787 \\times 0.870 \\times 0.814 \\times 52.5 = 29.26$); unrounded the chain gives 29.25, so $S_e$ is held to the book's rounding: 3 factors at $\\pm 0.0005$ ($\\pm 0.06$ kpsi) plus the final digit ($\\pm 0.05$)",
+   "inputs": {
+    "action": "endurance",
+    "stress_unit": "ksi",
+    "ultimate": 105,
+    "estimate_from_ultimate": true,
+    "surface": {
+     "method": "machined"
+    },
+    "size": {
+     "method": "round_rotating",
+     "d_in": 1.1
+    },
+    "reliability": 0.99
+   },
+   "expect": {
+    "k_surface": {
+     "value": 0.787,
+     "abs_tol": 0.0005
+    },
+    "k_size": {
+     "value": 0.87,
+     "abs_tol": 0.0005
+    },
+    "k_reliability": {
+     "value": 0.814,
+     "abs_tol": 0.0005
+    },
+    "design.endurance": {
+     "value": 29.3,
+     "abs_tol": 0.11
+    }
+   }
+  },
+  {
+   "name": "Goodman mean-stress conversion and Basquin life change, closed form: 100 MPa at mean 250, $S_{ut}$ 1000 $\\to$ 133.33 fully reversed; $10^{6} \\to 10^{8}$ cycles with $k = 10$: $\\times\\, 100^{-0.1}$",
+   "inputs": {
+    "action": "endurance",
+    "test": {
+     "amplitude": 100,
+     "mean": 250,
+     "cycles": 1000000.0,
+     "survival": 0.5,
+     "loading": "axial",
+     "source": "synthetic"
+    },
+    "ultimate": 1000,
+    "life_cycles": 100000000.0,
+    "life": {
+     "method": "basquin",
+     "k": 10,
+     "source": "closed-form check"
+    }
+   },
+   "expect": {
+    "k_mean_stress": {
+     "value": 1.3333333333333333,
+     "rel_tol": 1e-14
+    },
+    "k_life": {
+     "value": 0.630957344480193,
+     "rel_tol": 1e-13
+    },
+    "design.endurance_MPa": {
+     "value": 84.12764593069244,
+     "rel_tol": 1e-13
+    }
+   }
+  },
+  {
+   "name": "assumed factors are flagged: a size factor given as an assumption puts a warning on the run (ok false), value as given",
+   "inputs": {
+    "action": "endurance",
+    "test": {
+     "amplitude": 100,
+     "cycles": 1000000.0,
+     "survival": 0.5,
+     "loading": "bending",
+     "source": "synthetic"
+    },
+    "size": {
+     "method": "factor",
+     "value": 0.9,
+     "assumption": true,
+     "source": "selftest assumption"
+    }
+   },
+   "expect": {
+    "k_size": {
+     "value": 0.9,
+     "rel_tol": 1e-15
+    },
+    "ok": {
+     "equals": false
+    },
+    "design.endurance_MPa": {
+     "value": 90,
+     "rel_tol": 1e-14
+    }
+   }
+  },
+  {
+   "name": "SI forms of the surface and size factors agree with the kpsi/inch forms: 710 MPa machined $k_a = 4.51 \\times 710^{-0.265} = 0.792$, 32 mm rotating $k_b = (32/7.62)^{-0.107} = 0.858$ (Shigley 8th ed. solutions manual, Problem 7-7, quoted in a search result; not read on a page)",
+   "inputs": {
+    "action": "endurance",
+    "ultimate": 710,
+    "test": {
+     "amplitude": 100,
+     "cycles": 1000000.0,
+     "survival": 0.5,
+     "loading": "bending",
+     "source": "synthetic"
+    },
+    "surface": {
+     "method": "machined"
+    },
+    "size": {
+     "method": "round_rotating",
+     "d_mm": 32
+    }
+   },
+   "expect": {
+    "k_surface": {
+     "value": 0.792,
+     "abs_tol": 0.0005
+    },
+    "k_size": {
+     "value": 0.858,
+     "abs_tol": 0.0005
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Material",
+  "verdict": {
+   "ok": "ok",
+   "warnings": "warnings",
+   "pass": "Every value has a source",
+   "fail": "{n} warning(s): check the source before using these values",
+   "detail": {
+    "key": "trust",
+    "label": "trust"
+   }
+  },
+  "key": [
+   {
+    "key": "name",
+    "label": "Material"
+   },
+   {
+    "key": "condition",
+    "label": "Condition"
+   },
+   {
+    "key": "E_GPa",
+    "label": "Elastic modulus",
+    "unit": "GPa",
+    "digits": 4
+   },
+   {
+    "key": "ultimate_MPa",
+    "label": "Tensile strength",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "yield_MPa",
+    "label": "Yield strength",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "density_kg_m3",
+    "label": "Density",
+    "unit": "kg/m\u00b3",
+    "digits": 4
+   },
+   {
+    "key": "poisson",
+    "label": "Poisson's ratio",
+    "digits": 3
+   },
+   {
+    "key": "design.endurance_MPa",
+    "label": "Design endurance",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "design.life_cycles",
+    "label": "at life",
+    "unit": "cycles",
+    "digits": 3
+   },
+   {
+    "key": "design.reliability",
+    "label": "and reliability",
+    "digits": 4
+   },
+   {
+    "key": "fatigue.amplitude_MPa",
+    "label": "S-N amplitude",
+    "unit": "MPa",
+    "digits": 4
+   },
+   {
+    "key": "source.where",
+    "label": "Where in the source"
+   },
+   {
+    "key": "source.date_read",
+    "label": "Read on"
+   }
+  ],
+  "tables": [
+   {
+    "key": "values",
+    "title": "Values and their sources",
+    "row": "Property",
+    "columns": [
+     {
+      "key": "value",
+      "label": "Value (SI)",
+      "digits": 5
+     },
+     {
+      "key": "unit",
+      "label": "Unit"
+     },
+     {
+      "key": "printed",
+      "label": "As printed"
+     },
+     {
+      "key": "printed_unit",
+      "label": "Unit printed"
+     },
+     {
+      "key": "basis",
+      "label": "Basis"
+     },
+     {
+      "key": "direction",
+      "label": "Dir."
+     },
+     {
+      "key": "source",
+      "label": "Source"
+     },
+     {
+      "key": "where",
+      "label": "Where"
+     }
+    ]
+   },
+   {
+    "key": "factors",
+    "title": "Endurance factors (part / test)",
+    "row": "Factor",
+    "columns": [
+     {
+      "key": "value",
+      "label": "Factor",
+      "digits": 4
+     },
+     {
+      "key": "formula",
+      "label": "Formula"
+     },
+     {
+      "key": "source",
+      "label": "Source"
+     }
+    ]
+   },
+   {
+    "key": "materials",
+    "title": "Library",
+    "row": "Id",
+    "columns": [
+     {
+      "key": "name",
+      "label": "Material"
+     },
+     {
+      "key": "form",
+      "label": "Form"
+     },
+     {
+      "key": "source",
+      "label": "Source"
+     },
+     {
+      "key": "where",
+      "label": "Where"
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "material",
+    "label": "Material"
+   },
+   {
+    "key": "basis",
+    "label": "Basis"
+   },
+   {
+    "key": "direction",
+    "label": "Direction"
+   },
+   {
+    "key": "life_cycles",
+    "label": "Life",
+    "unit": "cycles"
+   },
+   {
+    "key": "reliability",
+    "label": "Reliability"
+   }
+  ],
+  "notes": [
+   "Library values are printed values from open sources, converted exactly. A record's values are what its source says; the record's trust travels into anything derived from it.",
+   "Endurance factors are ratios of the part to the test specimen: a factor of 1 means 'as tested'."
+  ]
+ },
+ "hash_files": [
+  "{dir}/bin/bench-material"
+ ]
+}

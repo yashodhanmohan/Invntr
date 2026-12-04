@@ -1,0 +1,452 @@
+{
+ "name": "sasa",
+ "version": "0.1.1",
+ "summary": "Solvent-accessible surface area by Shrake-Rupley point counting (probe 1.4 Å) from PDB or mmCIF text or a file: total, per-residue and per-chain area, polar and apolar parts, relative accessibility against the residue alone, buried residues, area lost between chains.",
+ "command": [
+  "{dir}/bin/bench-sasa"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-sasa"
+ ],
+ "timeout_s": 300,
+ "estimate_s": 0.5,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "structure_text": {
+    "type": "string",
+    "description": "PDB (fixed columns) or mmCIF text. Only the first model is used; water is always left out."
+   },
+   "structure_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "A PDB or mmCIF file instead of structure_text (@r0001/model.pdb)."
+   },
+   "probe_radius_A": {
+    "type": "number",
+    "default": 1.4,
+    "minimum": 0,
+    "maximum": 10,
+    "unit": "Å",
+    "description": "Solvent probe radius; 1.4 Å is water. 0 gives the van der Waals surface."
+   },
+   "n_points": {
+    "type": "integer",
+    "default": 1000,
+    "minimum": 20,
+    "maximum": 50000,
+    "unit": "1",
+    "description": "Points on each atom sphere (golden-spiral lattice). 100 is quick, about 1 %; 1000 is about 0.1 %."
+   },
+   "radii_A": {
+    "type": "object",
+    "default": {
+     "C": 1.7,
+     "N": 1.55,
+     "O": 1.52,
+     "S": 1.8,
+     "P": 1.8,
+     "SE": 1.9,
+     "H": 1.2
+    },
+    "units": {
+     "*": "Å"
+    },
+    "description": "Atom radius per element symbol. The default is the Bondi (1964) van der Waals set (J. Phys. Chem. 68, 441). Every element present must be listed."
+   },
+   "polar_elements": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "default": [
+     "N",
+     "O"
+    ],
+    "description": "Elements whose area counts as polar."
+   },
+   "buried_below": {
+    "type": "number",
+    "default": 0.2,
+    "minimum": 0,
+    "maximum": 1,
+    "unit": "1",
+    "description": "A residue is buried when its relative accessibility is below this."
+   },
+   "max_asa_A2": {
+    "type": "object",
+    "units": {
+     "*": "Å^2"
+    },
+    "description": "Optional reference area per residue name (e.g. a published maximum-ASA scale). Left out, the reference is the same residue with every other residue removed."
+   },
+   "chains": {
+    "type": "string",
+    "default": "",
+    "description": "Chain ids to keep, comma separated; empty keeps all."
+   },
+   "include_hetatm": {
+    "type": "boolean",
+    "default": false,
+    "description": "Count HETATM records (ligands). Their elements must be in radii_A."
+   },
+   "include_hydrogens": {
+    "type": "boolean",
+    "default": false,
+    "description": "Count hydrogen atoms (most radius sets assume united atoms without them)."
+   }
+  }
+ },
+ "outputs": {
+  "total_sasa_A2": {
+   "unit": "Å^2"
+  },
+  "polar_sasa_A2": {
+   "unit": "Å^2"
+  },
+  "apolar_sasa_A2": {
+   "unit": "Å^2"
+  },
+  "polar_fraction": {
+   "unit": "1"
+  },
+  "exposed_fraction": {
+   "unit": "1",
+   "description": "Total over the area of every atom alone."
+  },
+  "free_atoms_sasa_A2": {
+   "unit": "Å^2"
+  },
+  "min_atom_sasa_A2": {
+   "unit": "Å^2"
+  },
+  "max_atom_sasa_A2": {
+   "unit": "Å^2"
+  },
+  "n_atoms": {
+   "unit": "1"
+  },
+  "n_residues": {
+   "unit": "1"
+  },
+  "n_chains": {
+   "unit": "1"
+  },
+  "n_buried_residues": {
+   "unit": "1"
+  },
+  "buried_fraction": {
+   "unit": "1"
+  },
+  "mean_relative_accessibility": {
+   "unit": "1"
+  },
+  "buried_between_chains_A2": {
+   "unit": "Å^2",
+   "description": "Sum of each chain alone minus the assembly: the interface area counted on both sides."
+  },
+  "half_points_total_sasa_A2": {
+   "unit": "Å^2"
+  },
+  "convergence_rel": {
+   "unit": "1"
+  },
+  "converged": {
+   "description": "Halving the points moves the total by 1 % or less."
+  },
+  "point_area_A2": {
+   "unit": "Å^2"
+  },
+  "chains": {
+   "units": {
+    "*.sasa_A2": "Å^2",
+    "*.polar_A2": "Å^2",
+    "*.apolar_A2": "Å^2",
+    "*.alone_sasa_A2": "Å^2",
+    "*.lost_on_assembly_A2": "Å^2"
+   }
+  },
+  "residues": {
+   "units": {
+    "*.sasa_A2": "Å^2",
+    "*.polar_A2": "Å^2",
+    "*.apolar_A2": "Å^2",
+    "*.reference_A2": "Å^2",
+    "*.relative": "1"
+   }
+  },
+  "files": {
+   "description": "out/residues.csv, out/chains.csv, out/atoms.csv"
+  }
+ },
+ "replay_rel_tol": 1e-09,
+ "selftest": [
+  {
+   "name": "closed form: isolated C atom ($r$ 1.7 Å, probe 1.4 Å) exposes $4\\pi(r + 1.4)^2 = 120.763$ $\\AA^2$; rel $10^{-9}$ (every point is exposed, no counting error)",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  GLY A   1       0.000   0.000   0.000  1.00  0.00           C\nEND\n"
+   },
+   "expect": {
+    "total_sasa_A2": {
+     "value": 120.76282160399161,
+     "rel_tol": 1e-09
+    },
+    "exposed_fraction": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "polar_sasa_A2": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "n_atoms": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "closed form: C and O 30 Å apart, polar part $4\\pi(1.52+1.4)^2 = 107.146$ $\\AA^2$, apolar $4\\pi(1.7+1.4)^2$; rel $10^{-9}$ (no overlap); each residue alone so relative accessibility 1",
+   "inputs": {
+    "structure_text": "ATOM      1  CB  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\nATOM      2  OG  SER A   2      30.000   0.000   0.000  1.00  0.00           O\nEND\n",
+    "n_points": 200
+   },
+   "expect": {
+    "polar_sasa_A2": {
+     "value": 107.14590240627203,
+     "rel_tol": 1e-09
+    },
+    "apolar_sasa_A2": {
+     "value": 120.76282160399161,
+     "rel_tol": 1e-09
+    },
+    "polar_fraction": {
+     "value": 0.4701263756864648,
+     "rel_tol": 1e-09
+    },
+    "mean_relative_accessibility": {
+     "value": 1.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "closed form: two equal spheres $R = 3.1$ Å at $d = 3.1$ Å along the lattice axis each expose $2\\pi R(R + d/2) = 90.572$ $\\AA^2$; exact on the golden-spiral lattice because $n(1 - d/2R)/2 = 250$ points is whole, so rel $10^{-9}$; relative accessibility $(R + d/2)/2R = 0.75$; area lost between chains $2\\pi R(2R - d)$",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  GLY A   1       0.000   0.000   0.000  1.00  0.00           C\nATOM      2  CA  GLY B   1       0.000   0.000   3.100  1.00  0.00           C\nEND\n",
+    "n_points": 1000
+   },
+   "expect": {
+    "total_sasa_A2": {
+     "value": 181.14423240598742,
+     "rel_tol": 1e-09
+    },
+    "max_atom_sasa_A2": {
+     "value": 90.57211620299371,
+     "rel_tol": 1e-09
+    },
+    "mean_relative_accessibility": {
+     "value": 0.75,
+     "rel_tol": 1e-09
+    },
+    "buried_between_chains_A2": {
+     "value": 60.3814108019958,
+     "rel_tol": 1e-09
+    },
+    "n_buried_residues": {
+     "equals": 0
+    }
+   }
+  },
+  {
+   "name": "closed form: O atom wholly inside an S atom ($2.92 + 0.2 < 3.2$ Å) exposes 0; the S exposes its whole $4\\pi(1.8+1.4)^2 = 128.680$ $\\AA^2$; rel $10^{-9}$",
+   "inputs": {
+    "structure_text": "ATOM      1  SG  CYS A   1       0.000   0.000   0.000  1.00  0.00           S\nATOM      2  O   CYS A   1       0.200   0.000   0.000  1.00  0.00           O\nEND\n",
+    "n_points": 500
+   },
+   "expect": {
+    "min_atom_sasa_A2": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "total_sasa_A2": {
+     "value": 128.67963509103794,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "convergence: same pair along $x$ (a general direction for the lattice) with 20000 points within $10^{-3}$ of the closed form $4\\pi R(R + d/2) = 181.144$ $\\AA^2$ (point counting; Fibonacci cap error falls as $n^{-3/4} = 6 \\times 10^{-4}$ here); with buried_below 0.8 both residues (relative 0.75) are buried",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  GLY A   1       0.000   0.000   0.000  1.00  0.00           C\nATOM      2  CA  GLY A   2       3.100   0.000   0.000  1.00  0.00           C\nEND\n",
+    "n_points": 20000,
+    "buried_below": 0.8
+   },
+   "expect": {
+    "total_sasa_A2": {
+     "value": 181.14423240598742,
+     "rel_tol": 0.001
+    },
+    "mean_relative_accessibility": {
+     "value": 0.75,
+     "rel_tol": 0.001
+    },
+    "n_buried_residues": {
+     "equals": 2
+    },
+    "converged": {
+     "equals": true
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Solvent-accessible surface area",
+  "verdict": {
+   "ok": "converged",
+   "warnings": "warnings",
+   "pass": "Area converged in the point count",
+   "fail": "Check {n} warnings",
+   "detail": {
+    "key": "convergence_rel",
+    "label": "change at half the points",
+    "digits": 5
+   }
+  },
+  "key": [
+   {
+    "key": "total_sasa_A2",
+    "label": "Total SASA",
+    "unit": "Å²",
+    "digits": 1
+   },
+   {
+    "key": "polar_sasa_A2",
+    "label": "Polar (N, O)",
+    "unit": "Å²",
+    "digits": 1
+   },
+   {
+    "key": "apolar_sasa_A2",
+    "label": "Apolar",
+    "unit": "Å²",
+    "digits": 1
+   },
+   {
+    "key": "polar_fraction",
+    "label": "Polar share",
+    "digits": 3
+   },
+   {
+    "key": "n_buried_residues",
+    "label": "Buried residues",
+    "digits": 0
+   },
+   {
+    "key": "mean_relative_accessibility",
+    "label": "Mean relative accessibility",
+    "digits": 3
+   },
+   {
+    "key": "buried_between_chains_A2",
+    "label": "Area buried between chains",
+    "unit": "Å²",
+    "digits": 1
+   },
+   {
+    "key": "n_atoms",
+    "label": "Atoms",
+    "digits": 0
+   }
+  ],
+  "tables": [
+   {
+    "key": "chains",
+    "title": "Chains",
+    "row": "Chain",
+    "columns": [
+     {
+      "key": "residues",
+      "label": "Residues",
+      "digits": 0
+     },
+     {
+      "key": "sasa_A2",
+      "label": "SASA",
+      "unit": "Å²",
+      "digits": 1
+     },
+     {
+      "key": "polar_A2",
+      "label": "Polar",
+      "unit": "Å²",
+      "digits": 1
+     },
+     {
+      "key": "alone_sasa_A2",
+      "label": "Alone",
+      "unit": "Å²",
+      "digits": 1
+     },
+     {
+      "key": "lost_on_assembly_A2",
+      "label": "Lost in assembly",
+      "unit": "Å²",
+      "digits": 1
+     },
+     {
+      "key": "buried_residues",
+      "label": "Buried",
+      "digits": 0
+     }
+    ]
+   },
+   {
+    "key": "residues",
+    "title": "Residues",
+    "row": "Residue",
+    "columns": [
+     {
+      "key": "sasa_A2",
+      "label": "SASA",
+      "unit": "Å²",
+      "digits": 1
+     },
+     {
+      "key": "relative",
+      "label": "Relative",
+      "digits": 3
+     },
+     {
+      "key": "polar_A2",
+      "label": "Polar",
+      "unit": "Å²",
+      "digits": 1
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "probe_radius_A",
+    "label": "Probe radius",
+    "unit": "Å"
+   },
+   {
+    "key": "n_points",
+    "label": "Points per atom"
+   },
+   {
+    "key": "buried_below",
+    "label": "Buried below (relative)"
+   },
+   {
+    "key": "chains",
+    "label": "Chains"
+   }
+  ],
+  "notes": [
+   "Shrake-Rupley (1973) point counting on a golden-spiral lattice; radii are an input (default Bondi 1964).",
+   "Relative accessibility is against the same residue alone in its own conformation unless max_asa_A2 is given."
+  ]
+ }
+}

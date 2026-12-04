@@ -1,0 +1,210 @@
+{
+ "name": "orbit_kepler",
+ "version": "0.1.1",
+ "summary": "Two-body (Kepler) orbits about any central body given by its GM (Earth by default): state vector to classical elements and back, period, specific energy and angular momentum, speeds at periapsis and apoapsis (vis-viva), escape and circular speed, hyperbolic excess speed and turn angle, and propagation in time by Kepler's equation (ellipse, hyperbola; Barker's equation on a parabola). Writes the orbit track as out/orbit.csv. Units: km, s, deg.",
+ "command": ["{dir}/bin/bench-orbit-kepler"],
+ "hash_files": ["{dir}/bin/bench-orbit-kepler"],
+ "timeout_s": 20,
+ "estimate_s": 0.02,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "gm_km3_s2": { "type": "number", "default": 398600.4418, "minimum": 0, "unit": "km^3/s^2", "description": "Gravitational parameter $GM$ of the central body. Default: the Earth (WGS 84 / EGM96 value 398600.4418)." },
+   "body_radius_km": { "type": "number", "default": 6378.137, "minimum": 0, "unit": "km", "description": "Radius of the central body; altitudes are measured above it. Default: the Earth's equatorial radius (WGS 84). 0 measures from the centre." },
+   "r_km": { "type": "array", "items": { "type": "number", "unit": "km" }, "unit": "km", "description": "State mode: position $[x, y, z]$ in an inertial frame centred on the body. Give with v_km_s and no elements." },
+   "v_km_s": { "type": "array", "items": { "type": "number", "unit": "km/s" }, "unit": "km/s", "description": "State mode: velocity $[v_x, v_y, v_z]$. Give with r_km." },
+   "a_km": { "type": "number", "unit": "km", "description": "Elements mode, size: semi-major axis (positive on an ellipse, negative on a hyperbola). Give exactly one of a_km, period_s, h_km2_s, periapsis_altitude_km." },
+   "period_s": { "type": "number", "minimum": 0, "unit": "s", "description": "Elements mode, size: orbital period (closed orbits only)." },
+   "h_km2_s": { "type": "number", "minimum": 0, "unit": "km^2/s", "description": "Elements mode, size: specific angular momentum." },
+   "periapsis_altitude_km": { "type": "number", "unit": "km", "description": "Elements mode, size: periapsis altitude above body_radius_km; with apoapsis_altitude_km (then leave e out) or with e." },
+   "apoapsis_altitude_km": { "type": "number", "unit": "km", "description": "Elements mode: apoapsis altitude; needs periapsis_altitude_km." },
+   "e": { "type": "number", "minimum": 0, "unit": "1", "description": "Eccentricity: 0 circle, below 1 ellipse, 1 parabola, above 1 hyperbola. 0 when left out." },
+   "i_deg": { "type": "number", "minimum": 0, "maximum": 180, "unit": "deg", "description": "Inclination. 0 when left out." },
+   "raan_deg": { "type": "number", "unit": "deg", "description": "Right ascension of the ascending node. 0 when left out." },
+   "argp_deg": { "type": "number", "unit": "deg", "description": "Argument of periapsis. 0 when left out." },
+   "true_anomaly_deg": { "type": "number", "unit": "deg", "description": "True anomaly at the epoch. 0 (periapsis) when left out." },
+   "dt_s": { "type": "number", "default": 0, "unit": "s", "description": "Propagate this long from the epoch by Kepler's equation (negative goes back)." },
+   "propagate_periods": { "type": "number", "default": 0, "unit": "1", "description": "Also propagate this many orbital periods (closed orbits only); added to dt_s." },
+   "samples": { "type": "integer", "default": 361, "minimum": 2, "maximum": 20001, "unit": "1", "description": "Rows in out/orbit.csv: one period evenly in time (closed orbit), or a sweep of true anomaly about periapsis (open orbit)." }
+  }
+ },
+ "outputs": {
+  "mode": { "unit": "1", "description": "\"state\" or \"elements\": which inputs defined the orbit" },
+  "orbit_type": { "unit": "1", "description": "circular, elliptic, parabolic or hyperbolic" },
+  "gm_km3_s2": { "unit": "km^3/s^2" },
+  "body_radius_km": { "unit": "km" },
+  "a_km": { "unit": "km", "description": "semi-major axis; null on a parabola" },
+  "p_km": { "unit": "km", "description": "semi-latus rectum $h^2/GM$" },
+  "e": { "unit": "1" },
+  "i_deg": { "unit": "deg" },
+  "raan_deg": { "unit": "deg" },
+  "argp_deg": { "unit": "deg" },
+  "true_anomaly_deg": { "unit": "deg" },
+  "mean_anomaly_deg": { "unit": "deg", "description": "null on a parabola" },
+  "time_since_periapsis_s": { "unit": "s" },
+  "period_s": { "unit": "s", "description": "null on an open orbit" },
+  "mean_motion_rad_s": { "unit": "rad/s" },
+  "specific_energy_km2_s2": { "unit": "km^2/s^2" },
+  "h_km2_s": { "unit": "km^2/s" },
+  "periapsis_radius_km": { "unit": "km" },
+  "apoapsis_radius_km": { "unit": "km" },
+  "periapsis_altitude_km": { "unit": "km" },
+  "apoapsis_altitude_km": { "unit": "km" },
+  "v_periapsis_km_s": { "unit": "km/s" },
+  "v_apoapsis_km_s": { "unit": "km/s" },
+  "v_infinity_km_s": { "unit": "km/s", "description": "hyperbolic excess speed; null unless hyperbolic" },
+  "turn_angle_deg": { "unit": "deg", "description": "hyperbolic turn angle $2 \\arcsin(1/e)$; null unless hyperbolic" },
+  "r_km": { "unit": "km" },
+  "v_km_s": { "unit": "km/s" },
+  "r_mag_km": { "unit": "km" },
+  "v_mag_km_s": { "unit": "km/s" },
+  "altitude_km": { "unit": "km" },
+  "v_circular_km_s": { "unit": "km/s" },
+  "v_escape_km_s": { "unit": "km/s" },
+  "dt_s": { "unit": "s" },
+  "r_end_km": { "unit": "km" },
+  "v_end_km_s": { "unit": "km/s" },
+  "r_end_mag_km": { "unit": "km" },
+  "v_end_mag_km_s": { "unit": "km/s" },
+  "altitude_end_km": { "unit": "km" },
+  "true_anomaly_end_deg": { "unit": "deg" },
+  "mean_anomaly_end_deg": { "unit": "deg" },
+  "position_change_km": { "unit": "km" },
+  "velocity_change_km_s": { "unit": "km/s" },
+  "energy_rel_change": { "unit": "1" },
+  "h_rel_change": { "unit": "1" },
+  "roundtrip_rel_error": { "unit": "1", "description": "state $\\to$ elements $\\to$ state, relative" },
+  "kepler_iterations": { "unit": "1" },
+  "clears_body": { "unit": "1" },
+  "warnings": { "unit": "1" },
+  "conventions": { "unit": "1" },
+  "orbit_csv_rows": { "unit": "1" }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "circular orbit 400 km above $R$ = 6378.137 km, $GM$ = 398600.4418: closed forms $v = \\sqrt{GM/r} = 7.66856\\,\\mathrm{km/s}$, $T = 2\\pi\\sqrt{r^3/GM}$, $v_{esc} = \\sqrt{2}\\,v$, energy $= -GM/2r$, $h = \\sqrt{GM r}$ (rel $10^{-9}$)",
+   "inputs": { "periapsis_altitude_km": 400, "e": 0 },
+   "expect": {
+    "v_mag_km_s": { "value": 7.668558175407055, "rel_tol": 1e-9 },
+    "v_circular_km_s": { "value": 7.668558175407055, "rel_tol": 1e-9 },
+    "period_s": { "value": 5553.624271252228, "rel_tol": 1e-9 },
+    "v_escape_km_s": { "value": 10.844978975507734, "rel_tol": 1e-9 },
+    "specific_energy_km2_s2": { "value": -29.40339224480119, "rel_tol": 1e-9 },
+    "h_km2_s": { "value": 51978.537905379046, "rel_tol": 1e-9 },
+    "r_mag_km": { "value": 6778.137, "rel_tol": 1e-12 }
+   }
+  },
+  {
+   "name": "sidereal-day period 86164.09 s, $e = 0$: Kepler's third law $a = (GM T^2/4\\pi^2)^{1/3} = 42164.17\\,\\mathrm{km}$ (geostationary radius), $v = \\sqrt{GM/a}$ (rel $10^{-9}$)",
+   "inputs": { "period_s": 86164.09, "e": 0 },
+   "expect": {
+    "a_km": { "value": 42164.16946097032, "rel_tol": 1e-9 },
+    "r_mag_km": { "value": 42164.16946097032, "rel_tol": 1e-9 },
+    "v_mag_km_s": { "value": 3.074660105463879, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "frame conventions by inspection: $r = [0, 7000, 0]$, $v = [0, 0, 7]$ (below circular, so apoapsis) gives $i = 90$, raan = 90, argp = 180, $\\nu = 180$, $e = 1 - R v^2/GM$, $a = R/(1+e)$; round trip state $\\to$ elements $\\to$ state exact (closed form, rel $10^{-9}$)",
+   "inputs": { "r_km": [0, 7000, 0], "v_km_s": [0, 0, 7] },
+   "expect": {
+    "i_deg": { "value": 90.0, "abs_tol": 1e-9 },
+    "raan_deg": { "value": 90.0, "abs_tol": 1e-9 },
+    "argp_deg": { "value": 180.0, "abs_tol": 1e-9 },
+    "true_anomaly_deg": { "value": 180.0, "abs_tol": 1e-9 },
+    "e": { "value": 0.13948916250298038, "rel_tol": 1e-9 },
+    "a_km": { "value": 6143.103620769795, "rel_tol": 1e-9 },
+    "periapsis_radius_km": { "value": 5286.20724153959, "rel_tol": 1e-9 },
+    "apoapsis_radius_km": { "value": 7000.0, "rel_tol": 1e-9 },
+    "roundtrip_rel_error": { "max": 1e-12 }
+   }
+  },
+  {
+   "name": "Kepler's equation, ellipse $a$ = 10000 km, $e = 0.5$ from periapsis, $dt = (\\pi/2 - e)\\sqrt{a^3/GM} = 1696.0474\\,\\mathrm{s}$: exact solution $E = 90^\\circ$, so $r = a$ and $\\nu = \\arccos(-e) = 120^\\circ$ (rel $10^{-9}$)",
+   "inputs": { "a_km": 10000, "e": 0.5, "i_deg": 28.5, "raan_deg": 40, "argp_deg": 60, "true_anomaly_deg": 0, "dt_s": 1696.0473976949634 },
+   "expect": {
+    "r_end_mag_km": { "value": 10000.0, "rel_tol": 1e-9 },
+    "true_anomaly_end_deg": { "value": 120.0, "rel_tol": 1e-9 },
+    "mean_anomaly_end_deg": { "value": 61.35211024345884, "rel_tol": 1e-9 },
+    "energy_rel_change": { "max": 1e-12 },
+    "h_rel_change": { "max": 1e-12 }
+   }
+  },
+  {
+   "name": "Barker's equation, parabola $e = 1$ periapsis 500 km: from periapsis $dt = (2/3)\\sqrt{p^3/GM}$ ($p = 2 r_p$) reaches $\\nu = 90^\\circ$ at $r = p$; $v_p = \\sqrt{2GM/r_p}$ escape speed (closed form, rel $10^{-9}$)",
+   "inputs": { "periapsis_altitude_km": 500, "e": 1, "dt_s": 1703.6919818490771 },
+   "expect": {
+    "orbit_type": { "equals": "parabolic" },
+    "true_anomaly_end_deg": { "value": 90.0, "rel_tol": 1e-9 },
+    "r_end_mag_km": { "value": 13756.274, "rel_tol": 1e-9 },
+    "v_periapsis_km_s": { "value": 10.765853723605467, "rel_tol": 1e-9 },
+    "specific_energy_km2_s2": { "value": 0.0, "abs_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "hyperbolic Kepler equation, $e = 2$ periapsis 500 km: turn angle $2\\arcsin(1/e) = 60^\\circ$, $v_\\infty = \\sqrt{GM(e-1)/r_p}$; from periapsis $dt = (2\\sqrt{3} - \\ln(2+\\sqrt{3}))/n$ reaches $H = \\ln(2+\\sqrt{3})$, $\\nu = 90^\\circ$, $r = p = 3 r_p$ (exact solution, rel $10^{-9}$)",
+   "inputs": { "periapsis_altitude_km": 500, "e": 2, "dt_s": 1939.9853921949225 },
+   "expect": {
+    "turn_angle_deg": { "value": 60.0, "rel_tol": 1e-9 },
+    "v_infinity_km_s": { "value": 7.612608173223869, "rel_tol": 1e-9 },
+    "a_km": { "value": -6878.137, "rel_tol": 1e-9 },
+    "true_anomaly_end_deg": { "value": 90.0, "rel_tol": 1e-9 },
+    "r_end_mag_km": { "value": 20634.411, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Curtis, Orbital Mechanics for Engineering Students, Example 4.3: $r$ = [-6045, -3490, 2500] km, $v$ = [-3.457, 6.618, 2.533] km/s gives $h = 58310$, $i = 153.2$, raan = 255.3, $e = 0.1712$, argp = 20.07, $\\nu = 28.45$, $a = 8788$ (textbook prints 4 figures: tolerance half the last digit); one period of propagation returns the start (exact, $10^{-9}$ relative)",
+   "inputs": { "r_km": [-6045, -3490, 2500], "v_km_s": [-3.457, 6.618, 2.533], "propagate_periods": 1 },
+   "expect": {
+    "h_km2_s": { "value": 58310, "abs_tol": 5 },
+    "i_deg": { "value": 153.2, "abs_tol": 0.05 },
+    "raan_deg": { "value": 255.3, "abs_tol": 0.05 },
+    "e": { "value": 0.1712, "abs_tol": 0.00005 },
+    "argp_deg": { "value": 20.07, "abs_tol": 0.005 },
+    "true_anomaly_deg": { "value": 28.45, "abs_tol": 0.005 },
+    "a_km": { "value": 8788, "abs_tol": 0.5 },
+    "position_change_km": { "max": 1e-5 },
+    "velocity_change_km_s": { "max": 1e-8 },
+    "energy_rel_change": { "max": 1e-12 },
+    "h_rel_change": { "max": 1e-12 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Two-body orbit (Kepler)",
+  "verdict": {
+   "ok": "clears_body",
+   "warnings": "warnings",
+   "pass": "Periapsis clears the body",
+   "fail": "Periapsis is below the surface",
+   "detail": { "key": "periapsis_altitude_km", "label": "periapsis altitude", "unit": "km", "digits": 5 }
+  },
+  "key": [
+   { "key": "orbit_type", "label": "Orbit" },
+   { "key": "a_km", "label": "Semi-major axis", "unit": "km", "digits": 7 },
+   { "key": "e", "label": "Eccentricity", "digits": 6 },
+   { "key": "i_deg", "label": "Inclination", "unit": "deg", "digits": 6 },
+   { "key": "period_s", "label": "Period", "unit": "s", "digits": 7 },
+   { "key": "periapsis_altitude_km", "label": "Periapsis altitude", "unit": "km", "digits": 6 },
+   { "key": "apoapsis_altitude_km", "label": "Apoapsis altitude", "unit": "km", "digits": 6 },
+   { "key": "v_periapsis_km_s", "label": "Speed at periapsis", "unit": "km/s", "digits": 6 },
+   { "key": "v_apoapsis_km_s", "label": "Speed at apoapsis", "unit": "km/s", "digits": 6 },
+   { "key": "v_infinity_km_s", "label": "Hyperbolic excess speed", "unit": "km/s", "digits": 6 },
+   { "key": "specific_energy_km2_s2", "label": "Specific energy", "unit": "km²/s²", "digits": 6 },
+   { "key": "r_end_mag_km", "label": "Radius after dt", "unit": "km", "digits": 7 },
+   { "key": "v_end_mag_km_s", "label": "Speed after dt", "unit": "km/s", "digits": 6 }
+  ],
+  "levers": [
+   { "key": "periapsis_altitude_km", "label": "Periapsis altitude", "unit": "km" },
+   { "key": "apoapsis_altitude_km", "label": "Apoapsis altitude", "unit": "km" },
+   { "key": "e", "label": "Eccentricity" },
+   { "key": "i_deg", "label": "Inclination", "unit": "deg" },
+   { "key": "dt_s", "label": "Propagate by", "unit": "s" },
+   { "key": "gm_km3_s2", "label": "GM of the body", "unit": "km³/s²" }
+  ],
+  "notes": [
+   "Two-body point masses only: no J2, drag, third bodies or relativity.",
+   "Circular or equatorial orbits: undefined angles are set by the conventions listed under conventions."
+  ]
+ }
+}

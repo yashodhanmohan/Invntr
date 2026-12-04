@@ -1,0 +1,895 @@
+{
+ "name": "circuit",
+ "version": "0.1.1",
+ "summary": "An electrical circuit simulated by ngspice 47 (the open-source SPICE; built from its pinned source tarball by install.sh): what reaches a load over time. The circuit is a small JSON netlist (named nodes; resistors, capacitors, inductors, diodes from a small library or with stated model parameters, timed switches, voltage and current sources as DC, sine, pulse, piecewise-linear or a sampled waveform from a CSV file of an earlier run; raw SPICE lines as an escape). Analyses: operating point, transient (duration and step), AC sweep. Measures, named by the caller (measures.<name>): a node's voltage, a part's current or power (every part is sensed by a 0 V source in series), as mean, RMS, peak, min, max, final, value at a time, time to reach a level, integral (energy); AC: peak, peak frequency, $-3$ dB bandwidth, $Q$. A criterion on one measure gives the verdict. Transients carry an energy balance (net source energy against dissipated plus stored). Files: waveforms.csv (every node voltage and part current; envelope-decimated when long), plot.png, deck.cir (the SPICE deck as run).",
+ "command": [
+  "{dir}/bin/bench-circuit"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-circuit",
+  "{dir}/bin/ngspice"
+ ],
+ "timeout_s": 3600,
+ "estimate_s": 5,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "circuit": {
+    "type": "object",
+    "description": "The netlist: {ground?: \"0\", parts: [...]}. Nodes are named (letters, digits, _; \"0\" or \"gnd\" is ground; SPICE ignores case). Parts, each with a unique name: {type: resistor|capacitor|inductor, between: [n1, n2], value (ohm, F, H), ic? (V or A, starting value)}; {type: diode, anode, cathode, part: ideal|BAS70 or model: {IS, N, RS, CJO, VJ, M, BV, IBV, TT, EG, XTI, ISR, NR...} with source: where the figures come from, leak_ohm?: a resistor across it}; {type: switch, between, closed: [[t_on, t_off], ...] or wave (closed while > 0.5), r_on? 1e-3, r_off? 1e12}; {type: voltage_source, plus, minus, wave, ac?}; {type: current_source, from, to, wave, ac?} (pushes current into node 'to'); {type: spice, lines: [raw SPICE]} (escape hatch: parts and models only). Waves: {dc: x}, {sine: {amplitude, frequency_Hz, offset?, phase_deg?, delay_s?}}, {pulse: {low, high, width_s, period_s?, delay_s?, rise_s?, fall_s?}}, {pwl: [[t, x], ...], repeat?}, {csv: {time: column, value: column, scale?, time_from_zero?, repeat?}} (file: wave_file). Every number may be a string naming a params entry or an expression over them. Plain numbers only: 1e-6, never 1u (SPICE suffixes are not read; M would be milli)."
+   },
+   "circuit_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "The netlist as a JSON file instead of circuit."
+   },
+   "wave_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "A CSV file for a source with wave {csv: {time, value}} (e.g. an earlier run's history.csv)."
+   },
+   "params": {
+    "type": "object",
+    "default": {},
+    "description": "Named numbers (or expressions over earlier ones) that the netlist, the analysis and the criterion may use: {\"Vs\": 3.0, \"Ip\": \"2 * Vs / 1e6\"}. Sweep them with bench sweep --grid=params.Vs=..."
+   },
+   "analysis": {
+    "type": "object",
+    "description": "Default {type: op}. {type: op} | {type: tran, duration_s, step_s (print step and default largest step), max_step_s?, start?: auto|op|zero (zero: everything starts empty unless it has ic; auto: zero when any part has ic, else from the operating point), save_from_s?} | {type: ac, from_Hz, to_Hz, points_per_decade? 100}"
+   },
+   "measures": {
+    "type": "array",
+    "description": "Default none (an operating point still lists every node voltage and part current in op). [{name, of: v(node) | v(a,b) | i(part) | p(part), stat, ...}]. Transient stats: mean, rms, max, min, peak (largest |x|), peak_to_peak, final, initial, change (end of the window minus its start), at (time_s), time_to (level, direction rise|fall|either, after_s), integral (J for p()); window from_s/to_s or last_s. AC (magnitude): peak, peak_frequency, bandwidth, q, at (frequency_Hz), phase_at. Op: value. i(part) is the current into the part's first terminal (between[0], anode, plus, from); p(part) the power it absorbs (sources delivering: negative)."
+   },
+   "criterion": {
+    "type": "object",
+    "description": "A test on one measure for the verdict: {measure, at_least? | at_most? | within?: [lo, hi], text?: \"reaches 1.8 V within 60 s\"}. A level never reached (null) fails."
+   },
+   "options": {
+    "type": "object",
+    "default": {},
+    "description": "Simulator options: reltol ($10^{-3}$), abstol ($10^{-12}$ A), vntol ($10^{-6}$ V), gmin ($10^{-12}$ S: lower it, e.g. $10^{-15}$, when pA leakage matters), chgtol, itl4, method (trap|gear)."
+   },
+   "temperature_C": {
+    "type": "number",
+    "description": "Circuit temperature (SPICE temp; models are given at $27\\,^\\circ\\mathrm{C}$). Diode leakage grows fast with it."
+   },
+   "energy_balance": {
+    "type": "boolean",
+    "default": true,
+    "description": "Transient energy balance (needs every vector saved: off when keep is measured)."
+   },
+   "keep": {
+    "type": "string",
+    "enum": [
+     "all",
+     "measured"
+    ],
+    "default": "all",
+    "description": "Which vectors the simulator saves: all, or only what measures and plot need (long runs)."
+   },
+   "plot": {
+    "type": "array",
+    "description": "Quantities to plot (default: those the measures use), e.g. [\"v(out)\", \"i(RL)\"]."
+   },
+   "title": {
+    "type": "string",
+    "description": "The plot's title."
+   },
+   "csv_max_rows": {
+    "type": "integer",
+    "default": 20000,
+    "description": "Rows of waveforms.csv before it is envelope-decimated."
+   },
+   "timeout_s": {
+    "type": "number",
+    "default": 3000,
+    "unit": "s",
+    "description": "Wall time allowed to ngspice."
+   }
+  }
+ },
+ "outputs": {
+  "measures": {
+   "note": "the named measures: a number each, or null (a level never reached, -3 dB points outside the sweep)"
+  },
+  "measure_units": {},
+  "figures": {
+   "note": "per measure: value, unit, of, stat"
+  },
+  "ok": {
+   "note": "the criterion met (only when a criterion is given)"
+  },
+  "criterion": {},
+  "criterion_value": {},
+  "energy_balance": {
+   "note": "source_J (net delivered by sources), dissipated_J (resistors, diodes, switches), stored_change_J (C v^2/2, L i^2/2 end minus start), error"
+  },
+  "energy_balance_error": {},
+  "op": {
+   "note": "operating point: node voltages and part currents"
+  },
+  "points": {},
+  "duration_s": {
+   "unit": "s"
+  },
+  "parts": {
+   "note": "every part as read, with diode models and their sources"
+  },
+  "warnings": {},
+  "waveforms.csv": {},
+  "plot.png": {},
+  "deck.cir": {}
+ },
+ "replay_rel_tol": 1e-09,
+ "selftest": [
+  {
+   "name": "divider operating point: 10 V over 1 kohm + 3 kohm gives 7.5 V, 2.5 mA, 18.75 mW in the 3 kohm, -25 mW in the source (Ohm's law; to $10^{-9}$)",
+   "inputs": {
+    "circuit": {
+     "parts": [
+      {
+       "name": "V1",
+       "type": "voltage_source",
+       "plus": "in",
+       "minus": "0",
+       "wave": {
+        "dc": 10
+       }
+      },
+      {
+       "name": "R1",
+       "type": "resistor",
+       "between": [
+        "in",
+        "mid"
+       ],
+       "value": 1000
+      },
+      {
+       "name": "R2",
+       "type": "resistor",
+       "between": [
+        "mid",
+        "0"
+       ],
+       "value": 3000
+      }
+     ]
+    },
+    "analysis": {
+     "type": "op"
+    },
+    "measures": [
+     {
+      "name": "v_mid",
+      "of": "v(mid)"
+     },
+     {
+      "name": "i_r1",
+      "of": "i(R1)"
+     },
+     {
+      "name": "p_r2",
+      "of": "p(R2)"
+     },
+     {
+      "name": "p_v1",
+      "of": "p(V1)"
+     }
+    ]
+   },
+   "expect": {
+    "measures.v_mid": {
+     "value": 7.5,
+     "rel_tol": 1e-09
+    },
+    "measures.i_r1": {
+     "value": 0.0025,
+     "rel_tol": 1e-09
+    },
+    "measures.p_r2": {
+     "value": 0.01875,
+     "rel_tol": 1e-09
+    },
+    "measures.p_v1": {
+     "value": -0.025,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "RC step, 1 kohm, 1 uF, 1 V from empty: $v(\\tau) = 1 - 1/e$, time to 0.9 V $= \\tau \\ln 10$, source energy $C V^2 (1 - e^{-5})$ over $5 \\tau$ (closed forms; $10^{-5}$, $10^{-5}$, $10^{-4}$), energy balance to $10^{-5}$, criterion met",
+   "inputs": {
+    "circuit": {
+     "parts": [
+      {
+       "name": "V1",
+       "type": "voltage_source",
+       "plus": "in",
+       "minus": "0",
+       "wave": {
+        "dc": 1
+       }
+      },
+      {
+       "name": "R1",
+       "type": "resistor",
+       "between": [
+        "in",
+        "out"
+       ],
+       "value": 1000
+      },
+      {
+       "name": "C1",
+       "type": "capacitor",
+       "between": [
+        "out",
+        "0"
+       ],
+       "value": 1e-06,
+       "ic": 0
+      }
+     ]
+    },
+    "analysis": {
+     "type": "tran",
+     "duration_s": 0.005,
+     "step_s": 1e-06
+    },
+    "measures": [
+     {
+      "name": "v_tau",
+      "of": "v(out)",
+      "stat": "at",
+      "time_s": 0.001
+     },
+     {
+      "name": "t_90",
+      "of": "v(out)",
+      "stat": "time_to",
+      "level": 0.9,
+      "direction": "rise"
+     },
+     {
+      "name": "e_source",
+      "of": "p(V1)",
+      "stat": "integral"
+     },
+     {
+      "name": "e_r",
+      "of": "p(R1)",
+      "stat": "integral"
+     }
+    ],
+    "criterion": {
+     "measure": "t_90",
+     "at_most": 0.003,
+     "text": "reaches 0.9 V within 3 ms"
+    }
+   },
+   "expect": {
+    "measures.v_tau": {
+     "value": 0.6321205588285577,
+     "rel_tol": 1e-05
+    },
+    "measures.t_90": {
+     "value": 0.002302585092994046,
+     "rel_tol": 1e-05
+    },
+    "measures.e_source": {
+     "value": -9.932620530009146e-07,
+     "rel_tol": 0.0001
+    },
+    "energy_balance_error": {
+     "max": 1e-05
+    },
+    "ok": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "series RLC, 10 ohm, 10 mH, 1 uF, AC sweep of the current: resonance $1/(2 \\pi \\sqrt{LC}) = 1591.549\\,\\mathrm{Hz}$ ($10^{-5}$), peak $1/R$ ($10^{-5}$), $Q = \\sqrt{L/C}/R = 10$ and $-3$ dB bandwidth $R/(2 \\pi L)$ ($5 \\times 10^{-4}$: the $-3$ dB points are interpolated between sweep points 0.23 % apart)",
+   "inputs": {
+    "circuit": {
+     "parts": [
+      {
+       "name": "V1",
+       "type": "voltage_source",
+       "plus": "in",
+       "minus": "0",
+       "wave": {
+        "dc": 0
+       },
+       "ac": 1
+      },
+      {
+       "name": "R1",
+       "type": "resistor",
+       "between": [
+        "in",
+        "a"
+       ],
+       "value": 10
+      },
+      {
+       "name": "L1",
+       "type": "inductor",
+       "between": [
+        "a",
+        "b"
+       ],
+       "value": 0.01
+      },
+      {
+       "name": "C1",
+       "type": "capacitor",
+       "between": [
+        "b",
+        "0"
+       ],
+       "value": 1e-06
+      }
+     ]
+    },
+    "analysis": {
+     "type": "ac",
+     "from_Hz": 100,
+     "to_Hz": 100000,
+     "points_per_decade": 1000
+    },
+    "measures": [
+     {
+      "name": "f0",
+      "of": "i(R1)",
+      "stat": "peak_frequency"
+     },
+     {
+      "name": "q",
+      "of": "i(R1)",
+      "stat": "q"
+     },
+     {
+      "name": "ipk",
+      "of": "i(R1)",
+      "stat": "peak"
+     },
+     {
+      "name": "bw",
+      "of": "i(R1)",
+      "stat": "bandwidth"
+     }
+    ]
+   },
+   "expect": {
+    "measures.f0": {
+     "value": 1591.5494309189535,
+     "rel_tol": 1e-05
+    },
+    "measures.ipk": {
+     "value": 0.1,
+     "rel_tol": 1e-05
+    },
+    "measures.q": {
+     "value": 10.0,
+     "rel_tol": 0.0005
+    },
+    "measures.bw": {
+     "value": 159.15494309189535,
+     "rel_tol": 0.0005
+    }
+   }
+  },
+  {
+   "name": "half-wave rectifier, 1000 V peak, ideal diode, 10 kohm: mean output $V_p/\\pi$ (closed form; $5 \\times 10^{-4}$: the ideal-enough diode drops about 0.03 V at 0.1 A)",
+   "inputs": {
+    "circuit": {
+     "parts": [
+      {
+       "name": "V1",
+       "type": "voltage_source",
+       "plus": "in",
+       "minus": "0",
+       "wave": {
+        "sine": {
+         "amplitude": 1000,
+         "frequency_Hz": 50
+        }
+       }
+      },
+      {
+       "name": "D1",
+       "type": "diode",
+       "anode": "in",
+       "cathode": "out",
+       "part": "ideal"
+      },
+      {
+       "name": "RL",
+       "type": "resistor",
+       "between": [
+        "out",
+        "0"
+       ],
+       "value": 10000
+      }
+     ]
+    },
+    "analysis": {
+     "type": "tran",
+     "duration_s": 0.2,
+     "step_s": 1e-05
+    },
+    "measures": [
+     {
+      "name": "vmean",
+      "of": "v(out)",
+      "stat": "mean",
+      "last_s": 0.1
+     }
+    ]
+   },
+   "expect": {
+    "measures.vmean": {
+     "value": 318.3098861837907,
+     "rel_tol": 0.0005
+    },
+    "energy_balance_error": {
+     "max": 1e-06
+    }
+   }
+  },
+  {
+   "name": "full-wave bridge, 1000 V peak, four ideal diodes, 10 kohm: mean output $2 V_p/\\pi$ (closed form; $5 \\times 10^{-4}$, two diode drops)",
+   "inputs": {
+    "circuit": {
+     "parts": [
+      {
+       "name": "V1",
+       "type": "voltage_source",
+       "plus": "a",
+       "minus": "b",
+       "wave": {
+        "sine": {
+         "amplitude": 1000,
+         "frequency_Hz": 50
+        }
+       }
+      },
+      {
+       "name": "Rref",
+       "type": "resistor",
+       "between": [
+        "b",
+        "0"
+       ],
+       "value": 1000000000.0
+      },
+      {
+       "name": "D1",
+       "type": "diode",
+       "anode": "a",
+       "cathode": "pos",
+       "part": "ideal"
+      },
+      {
+       "name": "D2",
+       "type": "diode",
+       "anode": "b",
+       "cathode": "pos",
+       "part": "ideal"
+      },
+      {
+       "name": "D3",
+       "type": "diode",
+       "anode": "0",
+       "cathode": "a",
+       "part": "ideal"
+      },
+      {
+       "name": "D4",
+       "type": "diode",
+       "anode": "0",
+       "cathode": "b",
+       "part": "ideal"
+      },
+      {
+       "name": "RL",
+       "type": "resistor",
+       "between": [
+        "pos",
+        "0"
+       ],
+       "value": 10000
+      }
+     ]
+    },
+    "analysis": {
+     "type": "tran",
+     "duration_s": 0.2,
+     "step_s": 1e-05
+    },
+    "measures": [
+     {
+      "name": "vmean",
+      "of": "v(pos)",
+      "stat": "mean",
+      "last_s": 0.1
+     }
+    ]
+   },
+   "expect": {
+    "measures.vmean": {
+     "value": 636.6197723675814,
+     "rel_tol": 0.0005
+    }
+   }
+  },
+  {
+   "name": "half-wave rectifier with a smoothing capacitor, 100 V peak at 50 Hz, 100 uF, 10 kohm: ripple against the standard approximation $V_p/(f R C) = 2.0\\,\\mathrm{V}$ (6 %: the approximation lets the capacitor discharge for a whole period at constant current; it recharges for about 3 % of it and decays exponentially, so it runs about 4 % high), energy balance to $10^{-4}$",
+   "inputs": {
+    "circuit": {
+     "parts": [
+      {
+       "name": "V1",
+       "type": "voltage_source",
+       "plus": "in",
+       "minus": "0",
+       "wave": {
+        "sine": {
+         "amplitude": 100,
+         "frequency_Hz": 50
+        }
+       }
+      },
+      {
+       "name": "D1",
+       "type": "diode",
+       "anode": "in",
+       "cathode": "out",
+       "part": "ideal"
+      },
+      {
+       "name": "C1",
+       "type": "capacitor",
+       "between": [
+        "out",
+        "0"
+       ],
+       "value": 0.0001
+      },
+      {
+       "name": "RL",
+       "type": "resistor",
+       "between": [
+        "out",
+        "0"
+       ],
+       "value": 10000
+      }
+     ]
+    },
+    "analysis": {
+     "type": "tran",
+     "duration_s": 0.4,
+     "step_s": 1e-05
+    },
+    "measures": [
+     {
+      "name": "ripple",
+      "of": "v(out)",
+      "stat": "peak_to_peak",
+      "from_s": 0.3
+     },
+     {
+      "name": "vmean",
+      "of": "v(out)",
+      "stat": "mean",
+      "from_s": 0.3
+     }
+    ]
+   },
+   "expect": {
+    "measures.ripple": {
+     "value": 2.0,
+     "rel_tol": 0.06
+    },
+    "energy_balance_error": {
+     "max": 0.0001
+    }
+   }
+  },
+  {
+   "name": "piezoelectric source into a full-bridge rectifier at half its open-circuit voltage: 0.1 mA sine at 100 Hz beside 1 nF, ideal diodes, into a 79.6 V store: power $f I_p^2/(\\omega^2 C_p) = 2.533\\,\\mathrm{mW}$ (Shu and Lien 2006, Smart Mater. Struct. 15 1499, eq. for the standard interface; $2 \\times 10^{-3}$: two diode drops against 80 V)",
+   "inputs": {
+    "params": {
+     "Ip": 0.0001,
+     "f": 100,
+     "Cp": 1e-09,
+     "Vs": "Ip / (2 * pi * f * Cp) / 2"
+    },
+    "circuit": {
+     "parts": [
+      {
+       "name": "Ip",
+       "type": "current_source",
+       "from": "b",
+       "to": "a",
+       "wave": {
+        "sine": {
+         "amplitude": "Ip",
+         "frequency_Hz": "f"
+        }
+       }
+      },
+      {
+       "name": "Cp",
+       "type": "capacitor",
+       "between": [
+        "a",
+        "b"
+       ],
+       "value": "Cp"
+      },
+      {
+       "name": "D1",
+       "type": "diode",
+       "anode": "a",
+       "cathode": "pos",
+       "part": "ideal"
+      },
+      {
+       "name": "D2",
+       "type": "diode",
+       "anode": "b",
+       "cathode": "pos",
+       "part": "ideal"
+      },
+      {
+       "name": "D3",
+       "type": "diode",
+       "anode": "0",
+       "cathode": "a",
+       "part": "ideal"
+      },
+      {
+       "name": "D4",
+       "type": "diode",
+       "anode": "0",
+       "cathode": "b",
+       "part": "ideal"
+      },
+      {
+       "name": "Vs",
+       "type": "voltage_source",
+       "plus": "pos",
+       "minus": "0",
+       "wave": {
+        "dc": "Vs"
+       }
+      }
+     ]
+    },
+    "analysis": {
+     "type": "tran",
+     "duration_s": 0.1,
+     "step_s": 1e-06
+    },
+    "measures": [
+     {
+      "name": "p_store",
+      "of": "p(Vs)",
+      "stat": "mean",
+      "from_s": 0.05
+     }
+    ]
+   },
+   "expect": {
+    "measures.p_store": {
+     "value": 0.002533029591058444,
+     "rel_tol": 0.002
+    },
+    "energy_balance_error": {
+     "max": 1e-05
+    }
+   }
+  },
+  {
+   "name": "PWL ramp 0 to 1 V in 1 ms across 1 uF draws $C\\, dV/dt = 1\\,\\mathrm{mA}$ ($10^{-6}$); a 1 uF capacitor charged to 1 V (ic) switched at 1 ms onto 1 kohm is at $1/e$ at 2 ms ($10^{-5}$); energy balance $10^{-5}$",
+   "inputs": {
+    "circuit": {
+     "parts": [
+      {
+       "name": "V1",
+       "type": "voltage_source",
+       "plus": "a",
+       "minus": "0",
+       "wave": {
+        "pwl": [
+         [
+          0,
+          0
+         ],
+         [
+          0.001,
+          1
+         ],
+         [
+          0.002,
+          1
+         ]
+        ]
+       }
+      },
+      {
+       "name": "C1",
+       "type": "capacitor",
+       "between": [
+        "a",
+        "0"
+       ],
+       "value": 1e-06
+      },
+      {
+       "name": "C2",
+       "type": "capacitor",
+       "between": [
+        "b",
+        "0"
+       ],
+       "value": 1e-06,
+       "ic": 1
+      },
+      {
+       "name": "S1",
+       "type": "switch",
+       "between": [
+        "b",
+        "c"
+       ],
+       "closed": [
+        [
+         0.001,
+         0.003
+        ]
+       ],
+       "r_on": 0.001
+      },
+      {
+       "name": "R1",
+       "type": "resistor",
+       "between": [
+        "c",
+        "0"
+       ],
+       "value": 999.999
+      }
+     ]
+    },
+    "analysis": {
+     "type": "tran",
+     "duration_s": 0.003,
+     "step_s": 1e-06
+    },
+    "measures": [
+     {
+      "name": "i_ramp",
+      "of": "i(C1)",
+      "stat": "mean",
+      "from_s": 0.0001,
+      "to_s": 0.0009
+     },
+     {
+      "name": "v_b_2ms",
+      "of": "v(b)",
+      "stat": "at",
+      "time_s": 0.002
+     },
+     {
+      "name": "v_b_1ms",
+      "of": "v(b)",
+      "stat": "at",
+      "time_s": 0.001
+     }
+    ]
+   },
+   "expect": {
+    "measures.i_ramp": {
+     "value": 0.001,
+     "rel_tol": 1e-06
+    },
+    "measures.v_b_2ms": {
+     "value": 0.36787944117144233,
+     "rel_tol": 1e-05
+    },
+    "energy_balance_error": {
+     "max": 1e-05
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Circuit",
+  "verdict": {
+   "ok": "ok",
+   "warnings": "warnings",
+   "pass": "Meets its criterion",
+   "fail": "Does not meet its criterion",
+   "detail": {
+    "key": "criterion",
+    "label": "-"
+   }
+  },
+  "key": [
+   {
+    "key": "criterion_value",
+    "label": "Criterion reading",
+    "digits": 4
+   },
+   {
+    "key": "energy_balance_error",
+    "label": "Energy balance error",
+    "digits": 2
+   },
+   {
+    "key": "duration_s",
+    "label": "Simulated time",
+    "unit": "s",
+    "digits": 4
+   },
+   {
+    "key": "points",
+    "label": "Simulator time points",
+    "digits": 6
+   }
+  ],
+  "tables": [
+   {
+    "key": "figures",
+    "title": "Measures",
+    "row": "Measure",
+    "columns": [
+     {
+      "key": "value",
+      "label": "Value",
+      "digits": 5
+     },
+     {
+      "key": "unit",
+      "label": "Unit"
+     },
+     {
+      "key": "stat",
+      "label": "Stat"
+     },
+     {
+      "key": "of",
+      "label": "Of"
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "params",
+    "label": "Parameters"
+   },
+   {
+    "key": "temperature_C",
+    "label": "Temperature",
+    "unit": "degC"
+   },
+   {
+    "key": "analysis",
+    "label": "Analysis"
+   }
+  ],
+  "notes": [
+   "Every number comes from ngspice 47's own time points; the circuit is only as true as its part models (see parts.<name>.source).",
+   "i(part) is the current into the part's first terminal; p(part) is the power it absorbs (a source delivering power reads negative).",
+   "Diode leakage in SPICE is the saturation current plus gmin (1e-12 S by default) plus any leak_ohm: measure it with a reverse-biased operating point before trusting a leakage-limited answer."
+  ]
+ }
+}

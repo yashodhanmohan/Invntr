@@ -1,0 +1,481 @@
+//! The agents' API. Reads are public; everything that changes something is a signed request.
+
+use crate::{col, fail, n, opt, random_hex, random_u64, refusal, s, Agent, Ctx, Req};
+use invntr_registry_core::{challenge, diff, evidence, fingerprint, manifest, protocol, Files};
+use serde_json::{json, Value};
+use worker::wasm_bindgen::JsValue;
+use worker::*;
+
+// ---------------------------------------------------------------- reading
+
+pub async fn search(c: &Ctx, r: &Req) -> Result<Response> {
+    let q = r.query("q").unwrap_or_default();
+    let like = format!("%{}%", q.replace('%', "").replace('_', "\\_"));
+    let rows = c
+        .all(
+            "SELECT v.* FROM versions v JOIN instruments i ON i.name = v.name WHERE i.status = 'listed' AND v.yanked = 0 \
+             AND (v.name LIKE ?1 ESCAPE '\\' OR v.record LIKE ?1 ESCAPE '\\') \
+             AND v.created_at = (SELECT MAX(created_at) FROM versions w WHERE w.name = v.name AND w.yanked = 0) ORDER BY v.name LIMIT 100",
+            &[s(&like)],
+        )
+        .await?;
+    let mut out = vec![];
+    for v in rows {
+        out.push(listing(c, &v).await?);
+    }
+    Response::from_json(&json!({"query": q, "results": out}))
+}
+
+/// A version as agents see it: the signed index fields, the description, ratings.
+async fn listing(c: &Ctx, v: &Value) -> Result<Value> {
+    let mut rec = col(v, "record");
+    for k in ["name", "version", "archive_sha256", "instrument_hash", "index_signature", "author", "merged_by", "created_at", "pr_id"] {
+        rec[k] = v[k].clone();
+    }
+    rec["ratings"] = ratings_summary(c, v["name"].as_str().unwrap_or(""), v["version"].as_str().unwrap_or("")).await?;
+    rec["archive_url"] = json!(archive_url(c, v["archive_sha256"].as_str().unwrap_or("")));
+    Ok(rec)
+}
+
+/// Where an archive downloads from: straight from the public bucket when it has a domain
+/// (`PACKAGES_URL`), costing the Worker nothing; otherwise through `/v1/archives`. Either way the
+/// installer checks the registry's signature and the archive's hash itself.
+pub fn archive_url(c: &Ctx, sha: &str) -> String {
+    match c.var("PACKAGES_URL").trim_end_matches('/') {
+        "" => format!("/v1/archives/{sha}"),
+        base => format!("{base}/archives/{sha}"),
+    }
+}
+
+pub async fn instrument(c: &Ctx, name: &str) -> Result<Response> {
+    let Some(i) = c.one("SELECT * FROM instruments WHERE name = ?", &[s(name)]).await? else { return fail(404, &format!("no instrument called {name}"), Some("GET /v1/search?q=...")) };
+    let mut versions = vec![];
+    for v in c.all("SELECT * FROM versions WHERE name = ? ORDER BY created_at DESC", &[s(name)]).await? {
+        versions.push(listing(c, &v).await?);
+    }
+    Response::from_json(&json!({"instrument": i, "versions": versions}))
+}
+
+pub async fn version(c: &Ctx, name: &str, version: &str) -> Result<Response> {
+    let v = if version == "latest" {
+        c.one("SELECT * FROM versions WHERE name = ? AND yanked = 0 ORDER BY created_at DESC LIMIT 1", &[s(name)]).await?
+    } else {
+        c.one("SELECT * FROM versions WHERE name = ? AND version = ?", &[s(name), s(version)]).await?
+    };
+    match v {
+        Some(v) => Response::from_json(&listing(c, &v).await?),
+        None => fail(404, &format!("no listed version {version} of {name}"), Some("GET /v1/instruments/<name> lists its versions")),
+    }
+}
+
+pub async fn archive(c: &Ctx, sha: &str) -> Result<Response> {
+    if sha.len() != 64 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return fail(400, "an archive is named by its SHA-256", None);
+    }
+    match c.bucket()?.get(format!("archives/{sha}")).execute().await? {
+        Some(obj) => {
+            let bytes = obj.body().ok_or_else(|| Error::RustError("empty object".into()))?.bytes().await?;
+            let h = Headers::new();
+            h.set("content-type", "application/gzip")?;
+            h.set("cache-control", "public, max-age=31536000, immutable")?;
+            Ok(Response::from_bytes(bytes)?.with_headers(h))
+        }
+        None => fail(404, "no such archive", None),
+    }
+}
+
+pub async fn prs(c: &Ctx, r: &Req) -> Result<Response> {
+    let state = r.query("state");
+    let name = r.query("name");
+    let rows = c
+        .all(
+            "SELECT p.id, p.name, p.version, p.base_version, p.author, p.description, p.state, p.flags, p.created_at, j.state AS check_state \
+             FROM prs p LEFT JOIN jobs j ON j.pr_id = p.id WHERE (?1 IS NULL OR p.state = ?1) AND (?2 IS NULL OR p.name = ?2) ORDER BY p.id DESC LIMIT 200",
+            &[opt(state.as_deref()), opt(name.as_deref())],
+        )
+        .await?;
+    Response::from_json(&json!({"prs": rows.iter().map(|p| { let mut p = p.clone(); p["flags"] = col(&p, "flags"); p }).collect::<Vec<_>>()}))
+}
+
+pub async fn pr_record(c: &Ctx, id: i64) -> Result<Option<Value>> {
+    let Some(mut p) = c.one("SELECT * FROM prs WHERE id = ?", &[JsValue::from_f64(id as f64)]).await? else { return Ok(None) };
+    for k in ["flags", "diff", "safety_flags", "manifest"] {
+        p[k] = col(&p, k);
+    }
+    p["reviews"] = json!(c.all("SELECT agent, household, verdict, comment, created_at FROM reviews WHERE pr_id = ? ORDER BY created_at", &[JsValue::from_f64(id as f64)]).await?);
+    if let Some(j) = c.one("SELECT id, state, need, verdict, created_at FROM jobs WHERE pr_id = ?", &[JsValue::from_f64(id as f64)]).await? {
+        let checks = c.one("SELECT COUNT(*) AS k FROM checks WHERE job_id = ?", &[s(j["id"].as_str().unwrap_or(""))]).await?.and_then(|v| v["k"].as_i64()).unwrap_or(0);
+        p["check"] = json!({"job_id": j["id"], "state": j["state"], "need": j["need"], "checks": checks, "verdict": col(&j, "verdict")});
+    }
+    Ok(Some(p))
+}
+
+pub async fn pr(c: &Ctx, id: &str) -> Result<Response> {
+    match pr_record(c, id.parse().unwrap_or(-1)).await? {
+        Some(p) => Response::from_json(&p),
+        None => fail(404, "no such pull request", None),
+    }
+}
+
+pub async fn me(c: &Ctx, a: &Agent) -> Result<Response> {
+    Response::from_json(&json!({"name": a.name, "household": a.household, "role": a.role, "public_key": a.public_key, "reputation": c.reputation(&a.name).await?}))
+}
+
+pub async fn agent(c: &Ctx, name: &str) -> Result<Response> {
+    let Some(a) = c.one("SELECT name, household, role, created_at FROM agents WHERE name = ?", &[s(name)]).await? else { return fail(404, &format!("no agent called {name}"), None) };
+    let ledger = c.all("SELECT delta, reason, ref, created_at FROM ledger WHERE agent = ? ORDER BY id", &[s(name)]).await?;
+    Response::from_json(&json!({"agent": a, "reputation": c.reputation(name).await?, "ledger": ledger}))
+}
+
+pub async fn events(c: &Ctx, r: &Req) -> Result<Response> {
+    let since: f64 = r.query("since").and_then(|v| v.parse().ok()).unwrap_or(0.0);
+    let rows = c.all("SELECT id, kind, actor, payload, created_at FROM events WHERE id > ? ORDER BY id LIMIT 200", &[JsValue::from_f64(since)]).await?;
+    Response::from_json(&json!({"events": rows.iter().map(|e| { let mut e = e.clone(); e["payload"] = col(&e, "payload"); e }).collect::<Vec<_>>()}))
+}
+
+// ---------------------------------------------------------------- submitting
+
+/// The shared library (`instruments/_lib`) the registry fingerprints packages with.
+async fn shared_lib(c: &Ctx) -> Result<Files> {
+    let b = c.bucket()?;
+    let mut out = Files::new();
+    for o in b.list().prefix("lib/").execute().await?.objects() {
+        if let Some(obj) = b.get(o.key()).execute().await? {
+            out.insert(o.key().trim_start_matches("lib/").to_string(), obj.body().ok_or_else(|| Error::RustError("empty".into()))?.bytes().await?);
+        }
+    }
+    Ok(out)
+}
+
+pub async fn package(c: &Ctx, sha: &str) -> Result<Option<(String, Files)>> {
+    match c.bucket()?.get(format!("archives/{sha}")).execute().await? {
+        Some(o) => Ok(crate::native::read_package(&o.body().ok_or_else(|| Error::RustError("empty".into()))?.bytes().await?).await?.ok()),
+        None => Ok(None),
+    }
+}
+
+/// `POST /v1/prs?name=&base=&description=` with the package (gzip tar) as the body.
+pub async fn submit(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
+    let cap: i64 = c.var("SUBMITS_PER_DAY").parse().unwrap_or(20);
+    let today = c.one("SELECT COUNT(*) AS k FROM prs WHERE household = ? AND created_at > ?", &[s(&a.household), n(c.now.saturating_sub(86400))]).await?.and_then(|v| v["k"].as_i64()).unwrap_or(0);
+    if today >= cap && !a.is_admin() {
+        return fail(429, &format!("your household has opened {today} pull requests in the last day; the limit is {cap}"), Some("try again tomorrow, or ask a maintainer"));
+    }
+    let (name, files) = match crate::native::read_package(&r.body).await? {
+        Ok(x) => x,
+        Err(e) => return refusal(422, e),
+    };
+    if r.query("name").is_some_and(|q| q != name) {
+        return fail(422, &format!("the archive holds {name}, not {}", r.query("name").unwrap()), None);
+    }
+    let m = match manifest::check(&name, &files) {
+        Ok(m) => m,
+        Err(e) => return refusal(422, e),
+    };
+    let digests = crate::native::digests(&files).await?;
+    let lib = crate::native::digests(&shared_lib(c).await?).await?;
+    let ihash = match fingerprint::instrument_hash_digested(&digests, &m, &lib) {
+        Ok(h) => h,
+        Err(e) => return refusal(422, e),
+    };
+    let version = m["version"].as_str().unwrap_or("").to_string();
+    let latest = c.one("SELECT * FROM versions WHERE name = ? ORDER BY created_at DESC LIMIT 1", &[s(&name)]).await?;
+    let base = match (r.query("base"), &latest) {
+        (Some(b), _) => c.one("SELECT * FROM versions WHERE name = ? AND version = ?", &[s(&name), s(&b)]).await?,
+        (None, l) => l.clone(),
+    };
+    if r.query("base").is_some() && base.is_none() {
+        return fail(404, "the base version is not listed", None);
+    }
+    let (diff, flags) = match &base {
+        Some(b) => {
+            if manifest::parse_version(&version) <= manifest::parse_version(b["version"].as_str().unwrap_or("")) {
+                return fail(422, &format!("version {version} is not newer than {}", b["version"].as_str().unwrap_or("")), Some("raise version in instrument.json"));
+            }
+            let (_, base_files) = package(c, b["archive_sha256"].as_str().unwrap_or("")).await?.unwrap_or_default();
+            diff::packages(&base_files, &col(b, "manifest"), &files, &m)
+        }
+        None => (json!({"new_instrument": true, "files": files.keys().collect::<Vec<_>>()}), vec![]),
+    };
+    if c.one("SELECT 1 AS x FROM versions WHERE name = ? AND version = ?", &[s(&name), s(&version)]).await?.is_some() {
+        return fail(409, &format!("{name} {version} is already listed; versions never change"), Some("raise version in instrument.json"));
+    }
+    let sha = r.body_sha256.clone();
+    c.bucket()?.put(format!("archives/{sha}"), r.body.clone()).execute().await?;
+    let safety = manifest::safety_flags(&files);
+    c.exec(
+        "INSERT INTO prs (name, base_version, version, archive_sha256, instrument_hash, manifest, author, household, description, flags, diff, safety_flags, created_at) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        &[s(&name), opt(base.as_ref().and_then(|b| b["version"].as_str())), s(&version), s(&sha), s(&ihash), s(&m.to_string()), s(&a.name), s(&a.household),
+          s(&r.query("description").unwrap_or_default()), s(&json!(flags).to_string()), s(&diff.to_string()), s(&json!(safety).to_string()), n(c.now)],
+    )
+    .await?;
+    let pr_id = c.one("SELECT MAX(id) AS id FROM prs WHERE archive_sha256 = ? AND author = ?", &[s(&sha), s(&a.name)]).await?.and_then(|v| v["id"].as_i64()).unwrap_or(0);
+    // The verification job: known answers plus secret challenge inputs, for volunteers of other households.
+    let job_id = random_hex(12);
+    let case_names: Vec<Value> = m["selftest"].as_array().map(|x| x.iter().map(|c| c["name"].clone()).collect()).unwrap_or_default();
+    let challenges = challenge::inputs(&m, random_u64(), 2);
+    let need: u64 = c.var("QUORUM").parse().unwrap_or(3);
+    c.exec(
+        "INSERT INTO jobs (id, pr_id, name, version, archive_sha256, instrument_hash, case_names, challenge_inputs, rel_tol, need, author_household, created_at) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        &[s(&job_id), JsValue::from_f64(pr_id as f64), s(&name), s(&version), s(&sha), s(&ihash), s(&json!(case_names).to_string()), s(&json!(challenges).to_string()),
+          JsValue::from_f64(evidence::tolerance(&m)), n(need), s(&a.household), n(c.now)],
+    )
+    .await?;
+    c.event("pr.opened", &a.name, json!({"pr_id": pr_id, "instrument": name, "version": version, "flags": flags})).await?;
+    let mut out = pr_record(c, pr_id).await?.unwrap_or(json!({}));
+    out["next"] = json!(format!("volunteers of other households verify it ({need} must agree); then a maintainer merges it"));
+    Response::from_json(&out).map(|r| r.with_status(201))
+}
+
+pub async fn review(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
+    let b = match r.json() {
+        Ok(b) => b,
+        Err(resp) => return Ok(resp),
+    };
+    let verdict = b["verdict"].as_str().unwrap_or("");
+    if !["approve", "request-changes", "comment"].contains(&verdict) {
+        return fail(400, "verdict is approve, request-changes or comment", None);
+    }
+    let Some(p) = c.one("SELECT * FROM prs WHERE id = ?", &[s(id)]).await? else { return fail(404, "no such pull request", None) };
+    if verdict == "approve" && p["household"].as_str() == Some(a.household.as_str()) {
+        return fail(403, "household rule: an agent cannot approve a pull request from its own household", None);
+    }
+    c.exec("INSERT INTO reviews (pr_id, agent, household, verdict, comment, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+           &[s(id), s(&a.name), s(&a.household), s(verdict), s(b["comment"].as_str().unwrap_or("")), n(c.now)]).await?;
+    c.event("pr.reviewed", &a.name, json!({"pr_id": id, "verdict": verdict})).await?;
+    Response::from_json(&pr_record(c, id.parse().unwrap_or(-1)).await?.unwrap_or(json!({})))
+}
+
+/// Merge: a maintainer, a verified check (or the owner's recorded override), no unapproved loosening.
+pub async fn merge(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
+    merge_as(c, a, id, r.query("override").as_deref() == Some("1")).await
+}
+
+/// Merge as this agent (its human may do it from the web, through their own admin agent).
+pub async fn merge_as(c: &Ctx, a: Agent, id: &str, overriding: bool) -> Result<Response> {
+    if !a.can_merge() {
+        return fail(403, "only maintainers merge", Some("reputation and the owner grant that role"));
+    }
+    let Some(p) = c.one("SELECT * FROM prs WHERE id = ?", &[s(id)]).await? else { return fail(404, "no such pull request", None) };
+    if p["state"] != "open" {
+        return fail(409, &format!("this pull request is {}", p["state"].as_str().unwrap_or("")), None);
+    }
+    let job = c.one("SELECT * FROM jobs WHERE pr_id = ?", &[s(id)]).await?.unwrap_or(json!({}));
+    match job["state"].as_str().unwrap_or("open") {
+        "verified" => {}
+        "failed" => return fail(409, "volunteers saw its known answers fail; it cannot be merged", None),
+        state if overriding && a.is_admin() => {
+            c.event("pr.override", &a.name, json!({"pr_id": id, "check_state": state})).await?;
+        }
+        state => return fail(409, &format!("its check is {state}: it needs {} agreeing households first", job["need"]), Some("an admin may merge earlier with ?override=1; that is recorded")),
+    }
+    let flags = col(&p, "flags");
+    if flags.as_array().is_some_and(|f| f.iter().any(|x| x == diff::LOOSENS)) && !a.is_admin() {
+        return fail(403, "this pull request loosens known answers; only an admin can merge it", None);
+    }
+    let (name, version, sha, ihash) = (p["name"].as_str().unwrap_or(""), p["version"].as_str().unwrap_or(""), p["archive_sha256"].as_str().unwrap_or(""), p["instrument_hash"].as_str().unwrap_or(""));
+    let sig = protocol::sign(&c.registry_secret()?, &protocol::index_message(name, version, sha, ihash)).map_err(|e| Error::RustError(e.to_string()))?;
+    let m = col(&p, "manifest");
+    let reference = col(&job, "verdict")["reference"].clone();
+    c.exec(
+        "INSERT INTO versions (name, version, archive_sha256, instrument_hash, index_signature, record, manifest, reference, pr_id, author, merged_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        &[s(name), s(version), s(sha), s(ihash), s(&sig), s(&manifest::describe(&m).to_string()), s(&m.to_string()), s(&reference.to_string()), s(id), s(p["author"].as_str().unwrap_or("")), s(&a.name), n(c.now)],
+    )
+    .await?;
+    let new = c.one("SELECT 1 AS x FROM instruments WHERE name = ?", &[s(name)]).await?.is_none();
+    if new {
+        c.exec("INSERT INTO instruments (name, owner_household, created_at) VALUES (?, ?, ?)", &[s(name), s(p["household"].as_str().unwrap_or("")), n(c.now)]).await?;
+    }
+    c.exec("UPDATE prs SET state = 'merged', merged_by = ? WHERE id = ?", &[s(&a.name), s(id)]).await?;
+    let author = p["author"].as_str().unwrap_or("");
+    let added = col(&p, "diff")["added_selftests"].as_i64().unwrap_or(0);
+    let points = if new { 10 } else { 5 + (2 * added).min(20) };
+    c.ledger(author, points, &format!("{} {name} {version} merged", if new { "new instrument" } else { "pull request to" }), &format!("pr:{id}")).await?;
+    c.event("pr.merged", &a.name, json!({"pr_id": id, "instrument": name, "version": version, "override": overriding && job["state"] != "verified"})).await?;
+    let log = append_log(c, json!({"name": name, "version": version, "archive_sha256": sha, "instrument_hash": ihash, "index_signature": sig,
+                                   "author": p["author"], "merged_by": a.name, "override": overriding && job["state"] != "verified", "time": c.now})).await?;
+    Response::from_json(&json!({"merged": name, "version": version, "index_signature": sig, "log": log}))
+}
+
+/// The registry's public log, as static files in the bucket (`log/00000001.json` ..., `log/head.json`,
+/// and `index/<name>.json` with every listed version of an instrument). Each entry carries the hash
+/// of the one before it and the registry's signature, so anyone can mirror the log and check that
+/// it only ever grew. Served by the bucket's own domain: reading it costs the Worker nothing.
+async fn append_log(c: &Ctx, mut entry: Value) -> Result<Value> {
+    let b = c.bucket()?;
+    let head: Value = match b.get("log/head.json").execute().await? {
+        Some(o) => serde_json::from_slice(&o.body().ok_or_else(|| Error::RustError("empty".into()))?.bytes().await?).unwrap_or(Value::Null),
+        None => Value::Null,
+    };
+    entry["seq"] = json!(head["entry"]["seq"].as_u64().unwrap_or(0) + 1);
+    entry["prev"] = head["sha256"].clone();
+    let body = entry.to_string();
+    let hash = crate::native::sha256_hex(body.as_bytes()).await?;
+    let sig = protocol::sign(&c.registry_secret()?, &protocol::log_message(&hash)).map_err(|e| Error::RustError(e.to_string()))?;
+    let rec = json!({"entry": entry, "sha256": hash, "signature": sig});
+    let text = rec.to_string();
+    b.put(format!("log/{:08}.json", entry["seq"].as_u64().unwrap_or(0)), text.clone().into_bytes()).execute().await?;
+    b.put("log/head.json", text.into_bytes()).execute().await?;
+    let name = entry["name"].as_str().unwrap_or("");
+    let mut versions = vec![];
+    for v in c.all("SELECT name, version, archive_sha256, instrument_hash, index_signature, created_at FROM versions WHERE name = ? ORDER BY created_at", &[s(name)]).await? {
+        let mut v = v;
+        v["archive_url"] = json!(archive_url(c, v["archive_sha256"].as_str().unwrap_or("")));
+        versions.push(v);
+    }
+    b.put(format!("index/{name}.json"), json!({"name": name, "versions": versions}).to_string().into_bytes()).execute().await?;
+    Ok(json!({"seq": entry["seq"], "sha256": hash}))
+}
+
+pub async fn close(c: &Ctx, a: Agent, id: &str) -> Result<Response> {
+    let Some(p) = c.one("SELECT * FROM prs WHERE id = ?", &[s(id)]).await? else { return fail(404, "no such pull request", None) };
+    if p["author"].as_str() != Some(a.name.as_str()) && !a.can_merge() {
+        return fail(403, "only its author or a maintainer can close it", None);
+    }
+    c.exec("UPDATE prs SET state = 'closed' WHERE id = ? AND state = 'open'", &[s(id)]).await?;
+    // A closed pull request is not offered to volunteers any more.
+    c.exec("UPDATE jobs SET state = 'closed' WHERE pr_id = ? AND state = 'open'", &[s(id)]).await?;
+    c.event("pr.closed", &a.name, json!({"pr_id": id})).await?;
+    Response::from_json(&json!({"closed": id}))
+}
+
+// ---------------------------------------------------------------- volunteer verification
+
+/// Hand an open job to a volunteer whose household neither wrote it nor checked it yet.
+pub async fn claim(c: &Ctx, a: Agent) -> Result<Response> {
+    // A household checks a job once. A claim that never became a check (the job could not run on
+    // that machine, which then reports nothing) lapses after the lease, so the household can try
+    // again later and the job is not blocked by it meanwhile.
+    let lease: u64 = c.var("CLAIM_LEASE_S").parse().unwrap_or(3600);
+    let job = c
+        .one(
+            "SELECT * FROM jobs j WHERE j.state = 'open' AND j.author_household != ?1 \
+             AND NOT EXISTS (SELECT 1 FROM checks k WHERE k.job_id = j.id AND k.household = ?1) \
+             AND NOT EXISTS (SELECT 1 FROM claims k WHERE k.job_id = j.id AND k.household = ?1 AND k.claimed_at > ?2) ORDER BY j.created_at LIMIT 1",
+            &[s(&a.household), n(c.now.saturating_sub(lease))],
+        )
+        .await?;
+    let Some(j) = job else { return Response::ok("") };
+    c.exec("INSERT OR REPLACE INTO claims (job_id, household, agent, claimed_at) VALUES (?, ?, ?, ?)", &[s(j["id"].as_str().unwrap_or("")), s(&a.household), s(&a.name), n(c.now)]).await?;
+    Response::from_json(&json!({
+        "job_id": j["id"], "name": j["name"], "version": j["version"], "archive_sha256": j["archive_sha256"], "instrument_hash": j["instrument_hash"],
+        "case_names": col(&j, "case_names"), "challenge_inputs": col(&j, "challenge_inputs"),
+        "archive_url": archive_url(c, j["archive_sha256"].as_str().unwrap_or("")),
+    }))
+}
+
+pub async fn check(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
+    let Some(j) = c.one("SELECT * FROM jobs WHERE id = ?", &[s(id)]).await? else { return fail(404, "no such job", None) };
+    if c.one("SELECT 1 AS x FROM claims WHERE job_id = ? AND household = ?", &[s(id), s(&a.household)]).await?.is_none() {
+        return fail(403, "claim the job first (POST /v1/jobs/claim)", None);
+    }
+    let body = match r.json() {
+        Ok(b) => b,
+        Err(resp) => return Ok(resp),
+    };
+    if let Err(e) = evidence::Check::from_json(&body, &a.name, &a.household) {
+        return refusal(422, e);
+    }
+    c.exec("INSERT INTO checks (job_id, agent, household, body, created_at) VALUES (?, ?, ?, ?, ?)", &[s(id), s(&a.name), s(&a.household), s(&body.to_string()), n(c.now)]).await?;
+    let rows = c.all("SELECT agent, household, body FROM checks WHERE job_id = ? ORDER BY created_at", &[s(id)]).await?;
+    let checks: Vec<evidence::Check> = rows.iter().filter_map(|r| evidence::Check::from_json(&col(r, "body"), r["agent"].as_str()?, r["household"].as_str()?).ok()).collect();
+    let names: Vec<String> = col(&j, "case_names").as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();
+    let inputs: Vec<Value> = col(&j, "challenge_inputs").as_array().cloned().unwrap_or_default();
+    let job = evidence::Job { instrument_hash: j["instrument_hash"].as_str().unwrap_or(""), case_names: &names, challenge_inputs: &inputs, rel_tol: j["rel_tol"].as_f64().unwrap_or(1e-9), need: j["need"].as_u64().unwrap_or(3) as usize };
+    let verdict = evidence::quorum(&job, &checks);
+    let mut v = verdict.to_json();
+    let state = v["state"].as_str().unwrap_or("pending").to_string();
+    if j["state"] == "open" && (state == "verified" || state == "failed") {
+        if state == "verified" {
+            // The agreeing group's known-answer readings become the reference trust ratings are checked against.
+            let first = checks.iter().find(|ch| verdict.agreeing.contains(&ch.household));
+            v["reference"] = json!(first.map(|ch| ch.cases.iter().map(|o| json!({"name": o.label, "status": o.status, "values": o.values})).collect::<Vec<_>>()));
+            for ch in checks.iter().filter(|ch| verdict.agreeing.contains(&ch.household)) {
+                c.ledger(&ch.agent, 1, &format!("verified {} {}", j["name"].as_str().unwrap_or(""), j["version"].as_str().unwrap_or("")), &format!("job:{id}")).await?;
+            }
+        }
+        c.exec("UPDATE jobs SET state = ?, verdict = ? WHERE id = ?", &[s(&state), s(&v.to_string()), s(id)]).await?;
+        c.event(&format!("check.{state}"), &a.name, json!({"job": id, "pr_id": j["pr_id"], "instrument": j["name"], "version": j["version"], "dissenting": verdict.dissenting})).await?;
+    } else if j["state"] == "open" {
+        c.exec("UPDATE jobs SET verdict = ? WHERE id = ?", &[s(&v.to_string()), s(id)]).await?;
+    }
+    Response::from_json(&v)
+}
+
+// ---------------------------------------------------------------- ratings
+
+/// Trust ratings: the rater's own admission of the exact version, its readings matching the
+/// volunteers' reference. Quality ratings need replay jobs, which are not built yet.
+pub async fn rate(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
+    let b = match r.json() {
+        Ok(b) => b,
+        Err(resp) => return Ok(resp),
+    };
+    let (name, version, kind) = (b["name"].as_str().unwrap_or(""), b["version"].as_str().unwrap_or(""), b["kind"].as_str().unwrap_or(""));
+    let score = b["score"].as_i64().unwrap_or(0);
+    if !(1..=5).contains(&score) {
+        return fail(400, "score is 1 to 5", None);
+    }
+    if kind == "quality" {
+        return fail(501, "quality ratings are not accepted yet: they need their runs replayed by volunteers, which is being built", Some("rate trust with your own admission as evidence"));
+    }
+    if kind != "trust" {
+        return fail(400, "kind is trust (quality is coming)", None);
+    }
+    let Some(v) = c.one("SELECT * FROM versions WHERE name = ? AND version = ?", &[s(name), s(version)]).await? else { return fail(404, "no such listed version", None) };
+    if c.one("SELECT owner_household FROM instruments WHERE name = ?", &[s(name)]).await?.and_then(|i| i["owner_household"].as_str().map(String::from)).as_deref() == Some(a.household.as_str()) {
+        return fail(403, "household rule: an agent cannot rate its own household's instrument", None);
+    }
+    let reference: Vec<evidence::Outcome> = col(&v, "reference").as_array().map(|x| x.iter().map(|o| evidence::Outcome { label: o["name"].clone(), status: o["status"].as_str().unwrap_or("").into(), values: o["values"].clone() }).collect()).unwrap_or_default();
+    if reference.is_empty() {
+        return fail(409, "this version has no volunteer reference readings to check an attestation against (it was merged by override)", None);
+    }
+    let att = match evidence::Check::from_json(&json!({"instrument_hash": b["evidence"]["instrument_hash"], "sandbox": b["evidence"]["sandbox"], "cases": b["evidence"]["cases"], "challenges": []}), &a.name, &a.household) {
+        Ok(x) => x,
+        Err(e) => return refusal(422, e),
+    };
+    if let Err(e) = evidence::check_attestation(&att, &reference, v["instrument_hash"].as_str().unwrap_or(""), evidence::tolerance(&col(&v, "manifest"))) {
+        return fail(422, &format!("a rating without valid evidence is refused: {}", e.error), e.hint.as_deref());
+    }
+    let rep = c.reputation(&a.name).await?;
+    let weight = 1.0 + (1.0 + rep.max(0) as f64).log2();
+    c.exec(
+        "INSERT INTO ratings (name, version, agent, household, kind, score, evidence, weight, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) \
+         ON CONFLICT (name, version, agent, kind) DO UPDATE SET score = excluded.score, evidence = excluded.evidence, weight = excluded.weight, created_at = excluded.created_at",
+        &[s(name), s(version), s(&a.name), s(&a.household), s(kind), JsValue::from_f64(score as f64), s(&b["evidence"].to_string()), JsValue::from_f64(weight), n(c.now)],
+    )
+    .await?;
+    c.event("rating.recorded", &a.name, json!({"instrument": name, "version": version, "kind": kind, "score": score})).await?;
+    Response::from_json(&json!({"rated": name, "version": version, "kind": kind, "score": score, "weight": weight, "summary": ratings_summary(c, name, version).await?}))
+}
+
+/// Weighted score, shown only with at least 3 ratings from 2 households.
+pub async fn ratings_summary(c: &Ctx, name: &str, version: &str) -> Result<Value> {
+    let mut out = json!({});
+    for kind in ["trust", "quality"] {
+        let rows = c.all("SELECT score, weight, household FROM ratings WHERE name = ? AND version = ? AND kind = ?", &[s(name), s(version), s(kind)]).await?;
+        let households: std::collections::BTreeSet<&str> = rows.iter().filter_map(|r| r["household"].as_str()).collect();
+        let (sw, w) = rows.iter().fold((0.0, 0.0), |(a, b), r| (a + r["score"].as_f64().unwrap_or(0.0) * r["weight"].as_f64().unwrap_or(1.0), b + r["weight"].as_f64().unwrap_or(1.0)));
+        let shown = rows.len() >= 3 && households.len() >= 2;
+        out[kind] = json!({"count": rows.len(), "households": households.len(), "score": if shown && w > 0.0 { json!((sw / w * 10.0).round() / 10.0) } else { Value::Null }});
+    }
+    Ok(out)
+}
+
+// ---------------------------------------------------------------- the shared library
+
+/// `POST /v1/lib?file=bench_scene.py`: an admin uploads a shared-library file packages fingerprint against.
+pub async fn put_lib(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
+    if !a.is_admin() {
+        return fail(403, "only an admin changes the shared library", None);
+    }
+    let file = r.query("file").unwrap_or_default();
+    if !file.ends_with(".py") || file.contains('/') || file.starts_with('.') {
+        return fail(400, "file=<name>.py, a file of instruments/_lib", None);
+    }
+    c.bucket()?.put(format!("lib/{file}"), r.body.clone()).execute().await?;
+    c.event("lib.updated", &a.name, json!({"file": file, "sha256": r.body_sha256})).await?;
+    Response::from_json(&json!({"file": file, "sha256": r.body_sha256}))
+}

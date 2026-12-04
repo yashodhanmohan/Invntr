@@ -1,0 +1,59 @@
+{
+ "name": "protein_props",
+ "version": "0.1.0",
+ "summary": "Computes ProtParam-style physicochemical properties from an amino acid sequence: average MW (Da), isoelectric point (pI), net charge at pH, 280 nm extinction coefficients (oxidized/reduced), GRAVY hydropathy, and aromaticity.",
+ "command": [
+  "{dir}/bin/bench-protein-props"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-protein-props"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "sequence": { "type": "string", "description": "Protein sequence (FASTA or raw one-letter amino acids)." },
+   "ph": { "type": "number", "unit": "1", "default": 7.4 }
+  },
+  "required": ["sequence"]
+ },
+ "outputs": {
+  "length": { "unit": "1" },
+  "mw_Da": { "unit": "Da" },
+  "isoelectric_point": { "unit": "1" },
+  "net_charge_at_ph": { "unit": "1" },
+  "extinction_280_reduced": { "unit": "1" },
+  "extinction_280_oxidized": { "unit": "1" },
+  "gravy": { "unit": "1" },
+  "aromaticity": { "unit": "1" }
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "human insulin B-chain (30 aa): MW ~3429.9 Da, ext280 2980/3105, pI ~6.9",
+   "inputs": {
+    "sequence": "FVNQHLCGSHLVEALYLVCGERGFFYTPKT",
+    "ph": 7.4
+   },
+   "expect": {
+    "length": { "equals": 30 },
+    "mw_Da": { "value": 3429.94, "abs_tol": 1.0 },
+    "extinction_280_reduced": { "value": 2980.0, "abs_tol": 1e-6 },
+    "extinction_280_oxidized": { "value": 3105.0, "abs_tol": 1e-6 },
+    "isoelectric_point": { "value": 6.90, "abs_tol": 0.15 }
+   }
+  }
+ ],
+ "present": {
+  "title": "Protein physicochemical properties",
+  "key": [
+   { "key": "length", "label": "Length", "digits": 5 },
+   { "key": "mw_Da", "label": "Molecular weight", "unit": "Da", "digits": 6 },
+   { "key": "isoelectric_point", "label": "Isoelectric point (pI)", "digits": 3 },
+   { "key": "net_charge_at_ph", "label": "Net charge", "digits": 3 },
+   { "key": "gravy", "label": "GRAVY", "digits": 3 }
+  ],
+  "inputs": ["sequence", "ph"]
+ }
+}

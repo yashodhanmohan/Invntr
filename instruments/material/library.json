@@ -1,0 +1,1161 @@
+{
+ "about": "Values exactly as printed in their source, with the unit printed; the instrument converts at run time. Open sources only (public domain / public release). Nothing here is from a vendor datasheet, a standard, or memory.",
+ "sources": {
+  "MIL-HDBK-5J": {
+   "title": "MIL-HDBK-5J, Department of Defense Handbook: Metallic Materials and Elements for Aerospace Vehicle Structures",
+   "edition": "J, 31 January 2003 (superseding 5H, 1 Dec 1998); cancelled by the US Air Force in 2006 and superseded by MMPDS, which is not open",
+   "publisher": "US Department of Defense",
+   "statement": "Cover: 'DISTRIBUTION STATEMENT A. Approved for public release; distribution is unlimited.' Work of the US Government.",
+   "url": "https://everyspec.com/MIL-HDBK/MIL-HDBK-0001-0099/MIL_HDBK_5J_139/",
+   "copy": "PDF read from everyspec.com (a mirror of the DoD ASSIST copy) on 2026-11-21; the distribution statement is on the document itself",
+   "pages": "printed page numbers, then the PDF page of that copy"
+  },
+  "NASA-TN-D-2899": {
+   "title": "Illg, W. and Castle, C. B.: Fatigue of four stainless steels and three titanium alloys before and after exposure to 550 F (561 K) up to 8800 hours. NASA TN D-2899",
+   "edition": "July 1965",
+   "publisher": "NASA Langley Research Center",
+   "statement": "NASA NTRS record 19650019034: distribution PUBLIC, copyright determination GOV_PUBLIC_USE_PERMITTED. Work of the US Government.",
+   "url": "https://ntrs.nasa.gov/citations/19650019034",
+   "copy": "PDF from https://ntrs.nasa.gov/api/citations/19650019034/downloads/19650019034.pdf, read 2026-11-21",
+   "pages": "printed page numbers, then the PDF page"
+  }
+ },
+ "materials": {
+  "aisi301-annealed": {
+   "name": "AISI 301 stainless steel, annealed",
+   "condition": "annealed",
+   "form": "plate, sheet and strip, thickness up to 0.187 in",
+   "spec": "AMS 5901",
+   "values": [
+    {
+     "property": "ultimate",
+     "basis": "S",
+     "direction": "L",
+     "printed": 73,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "S",
+     "direction": "LT",
+     "printed": 75,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "S",
+     "direction": "L",
+     "printed": 26,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "S",
+     "direction": "LT",
+     "printed": 30,
+     "unit": "ksi"
+    },
+    {
+     "property": "E",
+     "direction": "L",
+     "printed": 29.0,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "E",
+     "direction": "LT",
+     "printed": 29.0,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "G",
+     "printed": 11.2,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "poisson",
+     "printed": 0.27,
+     "unit": "1"
+    },
+    {
+     "property": "density",
+     "printed": 0.286,
+     "unit": "lb/in^3"
+    }
+   ],
+   "source": "MIL-HDBK-5J",
+   "where": "Table 2.7.1.0(b), p. 2-223 (PDF p. 277)"
+  },
+  "aisi301-quarter-hard": {
+   "name": "AISI 301 stainless steel, 1/4 hard",
+   "condition": "1/4 hard (cold rolled)",
+   "form": "sheet and strip",
+   "spec": "AMS 5517",
+   "values": [
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "L",
+     "printed": 124,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "L",
+     "printed": 129,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 122,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 127,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "L",
+     "printed": 69,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "L",
+     "printed": 83,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 67,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 82,
+     "unit": "ksi"
+    },
+    {
+     "property": "E",
+     "direction": "L",
+     "printed": 27.0,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "E",
+     "direction": "LT",
+     "printed": 28.0,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "G",
+     "printed": 10.6,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "poisson",
+     "printed": 0.27,
+     "unit": "1"
+    },
+    {
+     "property": "density",
+     "printed": 0.286,
+     "unit": "lb/in^3"
+    }
+   ],
+   "source": "MIL-HDBK-5J",
+   "where": "Table 2.7.1.0(b), p. 2-223 (PDF p. 277)"
+  },
+  "aisi301-half-hard": {
+   "name": "AISI 301 stainless steel, 1/2 hard",
+   "condition": "1/2 hard (cold rolled)",
+   "form": "sheet and strip",
+   "spec": "AMS 5518",
+   "values": [
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "L",
+     "printed": 141,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "L",
+     "printed": 151,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 142,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 152,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "L",
+     "printed": 93,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "L",
+     "printed": 110,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 92,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 105,
+     "unit": "ksi"
+    },
+    {
+     "property": "E",
+     "direction": "L",
+     "printed": 26.0,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "E",
+     "direction": "LT",
+     "printed": 28.0,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "G",
+     "printed": 10.5,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "poisson",
+     "printed": 0.27,
+     "unit": "1"
+    },
+    {
+     "property": "density",
+     "printed": 0.286,
+     "unit": "lb/in^3"
+    }
+   ],
+   "source": "MIL-HDBK-5J",
+   "where": "Table 2.7.1.0(b), p. 2-223 (PDF p. 277)"
+  },
+  "aisi301-three-quarter-hard": {
+   "name": "AISI 301 stainless steel, 3/4 hard",
+   "condition": "3/4 hard (cold rolled)",
+   "form": "sheet and strip",
+   "spec": "AMS 5902",
+   "values": [
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "L",
+     "printed": 157,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "L",
+     "printed": 168,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 163,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 173,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "L",
+     "printed": 118,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "L",
+     "printed": 135,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 113,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 133,
+     "unit": "ksi"
+    },
+    {
+     "property": "E",
+     "direction": "L",
+     "printed": 26.0,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "E",
+     "direction": "LT",
+     "printed": 28.0,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "G",
+     "printed": 10.5,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "poisson",
+     "printed": 0.27,
+     "unit": "1"
+    },
+    {
+     "property": "density",
+     "printed": 0.286,
+     "unit": "lb/in^3"
+    }
+   ],
+   "source": "MIL-HDBK-5J",
+   "where": "Table 2.7.1.0(b), p. 2-223 (PDF p. 277)"
+  },
+  "aisi301-full-hard": {
+   "name": "AISI 301 stainless steel, full hard",
+   "condition": "full hard (cold rolled 40 to 50 %, sec. 2.7.1.5)",
+   "form": "sheet and strip",
+   "spec": "AMS 5519",
+   "values": [
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "L",
+     "printed": 174,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "L",
+     "printed": 185,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 175,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 186,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "L",
+     "printed": 137,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "L",
+     "printed": 153,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 125,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 142,
+     "unit": "ksi"
+    },
+    {
+     "property": "E",
+     "direction": "L",
+     "printed": 26.0,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "E",
+     "direction": "LT",
+     "printed": 28.0,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "G",
+     "printed": 10.5,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "poisson",
+     "printed": 0.27,
+     "unit": "1"
+    },
+    {
+     "property": "density",
+     "printed": 0.286,
+     "unit": "lb/in^3"
+    }
+   ],
+   "source": "MIL-HDBK-5J",
+   "where": "Table 2.7.1.0(b), p. 2-223 (PDF p. 277)",
+   "notes": [
+    "The highest AISI 301 temper in the handbook. Spring tempers above full hard (tensile 1700 MPa and up) are not covered by any open source found."
+   ]
+  },
+  "aisi301-50cr-nasa": {
+   "name": "AISI 301 stainless steel, 50 % cold reduced (full hard), as tested by NASA",
+   "condition": "full hard, 50 % cold reduction, longitudinal",
+   "form": "sheet",
+   "values": [
+    {
+     "property": "ultimate",
+     "basis": "typical (mean of 4 tests)",
+     "direction": "L",
+     "printed": 216,
+     "unit": "ksi",
+     "where": "Table I, 0 h exposure, PDF p. 16 (also printed 1500 MN/m2)"
+    },
+    {
+     "property": "yield",
+     "basis": "typical (mean of 4 tests)",
+     "direction": "L",
+     "printed": 203,
+     "unit": "ksi",
+     "where": "Table I, 0 h exposure, PDF p. 16 (also printed 1400 MN/m2)"
+    },
+    {
+     "property": "elongation",
+     "basis": "typical (mean of 4 tests)",
+     "direction": "L",
+     "printed": 4,
+     "unit": "%",
+     "where": "Table I, 0 h exposure, PDF p. 16"
+    }
+   ],
+   "source": "NASA-TN-D-2899",
+   "where": "Table I, PDF p. 16",
+   "fatigue": {
+    "kind": "points",
+    "where": "Table IV(d), p. 21 (PDF p. 23): unnotched (KT = 1), Smean = 40 ksi (276 MN/m2)",
+    "test": "axial load, constant amplitude, 1800 cycles per minute (30 Hz), room temperature, air (p. 3, PDF p. 5); unnotched sheet specimens, edges machined to 64 microinch rms (p. 8, PDF p. 10); fatigue limit defined at 10^7 cycles (symbols, p. 2)",
+    "mean": {
+     "printed": 40,
+     "unit": "ksi"
+    },
+    "stress_column": "Smax",
+    "unit": "ksi",
+    "check_unit": "MN/m2",
+    "life_unit": "kilocycles",
+    "statement": "The authors note an unusually high scatter for unnotched AISI 301, possibly from stringer inclusions up to 0.006 in (p. 5, PDF p. 7); for all but one material the S-N curves tended to become horizontal before 10^7 cycles (p. 5).",
+    "rows": [
+     [
+      2,
+      140,
+      966,
+      18
+     ],
+     [
+      2,
+      140,
+      966,
+      21
+     ],
+     [
+      2,
+      140,
+      966,
+      23
+     ],
+     [
+      2,
+      140,
+      966,
+      36
+     ],
+     [
+      2,
+      140,
+      966,
+      37
+     ],
+     [
+      2,
+      140,
+      966,
+      51
+     ],
+     [
+      1,
+      130,
+      897,
+      32
+     ],
+     [
+      2,
+      130,
+      897,
+      33
+     ],
+     [
+      2,
+      130,
+      897,
+      37
+     ],
+     [
+      3,
+      122,
+      842,
+      1741
+     ],
+     [
+      2,
+      120,
+      828,
+      47
+     ],
+     [
+      2,
+      120,
+      828,
+      51
+     ],
+     [
+      2,
+      120,
+      828,
+      63
+     ],
+     [
+      2,
+      120,
+      828,
+      68
+     ],
+     [
+      1,
+      120,
+      828,
+      73
+     ],
+     [
+      2,
+      120,
+      828,
+      81
+     ],
+     [
+      2,
+      120,
+      828,
+      87
+     ],
+     [
+      1,
+      120,
+      828,
+      167
+     ],
+     [
+      1,
+      120,
+      828,
+      425
+     ],
+     [
+      1,
+      120,
+      828,
+      841
+     ],
+     [
+      1,
+      120,
+      828,
+      ">10000"
+     ],
+     [
+      1,
+      110,
+      759,
+      72
+     ],
+     [
+      1,
+      110,
+      759,
+      228
+     ],
+     [
+      1,
+      110,
+      759,
+      1964
+     ],
+     [
+      1,
+      110,
+      759,
+      ">8046"
+     ],
+     [
+      2,
+      110,
+      759,
+      ">10000"
+     ],
+     [
+      2,
+      110,
+      759,
+      ">10000"
+     ],
+     [
+      1,
+      105,
+      725,
+      3693
+     ],
+     [
+      1,
+      100,
+      690,
+      75
+     ],
+     [
+      1,
+      100,
+      690,
+      106
+     ],
+     [
+      2,
+      100,
+      690,
+      176
+     ],
+     [
+      1,
+      100,
+      690,
+      210
+     ],
+     [
+      2,
+      100,
+      690,
+      1720
+     ],
+     [
+      2,
+      100,
+      690,
+      6770
+     ],
+     [
+      1,
+      100,
+      690,
+      ">10000"
+     ]
+    ],
+    "row_fields": [
+     "sheet",
+     "Smax",
+     "Smax_check",
+     "N"
+    ]
+   }
+  },
+  "6061-T6-sheet": {
+   "name": "Aluminium 6061-T6 sheet",
+   "condition": "T6 and T62",
+   "form": "sheet, 0.010-0.249 in",
+   "spec": "AMS 4025, AMS 4027, AMS-QQ-A-250/11",
+   "values": [
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "L",
+     "printed": 42,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "L",
+     "printed": 43,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 42,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 43,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "L",
+     "printed": 36,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "L",
+     "printed": 38,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 35,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 37,
+     "unit": "ksi"
+    },
+    {
+     "property": "E",
+     "printed": 9.9,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "Ec",
+     "printed": 10.1,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "G",
+     "printed": 3.8,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "poisson",
+     "printed": 0.33,
+     "unit": "1"
+    },
+    {
+     "property": "density",
+     "printed": 0.098,
+     "unit": "lb/in^3"
+    }
+   ],
+   "source": "MIL-HDBK-5J",
+   "where": "Table 3.6.2.0(b1), p. 3-264 (PDF p. 566)",
+   "fatigue_ref": "6061-T6-sn"
+  },
+  "6061-T6-drawn-tube": {
+   "name": "Aluminium 6061-T6 drawn tube",
+   "condition": "T6 and T62",
+   "form": "seamless drawn tube, wall 0.025-0.500 in",
+   "spec": "AMS 4080, AMS 4082, AMS-WW-T-700/6",
+   "values": [
+    {
+     "property": "ultimate",
+     "basis": "S",
+     "direction": "L",
+     "printed": 42,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "S",
+     "direction": "L",
+     "printed": 35,
+     "unit": "ksi"
+    },
+    {
+     "property": "E",
+     "printed": 9.9,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "Ec",
+     "printed": 10.1,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "G",
+     "printed": 3.8,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "poisson",
+     "printed": 0.33,
+     "unit": "1"
+    },
+    {
+     "property": "density",
+     "printed": 0.098,
+     "unit": "lb/in^3"
+    }
+   ],
+   "source": "MIL-HDBK-5J",
+   "where": "Table 3.6.2.0(c1), p. 3-267 (PDF p. 569)",
+   "fatigue_ref": "6061-T6-sn"
+  },
+  "6061-T6-extrusion": {
+   "name": "Aluminium 6061-T6 extruded rod, bar and shapes",
+   "condition": "T6, T6510, T6511",
+   "form": "extruded rod, bar and shapes, thickness up to 1.000 in, area up to 32 in^2",
+   "spec": "AMS 4150, AMS 4173, AMS-QQ-A-200/8",
+   "values": [
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "L",
+     "printed": 38,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "L",
+     "printed": 41,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 37,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 40,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "L",
+     "printed": 35,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "L",
+     "printed": 38,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 33,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 36,
+     "unit": "ksi"
+    },
+    {
+     "property": "E",
+     "printed": 9.9,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "Ec",
+     "printed": 10.1,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "G",
+     "printed": 3.8,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "poisson",
+     "printed": 0.33,
+     "unit": "1"
+    },
+    {
+     "property": "density",
+     "printed": 0.098,
+     "unit": "lb/in^3"
+    }
+   ],
+   "source": "MIL-HDBK-5J",
+   "where": "Table 3.6.2.0(g), p. 3-272 (PDF p. 574)",
+   "fatigue_ref": "6061-T6-sn"
+  },
+  "7075-T6-sheet": {
+   "name": "Aluminium 7075-T6 sheet",
+   "condition": "T6 and T62",
+   "form": "sheet, 0.040-0.125 in",
+   "spec": "AMS 4045, AMS-QQ-A-250/12",
+   "values": [
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "L",
+     "printed": 78,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "L",
+     "printed": 80,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 78,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 80,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "L",
+     "printed": 71,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "L",
+     "printed": 73,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 69,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 71,
+     "unit": "ksi"
+    },
+    {
+     "property": "E",
+     "printed": 10.3,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "Ec",
+     "printed": 10.5,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "G",
+     "printed": 3.9,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "poisson",
+     "printed": 0.33,
+     "unit": "1"
+    },
+    {
+     "property": "density",
+     "printed": 0.101,
+     "unit": "lb/in^3"
+    }
+   ],
+   "source": "MIL-HDBK-5J",
+   "where": "Table 3.7.6.0(b1), p. 3-371 (PDF p. 673)"
+  },
+  "ti6al4v-annealed-sheet": {
+   "name": "Titanium Ti-6Al-4V sheet, annealed",
+   "condition": "annealed",
+   "form": "sheet, up to 0.1875 in",
+   "spec": "AMS 4911, AMS-T-9046 Comp. AB-1",
+   "values": [
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "L",
+     "printed": 134,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "L",
+     "printed": 139,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 134,
+     "unit": "ksi"
+    },
+    {
+     "property": "ultimate",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 139,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "L",
+     "printed": 126,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "L",
+     "printed": 131,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "A",
+     "direction": "LT",
+     "printed": 126,
+     "unit": "ksi"
+    },
+    {
+     "property": "yield",
+     "basis": "B",
+     "direction": "LT",
+     "printed": 131,
+     "unit": "ksi"
+    },
+    {
+     "property": "E",
+     "printed": 16.0,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "Ec",
+     "printed": 16.4,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "G",
+     "printed": 6.2,
+     "unit": "10^3 ksi"
+    },
+    {
+     "property": "poisson",
+     "printed": 0.31,
+     "unit": "1"
+    },
+    {
+     "property": "density",
+     "printed": 0.16,
+     "unit": "lb/in^3"
+    }
+   ],
+   "source": "MIL-HDBK-5J",
+   "where": "Table 5.4.1.0(b), p. 5-53 (PDF p. 945)"
+  }
+ },
+ "fatigue": {
+  "6061-T6-sn": {
+   "kind": "equivalent_stress",
+   "source": "MIL-HDBK-5J",
+   "where": "Figure 3.6.2.2.8 and its correlative information, p. 3-289 (PDF p. 591)",
+   "test": "unnotched, axial load, 2000 cpm, room temperature, air; drawn rod 0.75 in and rolled bar 1 x 7.5 in, longitudinal; 0.200 in net diameter; surface not specified; TUS 45 ksi, TYS 40 ksi; 55 specimens; stress ratios -1.0 to 0.5",
+   "equation": "log Nf = A - B log(Seq), Seq = Smax (1 - R)^m, stresses in ksi",
+   "A": 20.68,
+   "B": 9.84,
+   "m": 0.63,
+   "unit": "ksi",
+   "std_error_log_life": 0.48,
+   "caution": "Best-fit (mean) curve; the handbook warns the equivalent stress model may give unrealistic lives outside the stress ratios tested."
+  }
+ }
+}

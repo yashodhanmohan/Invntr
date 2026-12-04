@@ -1,0 +1,764 @@
+{
+ "name": "measure",
+ "version": "0.1.1",
+ "summary": "A measured time series (base and response accelerations, e.g. a shaker test) turned into quantities a model can be compared with. random: H1 transmissibility with coherence (Welch, Hann), the relative-motion FRF $R = (T - 1)/(-\\omega^2)$ in mm per $\\mathrm{m/s^2}$, its peak, the half-power damping and a single-mode fit of the complex $R$ ($f_n$, $\\zeta$, gain), and the relative displacement in time (RMS, peak, share of time beyond a gap). sweep: the frequency measured from the base signal itself (analytic phase), split up and down at its turning point, in bins a lock-in on the base's phase gives the base, tip and relative fundamentals; the relative displacement amplitude against frequency, each direction's peak and jumps. stepped: levels found from the base's RMS, transients dropped, per level the base RMS and the relative displacement amplitude. Files: frf.csv, sweep.csv or steps.csv, plot.png (Python: NumPy, SciPy, matplotlib).",
+ "command": [
+  "{dir}/bin/bench-measure"
+ ],
+ "timeout_s": 900,
+ "estimate_s": 10,
+ "hash_files": [
+  "{dir}/bin/bench-measure"
+ ],
+ "inputs": {
+  "type": "object",
+  "required": [
+   "kind"
+  ],
+  "properties": {
+   "kind": {
+    "type": "string",
+    "enum": [
+     "random",
+     "sweep",
+     "stepped"
+    ],
+    "description": "random: broadband (H1 and coherence); sweep: a slow sine sweep up and down; stepped: a fixed sine at increasing levels."
+   },
+   "data": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "A CSV time series, e.g. @rNNNN/01_random.csv from bench import: a time column and two accelerations."
+   },
+   "synthetic": {
+    "type": "object",
+    "description": "Instead of data, a test signal generated here with a known answer: {signal: random|chirp|envelope|steps, f_n_Hz, zeta, gain, ...} (see run.py)."
+   },
+   "time_column": {
+    "type": "string",
+    "default": "time_s"
+   },
+   "base_column": {
+    "type": "string",
+    "default": "acc_base_ms2",
+    "description": "The base acceleration, $\\mathrm{m/s^2}$."
+   },
+   "response_column": {
+    "type": "string",
+    "default": "acc_tip_ms2",
+    "description": "The response (absolute) acceleration, $\\mathrm{m/s^2}$."
+   },
+   "nperseg": {
+    "type": "integer",
+    "default": 32768,
+    "minimum": 64,
+    "description": "random: samples per Welch segment. The Hann main lobe ($1.5/T$) must be well under the resonance's half-power bandwidth or the peak is smoothed and the damping read high."
+   },
+   "overlap": {
+    "type": "number",
+    "default": 0.75,
+    "minimum": 0,
+    "maximum": 0.95,
+    "unit": "1"
+   },
+   "f_lo_Hz": {
+    "type": "number",
+    "default": 2,
+    "unit": "Hz",
+    "description": "random: the band written to frf.csv."
+   },
+   "f_hi_Hz": {
+    "type": "number",
+    "default": 40,
+    "unit": "Hz"
+   },
+   "peak_search_Hz": {
+    "type": "array",
+    "unit": "Hz",
+    "description": "random: [low, high] where the peak is looked for (default the written band)."
+   },
+   "fit_halfwidth_Hz": {
+    "type": "number",
+    "unit": "Hz",
+    "description": "random: the single-mode fit uses the peak $\\pm$ this (default 4 half-power bandwidths, at least 8 bins)."
+   },
+   "highpass_Hz": {
+    "type": "number",
+    "default": 3,
+    "unit": "Hz",
+    "description": "random: the relative acceleration is integrated twice above this frequency."
+   },
+   "gap_check_mm": {
+    "type": "number",
+    "default": 0.5,
+    "unit": "mm",
+    "description": "random: the share of time the relative displacement spends beyond this is reported."
+   },
+   "bandpass_Hz": {
+    "type": "array",
+    "default": [
+     3,
+     40
+    ],
+    "unit": "Hz",
+    "description": "sweep, stepped: the band the base is filtered to before its phase is taken."
+   },
+   "freq_window_s": {
+    "type": "number",
+    "default": 1.0,
+    "unit": "s",
+    "description": "sweep, stepped: the instantaneous frequency is the slope of a least-squares line through the phase over this window."
+   },
+   "edge_s": {
+    "type": "number",
+    "default": 2.0,
+    "unit": "s",
+    "description": "sweep: dropped at each end of the record (filter and phase edge effects)."
+   },
+   "bin_Hz": {
+    "type": "number",
+    "default": 0.05,
+    "unit": "Hz",
+    "description": "sweep: the width of each frequency bin."
+   },
+   "jump_ratio": {
+    "type": "number",
+    "default": 1.25,
+    "unit": "1",
+    "description": "sweep: adjacent bins whose relative displacement differs by more than this factor are a jump."
+   },
+   "label_range_Hz": {
+    "type": "array",
+    "unit": "Hz",
+    "description": "sweep: the range a label claims; a warning says when the measured frequency disagrees."
+   },
+   "probe_Hz": {
+    "type": "array",
+    "unit": "Hz",
+    "description": "sweep: frequencies whose bins are reported as readings (probe.up_10p5 ...)."
+   },
+   "window_s": {
+    "type": "number",
+    "default": 0.5,
+    "unit": "s",
+    "description": "stepped: the base's RMS is taken in windows of this length."
+   },
+   "level_change": {
+    "type": "number",
+    "default": 0.1,
+    "unit": "1",
+    "description": "stepped: a change of the base's log RMS by more than this, confirmed by the next window, starts a new level."
+   },
+   "min_level_s": {
+    "type": "number",
+    "default": 3,
+    "unit": "s"
+   },
+   "settle_fraction": {
+    "type": "number",
+    "default": 0.4,
+    "unit": "1",
+    "description": "stepped: the first part of each level dropped as transient."
+   }
+  }
+ },
+ "outputs": {
+  "kind": {},
+  "samples": {
+   "unit": "1"
+  },
+  "sample_rate_Hz": {
+   "unit": "Hz"
+  },
+  "duration_s": {
+   "unit": "s"
+  },
+  "base_rms_mps2": {
+   "unit": "m/s^2",
+   "note": "random: of the record; sweep: the median of the bins' fundamentals (RMS)"
+  },
+  "response_rms_mps2": {
+   "unit": "m/s^2"
+  },
+  "nperseg": {
+   "unit": "1"
+  },
+  "overlap": {
+   "unit": "1"
+  },
+  "averages": {
+   "unit": "1"
+  },
+  "resolution_Hz": {
+   "unit": "Hz"
+  },
+  "peak_frequency_Hz": {
+   "unit": "Hz",
+   "note": "the peak of |R| (parabolic between bins)"
+  },
+  "peak_rel_mm_per_mps2": {
+   "unit": "mm/(m/s^2)"
+  },
+  "peak_transmissibility": {
+   "unit": "1"
+  },
+  "coherence_at_peak": {
+   "unit": "1"
+  },
+  "coherence_min_in_fit_band": {
+   "unit": "1"
+  },
+  "half_power_zeta": {
+   "unit": "1"
+  },
+  "half_power_Hz": {
+   "unit": "Hz"
+  },
+  "fit": {
+   "units": {
+    "f_n_Hz": "Hz",
+    "zeta": "1",
+    "gain": "1",
+    "band_Hz": "Hz",
+    "bins": "1",
+    "residual_rel": "1"
+   },
+   "note": "single-mode fit of the complex R near the peak: R = -gain / (wn^2 - w^2 + 2 i zeta wn w)"
+  },
+  "window_bandwidth_ratio": {
+   "unit": "1",
+   "note": "the Hann main lobe 1.5 fs/nperseg over the fitted half-power bandwidth 2 zeta f_n"
+  },
+  "rel_disp_rms_mm": {
+   "unit": "mm"
+  },
+  "rel_disp_peak_mm": {
+   "unit": "mm"
+  },
+  "gap_check_mm": {
+   "unit": "mm"
+  },
+  "time_beyond_gap_fraction": {
+   "unit": "1"
+  },
+  "truth_peak_Hz": {
+   "unit": "Hz",
+   "note": "synthetic signals only"
+  },
+  "order": {},
+  "turnaround_s": {
+   "unit": "s"
+  },
+  "f_min_Hz": {
+   "unit": "Hz"
+  },
+  "f_max_Hz": {
+   "unit": "Hz"
+  },
+  "sweep_rate_Hz_per_min": {
+   "unit": "Hz/min"
+  },
+  "up": {
+   "units": {
+    "peak_mm": "mm",
+    "peak_Hz": "Hz",
+    "bins": "1",
+    "from_Hz": "Hz",
+    "to_Hz": "Hz",
+    "jump_Hz": "Hz",
+    "jump_from_mm": "mm",
+    "jump_to_mm": "mm",
+    "jumps": "1",
+    "base_rms_mps2": "m/s^2"
+   }
+  },
+  "down": {
+   "units": {
+    "peak_mm": "mm",
+    "peak_Hz": "Hz",
+    "bins": "1",
+    "from_Hz": "Hz",
+    "to_Hz": "Hz",
+    "jump_Hz": "Hz",
+    "jump_from_mm": "mm",
+    "jump_to_mm": "mm",
+    "jumps": "1",
+    "base_rms_mps2": "m/s^2"
+   }
+  },
+  "jump_up_Hz": {
+   "unit": "Hz"
+  },
+  "jump_down_Hz": {
+   "unit": "Hz"
+  },
+  "peak_mean_Hz": {
+   "unit": "Hz"
+  },
+  "bins": {
+   "unit": "1"
+  },
+  "bin_Hz": {
+   "unit": "Hz"
+  },
+  "probe": {
+   "units": {
+    "*.frequency_Hz": "Hz",
+    "*.rel_disp_amp_mm": "mm",
+    "*.transmissibility": "1",
+    "*.base_accel_amp_mps2": "m/s^2",
+    "*.truth_rel_disp_amp_mm": "mm"
+   }
+  },
+  "frequency_Hz": {
+   "unit": "Hz"
+  },
+  "levels": {
+   "unit": "1"
+  },
+  "max_rel_disp_mm": {
+   "unit": "mm"
+  },
+  "steps": {
+   "units": {
+    "*.level": "1",
+    "*.start_s": "s",
+    "*.end_s": "s",
+    "*.used_from_s": "s",
+    "*.frequency_Hz": "Hz",
+    "*.base_accel_amp_mps2": "m/s^2",
+    "*.base_accel_rms_mps2": "m/s^2",
+    "*.tip_accel_amp_mps2": "m/s^2",
+    "*.rel_disp_amp_mm": "mm",
+    "*.transmissibility": "1",
+    "*.rel_phase_deg": "deg",
+    "*.drift_pct": "%",
+    "*.truth_rel_disp_amp_mm": "mm"
+   }
+  },
+  "synthetic": {
+   "units": {
+    "f_n_Hz": "Hz",
+    "zeta": "1",
+    "gain": "1"
+   }
+  },
+  "warnings": {},
+  "ok": {},
+  "frf.csv": {
+   "note": "random: frequency_Hz, transmissibility, phase_deg, coherence, rel_mm_per_mps2, rel_phase_deg"
+  },
+  "sweep.csv": {
+   "note": "sweep: direction, n, frequency_Hz, time_s, cycles, base_accel_amp_mps2, base_accel_rms_mps2, tip_accel_amp_mps2, rel_accel_amp_mps2, rel_disp_amp_mm, transmissibility, rel_phase_deg"
+  },
+  "steps.csv": {
+   "note": "stepped: one row per level"
+  },
+  "plot.png": {}
+ },
+ "selftest": [
+  {
+   "name": "random, a linear oscillator $f_n$ 13.3 Hz, $\\zeta$ 0.014, gain 0.93 (exact lsim response to band-limited noise, 100 s at 1024 Hz), 32 s Hann segments: the single-mode fit gives $f_n$ to $10^{-3}$, $\\zeta$ to 3 % (the Hann main lobe, 0.047 Hz, smooths a 0.37 Hz-wide peak: about +1 % bias, 0.3 % scatter over seeds), gain to 1 %; the peak of $|R|$ is at $f_n \\sqrt{1 - 2\\zeta^2} = 13.2974\\,\\mathrm{Hz}$ to 0.01 Hz (a third of a bin), the half-power damping to 5 %",
+   "inputs": {
+    "kind": "random",
+    "synthetic": {
+     "signal": "random",
+     "f_n_Hz": 13.3,
+     "zeta": 0.014,
+     "gain": 0.93,
+     "seed": 1,
+     "duration_s": 100,
+     "fs_Hz": 1024,
+     "level_rms_mps2": 0.3,
+     "band_Hz": [
+      2,
+      30
+     ]
+    }
+   },
+   "expect": {
+    "fit.f_n_Hz": {
+     "value": 13.3,
+     "rel_tol": 0.001
+    },
+    "fit.zeta": {
+     "value": 0.014,
+     "rel_tol": 0.03
+    },
+    "fit.gain": {
+     "value": 0.93,
+     "rel_tol": 0.01
+    },
+    "peak_frequency_Hz": {
+     "value": 13.297393,
+     "abs_tol": 0.01
+    },
+    "half_power_zeta": {
+     "value": 0.014,
+     "rel_tol": 0.05
+    },
+    "coherence_at_peak": {
+     "min": 0.98
+    },
+    "base_rms_mps2": {
+     "value": 0.3,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "random, $f_n$ 18 Hz, $\\zeta$ 0.03, gain 1.2, with sensor noise 0.2 $\\mathrm{m/s^2}$ RMS on the response: fit $f_n$ to $10^{-3}$, $\\zeta$ to 3 %, gain to 1 %; half-power damping to 5 %",
+   "inputs": {
+    "kind": "random",
+    "synthetic": {
+     "signal": "random",
+     "f_n_Hz": 18,
+     "zeta": 0.03,
+     "gain": 1.2,
+     "seed": 7,
+     "duration_s": 100,
+     "fs_Hz": 1024,
+     "level_rms_mps2": 0.5,
+     "band_Hz": [
+      2,
+      30
+     ],
+     "noise_rms_mps2": 0.2
+    }
+   },
+   "expect": {
+    "fit.f_n_Hz": {
+     "value": 18.0,
+     "rel_tol": 0.001
+    },
+    "fit.zeta": {
+     "value": 0.03,
+     "rel_tol": 0.03
+    },
+    "fit.gain": {
+     "value": 1.2,
+     "rel_tol": 0.01
+    },
+    "half_power_zeta": {
+     "value": 0.03,
+     "rel_tol": 0.05
+    }
+   }
+  },
+  {
+   "name": "chirp 10 $\\to$ 16 $\\to$ 10 Hz at 1.17 Hz/min, 0.17 $\\mathrm{m/s^2}$ amplitude, on the same oscillator (exact lsim response): the frequency measured from the base turns at 16 Hz (to 0.01 Hz) and sweeps at 1.17 Hz/min (to 0.2 %); the base RMS is $0.17/\\sqrt{2}$ (to $10^{-3}$); at 10.475 Hz, away from resonance, the relative displacement is the steady-state $|R| A = 0.059525\\,\\mathrm{mm}$ (to 0.3 %); the mean of the up and down peaks is at 13.2974 Hz (to 0.02 Hz) and the peaks are the steady-state 0.80864 mm to 2 % (a finite sweep rate lowers and shifts them: about 1 % here); no jump",
+   "inputs": {
+    "kind": "sweep",
+    "probe_Hz": [
+     10.5
+    ],
+    "synthetic": {
+     "signal": "chirp",
+     "f_n_Hz": 13.3,
+     "zeta": 0.014,
+     "gain": 0.93,
+     "f0_Hz": 10,
+     "f1_Hz": 16,
+     "rate_Hz_per_min": 1.17,
+     "amp_mps2": 0.17,
+     "fs_Hz": 1024
+    }
+   },
+   "expect": {
+    "f_max_Hz": {
+     "value": 16.0,
+     "abs_tol": 0.01
+    },
+    "sweep_rate_Hz_per_min": {
+     "value": 1.17,
+     "rel_tol": 0.002
+    },
+    "base_rms_mps2": {
+     "value": 0.12020815,
+     "rel_tol": 0.001
+    },
+    "probe.up_10p5.rel_disp_amp_mm": {
+     "value": 0.05952534,
+     "rel_tol": 0.003
+    },
+    "peak_mean_Hz": {
+     "value": 13.297393,
+     "abs_tol": 0.02
+    },
+    "up.peak_mm": {
+     "value": 0.808637,
+     "rel_tol": 0.02
+    },
+    "down.peak_mm": {
+     "value": 0.808637,
+     "rel_tol": 0.02
+    },
+    "jump_up_Hz": {
+     "equals": null
+    },
+    "jump_down_Hz": {
+     "equals": null
+    }
+   }
+  },
+  {
+   "name": "a prescribed envelope with jumps (relative displacement 1.0 mm below 14.2 Hz on the way up, 0.3 mm above; on the way down 0.3 mm above 13.6 Hz, 1.0 mm below): the jumps located to one bin (0.05 Hz), the amplitudes either side to $10^{-3}$",
+   "inputs": {
+    "kind": "sweep",
+    "synthetic": {
+     "signal": "envelope",
+     "f0_Hz": 12,
+     "f1_Hz": 15,
+     "rate_Hz_per_min": 1.17,
+     "amp_mps2": 0.12,
+     "jump_up_Hz": 14.2,
+     "jump_down_Hz": 13.6,
+     "d_hi_mm": 1.0,
+     "d_lo_mm": 0.3,
+     "fs_Hz": 1024
+    }
+   },
+   "expect": {
+    "jump_up_Hz": {
+     "value": 14.2,
+     "abs_tol": 0.05
+    },
+    "jump_down_Hz": {
+     "value": 13.6,
+     "abs_tol": 0.05
+    },
+    "up.peak_mm": {
+     "value": 1.0,
+     "rel_tol": 0.001
+    },
+    "up.jump_to_mm": {
+     "value": 0.3,
+     "rel_tol": 0.001
+    },
+    "down.jump_to_mm": {
+     "value": 1.0,
+     "rel_tol": 0.001
+    },
+    "down.jump_from_mm": {
+     "value": 0.3,
+     "rel_tol": 0.001
+    }
+   }
+  },
+  {
+   "name": "stepped sine at 13 Hz, four levels of 10 s (0.05, 0.1, 0.2, 0.4 $\\mathrm{m/s^2}$ RMS, 0.2 s ramps) on the same oscillator (exact lsim response, transients included): four levels found, the frequency to 0.002 Hz, level 3's base RMS to $10^{-3}$ and its relative displacement the steady-state $|R(13\\,\\mathrm{Hz})| A = 0.71979\\,\\mathrm{mm}$ to 0.5 % (the transient left after dropping 40 % of the level decays to under 1 %)",
+   "inputs": {
+    "kind": "stepped",
+    "synthetic": {
+     "signal": "steps",
+     "f_n_Hz": 13.3,
+     "zeta": 0.014,
+     "gain": 0.93,
+     "freq_Hz": 13,
+     "levels_mps2": [
+      0.05,
+      0.1,
+      0.2,
+      0.4
+     ],
+     "level_s": 10,
+     "ramp_s": 0.2,
+     "fs_Hz": 1024
+    }
+   },
+   "expect": {
+    "levels": {
+     "equals": 4
+    },
+    "frequency_Hz": {
+     "value": 13.0,
+     "abs_tol": 0.002
+    },
+    "steps.l03.base_accel_rms_mps2": {
+     "value": 0.2,
+     "rel_tol": 0.001
+    },
+    "steps.l03.rel_disp_amp_mm": {
+     "value": 0.71978843,
+     "rel_tol": 0.005
+    }
+   }
+  }
+ ],
+ "replay_rel_tol": 1e-09,
+ "present": {
+  "title": "Measured response",
+  "verdict": {
+   "ok": "ok",
+   "warnings": "warnings",
+   "pass": "Analysed, no warnings",
+   "fail": "{n} warnings: read before comparing"
+  },
+  "key": [
+   {
+    "key": "peak_frequency_Hz",
+    "label": "Resonance peak (|R|)",
+    "unit": "Hz",
+    "digits": 5
+   },
+   {
+    "key": "fit.f_n_Hz",
+    "label": "Single-mode fit: frequency",
+    "unit": "Hz",
+    "digits": 5
+   },
+   {
+    "key": "fit.zeta",
+    "label": "Single-mode fit: damping ratio",
+    "digits": 3
+   },
+   {
+    "key": "half_power_zeta",
+    "label": "Half-power damping ratio",
+    "digits": 3
+   },
+   {
+    "key": "coherence_at_peak",
+    "label": "Coherence at the peak",
+    "digits": 3
+   },
+   {
+    "key": "rel_disp_rms_mm",
+    "label": "Relative displacement RMS",
+    "unit": "mm",
+    "digits": 3
+   },
+   {
+    "key": "rel_disp_peak_mm",
+    "label": "Relative displacement peak",
+    "unit": "mm",
+    "digits": 3
+   },
+   {
+    "key": "time_beyond_gap_fraction",
+    "label": "Time beyond the gap checked",
+    "unit": "%",
+    "scale": 100,
+    "digits": 3
+   },
+   {
+    "key": "f_min_Hz",
+    "label": "Swept from (measured)",
+    "unit": "Hz",
+    "digits": 4
+   },
+   {
+    "key": "f_max_Hz",
+    "label": "Swept to (measured)",
+    "unit": "Hz",
+    "digits": 4
+   },
+   {
+    "key": "sweep_rate_Hz_per_min",
+    "label": "Sweep rate (measured)",
+    "unit": "Hz/min",
+    "digits": 4
+   },
+   {
+    "key": "up.peak_mm",
+    "label": "Peak on the way up",
+    "unit": "mm",
+    "digits": 3
+   },
+   {
+    "key": "jump_up_Hz",
+    "label": "Jump on the way up",
+    "unit": "Hz",
+    "digits": 4
+   },
+   {
+    "key": "down.peak_mm",
+    "label": "Peak on the way down",
+    "unit": "mm",
+    "digits": 3
+   },
+   {
+    "key": "jump_down_Hz",
+    "label": "Jump on the way down",
+    "unit": "Hz",
+    "digits": 4
+   },
+   {
+    "key": "frequency_Hz",
+    "label": "Drive frequency (measured)",
+    "unit": "Hz",
+    "digits": 5
+   },
+   {
+    "key": "levels",
+    "label": "Levels found",
+    "digits": 3
+   },
+   {
+    "key": "max_rel_disp_mm",
+    "label": "Largest relative displacement",
+    "unit": "mm",
+    "digits": 3
+   },
+   {
+    "key": "base_rms_mps2",
+    "label": "Base acceleration RMS",
+    "unit": "m/s²",
+    "digits": 3
+   }
+  ],
+  "tables": [
+   {
+    "key": "steps",
+    "title": "Stepped sine, per level",
+    "row": "Level",
+    "columns": [
+     {
+      "key": "base_accel_rms_mps2",
+      "label": "Base RMS",
+      "unit": "m/s²",
+      "digits": 4
+     },
+     {
+      "key": "rel_disp_amp_mm",
+      "label": "Relative displacement",
+      "unit": "mm",
+      "digits": 4
+     },
+     {
+      "key": "transmissibility",
+      "label": "Transmissibility",
+      "digits": 4
+     },
+     {
+      "key": "rel_phase_deg",
+      "label": "Phase",
+      "unit": "deg",
+      "digits": 4
+     },
+     {
+      "key": "drift_pct",
+      "label": "Drift",
+      "unit": "%",
+      "digits": 2
+     }
+    ]
+   }
+  ],
+  "levers": [
+   {
+    "key": "nperseg",
+    "label": "Samples per segment"
+   },
+   {
+    "key": "bin_Hz",
+    "label": "Sweep bin",
+    "unit": "Hz"
+   }
+  ],
+  "notes": [
+   "Relative displacement is that of the sensor (wherever it sits on the structure) relative to the base: (response - base acceleration) / w^2 at the fundamental.",
+   "A random test's FRF is the best linear fit (H1); a coherence below 1 near the peak says the response is not linear there (or noisy)."
+  ]
+ }
+}

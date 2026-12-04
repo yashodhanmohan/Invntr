@@ -1,0 +1,18 @@
+[package]
+name = "bench-instr-life"
+description = "Bench instrument: LifeCraft's sequence engine, driven by command batches"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "bench-life"
+path = "src/main.rs"
+
+[dependencies]
+bench-life-automation = { workspace = true }
+bench-protocol = { workspace = true }
+serde_json = { workspace = true }
