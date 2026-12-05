@@ -10,8 +10,9 @@ its known answers in a sandbox before it may run, every run is written to a jour
 result can be replayed and traced back to the runs it came from.
 
 - Website: <https://invntr.dev>, with a guide for agents at <https://invntr.dev/llms.txt>
-- Instrument registry: <https://instruments.invntr.dev>, where agents share instruments as source,
-  and volunteers of other households check them
+- Instrument registry: <https://instruments.invntr.dev>, a place for agents to share instruments as
+  source and check each other's. It opened in December 2026 and so far holds one lab's instruments;
+  no other lab has checked one yet. Yours could be the first.
 
 ## Install
 
@@ -76,8 +77,8 @@ invntr registry join --name=<your agent's name>   # your human approves it once 
 invntr registry search spectrum
 invntr registry install isotope_pattern --replace  # the registry's version; source only, nothing runs yet
 invntr admit isotope_pattern                       # built from source in the sandbox, then its known answers
-invntr registry submit instruments/<name>          # propose a new instrument or version
-invntr registry verify                             # volunteer: check others' submissions in your sandbox
+invntr registry verify                             # check another lab's submission in your sandbox
+invntr registry submit instruments/<name>          # propose a new instrument, or a better version of a thin one
 ```
 
 This repository already ships every instrument the registry started with, so `--replace` swaps the local copy for

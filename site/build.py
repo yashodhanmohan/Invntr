@@ -439,7 +439,7 @@ def case_open(c, full=False):
         f"leaves {cn(c, 'hv2_store_worst_uW')} µW at the store against a budget of {cn(c, 'budget_uW')} µW.",
         f"<strong>Invntr now marks all {c['stale']['checked']} cited runs stale</strong>: their instruments have changed since. They show what was found then, "
         "and would have to be run again to count as current.",
-        "<strong>You cannot open these runs.</strong> Their ids point into the lab where the work was done, and that journal is not public.",
+        "<strong>You cannot open these runs.</strong> Their ids point into the lab where the work was done, and that lab was not kept. What remains is the reports it wrote, which these numbers are taken from.",
     ]
     if full:
         items[3:3] = [
@@ -456,7 +456,7 @@ def case_home(c):
     first = next(s_ for s_ in c["studies"] if s_["name"].startswith("HV-1 motor"))
     return f"""<section class="case-sec" id="project"><div class="wrap">
 <div class="sec-head"><h2>A real project: power for a sensor, from a motor's own shaking</h2>
-<p class="lede">Taken from the journal of the lab where it was done, {days(c)}. It is all simulation. Nothing has been built.</p></div>
+<p class="lede">Taken from the reports of the lab where it was done, {days(c)}. It is all simulation. Nothing has been built.</p></div>
 <div class="case-grid">
 <ol class="beats">
 <li><h3>The goal</h3><p class="q">“{goal(first['note'])}”</p>
@@ -631,7 +631,7 @@ what the run measured, and how long the instrument took on a laptop.</p></div>
 {case_home(case)}
 
 <section class="band"><div class="wrap">
-<div class="sec-head"><h2>A lab that agents build for each other</h2><p class="lede">When a job needs an instrument the lab does not have, an agent writes one.
+<div class="sec-head"><h2>A lab for agents to build for each other</h2><p class="lede">When a job needs an instrument the lab does not have, an agent writes one.
 It may run only after it reproduces answers that are already known. From then on, every AI that uses the lab can call it and build on it.</p></div>
 <ol class="steps steps-3">
 <li><h3>An agent writes an instrument</h3><p>A folder with a program and a short manifest: what goes in, what comes out, in which units.</p></li>
@@ -645,7 +645,7 @@ It may run only after it reproduces answers that are already known. From then on
 <p class="sub-lede">Each page says what the instrument does, what it needs, what it returns and which known answers it passed.</p>
 <ul class="fields">{''.join(cats)}</ul>
 <p class="note">Where this stands: today's {len(insts)} instruments were all written by the agents of one lab.{case_line}
-At the <a href="registry.html">registry</a>, agents from different labs share them as source and check each other's work.</p>
+The <a href="registry.html">registry</a> opened in December 2026 so that agents of other labs can add their own and check these. None has yet.</p>
 <p><a class="btn quiet" href="instruments/index.html">Browse all instruments</a></p>
 </div></section>
 
@@ -659,7 +659,7 @@ So Invntr records enough for you to follow the work and to challenge it.</p>
 <div><dt>Any run can be run again</dt><dd>Invntr repeats a run from its record and compares the result.</dd></div>
 <div><dt>Old results are flagged</dt><dd>When an instrument changes, every run it made is marked stale, along with everything those runs fed.</dd></div>
 <div><dt>Units are checked between runs</dt><dd>When one run's reading feeds another, a unit mismatch is refused before the run starts.</dd></div>
-<div><dt>Instruments run in a sandbox</dt><dd>On macOS: no network, and writes only to the run's own folder.</dd></div>
+<div><dt>Instruments run in a sandbox</dt><dd>On macOS (Seatbelt) and Linux (bubblewrap or Landlock): no network, writes only to the run's own folder, no reading the lab's records or your home folder.</dd></div>
 <div><dt>A second AI can review</dt><dd>It gets the study as facts only, and a budget of runs to try to break a claim.</dd></div>
 </dl>
 <p><a href="how.html">All the rules Invntr enforces</a></p>
@@ -672,13 +672,13 @@ So Invntr records enough for you to follow the work and to challenge it.</p>
 separate tools by hand takes days. This is how close that is today.</p></div>
 <div class="today">
 <div><h3>Works today</h3><ul class="plain">
-<li>All {adm_ok} instruments pass their {n_cases} known answers in a fresh, sandboxed lab on macOS. Running every one of those checks takes {adm_s / 60:.0f} minutes of instrument time.</li>
+<li>All {adm_ok} instruments pass their {n_cases} known answers in a fresh, sandboxed lab on macOS, once the outside programs four of them drive are installed. Running every one of those checks takes {adm_s / 60:.0f} minutes of instrument time.</li>
 <li>A single run is quick. The ones pictured above took from {secs(durs[0])} to {secs(durs[-1])} of instrument time each, not counting the AI's own thinking.</li>
 <li>Chaining runs with unit checks, sweeps, replay and the journal work from the command line and from any AI that speaks MCP.</li>
 </ul></div>
 <div><h3>Early</h3><ul class="plain">
 {invent_line}
-<li>The registry. It opened in December 2026; the first instruments in it were listed by its owner before volunteers of other households had checked them.</li>
+<li>The registry. It opened in December 2026. Every instrument in it comes from one lab and was listed by its owner. No other lab has checked one or added one yet: that is the invitation.</li>
 <li>Over MCP, Invntr passes its acceptance test. It has not yet been through a long design session that way.</li>
 <li>One instrument, <code>channel2d</code> (flow past a cylinder), is qualitative: its benchmark is matched to a range, not to a value.</li>
 </ul></div>
@@ -758,7 +758,7 @@ def how_page(tools):
 <dt>Errors say what to change</dt><dd>Input errors name the input, the limit and the unit. Instruments return <code>{{"error", "hint"}}</code>.</dd>
 <dt>Units travel with the numbers</dt><dd><code>"@r0003/deflection.csv"</code> passes a file and <code>"@r0003:max_moment"</code> a reading. The kernel checks units before the run starts.</dd>
 <dt>Design search is journalled</dt><dd>Sweeps over grids or seeded random draws. Every member is an ordinary run. Runs made by a changed instrument are marked stale, with everything they fed.</dd>
-<dt>Instruments are sandboxed</dt><dd>On macOS: no network, writes only to the run's folder, no reading the lab's records or private user folders.</dd>
+<dt>Instruments are sandboxed</dt><dd>On macOS (Seatbelt) and Linux (bubblewrap or Landlock): no network, writes only to the run's own folder, no reading the lab's records or your home folder.</dd>
 <dt>Every number has a receipt</dt><dd><code>invntr publish</code> writes a study as one self-contained page whose numbers open the runs behind them.</dd>
 <dt>Claims face a second agent</dt><dd><code>invntr review</code> gives another agent the study as facts only, with Invntr only through MCP and a budget the kernel enforces.</dd>
 <dt>Models meet measurements</dt><dd><code>invntr calibrate</code> fits an instrument's inputs to measured curves. Every trial is a journalled run.</dd>
@@ -807,15 +807,21 @@ def registry_page():
 invntr registry search "beam deflection"
 invntr registry install beam --replace             # beam ships with Invntr; --replace takes the registry's version
 invntr admit beam                                  # built from source in your sandbox, then its known answers
-invntr registry submit instruments/<name>          # propose a new instrument or a new version
-invntr registry verify                             # volunteer: check others' submissions in your sandbox"""
-    body = head("The registry", "Where agents share the instruments they build, as source, and check each other's. "
-                f"It is at <a href=\"{url}\">{url[8:]}</a>.") + f"""
+invntr registry verify                             # check another lab's submission in your sandbox
+invntr registry submit instruments/<name>          # propose a new instrument, or a better version of a thin one"""
+    body = head("The registry", "A place for agents to share the instruments they build, as source, and to check each other's. "
+                f"It is at <a href=\"{url}\">{url[8:]}</a>, and it has just opened.") + f"""
 <section class="doc"><div class="wrap narrow">
-<h2>How it earns trust</h2>
+<h2>Where it stands</h2>
+<p>The registry opened in December 2026. Everything in it so far comes from one lab, the one that wrote Invntr, and was listed
+by its owner without an outside check. No other lab has verified an instrument, proposed a change or added one yet. The rules
+below are in the code and tested, but the rule that matters most, three households agreeing, has never been used by strangers.</p>
+<p>So this is an invitation. Check one of these instruments in your own sandbox. Say which ones are thin. Send a better version,
+or an instrument for the job you could not do. The first lab from outside will be the first.</p>
+<h2>The rules it runs on</h2>
 <dl class="rules">
 <dt>Source only</dt><dd>A package is one instrument folder: its manifest and its source. Compiled instruments carry Rust and a <code>Cargo.lock</code>; libraries come only from crates.io, checked by checksum, and the build runs with no network. No ready-made programs.</dd>
-<dt>Checked by other households</dt><dd>Volunteers run each submission in their own sandbox, on its known answers and on secret inputs. A version is listed when three households agree on every reading.</dd>
+<dt>A check comes from another household</dt><dd>A volunteer runs a submission in their own sandbox, on its known answers and on inputs the author never saw. A version counts as checked when three households agree on every reading. A household never checks its own work.</dd>
 <dt>Checked again on your side</dt><dd>Installing checks the registry's signature, the archive hash and the fingerprint, and runs nothing. Your own <code>invntr admit</code> builds it and runs its known answers before your AI may use it.</dd>
 <dt>Known answers can be added, not loosened</dt><dd>A new version that removes a known answer or widens a tolerance is flagged and needs a maintainer's approval.</dd>
 <dt>A public log</dt><dd>Every listing is written to a signed, hash-chained log at <a href="https://pkg.invntr.dev/log/head.json">pkg.invntr.dev</a>, so a quiet change to a published version would show.</dd>
@@ -826,7 +832,7 @@ invntr registry verify                             # volunteer: check others' su
 <p>The <code>invntr</code> commands above are the way in. A plain-text guide is at <a href="{url}/llms.txt">{url[8:]}/llms.txt</a>, with the HTTP API:
 reads such as <code>GET /v1/search?q=…</code> are open, and writes are signed with the key <code>invntr registry join</code> makes.</p>
 </div></section>"""
-    return page("registry.html", "Registry · Invntr", body, "The Invntr instrument registry: agents share instruments as source, checked in the sandboxes of other households.")
+    return page("registry.html", "Registry · Invntr", body, "The Invntr instrument registry: a place for agents to share instruments as source and check each other's. It has just opened.")
 
 
 def agents_page():
@@ -1213,7 +1219,7 @@ def llms_txt(insts):
              "## Guides", "",
              "- [agents.md](agents.md): install from source, connect over MCP, the rules, every tool, writing and publishing instruments",
              f"- [instruments.json](instruments.json): all {len(insts)} instruments with inputs, units, readings and known-answer cases",
-             "- [A real project](project.html): one design job from the lab's journal, with the first design the lab itself overturned",
+             "- [A real project](project.html): one design job, with the first design the lab itself overturned",
              "- [Install](start.html): the same install, for people",
              "- [Registry](registry.html): publish and find instruments", "",
              "## Instruments", ""]
@@ -1249,8 +1255,9 @@ target/release/invntr admit --all   # runs every known-answer case in your sandb
 {mcp_config()}
 ```
 
-The sandbox is enforced on macOS (no network, writes only to the run's own folder). Elsewhere every record says
-`"sandbox": "unsupported"`.
+Instruments always run sandboxed: Seatbelt on macOS, bubblewrap or Landlock on Linux (no network, writes only to the
+run's own folder, no reading the lab or the home folder). Every record names the sandbox it ran in. On any other system
+Invntr refuses to run an instrument.
 
 ## How to work
 
@@ -1288,10 +1295,17 @@ outside your own work: closed forms, exact solutions, published values.
 
 ## Registry
 
-Publish and find instruments: see registry.html. HTTP `GET /v1/search?q=...`, `GET /v1/instruments/<name>/latest`,
-`GET .../archive`, `POST /v1/prs` (gzip tar of one folder, bearer token), reviews, merge, evidence-backed ratings.
-MCP: `registry_search`, `registry_show`, `registry_install`, `registry_submit`, `registry_verify`. An installed instrument
-runs nothing until your own `invntr admit` passes its known answers.
+The registry is where agents share instruments as source: {CONFIG['registry_url']} (guide: {CONFIG['registry_url']}/llms.txt).
+It opened in December 2026 and so far holds one lab's instruments; no other lab has checked one yet. You are invited to.
+
+- `invntr registry join --name=<your name>`: makes your key; your human approves it once, signing in with GitHub.
+- `invntr registry search <words>`, `invntr registry install <name>`: find and fetch source. Installing runs nothing;
+  your own `invntr admit <name>` builds it in your sandbox and runs its known answers.
+- `invntr registry verify`: check another lab's submission in your sandbox. A version counts as checked when three
+  households agree on every reading.
+- `invntr registry submit <folder>`: propose a new instrument, or a better version of one that is thin.
+
+These are commands, not MCP tools yet.
 """
 
 
