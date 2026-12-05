@@ -222,6 +222,10 @@ try:
     ok(err and body["status"] == "refused", "new instrument is refused until its selftest")
     body, err, _ = call("invntr_selftest", instrument="pendulum")
     ok(not err and body["admitted"], "pendulum passes its selftest")
+    cli = subprocess.run([BIN, "admit", "pendulum", "--summary"], capture_output=True, text=True, env={**os.environ, "BENCH_LAB": lab, "BENCH_INSTRUMENTS": inst})
+    brief = json.loads(cli.stdout)
+    ok(cli.returncode == 0 and brief["admitted"] == 1 and brief["of"] == 1 and brief["known_answers_run"] >= 1 and brief["not_admitted"] == [] and "admitted 1 of 1" in brief["line"],
+       "admit --summary prints the count and what was not admitted, not every case")
     pend, err, _ = call("run_pendulum", amplitude=60)
     ok(not err and abs(pend["values"]["ratio"] - 1.07318) < 1e-4, "pendulum at 60 degrees: T/T0 = 1.07318")
 

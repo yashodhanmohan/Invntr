@@ -153,21 +153,26 @@ fn real_main() -> Result<()> {
             print(&build::build(&i)?);
         }
         "admit" => {
-            let which = args.get(1).context("invntr admit <name>|--all")?;
+            // `--summary`: print the count and what was not admitted, not every case of every instrument.
+            let summary_only = args[1..].iter().any(|a| a == "--summary");
+            let which = args[1..].iter().find(|a| *a != "--summary").context("invntr admit <name>|--all [--summary]")?;
             let (good, _) = instrument::scan(&lab.instruments);
             let mut reports = vec![];
-            let mut all_ok = true;
             for i in good.iter().filter(|i| which == "--all" || i.name == *which) {
                 // One instrument that cannot be admitted (not built, a broken folder) must not stop the rest.
                 let r = run::admit(&lab, i).unwrap_or_else(|e| json!({"instrument": i.name, "admitted": false, "error": format!("{e:#}")}));
-                all_ok &= r["admitted"] == true;
                 reports.push(r);
             }
             if reports.is_empty() {
                 bail!("no instrument called {which}");
             }
-            print(&json!(reports));
-            if !all_ok {
+            let summary = admit_summary(&reports);
+            if which == "--all" {
+                // The full report is long; the count goes to the terminal either way.
+                eprintln!("{}", summary["line"].as_str().unwrap_or(""));
+            }
+            if summary_only { print(&summary) } else { print(&json!(reports)) }
+            if summary["admitted"] != summary["of"] {
                 std::process::exit(2);
             }
         }
@@ -460,4 +465,34 @@ pub fn list(lab: &lab::Lab) -> Result<Value> {
     }
     let broken: Vec<Value> = bad.iter().map(|b| json!({"folder": b.folder, "error": b.error})).collect();
     Ok(json!({"instruments": out, "broken": broken, "folder": lab.instruments}))
+}
+
+/// What `admit` did, in one record: how many instruments were admitted, how many known answers ran,
+/// and for each instrument that was not admitted, why (the error, or its first failed case).
+fn admit_summary(reports: &[Value]) -> Value {
+    let cases = |r: &Value| r["cases"].as_array().map(|c| c.len()).unwrap_or(0);
+    let not: Vec<Value> = reports
+        .iter()
+        .filter(|r| r["admitted"] != true)
+        .map(|r| {
+            let why = match r["error"].as_str() {
+                Some(e) => e.to_string(),
+                None => {
+                    let failed: Vec<&Value> = r["cases"].as_array().into_iter().flatten().filter(|c| c["pass"] != true).collect();
+                    match failed.first() {
+                        Some(c) => format!("{} of {} known answers failed; the first: {}", failed.len(), cases(r), c["case"].as_str().unwrap_or("?")),
+                        None => "not admitted".to_string(),
+                    }
+                }
+            };
+            json!({"instrument": r["instrument"], "why": why})
+        })
+        .collect();
+    let (of, ran) = (reports.len(), reports.iter().map(cases).sum::<usize>());
+    let mut line = format!("admitted {} of {} instrument{} ({ran} known answers run)", of - not.len(), of, if of == 1 { "" } else { "s" });
+    if !not.is_empty() {
+        let names: Vec<&str> = not.iter().filter_map(|n| n["instrument"].as_str()).collect();
+        line += &format!("; not admitted: {}", names.join(", "));
+    }
+    json!({"admitted": of - not.len(), "of": of, "known_answers_run": ran, "not_admitted": not, "line": line})
 }

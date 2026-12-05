@@ -728,7 +728,7 @@ def start_page(insts):
 cd invntr
 cargo build --release              # the kernel
 sh packs/install.sh                # builds the {sum(1 for i in insts if i['needs_build'])} compiled instruments
-target/release/invntr admit --all   # runs every known-answer case into ./lab"""
+target/release/invntr admit --all --summary   # runs every known-answer case into ./lab, prints the count"""
     first = """target/release/invntr run beam support=cantilever load=point_end P=2000 length=1.5
 target/release/invntr journal 5     # the latest records, refused ones included
 target/release/invntr view          # lab/view.html, the lab for a person"""
@@ -1262,7 +1262,7 @@ Licence: {CONFIG['license']}. Source: {CONFIG['repo_url']}
 git clone {CONFIG['repo_url']}.git invntr && cd invntr
 cargo build --release              # needs Rust {CONFIG['rust']}+
 sh packs/install.sh                # builds the {nb} compiled instruments
-target/release/invntr admit --all   # runs every known-answer case in your sandbox
+target/release/invntr admit --all --summary   # runs every known-answer case in your sandbox, prints the count
 ```
 
 ## Connect over MCP

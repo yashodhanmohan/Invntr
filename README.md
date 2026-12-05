@@ -26,13 +26,13 @@ git clone https://github.com/yashodhanmohan/invntr.git
 cd invntr
 cargo build --release               # the kernel: target/release/invntr
 sh packs/install.sh                 # builds the compiled instruments into instruments/*/bin
-target/release/invntr admit --all   # builds the two that ship as their own source, then every instrument runs its known answers into ./lab
+target/release/invntr admit --all --summary   # builds the two that ship as their own source, then every instrument runs its known answers into ./lab; prints the count and what was not admitted (without --summary: every case)
 ```
 
 Four instruments drive outside programs, which `sh packs/install.sh` does not fetch: `circuit` (ngspice,
 built from source by `sh instruments/circuit/install.sh`), `fea3d` (Gmsh, `sh instruments/fea3d/install.sh`)
 and `solid` and `drawing` (SolidCraft, `sh instruments/solid/install.sh`); those two fetch macOS arm64 builds. Until those are installed,
-`admit --all` lists the four as not built and admits the other 103.
+`admit --all --summary` lists the four as not built and admits the other 103.
 
 ## Connect your AI
 
