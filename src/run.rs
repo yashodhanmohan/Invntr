@@ -750,7 +750,8 @@ pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
     Ok(out)
 }
 
-fn check(got: &Value, e: &Value) -> bool {
+/// Whether a reading meets an expectation: `equals`, `value` within `rel_tol`/`abs_tol`, or `min`/`max`.
+pub fn check(got: &Value, e: &Value) -> bool {
     if let Some(want) = e.get("equals") {
         return got == want;
     }

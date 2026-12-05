@@ -18,6 +18,9 @@
 //!   invntr stale [run ...]              runs made by a changed instrument, or fed by a stale run
 //!   invntr calibrate SPEC.json [--jobs=N] [--max-runs=N] [--seed=S] [--study=NAME]
 //!                                      fit an instrument's inputs to measurements; every trial a journalled run
+//!   invntr recipe save <study> <file.json>   the study as a file another lab can run again
+//!   invntr recipe run <file.json> [--study=NAME] [--admit]
+//!                                      run a recipe here, every step a journalled run; which readings agree, which differ
 //!   invntr report <study> <folder>      a Markdown report of a study, with its files beside it
 //!   invntr publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]]
 //!                                      one self-contained page of a study: every number opens its receipt
@@ -44,6 +47,7 @@ mod lab;
 mod mcp;
 mod present;
 mod publish;
+mod recipe;
 mod report;
 mod review;
 mod run;
@@ -250,6 +254,26 @@ fn real_main() -> Result<()> {
         "runlog" => {
             let out = args.get(1).map(PathBuf::from).unwrap_or_else(|| lab.root.join("run.jsonl"));
             print(&runlog(&lab, &out)?);
+        }
+        "recipe" => {
+            let usage = "invntr recipe save <study> <file.json> | invntr recipe run <file.json> [--study=NAME] [--admit]";
+            let rest: Vec<&String> = args[2.min(args.len())..].iter().filter(|a| !a.starts_with("--")).collect();
+            match args.get(1).map(String::as_str) {
+                Some("save") => {
+                    let (study, file) = (rest.first().context(usage)?, rest.get(1).context(usage)?);
+                    print(&recipe::save(&lab, study, std::path::Path::new(file.as_str()))?);
+                }
+                Some("run") => {
+                    let file = rest.first().context(usage)?;
+                    let opt = recipe::Options { study: args.iter().find_map(|a| a.strip_prefix("--study=")).map(String::from), admit: args.iter().any(|a| a == "--admit") };
+                    let out = recipe::run_file(&lab, std::path::Path::new(file.as_str()), &opt)?;
+                    print(&out);
+                    if out["summary"]["differ"] != 0 || out["summary"]["failed"] != 0 {
+                        std::process::exit(2);
+                    }
+                }
+                _ => bail!("{usage}"),
+            }
         }
         "sweep" => {
             let spec = sweep::spec_from_args(&args[1..])?;

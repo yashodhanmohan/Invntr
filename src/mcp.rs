@@ -146,6 +146,8 @@ fn tools(lab: &Lab, session: Option<&Session>) -> Result<Vec<Value>> {
         "jobs": {"type": "integer", "default": 4},
         "study": {"type": "string", "description": "put the calibration and its trials in this study"}}, "required": ["instrument", "parameters", "compare"]}}));
     tools.push(json!({"name": "invntr_stale", "description": "Which runs can no longer be taken at face value: made by an instrument whose files changed since, or fed (@run:key, @run/file) by a stale run. Also lists runs that cannot be checked.", "inputSchema": {"type": "object", "properties": {"runs": {"type": "array", "items": {"type": "string"}, "description": "only these runs (default: all)"}}}}));
+    tools.push(json!({"name": "invntr_recipe_save", "description": "Write a study as a recipe: one JSON file another lab can run again. It holds the study's steps in order with their inputs as written, the references between steps, and the readings this lab got. A sweep is one step; imported files are copied beside the recipe. Share the file; the journal never leaves the lab.", "inputSchema": {"type": "object", "properties": {"study": {"type": "string"}, "file": {"type": "string", "description": "where to write it, e.g. harvester.json"}}, "required": ["study", "file"]}}));
+    tools.push(json!({"name": "invntr_recipe_run", "description": "Run a recipe (another lab's study, or your own) in this lab. Every step is an ordinary journalled run with this lab's own admitted instruments, grouped in a study. The answer says, step by step, which readings agree with the recipe's and which differ. A step whose instrument is not admitted here is skipped with the reason; pass admit true to admit the needed instruments first.", "inputSchema": {"type": "object", "properties": {"file": {"type": "string"}, "study": {"type": "string", "description": "the study the runs go into (default: the recipe's name)"}, "admit": {"type": "boolean"}}, "required": ["file"]}}));
     tools.push(json!({"name": "invntr_report", "description": "Write a study as a Markdown report a person reads (report.md in the folder, each run's files beside it): the question, each run's title, verdict, key figures and tables, what fed it, its files and pictures, its run id, stale runs marked.", "inputSchema": {"type": "object", "properties": {"study": {"type": "string"}, "folder": {"type": "string"}}, "required": ["study", "folder"]}}));
     tools.push(json!({"name": "invntr_publish", "description": "Write a study as ONE self-contained HTML page (no network requests; inline data, scripts and 3D scenes) for people who will not open the lab: an interactive 3D hero scene (hologram or studio look), every reading, key figure and table cell clickable to a receipt (the run, its inputs as written and resolved, the chain of runs that fed it with the unit check of every hop, the known-answer cases its instrument passed, sandbox, replays, stale), sweeps as histograms, an optional Markdown narrative whose run ids open receipts. replay: true (or \"all\") replays the study's runs first, journalled as usual. Scenes beyond max_mb (default 15) are left out and listed.", "inputSchema": {"type": "object", "properties": {
         "study": {"type": "string"}, "out": {"type": "string", "description": "the page's path, .html"},
@@ -268,6 +270,13 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
         "invntr_stale" => {
             let only: Vec<String> = args["runs"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
             Ok((crate::stale::report(lab, if only.is_empty() { None } else { Some(&only) })?, vec![], false))
+        }
+        "invntr_recipe_save" => Ok((crate::recipe::save(lab, args["study"].as_str().context("pass \"study\"")?, std::path::Path::new(args["file"].as_str().context("pass \"file\"")?))?, vec![], false)),
+        "invntr_recipe_run" => {
+            let opt = crate::recipe::Options { study: args["study"].as_str().map(String::from), admit: args["admit"] == true };
+            let out = crate::recipe::run_file(lab, std::path::Path::new(args["file"].as_str().context("pass \"file\"")?), &opt)?;
+            let bad = out["summary"]["differ"] != 0 || out["summary"]["failed"] != 0;
+            Ok((out, vec![], bad))
         }
         "invntr_report" => {
             let folder = std::path::PathBuf::from(args["folder"].as_str().context("pass \"folder\"")?);

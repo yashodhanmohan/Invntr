@@ -1,0 +1,476 @@
+{
+ "name": "HV-2 motor vibration harvester",
+ "about": "A spring-steel cantilever with a tungsten mass at its tip and a PZT patch at its root, in a 70 x 30 x 20 mm box. Assembly frame: the box's corner at the origin, x along its length, y across, z up (the beam flexes in z). L_free is the flexing length from the clamp's edge to the front edge of the mass: it is set from the transducer run that tunes the beam to the motor. The mass slides along the beam for trimming (two M2 screws outside the beam's edges clamp it); the trim screw in the end wall pushes it and is backed off after locking. Shown: the mass at its nominal place (L_free = L_nominal). The stops are 1 mm polyurethane pads on bosses of the base and the lid, 1.2 mm from the mass; the bosses sit at L_nominal and do not move with the trim. Not modelled: clamp screws (M3 x 8, two), the trim screw (M3 x 12), wires, the lid's fixing. lid_dy moves the lid (and its pad) sideways for a picture of the inside; 0 as built.",
+ "parameters": {
+  "L_free": 38.14,
+  "t": 0.4,
+  "beam_W": 10,
+  "FL": 70,
+  "FW": 30,
+  "FH": 18.5,
+  "wall_end": 3,
+  "wall_side": 2,
+  "floor": 4,
+  "lid_t": 1.5,
+  "ped_L": 8,
+  "ped_H": 7,
+  "bar_W": 18,
+  "bar_H": 4,
+  "clamp_pitch": 13,
+  "m3_clear": 3.4,
+  "m3_tap": 2.5,
+  "patch_L": 10,
+  "patch_W": 10,
+  "patch_t": 0.127,
+  "mass_L": 12,
+  "mass_W": 16,
+  "mass_t": 2.55,
+  "screw_pitch": 12.2,
+  "m2_clear": 2.2,
+  "m2_tap": 1.6,
+  "stop_gap": 1.2,
+  "pad_L": 6,
+  "pad_W": 7,
+  "mount_d": 3.4,
+  "zb": "floor + ped_H",
+  "beam_L": "ped_L + L_free + mass_L",
+  "xm": "wall_end + ped_L + L_free",
+  "pad_t": 1.0,
+  "boss_floor": "zb - mass_t - floor - stop_gap - pad_t",
+  "boss_lid": "FH - (zb + t + mass_t) - stop_gap - pad_t",
+  "xpad": "wall_end + ped_L + L_nominal + mass_L / 2 - pad_L / 2",
+  "L_nominal": 38.14,
+  "lid_dy": 0
+ },
+ "parts": {
+  "base": {
+   "material": "aluminium 6061-T6",
+   "density_g_cm3": 2.7,
+   "features": [
+    {
+     "op": "box",
+     "size": [
+      "FL",
+      "FW",
+      "FH"
+     ]
+    },
+    {
+     "op": "box",
+     "mode": "cut",
+     "corner": [
+      "wall_end",
+      "wall_side",
+      "floor"
+     ],
+     "size": [
+      "FL - 2 * wall_end",
+      "FW - 2 * wall_side",
+      "FH - floor + 1"
+     ]
+    },
+    {
+     "op": "box",
+     "corner": [
+      "wall_end - 0.5",
+      "wall_side - 0.5",
+      "floor - 0.5"
+     ],
+     "size": [
+      "ped_L + 0.5",
+      "FW - 2 * wall_side + 1",
+      "ped_H + 0.5"
+     ]
+    },
+    {
+     "op": "box",
+     "corner": [
+      "xpad",
+      "FW / 2 - pad_W / 2",
+      "floor - 0.5"
+     ],
+     "size": [
+      "pad_L",
+      "pad_W",
+      "boss_floor + 0.5"
+     ]
+    },
+    {
+     "op": "hole",
+     "at": [
+      "wall_end + ped_L / 2",
+      "FW / 2 - clamp_pitch / 2",
+      "zb"
+     ],
+     "diameter": "m3_tap",
+     "depth": 6
+    },
+    {
+     "op": "hole",
+     "at": [
+      "wall_end + ped_L / 2",
+      "FW / 2 + clamp_pitch / 2",
+      "zb"
+     ],
+     "diameter": "m3_tap",
+     "depth": 6
+    },
+    {
+     "op": "cylinder",
+     "mode": "cut",
+     "diameter": "m3_tap",
+     "height": "wall_end + 2",
+     "base": [
+      "FL - wall_end - 1",
+      "FW / 2",
+      "zb + t / 2"
+     ],
+     "axis": "X"
+    },
+    {
+     "op": "hole",
+     "at": [
+      18,
+      5.5,
+      "floor"
+     ],
+     "diameter": "mount_d"
+    },
+    {
+     "op": "hole",
+     "at": [
+      18,
+      24.5,
+      "floor"
+     ],
+     "diameter": "mount_d"
+    },
+    {
+     "op": "hole",
+     "at": [
+      44,
+      5.5,
+      "floor"
+     ],
+     "diameter": "mount_d"
+    },
+    {
+     "op": "hole",
+     "at": [
+      44,
+      24.5,
+      "floor"
+     ],
+     "diameter": "mount_d"
+    }
+   ]
+  },
+  "lid": {
+   "material": "aluminium 6061-T6",
+   "density_g_cm3": 2.7,
+   "features": [
+    {
+     "op": "box",
+     "size": [
+      "FL",
+      "FW",
+      "lid_t"
+     ]
+    },
+    {
+     "op": "box",
+     "corner": [
+      "xpad",
+      "FW / 2 - pad_W / 2",
+      "-boss_lid"
+     ],
+     "size": [
+      "pad_L",
+      "pad_W",
+      "boss_lid + 0.5"
+     ]
+    }
+   ]
+  },
+  "beam": {
+   "material": "1.4310 spring stainless, cold rolled",
+   "density_g_cm3": 7.9,
+   "color": [
+    200,
+    205,
+    212
+   ],
+   "features": [
+    {
+     "op": "box",
+     "size": [
+      "beam_L",
+      "beam_W",
+      "t"
+     ]
+    }
+   ]
+  },
+  "clamp_bar": {
+   "material": "steel, hardened and ground",
+   "density_g_cm3": 7.85,
+   "color": [
+    150,
+    156,
+    166
+   ],
+   "features": [
+    {
+     "op": "box",
+     "size": [
+      "ped_L",
+      "bar_W",
+      "bar_H"
+     ]
+    },
+    {
+     "op": "hole",
+     "at": [
+      "ped_L / 2",
+      "bar_W / 2 - clamp_pitch / 2",
+      "bar_H"
+     ],
+     "diameter": "m3_clear"
+    },
+    {
+     "op": "hole",
+     "at": [
+      "ped_L / 2",
+      "bar_W / 2 + clamp_pitch / 2",
+      "bar_H"
+     ],
+     "diameter": "m3_clear"
+    }
+   ]
+  },
+  "patch": {
+   "material": "PZT-5A, nickel electrodes, poled through the thickness",
+   "density_g_cm3": 7.75,
+   "color": [
+    196,
+    170,
+    110
+   ],
+   "features": [
+    {
+     "op": "box",
+     "size": [
+      "patch_L",
+      "patch_W",
+      "patch_t"
+     ]
+    }
+   ]
+  },
+  "mass_top": {
+   "material": "tungsten heavy alloy W90",
+   "density_g_cm3": 17.0,
+   "features": [
+    {
+     "op": "box",
+     "size": [
+      "mass_L",
+      "mass_W",
+      "mass_t"
+     ]
+    },
+    {
+     "op": "hole",
+     "at": [
+      "mass_L / 2",
+      "mass_W / 2 - screw_pitch / 2",
+      "mass_t"
+     ],
+     "diameter": "m2_clear"
+    },
+    {
+     "op": "hole",
+     "at": [
+      "mass_L / 2",
+      "mass_W / 2 + screw_pitch / 2",
+      "mass_t"
+     ],
+     "diameter": "m2_clear"
+    }
+   ]
+  },
+  "mass_bottom": {
+   "material": "tungsten heavy alloy W90",
+   "density_g_cm3": 17.0,
+   "features": [
+    {
+     "op": "box",
+     "size": [
+      "mass_L",
+      "mass_W",
+      "mass_t"
+     ]
+    },
+    {
+     "op": "hole",
+     "at": [
+      "mass_L / 2",
+      "mass_W / 2 - screw_pitch / 2",
+      "mass_t"
+     ],
+     "diameter": "m2_tap"
+    },
+    {
+     "op": "hole",
+     "at": [
+      "mass_L / 2",
+      "mass_W / 2 + screw_pitch / 2",
+      "mass_t"
+     ],
+     "diameter": "m2_tap"
+    }
+   ]
+  },
+  "mass_screw": {
+   "material": "steel screw M2 x 6, cap head",
+   "density_g_cm3": 7.85,
+   "color": [
+    60,
+    62,
+    66
+   ],
+   "features": [
+    {
+     "op": "cylinder",
+     "diameter": 2.0,
+     "height": 6
+    },
+    {
+     "op": "cylinder",
+     "diameter": 3.8,
+     "height": 2,
+     "base": [
+      0,
+      0,
+      6
+     ]
+    }
+   ]
+  },
+  "stop_pad": {
+   "material": "polyurethane, 60 Shore A",
+   "density_g_cm3": 1.2,
+   "color": [
+    40,
+    40,
+    44
+   ],
+   "features": [
+    {
+     "op": "box",
+     "size": [
+      "pad_L",
+      "pad_W",
+      "pad_t"
+     ]
+    }
+   ]
+  }
+ },
+ "assembly": [
+  {
+   "name": "base",
+   "part": "base"
+  },
+  {
+   "name": "beam",
+   "part": "beam",
+   "position": [
+    "wall_end",
+    "FW / 2 - beam_W / 2",
+    "zb"
+   ]
+  },
+  {
+   "name": "clamp_bar",
+   "part": "clamp_bar",
+   "position": [
+    "wall_end",
+    "FW / 2 - bar_W / 2",
+    "zb + t"
+   ]
+  },
+  {
+   "name": "patch",
+   "part": "patch",
+   "position": [
+    "wall_end + ped_L",
+    "FW / 2 - patch_W / 2",
+    "zb + t"
+   ]
+  },
+  {
+   "name": "mass_top",
+   "part": "mass_top",
+   "position": [
+    "xm",
+    "FW / 2 - mass_W / 2",
+    "zb + t"
+   ]
+  },
+  {
+   "name": "mass_bottom",
+   "part": "mass_bottom",
+   "position": [
+    "xm",
+    "FW / 2 - mass_W / 2",
+    "zb - mass_t"
+   ]
+  },
+  {
+   "name": "mass_screw_1",
+   "part": "mass_screw",
+   "position": [
+    "xm + mass_L / 2",
+    "FW / 2 - screw_pitch / 2",
+    "zb + t + mass_t - 6"
+   ]
+  },
+  {
+   "name": "mass_screw_2",
+   "part": "mass_screw",
+   "position": [
+    "xm + mass_L / 2",
+    "FW / 2 + screw_pitch / 2",
+    "zb + t + mass_t - 6"
+   ]
+  },
+  {
+   "name": "stop_pad_floor",
+   "part": "stop_pad",
+   "position": [
+    "xpad",
+    "FW / 2 - pad_W / 2",
+    "floor + boss_floor"
+   ]
+  },
+  {
+   "name": "stop_pad_lid",
+   "part": "stop_pad",
+   "position": [
+    "xpad",
+    "FW / 2 - pad_W / 2 + lid_dy",
+    "FH - boss_lid - pad_t"
+   ]
+  },
+  {
+   "name": "lid",
+   "part": "lid",
+   "position": [
+    0,
+    "lid_dy",
+    "FH"
+   ]
+  }
+ ]
+}
