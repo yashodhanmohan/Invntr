@@ -285,6 +285,28 @@ try:
     body, err, _ = call("invntr_study", name="beam check", runs=["r9999"])
     ok(err and "no run called r9999" in str(body), "a study refuses a run the journal does not have")
 
+    # 6b. A recipe: the study as a file another lab can run again.
+    call("invntr_study", name="recipe check", runs=[plot["run"]], note="a beam and a plot of its deflection")
+    rfile = os.path.join(os.path.dirname(lab), "beam-and-plot.json")
+    saved, err, _ = call("invntr_recipe_save", study="recipe check", file=rfile)
+    recipe = json.load(open(rfile))
+    steps = recipe["steps"]
+    ok(not err and saved["steps"] == 2 and [s_["id"] for s_ in steps] == ["beam", "plot"] and steps[1]["inputs"]["csv"] == "@beam/deflection.csv",
+       "invntr_recipe_save writes the study's steps, pulls in the run the plot reads from, and keeps the reference between them by step")
+    ok(steps[0]["readings"]["max_deflection"]["value"] == beam["values"]["max_deflection"] and recipe["instruments"]["beam"], "the recipe carries the readings this lab got and the instruments' versions")
+    again, err, _ = call("invntr_recipe_run", file=rfile, study="recipe again")
+    ok(not err and again["summary"] == {"steps": 2, "agree": 2, "differ": 0, "failed": 0, "skipped": 0} and again["steps"][1]["run"] != plot["run"],
+       "invntr_recipe_run makes every step again as new journalled runs, and every reading agrees")
+    recipe["steps"][0]["readings"]["max_deflection"]["value"] *= 1.001
+    recipe["steps"].insert(1, {"id": "ghost", "instrument": "no_such_instrument", "inputs": {"x": "@beam:max_deflection"}})
+    recipe["steps"].append({"id": "after_ghost", "instrument": "plot", "inputs": {"csv": "@beam/deflection.csv", "title": "@ghost:label"}})
+    json.dump(recipe, open(rfile, "w"))
+    off, err, _ = call("invntr_recipe_run", file=rfile, study="recipe off")
+    by = {s_["id"]: s_ for s_ in off["steps"]}
+    ok(err and by["beam"]["status"] == "differs" and by["beam"]["differences"][0]["reading"] == "max_deflection", "a reading that does not match the recipe is named, with both values")
+    ok(by["ghost"]["status"] == "skipped" and "no instrument called" in by["ghost"]["why"] and by["after_ghost"]["status"] == "skipped" and "needs step ghost" in by["after_ghost"]["why"]
+       and by["plot"]["status"] == "agrees", "a step this lab cannot run is skipped with the reason, and so is the step that needs it; the rest still run")
+
     # 7. The design engine: sweeps, stale runs, reports.
     def pct(xs, p):  # numpy's default percentile (linear between order statistics)
         s = sorted(xs); h = (len(s) - 1) * p; lo = int(h); hi = min(lo + 1, len(s) - 1)
