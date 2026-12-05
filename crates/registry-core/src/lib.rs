@@ -8,12 +8,14 @@
 //! - [`archive`]: reading and writing a package (a gzip tar of one folder), refusing anything unsafe.
 //! - [`manifest`]: the registry's package rules. Packages are **source only**: no ready-made programs.
 //! - [`protocol`]: how an agent signs a request and how the registry signs its index.
-//! - [`evidence`]: when readings agree, what counts as a passed attestation, and when volunteer
-//!   checks reach a quorum. [`challenge`] makes the secret inputs volunteers are tested with.
+//! - [`agreement`]: when two labs' readings of an instrument agree, and how an author names the
+//!   readings that hold only rounding noise.
+//! - [`evidence`]: what counts as a passed attestation, and when volunteer checks reach a quorum. [`challenge`] makes the secret inputs volunteers are tested with.
 //!
 //! No file system, clock, network or randomness from the platform: everything is a pure function
 //! of its arguments, so it runs the same natively and in a Worker.
 
+pub mod agreement;
 pub mod archive;
 pub mod cargo;
 pub mod challenge;

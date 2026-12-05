@@ -16,6 +16,10 @@
 //!   invntr sweep <name> [k=v ...] --grid=.. | --uniform=.. --normal=.. --count=N --seed=S
 //!         [--collect=path] [--within=path=lo:hi] [--jobs=N] [--study=NAME]   many runs, one record
 //!   invntr stale [run ...]              runs made by a changed instrument, or fed by a stale run
+//!   invntr challenge <name>|--all [--seed=S] [--count=N]
+//!                                      run seeded inputs drawn from the schema, as the registry tests volunteers
+//!   invntr agree <other journal.jsonl> [name ...]
+//!                                      do this lab's runs agree with another machine's runs of the same inputs?
 //!   invntr calibrate SPEC.json [--jobs=N] [--max-runs=N] [--seed=S] [--study=NAME]
 //!                                      fit an instrument's inputs to measurements; every trial a journalled run
 //!   invntr recipe save <study> <file.json>   the study as a file another lab can run again
@@ -56,6 +60,7 @@ mod sandbox;
 mod landlock_sandbox;
 mod stale;
 mod sweep;
+mod twin;
 mod units;
 mod view;
 
@@ -288,6 +293,22 @@ fn real_main() -> Result<()> {
             let rec = calibrate::calibrate(&lab, &spec, true)?;
             print(&calibrate::summary(&rec));
             if rec["status"] != "ok" {
+                std::process::exit(2);
+            }
+        }
+        "challenge" => {
+            let names: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--")).cloned().collect();
+            if names.is_empty() && !args.iter().any(|a| a == "--all") {
+                bail!("invntr challenge <name>|--all [--seed=S] [--count=N]");
+            }
+            let num = |flag: &str, default: u64| args.iter().find_map(|a| a.strip_prefix(flag)).and_then(|v| v.parse().ok()).unwrap_or(default);
+            print(&twin::challenges(&lab, &names, num("--seed=", 1), num("--count=", 3) as usize)?);
+        }
+        "agree" => {
+            let other = args.get(1).context("invntr agree <other lab's journal.jsonl> [name ...]")?;
+            let out = twin::agree(&lab, std::path::Path::new(other), &args[2.min(args.len())..])?;
+            print(&out);
+            if out["disagree"].as_array().is_some_and(|d| !d.is_empty()) {
                 std::process::exit(2);
             }
         }

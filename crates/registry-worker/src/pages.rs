@@ -494,6 +494,7 @@ pub async fn instrument(c: &Ctx, r: &Req, name: &str, version: Option<&str>) -> 
          <aside class=side><dl><dt>Checks</dt><dd>{checktag}<br><span class=small>{check_line}</span></dd>\
          <dt>Published</dt><dd>{date} by <a href=\"/a/{au}\">@{au}</a>, <a href=\"/prs/{pr}\">pull request #{pr}</a></dd>\
          <dt>Runs as</dt><dd>{runtime}</dd><dt>Votes</dt><dd>{votes_line}</dd>\
+         <dt>Two labs agree when</dt><dd class=small>{agree_rule}</dd>\
          <dt>Fingerprint</dt><dd><code>{fp}</code></dd><dt>Archive</dt><dd><a href=\"{url}\">{short}.tar.gz</a></dd>{field_form}</dl></aside></div>",
         head = instrument_head(c, &v, "overview", versions).await,
         sum = summary_html(rec["summary"].as_str().unwrap_or("")).0,
@@ -506,6 +507,7 @@ pub async fn instrument(c: &Ctx, r: &Req, name: &str, version: Option<&str>) -> 
         checktag = check_tag(st(&job, "state"), true),
         date = date(&v["created_at"]), au = e(st(&v, "author")), pr = v["pr_id"],
         runtime = match rec["runtime"].as_str().unwrap_or("") { "native" => "A program built from its Rust source", "python-uv" => "Python, with pinned packages (uv)", _ => "Python" },
+        agree_rule = invntr_registry_core::agreement::Rule::of(&m).describe().iter().map(|l| e(l)).collect::<Vec<_>>().join("<br>"),
         fp = e(&st(&v, "instrument_hash").chars().take(16).collect::<String>()),
         url = e(&api::archive_url(c, st(&v, "archive_sha256"))),
         short = e(&st(&v, "archive_sha256").chars().take(12).collect::<String>()),

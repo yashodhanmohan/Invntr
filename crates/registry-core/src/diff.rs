@@ -5,6 +5,9 @@
 //! `loosens-checks`, and only an admin can merge it (correcting a wrong known answer is
 //! legitimate, and goes through that path with its source).
 //!
+//! The rule by which labs agree on its readings ([`crate::agreement`]) is a check too: a wider
+//! `replay_rel_tol`, a new band around zero or a wider one is flagged the same way.
+//!
 //! Renaming a case is not loosening: a base case whose name is gone but whose inputs and
 //! expectations are found, unchanged, under another name is the same check with a new label. The
 //! diff lists it under `renamed_selftests`.
@@ -73,6 +76,25 @@ pub fn packages(base_files: &Files, base_manifest: &Value, new_files: &Files, ne
     if !removed_cases.is_empty() {
         loosened.insert(0, format!("removed known-answer cases: {}", removed_cases.join(", ")));
     }
+    // How closely two labs must agree.
+    let (was, now) = (crate::agreement::Rule::of(base_manifest), crate::agreement::Rule::of(new_manifest));
+    if now.rel_tol > was.rel_tol {
+        loosened.push(format!("labs may differ more: replay_rel_tol widened from {:e} to {:e}", was.rel_tol, now.rel_tol));
+    }
+    for (path, tol) in &now.wider {
+        match was.wider.iter().find(|(p, _)| p == path) {
+            None => loosened.push(format!("labs may differ more on {}: its own tolerance, {tol:e}", path.join("."))),
+            Some((_, old)) if tol > old => loosened.push(format!("{}: its tolerance widened from {old:e} to {tol:e}", path.join("."))),
+            _ => {}
+        }
+    }
+    for (path, band) in &now.near_zero {
+        match was.near_zero.iter().find(|(p, _)| p == path) {
+            None => loosened.push(format!("labs no longer compare the digits of {}: declared near zero (within {band:e})", path.join("."))),
+            Some((_, old)) if band > old => loosened.push(format!("{}: its band around zero widened from {old:e} to {band:e}", path.join("."))),
+            _ => {}
+        }
+    }
     let flags = if loosened.is_empty() { vec![] } else { vec![LOOSENS.to_string()] };
     (json!({"added_files": added, "removed_files": removed, "changed_files": changed, "added_selftests": added_cases,
             "removed_selftests": removed_cases, "loosened_reasons": loosened,
@@ -130,6 +152,27 @@ mod tests {
         let (d, flags) = packages(&Files::new(), &two, &Files::new(), &m(json!([case("c", 1.0, 1e-6)])));
         assert_eq!(flags, vec![LOOSENS], "{d}");
         assert_eq!(d["removed_selftests"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn loosening_how_labs_agree_is_flagged_too() {
+        let cases = json!([case("c1", 1.0, 1e-6)]);
+        let base = json!({"selftest": cases, "replay_rel_tol": 1e-9, "agreement": {"near_zero": {"residual": 1e-9}}});
+        let same = packages(&Files::new(), &base, &Files::new(), &base);
+        assert!(same.1.is_empty());
+        for (new, why) in [
+            (json!({"selftest": cases, "replay_rel_tol": 1e-6, "agreement": {"near_zero": {"residual": 1e-9}}}), "replay_rel_tol widened"),
+            (json!({"selftest": cases, "replay_rel_tol": 1e-9, "agreement": {"near_zero": {"residual": 1e-9, "offset": 1e-6}}}), "declared near zero"),
+            (json!({"selftest": cases, "replay_rel_tol": 1e-9, "agreement": {"near_zero": {"residual": 1e-3}}}), "band around zero widened"),
+            (json!({"selftest": cases, "replay_rel_tol": 1e-9, "agreement": {"near_zero": {"residual": 1e-9}, "rel_tol": {"depth_mm": 1e-6}}}), "its own tolerance"),
+        ] {
+            let (d, flags) = packages(&Files::new(), &base, &Files::new(), &new);
+            assert_eq!(flags, vec![LOOSENS], "{why}");
+            assert!(d["loosened_reasons"].to_string().contains(why), "{why}: {d}");
+        }
+        // Tightening is fine.
+        let tighter = json!({"selftest": cases, "replay_rel_tol": 1e-9, "agreement": {"near_zero": {"residual": 1e-12}}});
+        assert!(packages(&Files::new(), &base, &Files::new(), &tighter).1.is_empty());
     }
 
     #[test]

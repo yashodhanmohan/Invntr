@@ -13,7 +13,7 @@
 //!  "instruments": {"transducer": "0.1.1", "dynamics": "0.1.1"},
 //!  "steps": [
 //!    {"id": "cantilever", "title": "Piezo cantilever", "instrument": "transducer", "inputs": {...},
-//!     "readings": {"sc_frequency_Hz": {"value": 24.584, "rel_tol": 1e-6}, "/dynamics/mass_kg": {"value": 0.017646, "rel_tol": 1e-6}}},
+//!     "readings": {"sc_frequency_Hz": {"value": 24.584, "rel_tol": 1e-9}, "/dynamics/mass_kg": {"value": 0.017646, "rel_tol": 1e-9}}},
 //!    {"id": "healthy_motor", "instrument": "dynamics",
 //!     "inputs": {"mass_kg": "@cantilever:dynamics.mass_kg", "frequency_Hz": 24.667}, "readings": {...}},
 //!    {"id": "tolerances", "sweep": {"instrument": "transducer", "base_run": {"$run": "cantilever"}, "random": {...}, "count": 200, "seed": 1},
@@ -33,14 +33,13 @@ use crate::lab::Lab;
 use crate::run::{self, Plan};
 use crate::sweep;
 use anyhow::{bail, Context, Result};
+use invntr_registry_core::agreement::Rule;
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 pub const FORMAT: &str = "invntr-recipe-1";
-/// How closely another machine must reproduce a reading, unless the instrument says wider.
-const REL_TOL: f64 = 1e-6;
 /// At most this many readings are kept per step: top-level ones first, then nested, by name.
 const MAX_READINGS: usize = 80;
 
@@ -144,15 +143,18 @@ pub fn save(lab: &Lab, name: &str, file: &Path) -> Result<Value> {
                 }
                 versions.insert(rec["of"].as_str().unwrap_or("").to_string(), version_of(lab, rec["of"].as_str().unwrap_or("")));
                 step["sweep"] = spec;
-                step["readings"] = readings(&rec["values"], REL_TOL);
+                // A sweep's statistics are held to the swept instrument's tolerance; its bands name
+                // the instrument's own readings, not statistics of them.
+                let swept = instrument::find(&lab.instruments, rec["of"].as_str().unwrap_or("")).map(|i| Rule::plain(Rule::of(&i.manifest).rel_tol)).unwrap_or_else(|_| Rule::plain(0.0));
+                step["readings"] = readings(&rec["values"], &swept);
             }
             _ => {
                 let inst = rec["instrument"].as_str().unwrap_or("");
                 versions.insert(inst.to_string(), rec["version"].clone());
                 step["instrument"] = json!(inst);
                 step["inputs"] = to_steps(&as_written(rec), &renames);
-                let tol = instrument::find(&lab.instruments, inst).ok().and_then(|i| i.manifest["replay_rel_tol"].as_f64()).unwrap_or(0.0).max(REL_TOL);
-                step["readings"] = readings(&rec["values"], tol);
+                let rule = instrument::find(&lab.instruments, inst).map(|i| Rule::of(&i.manifest)).unwrap_or_else(|_| Rule::plain(0.0));
+                step["readings"] = readings(&rec["values"], &rule);
             }
         }
         steps.push(step);
@@ -300,39 +302,45 @@ fn to_runs(v: &Value, runs: &BTreeMap<String, String>) -> Value {
 }
 
 /// What another lab is asked to reproduce: every number up to three levels into the values, and
-/// top-level words and yes/no answers. A top-level reading is named by its key (`power_uW`); a
-/// nested one by a JSON pointer (`/dynamics/mass_kg`, `/stats/measures.p_store/max`), so a key
-/// with a dot in it stays one key. Anything listed under a run id (a sweep's table of members) is
-/// left out: another lab's runs have other ids.
-fn readings(values: &Value, rel_tol: f64) -> Value {
+/// top-level words and yes/no answers, each held to the instrument's own agreement rule (the one
+/// the registry holds households to): within its relative tolerance, or, for a reading its
+/// author declared near zero, within that band of zero. A top-level reading is named by its key
+/// (`power_uW`); a nested one by a JSON pointer (`/dynamics/mass_kg`,
+/// `/stats/measures.p_store/max`), so a key with a dot in it stays one key. Anything listed under
+/// a run id (a sweep's table of members) is left out: another lab's runs have other ids.
+fn readings(values: &Value, rule: &Rule) -> Value {
     let mut found: Vec<(usize, String, Value)> = vec![];
-    fn walk(v: &Value, path: &[&str], rel_tol: f64, out: &mut Vec<(usize, String, Value)>) {
+    fn walk(v: &Value, path: &[&str], rule: &Rule, out: &mut Vec<(usize, String, Value)>) {
         let depth = path.len();
         let name = || if depth == 1 { path[0].to_string() } else { path.iter().map(|p| format!("/{}", p.replace('~', "~0").replace('/', "~1"))).collect() };
         match v {
             Value::Number(n) => {
                 if let Some(x) = n.as_f64().filter(|x| x.is_finite()) {
-                    // A number this small is zero plus rounding noise (a residual, an error term): held to
-                    // an absolute band, since its digits are not the same on two machines.
-                    let e = if x.abs() < 1e-12 { json!({"value": n, "abs_tol": 1e-9}) } else { json!({"value": n, "rel_tol": rel_tol}) };
+                    let e = match rule.band(path).filter(|b| x.abs() <= *b) {
+                        Some(band) => json!({"min": -band, "max": band}),
+                        None => json!({"value": n, "rel_tol": rule.tolerance(path)}),
+                    };
                     out.push((depth, name(), e));
                 }
             }
             Value::Bool(_) if depth == 1 => out.push((depth, name(), json!({"equals": v}))),
             Value::String(s) if depth == 1 && s.len() <= 40 && !is_run_id(s) => out.push((depth, name(), json!({"equals": v}))),
+            // An object that names a run (a drawing's "source": which run it was made from, and
+            // when) describes that run in this lab; it holds nothing another lab could reproduce.
+            Value::Object(o) if depth >= 1 && o.values().any(|x| x.as_str().is_some_and(is_run_id)) => {}
             Value::Object(o) if depth < 3 => {
                 for (k, x) in o {
                     if !is_run_id(k) && !(depth == 0 && k.starts_with('/')) {
                         let mut deeper = path.to_vec();
                         deeper.push(k);
-                        walk(x, &deeper, rel_tol, out);
+                        walk(x, &deeper, rule, out);
                     }
                 }
             }
             _ => {}
         }
     }
-    walk(values, &[], rel_tol, &mut found);
+    walk(values, &[], rule, &mut found);
     found.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
     found.truncate(MAX_READINGS);
     Value::Object(found.into_iter().map(|(_, k, e)| (k, e)).collect())
@@ -538,10 +546,14 @@ mod tests {
     fn readings_are_numbers_to_three_levels_and_top_level_words() {
         let v = json!({"power_uW": 222.3, "ok": true, "shape": "mode", "zero": 0.0, "dynamics": {"mass_kg": 0.0176, "deep": {"a": {"too_deep": 1.0}, "b": 2.0}},
                        "long": "x".repeat(50), "list": [1, 2, 3], "nested": {"word": "skipped"}, "base": "r0041",
-                       "stats": {"measures.p_store": {"max": 1.38e-4}}, "table": {"r0269": {"n": 1}, "r0270": {"n": 2}}});
-        let r = readings(&v, 1e-6);
+                       "stats": {"measures.p_store": {"max": 1.38e-4}}, "table": {"r0269": {"n": 1}, "r0270": {"n": 2}},
+                       "source": {"run": "r0302", "time": 1796458366.2, "sheets": 9}});
+        let r = readings(&v, &Rule::of(&json!({"replay_rel_tol": 1e-6, "agreement": {"near_zero": {"zero": 1e-9, "dynamics.mass_kg": 1e-9}}})));
         assert_eq!(r["power_uW"], json!({"value": 222.3, "rel_tol": 1e-6}));
-        assert_eq!(r["zero"], json!({"value": 0.0, "abs_tol": 1e-9}));
+        // A reading its author declared near zero is asked to be within that band, not to match digits;
+        // a declared reading that is not near zero here is held to the relative rule like any other.
+        assert_eq!(r["zero"], json!({"min": -1e-9, "max": 1e-9}));
+        assert_eq!(r["/dynamics/mass_kg"], json!({"value": 0.0176, "rel_tol": 1e-6}));
         assert_eq!(r["ok"], json!({"equals": true}));
         assert_eq!(r["shape"], json!({"equals": "mode"}));
         assert_eq!(r["/dynamics/mass_kg"]["value"], 0.0176);
@@ -552,7 +564,7 @@ mod tests {
         assert_eq!(reading(&v, "power_uW"), Some(&json!(222.3)));
         // Nothing listed under a run id, no run id as a word: another lab's runs have other ids.
         assert!(r.as_object().unwrap().keys().all(|k| !k.contains("r0269") && !k.contains("r0270")), "{r}");
-        for absent in ["/dynamics/deep/a/too_deep", "long", "list", "/nested/word", "base"] {
+        for absent in ["/dynamics/deep/a/too_deep", "long", "list", "/nested/word", "base", "/source/time", "/source/sheets"] {
             assert!(r.get(absent).is_none(), "{absent}");
         }
     }

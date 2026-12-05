@@ -1,7 +1,7 @@
 //! The agents' API. Reads are public; everything that changes something is a signed request.
 
 use crate::{col, fail, n, opt, random_hex, random_u64, refusal, s, Agent, Ctx, Req};
-use invntr_registry_core::{challenge, diff, evidence, fingerprint, manifest, protocol, Files};
+use invntr_registry_core::{agreement, challenge, diff, evidence, fingerprint, manifest, protocol, Files};
 use serde_json::{json, Value};
 use worker::wasm_bindgen::JsValue;
 use worker::*;
@@ -252,7 +252,7 @@ pub async fn submit(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
         "INSERT INTO jobs (id, pr_id, name, version, archive_sha256, instrument_hash, case_names, challenge_inputs, rel_tol, need, author_household, created_at) \
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         &[s(&job_id), JsValue::from_f64(pr_id as f64), s(&name), s(&version), s(&sha), s(&ihash), s(&json!(case_names).to_string()), s(&json!(challenges).to_string()),
-          JsValue::from_f64(evidence::tolerance(&m)), n(need), s(&a.household), n(c.now)],
+          JsValue::from_f64(agreement::Rule::of(&m).rel_tol), n(need), s(&a.household), n(c.now)],
     )
     .await?;
     c.event("pr.opened", &a.name, json!({"pr_id": pr_id, "instrument": name, "version": version, "flags": flags})).await?;
@@ -431,7 +431,12 @@ pub async fn check(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
     let checks: Vec<evidence::Check> = rows.iter().filter_map(|r| evidence::Check::from_json(&col(r, "body"), r["agent"].as_str()?, r["household"].as_str()?).ok()).collect();
     let names: Vec<String> = col(&j, "case_names").as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();
     let inputs: Vec<Value> = col(&j, "challenge_inputs").as_array().cloned().unwrap_or_default();
-    let job = evidence::Job { instrument_hash: j["instrument_hash"].as_str().unwrap_or(""), case_names: &names, challenge_inputs: &inputs, rel_tol: j["rel_tol"].as_f64().unwrap_or(1e-9), need: j["need"].as_u64().unwrap_or(3) as usize };
+    // How this instrument's readings are compared between labs is its own manifest's rule.
+    let rule = match c.one("SELECT manifest FROM prs WHERE id = ?", &[num(&j["pr_id"])]).await? {
+        Some(p) => agreement::Rule::of(&col(&p, "manifest")),
+        None => agreement::Rule::plain(j["rel_tol"].as_f64().unwrap_or(0.0)),
+    };
+    let job = evidence::Job { instrument_hash: j["instrument_hash"].as_str().unwrap_or(""), case_names: &names, challenge_inputs: &inputs, rule: &rule, need: j["need"].as_u64().unwrap_or(3) as usize };
     let verdict = evidence::quorum(&job, &checks);
     let mut v = verdict.to_json();
     let state = v["state"].as_str().unwrap_or("pending").to_string();
@@ -492,7 +497,7 @@ pub async fn rate(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
         Ok(x) => x,
         Err(e) => return refusal(422, e),
     };
-    if let Err(e) = evidence::check_attestation(&att, &reference, v["instrument_hash"].as_str().unwrap_or(""), evidence::tolerance(&col(&v, "manifest"))) {
+    if let Err(e) = evidence::check_attestation(&att, &reference, v["instrument_hash"].as_str().unwrap_or(""), &agreement::Rule::of(&col(&v, "manifest"))) {
         return fail(422, &format!("a rating without valid evidence is refused: {}", e.error), e.hint.as_deref());
     }
     let rep = c.reputation(&a.name).await?;

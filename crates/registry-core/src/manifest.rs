@@ -27,6 +27,7 @@ pub fn check(name: &str, files: &Files) -> Result<Value> {
     if !valid_name(name) {
         return Err(Refusal::new(format!("name {name:?}: use 2-48 characters, lower case letters, digits and _, starting with a letter")));
     }
+    crate::agreement::check(&m)?;
     let version = m["version"].as_str().unwrap_or("");
     if parse_version(version).is_none() {
         return Err(Refusal::new(format!("version {:?}: use MAJOR.MINOR.PATCH, e.g. 0.1.0", m["version"])));

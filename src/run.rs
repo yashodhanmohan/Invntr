@@ -794,19 +794,10 @@ pub fn replay(lab: &Lab, id: &str) -> Result<Value> {
     let identical = orig["output_hash"] == rec["output_hash"];
     report["identical"] = json!(identical);
     if !identical {
-        let tol = inst.manifest["replay_rel_tol"].as_f64().unwrap_or(0.0);
-        let mut diffs = vec![];
-        let (a, b) = (orig["values"].as_object().cloned().unwrap_or_default(), rec["values"].as_object().cloned().unwrap_or_default());
-        for (k, va) in &a {
-            let vb = b.get(k).cloned().unwrap_or(Value::Null);
-            let same = match (va.as_f64(), vb.as_f64()) {
-                (Some(x), Some(y)) => (x - y).abs() <= tol * x.abs().max(y.abs()),
-                _ => *va == vb,
-            };
-            if !same {
-                diffs.push(json!({"value": k, "original": va, "replay": vb}));
-            }
-        }
+        // The same rule two labs are held to (invntr-registry-core's agreement): numbers within the
+        // manifest's tolerance, readings the author declared near zero within their band.
+        let rule = invntr_registry_core::agreement::Rule::of(&inst.manifest);
+        let mut diffs: Vec<Value> = rule.differences(&orig["values"], &rec["values"], 50).into_iter().map(|d| json!({"value": d["reading"], "original": d["a"], "replay": d["b"]})).collect();
         for (k, h) in orig["files"].as_object().into_iter().flatten() {
             if rec["files"].get(k) != Some(h) {
                 diffs.push(json!({"file": k, "note": "bytes differ"}));

@@ -1,22 +1,19 @@
-# dynamics: notes for the master (P3)
-
-The run ids for HV-1 are in the P3 final report, which lives in the agent lab `lab/agents/P3-dynamics`,
-study "HV-1 dynamics". They are not in this file because the file is part of the admission hash.
+# dynamics: notes
 
 ## What it is
 
-`instruments/dynamics/` contains `run.py`, `instrument.json`, `hv1/patch_constants.py` (a by-hand
-conversion, see below) and this file. It is Python, run with `uv run --script`, with pinned
-dependencies `numpy==2.3.2`, `scipy==1.16.1` and `matplotlib==3.10.0`. These are the same pins as
-`fit`. It calls no outside binary and has no `hash_files`.
+`instruments/dynamics/` holds `instrument.json` and this file. The program is Rust
+(`packs/core/src/bin/bench-dynamics.rs`), built into `bin/bench-dynamics`; it calls no outside
+program. Until version 0.1.1 it was Python (NumPy, SciPy, matplotlib); the Rust version was written
+after it and is admitted on the same known answers.
 
 ## Provenance rows for `PROVENANCE.md`
 
 | What | Project | Licence | Version | Use |
 |---|---|---|---|---|
-| ODE integrator (DOP853, events) | SciPy `scipy.integrate.solve_ivp` | BSD-3-Clause | 1.16.1 (PyPI wheel) | wrapped, not copied |
-| Cubic spline, root search, bounded scalar search | SciPy `CubicSpline`, `brentq`, `minimize_scalar` | BSD-3-Clause | 1.16.1 | wrapped |
-| Plot | matplotlib | matplotlib licence (PSF-style) | 3.10.0 | wrapped |
+| ODE integrator (Dormand-Prince 5(4), Shampine's dense output, event location) | written in Rust for this instrument, after SciPy's `RK45` | SciPy is BSD-3-Clause | SciPy 1.16.1 was the reference | the method re-implemented; until version 0.1.1 the program was Python and wrapped `scipy.integrate.solve_ivp` (DOP853) |
+| Cubic spline, root search (Brent), bounded scalar search (Brent) | written in Rust, after SciPy's `CubicSpline`, `brentq`, `minimize_scalar` | SciPy is BSD-3-Clause | 1.16.1 was the reference | re-implemented |
+| Plot | drawn by the pack's own line plotter (`bench_core_instruments::write_line_plot`) | this project's | | written here; the Python version wrapped matplotlib |
 | Arrays | NumPy | BSD-3-Clause | 2.3.2 | wrapped |
 
 Formulas used. Each is written out in `run.py` and was checked numerically in admission:
@@ -80,7 +77,9 @@ files were kept.
 - **Steady state is declared when two 10-cycle blocks agree to `settle_tol`.** Chaotic or snapping
   motion never settles: it is reported as unsettled, with averages over the measurement window.
 - **Shock was admitted on one closed form only** (a short half-sine on a linear spring). Gravity,
-  the cubic spring term, Radau and LSODA are implemented but not admitted on any case.
+  and the cubic spring term are implemented but not admitted on any case. There is one integrator,
+  Dormand-Prince 5(4); `method` takes only `RK45` (versions up to 0.1.1 also took the names
+  DOP853, Radau and LSODA and ran RK45 for all of them).
 - **The energy balance error mixes two causes.** It reflects the integrator's error and the
   consistency of the curve's energy. With the default rtol of 1e-9 it is about 1e-7 to 1e-6 on
   the HV-1 curve. Admission shows it converges as rtol is tightened.

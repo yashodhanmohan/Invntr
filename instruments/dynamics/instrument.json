@@ -1,7 +1,7 @@
 {
  "name": "dynamics",
- "version": "0.1.1",
- "summary": "One mass on any spring, shaken at its base, followed over time (SciPy solve_ivp, DOP853, events at every contact and snap). Spring: a stiffness (with a cubic term), or a force-deflection curve from a CSV file (a strip run's curves.csv, with scales) or inline points, extended beyond the data by a stated rule. Mechanical damping, an ideal transducer, a piezoelectric patch on a resistive load (the lumped pair: force factor, clamped capacitance, load), end stops (push-only spring-dashpot set from a restitution). Base motion: a sine (RMS acceleration or velocity), a stepped frequency sweep up and down, a stepped amplitude sweep, a half-sine shock, or a free release. Readings: steady swing (max, min, RMS), snaps between wells, peak force on each stop, harvested power, power against load and the best load, the small-signal (linear) answer beside the real one, energy balance error. Files: history.csv, sweep.csv or load.csv, spring.csv (the spring used, data or extension), plot.png.",
+ "version": "0.1.2",
+ "summary": "One mass on any spring, shaken at its base, followed over time (Dormand-Prince 5(4) with dense output, events located at every contact and snap). Spring: a stiffness (with a cubic term), or a force-deflection curve from a CSV file (a strip run's curves.csv, with scales) or inline points, extended beyond the data by a stated rule. Mechanical damping, an ideal transducer, a piezoelectric patch on a resistive load (the lumped pair: force factor, clamped capacitance, load), end stops (push-only spring-dashpot set from a restitution). Base motion: a sine (RMS acceleration or velocity), a stepped frequency sweep up and down, a stepped amplitude sweep, a half-sine shock, or a free release. Readings: steady swing (max, min, RMS), snaps between wells, peak force on each stop, harvested power, power against load and the best load, the small-signal (linear) answer beside the real one, energy balance error. Files: history.csv, sweep.csv or load.csv, spring.csv (the spring used, data or extension), plot.png.",
  "command": [
   "{dir}/bin/bench-dynamics"
  ],
@@ -288,12 +288,10 @@
    "method": {
     "type": "string",
     "enum": [
-     "DOP853",
-     "RK45",
-     "Radau",
-     "LSODA"
+     "RK45"
     ],
-    "default": "DOP853"
+    "default": "RK45",
+    "description": "The integrator: Dormand-Prince 5(4), the only one."
    },
    "settle_tol": {
     "type": "number",
@@ -405,6 +403,16 @@
   }
  },
  "replay_rel_tol": 1e-09,
+ "agreement": {
+  "near_zero": {
+   "energy_balance_error": 1e-06,
+   "mean_offset_mm": 1e-06,
+   "log_decrement": 1e-09
+  },
+  "rel_tol": {
+   "integrator.evaluations": 0.001
+  }
+ },
  "present": {
   "title": "Shaken mass",
   "verdict": {

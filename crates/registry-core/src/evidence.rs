@@ -1,8 +1,5 @@
-//! Evidence: when two sets of readings agree, whether an attestation holds up, and when volunteer
-//! verification reaches a quorum.
-//!
-//! Instruments are deterministic, so two honest runs of the same code on the same inputs agree to
-//! within the manifest's `replay_rel_tol` (never tighter than 1e-9, for different machines).
+//! Evidence: whether an attestation holds up, and when volunteer verification reaches a quorum.
+//! When two sets of readings agree is [`crate::agreement`]'s one rule.
 //!
 //! **Volunteer verification.** A job is one version of one instrument: its fingerprint, its
 //! known-answer cases, and secret challenge inputs ([`crate::challenge`]). Each volunteer runs it
@@ -12,28 +9,11 @@
 //! with each other on every reading, the challenge readings included. Checks that disagree with
 //! the agreeing group are listed for an audit.
 
+use crate::agreement::Rule;
 use serde_json::{json, Value};
 
 /// The sandboxes a check may have run in to count: macOS Seatbelt, Linux bubblewrap, Linux Landlock.
 pub const SANDBOXES: &[&str] = &["macos-seatbelt", "linux-bwrap", "linux-landlock"];
-
-/// The relative tolerance two runs of this instrument must agree within.
-pub fn tolerance(manifest: &Value) -> f64 {
-    manifest["replay_rel_tol"].as_f64().unwrap_or(0.0).max(1e-9)
-}
-
-/// Whether two readings (any JSON) agree: numbers within `rel_tol` relative, everything else equal.
-pub fn readings_agree(a: &Value, b: &Value, rel_tol: f64) -> bool {
-    match (a, b) {
-        (Value::Number(x), Value::Number(y)) => {
-            let (x, y) = (x.as_f64().unwrap_or(f64::NAN), y.as_f64().unwrap_or(f64::NAN));
-            x == y || (x - y).abs() <= rel_tol * x.abs().max(y.abs())
-        }
-        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(p, q)| readings_agree(p, q, rel_tol)),
-        (Value::Object(x), Value::Object(y)) => x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| readings_agree(v, w, rel_tol))),
-        _ => a == b,
-    }
-}
 
 /// One known-answer case or challenge as a check reports it.
 #[derive(Debug, Clone, PartialEq)]
@@ -81,7 +61,8 @@ pub struct Job<'a> {
     pub instrument_hash: &'a str,
     pub case_names: &'a [String],
     pub challenge_inputs: &'a [Value],
-    pub rel_tol: f64,
+    /// When two households' readings agree: the instrument's own rule ([`Rule::of`] its manifest).
+    pub rule: &'a Rule,
     /// Households whose checks must agree.
     pub need: usize,
 }
@@ -141,7 +122,7 @@ pub fn quorum(job: &Job, checks: &[Check]) -> Verdict {
     // Group the valid checks by agreement with each group's first check.
     let mut groups: Vec<Vec<&Check>> = vec![];
     for c in valid {
-        match groups.iter_mut().find(|g| agree(g[0], c, job.rel_tol)) {
+        match groups.iter_mut().find(|g| agree(g[0], c, job.rule)) {
             Some(g) => g.push(c),
             None => groups.push(vec![c]),
         }
@@ -185,8 +166,8 @@ fn eligible(job: &Job, c: &Check) -> Result<(), Why> {
     Ok(())
 }
 
-fn agree(a: &Check, b: &Check, tol: f64) -> bool {
-    let same = |x: &[Outcome], y: &[Outcome]| x.iter().zip(y).all(|(p, q)| p.status == q.status && readings_agree(&p.values, &q.values, tol));
+fn agree(a: &Check, b: &Check, rule: &Rule) -> bool {
+    let same = |x: &[Outcome], y: &[Outcome]| x.iter().zip(y).all(|(p, q)| p.status == q.status && rule.agree(&p.values, &q.values));
     same(&a.cases, &b.cases) && same(&a.challenges, &b.challenges)
 }
 
@@ -196,7 +177,7 @@ fn households(cs: &[&Check]) -> Vec<String> {
 
 /// A trust rating's attestation: the rater's own admission of this exact version, every case
 /// passed, sandboxed, and its readings agreeing with the registry's reference readings.
-pub fn check_attestation(attestation: &Check, reference: &[Outcome], instrument_hash: &str, rel_tol: f64) -> crate::Result<()> {
+pub fn check_attestation(attestation: &Check, reference: &[Outcome], instrument_hash: &str, rule: &Rule) -> crate::Result<()> {
     if attestation.instrument_hash != instrument_hash {
         return Err(crate::Refusal::new("the attestation is for different code: its fingerprint is not this version's"));
     }
@@ -213,7 +194,7 @@ pub fn check_attestation(attestation: &Check, reference: &[Outcome], instrument_
         if got.status != "ok" {
             return Err(crate::Refusal::new(format!("case {} did not pass ({})", got.label, got.status)));
         }
-        if !readings_agree(&got.values, &want.values, rel_tol) {
+        if !rule.agree(&got.values, &want.values) {
             return Err(crate::Refusal::new(format!("case {}: the attested readings differ from the registry's own run", got.label))
                 .hint("attest the readings your own invntr admit journalled"));
         }
@@ -269,6 +250,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn households_on_different_machines_agree_on_a_declared_residual() {
+        let (names, inputs) = (vec!["small swing".to_string()], vec![json!({"length": 2.5})]);
+        let with = |h: &str, offset: f64| Check { cases: vec![out(json!("small swing"), "ok", json!({"period": 2.006, "mean_offset_mm": offset}))], ..check(h, 2.006, 3.17) };
+        let checks = [with("mac", 2.97e-11), with("linux", -2.98e-11), with("other", 0.0)];
+        // Held to the plain rule, rounding noise in a residual splits three honest households.
+        assert_eq!(quorum(&job(&names, &inputs), &checks).state, State::Disputed);
+        // The author declared the reading a residual: they agree.
+        let rule = Rule::of(&json!({"agreement": {"near_zero": {"mean_offset_mm": 1e-6}}}));
+        let j = Job { instrument_hash: "abc", case_names: &names, challenge_inputs: &inputs, rule: &rule, need: 3 };
+        assert_eq!(quorum(&j, &checks).state, State::Verified);
+        // The band is around zero only: a household reporting 0.4 mm is not covered by it.
+        let odd = [with("mac", 2.97e-11), with("linux", -2.98e-11), with("other", 0.4)];
+        assert_eq!(quorum(&j, &odd).state, State::Disputed);
+    }
+
+    #[test]
     fn a_vote_needs_the_voters_own_admission_and_thin_needs_a_reason() {
         let m = json!({"selftest": [{"name": "small swing"}, {"name": "large swing"}]});
         let att = |hash: &str, sandbox: &str, statuses: [&str; 2]| Check {
@@ -307,17 +304,10 @@ mod tests {
         }
     }
 
-    fn job<'a>(names: &'a [String], inputs: &'a [Value]) -> Job<'a> {
-        Job { instrument_hash: "abc", case_names: names, challenge_inputs: inputs, rel_tol: 1e-9, need: 3 }
-    }
+    static PLAIN: std::sync::LazyLock<Rule> = std::sync::LazyLock::new(|| Rule::plain(1e-9));
 
-    #[test]
-    fn agreement_is_relative_and_structural() {
-        assert!(readings_agree(&json!({"a": [1.0, 2.0]}), &json!({"a": [1.0, 2.000000000001]}), 1e-9));
-        assert!(!readings_agree(&json!({"a": 1.0}), &json!({"a": 1.001}), 1e-9));
-        assert!(!readings_agree(&json!({"a": 1.0}), &json!({"a": 1.0, "b": 2}), 1e-9));
-        assert!(readings_agree(&json!({"s": "x", "n": null}), &json!({"s": "x", "n": null}), 1e-9));
-        assert!(readings_agree(&json!(0.0), &json!(0.0), 0.0));
+    fn job<'a>(names: &'a [String], inputs: &'a [Value]) -> Job<'a> {
+        Job { instrument_hash: "abc", case_names: names, challenge_inputs: inputs, rule: &PLAIN, need: 3 }
     }
 
     #[test]
@@ -377,9 +367,9 @@ mod tests {
     #[test]
     fn attestations_must_match_the_registry_run() {
         let reference = vec![out(json!("small swing"), "ok", json!({"period": 2.006}))];
-        assert!(check_attestation(&check("h1", 2.006, 0.0), &reference, "abc", 1e-9).is_ok());
-        let e = check_attestation(&check("h1", 2.1, 0.0), &reference, "abc", 1e-9).unwrap_err();
+        assert!(check_attestation(&check("h1", 2.006, 0.0), &reference, "abc", &PLAIN).is_ok());
+        let e = check_attestation(&check("h1", 2.1, 0.0), &reference, "abc", &PLAIN).unwrap_err();
         assert!(e.error.contains("differ from the registry's own run"));
-        assert!(check_attestation(&check("h1", 2.006, 0.0), &reference, "other", 1e-9).is_err());
+        assert!(check_attestation(&check("h1", 2.006, 0.0), &reference, "other", &PLAIN).is_err());
     }
 }

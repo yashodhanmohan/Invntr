@@ -1605,9 +1605,11 @@ fn main() {
     if !(1e-13..=1e-4).contains(&rtol) {
         fail("rtol must be between 1e-13 and 1e-4", None);
     }
-    let method = req.str("method").unwrap_or("DOP853");
-    if !matches!(method, "DOP853" | "RK45" | "Radau" | "LSODA") {
-        fail("method must be DOP853, RK45, Radau or LSODA", None);
+    // One integrator: Dormand-Prince 5(4). The names an earlier version took (DOP853, Radau,
+    // LSODA) are refused rather than accepted and quietly run as RK45.
+    let method = req.str("method").unwrap_or("RK45");
+    if method != "RK45" {
+        fail("method must be RK45 (Dormand-Prince 5(4)); DOP853, Radau and LSODA are not implemented", Some("leave method out"));
     }
     let settle_tol = fnum(&req.inputs, "settle_tol", Some(1e-7), None, true).unwrap();
     let max_settle = fnum(&req.inputs, "max_settle_cycles", Some(3000.0), None, true).unwrap() as usize;

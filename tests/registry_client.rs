@@ -191,7 +191,7 @@ fn route(req: &Request, st: &Mutex<State>) -> (u16, &'static str, Vec<u8>) {
             st.checks.entry("job1".into()).or_default().push(check);
             let names: Vec<String> = job["case_names"].as_array().unwrap().iter().map(|n| n.as_str().unwrap().to_string()).collect();
             let inputs = job["challenge_inputs"].as_array().unwrap().clone();
-            let v = evidence::quorum(&evidence::Job { instrument_hash: job["instrument_hash"].as_str().unwrap(), case_names: &names, challenge_inputs: &inputs, rel_tol: 1e-9, need: 1 }, &st.checks["job1"]);
+            let v = evidence::quorum(&evidence::Job { instrument_hash: job["instrument_hash"].as_str().unwrap(), case_names: &names, challenge_inputs: &inputs, rule: &invntr_registry_core::agreement::Rule::plain(1e-9), need: 1 }, &st.checks["job1"]);
             st.jobs.clear();
             ok(v.to_json())
         }
