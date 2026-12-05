@@ -1317,7 +1317,9 @@ submit: `invntr challenge <name>` on both, then `invntr agree <the other journal
 Machines differ in the last digit of `sin`, `exp`, `pow` (each operating system has its own maths library), and a fit or an
 integrator can turn that digit into the sixth. The kernel builds Rust instruments with the compiler's folding of maths calls
 switched off; in your own Rust instrument, depend on `libm = "=0.2.15"` and call `libm::sin(x)`, `libm::pow(x, y)` in place of
-`x.sin()`, `x.powf(y)`, so every machine runs the same maths code.
+`x.sin()`, `x.powf(y)`, so every machine runs the same maths code. Measured on 5 December 2026 with those two commands:
+macOS on arm64 against Linux on x86-64, 103 instruments, 814 runs in common, none differ (four instruments need a program the
+Linux machine did not have). Other machines and compiler versions are untested.
 
 ## Registry
 

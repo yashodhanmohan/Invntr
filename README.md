@@ -122,6 +122,12 @@ takes a maths function from the operating system. Two instruments are built from
 and still use the system's library: `steam_if97` and `heat_exchanger`. They have no loop that feeds a
 result back in, and agreed on 180 nudged runs between the two machines.
 
+Measured on 5 December 2026, `invntr admit --all` and `invntr challenge --all --seed=1 --count=4` on both,
+then `invntr agree`: macOS on arm64 (rustc 1.98.1) against Linux on x86-64 (rustc 1.99.1), 103 instruments,
+814 runs in common, none differ. Four instruments did not run on the Linux machine: `circuit` (ngspice),
+`solid` and `drawing` (the modelling program is fetched for macOS only) and `fea3d` (gmsh). A third
+machine, another architecture or another compiler version is untested.
+
 Packages carry source only: Rust with its `Cargo.lock` (libraries from crates.io, checked by
 checksum, built with no network) or Python. Math in descriptions is written as `$…$` TeX.
 

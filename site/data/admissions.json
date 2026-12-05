@@ -1,7 +1,7 @@
 {
  "acoustics": {
-  "instrument_hash": "93fcda9ae15e1d5f9845456a62ec43fcb1a843ffd2ccfaf0dc96658cd154cfd5",
-  "version": "0.2.1",
+  "instrument_hash": "13fc305c6c27f55bf1b6b9e2331203a7831070644b76e6a7cc67f7d8cf44b59a",
+  "version": "0.2.2",
   "cases": [
    {
     "name": "piston, $a = 4.5\\,\\mathrm{mm}$, 40 kHz: the Rayleigh integral ($120 \\times 160$ polar cells) on the axis against the exact closed form $|p| = 2 \\rho c u_0 \\left|\\sin\\left(k \\left(\\sqrt{z^2 + a^2} - z\\right) / 2\\right)\\right|$ at 5, 20 and 100 mm ($10^{-4}$); the far-field directivity model ($A = \\rho c u_0 k a^2 / 2$) against the Rayleigh integral at 100 mm, 0-$40^\\circ$ (0.5 %: the model is the far field, 100 mm is 40 Rayleigh distances)",
@@ -20,7 +20,7 @@
      "directivity_worst_rel_err": 0.000734933248932812
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.545,
+    "duration_s": 1.589,
     "error": null
    },
    {
@@ -37,7 +37,7 @@
     "status": "ok",
     "run": "r0002",
     "values": {
-     "rel_err": 0.0007071232601465471,
+     "rel_err": 0.0007071232601478794,
      "trap_offset_from_node_mm": 0.005204818369457676
     },
     "sandbox": "macos-seatbelt",
@@ -58,7 +58,7 @@
      "ratio_small": 0.9987285792366967
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.047,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -76,10 +76,10 @@
     "run": "r0004",
     "values": {
      "single_focus_ratio": 1.0,
-     "twin_node_ratio": 1.8722243708388166e-15
+     "twin_node_ratio": 1.8846744896737617e-15
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -123,7 +123,7 @@
      "lifetime_s": 1698.2769567664614
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -153,7 +153,7 @@
      "gorkov_correction": 0.9336414863368071
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.528,
+    "duration_s": 0.41,
     "error": null
    },
    {
@@ -190,7 +190,7 @@
      "multi_solve_converged": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -214,7 +214,7 @@
      "multi_solve_converged": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -239,18 +239,18 @@
     "values": {
      "all_held": true,
      "scattering_converged": true,
-     "scattering_max_shift_mm": 0.0029168852947476535,
-     "min_sf_vertical": 49.097467897479376
+     "scattering_max_shift_mm": 0.002916885294863199,
+     "min_sf_vertical": 49.09746789747885
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.635,
+    "duration_s": 0.507,
     "error": null
    }
   ]
  },
  "adduct_mass": {
-  "instrument_hash": "73290ab162a28524008f09bcaaeb8175957dd17b471da5c039fe90c1d9e3c403",
-  "version": "0.1.1",
+  "instrument_hash": "3bb253194fbb2e404855e168ca129fcb56ef7172c720c749e01fca42fe2f41d5",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "caffeine [M+H]+ from neutral mass 194.080376 Da $\\to$ m/z 195.087652",
@@ -270,7 +270,7 @@
      "charge": 1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.012,
+    "duration_s": 1.1,
     "error": null
    },
    {
@@ -296,7 +296,7 @@
      "ppm_error": -0.002962521117362602
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -313,14 +313,14 @@
      "precursor_mz": 217.069596702091
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "allan_deviation": {
-  "instrument_hash": "a39cee067caeb14dabbe38e2f51366fedbb970b58f5cb9eaa695dde3dd6b8553",
-  "version": "0.1.1",
+  "instrument_hash": "3b3089d1b3dac01747f4c07e6ee559b1ce68f6f43ce411721ecc48e205b29162",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "linear rate drift $y = a t$ ($a = 0.004\\,\\mathrm{/s}$, $\\tau_0 = 0.5\\,\\mathrm{s}$): $\\mathrm{ADEV} = a \\tau / \\sqrt{2}$ exactly (IEEE Std 952 ramp term), $R = a$, slope $+1$; closed form, rel $10^{-9}$",
@@ -348,10 +348,10 @@
      "adev_at_query": 0.02828427124746184,
      "adev_tau0": 0.0014142135623730885,
      "drift_rate": 0.003999999999999998,
-     "loglog_slope": 1.0000000000000018
+     "loglog_slope": 1.0000000000000016
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.152,
+    "duration_s": 0.633,
     "error": null
    },
    {
@@ -377,7 +377,7 @@
      "minimum_location": "flat_zero"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -409,7 +409,7 @@
      "tau_at_min_s": 2.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -436,7 +436,7 @@
      "drift_rate": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -459,11 +459,11 @@
     "run": "r0005",
     "values": {
      "adev_tau0": 1.9972288532788478,
-     "loglog_slope": -0.5005315884254891,
-     "white_noise_coefficient": 1.9961271157116496
+     "loglog_slope": -0.500531588425489,
+     "white_noise_coefficient": 1.9961271157116494
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.049,
+    "duration_s": 0.027,
     "error": null
    },
    {
@@ -485,19 +485,19 @@
     "status": "ok",
     "run": "r0006",
     "values": {
-     "adev_tau0": 0.007061470224705064,
-     "adev_at_query": 0.01831021480101915,
-     "random_walk_coefficient": 0.009987138760126328
+     "adev_tau0": 0.007061470224704899,
+     "adev_at_query": 0.018310214801019045,
+     "random_walk_coefficient": 0.00998713876012628
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    }
   ]
  },
  "antenna_array": {
-  "instrument_hash": "b49e47c1cd2831e035df664982e273e07a46fba931f8a0303760b4ff653f714c",
-  "version": "0.1.1",
+  "instrument_hash": "ea9de013f169a949067ba334f88c486dcd1f4a546fd4f94b7af2f3e35213f560",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "uniform broadside $N = 4$, $d = \\lambda/2$ (Balanis, Antenna Theory, sec. 6.3): nulls at $\\cos\\theta = m \\lambda/(N d) = 0, \\pm 1/2, \\pm 1 \\to 0, 60, 120, 180^\\circ$; $\\mathrm{AF} = \\cos(\\psi/2) \\cos\\psi$, so the sidelobe is $2/(3 \\sqrt{6}) = -11.3033\\,\\mathrm{dB}$ and the half-power point solves $\\cos(\\psi/2) \\cos\\psi = 1/\\sqrt{2}$; half-wave spacing gives $D = N = 4$; closed forms, $10^{-6}$",
@@ -551,17 +551,17 @@
      "beam_angle_deg": 90.0,
      "null_count": 4,
      "nulls_deg.0": 0.0,
-     "nulls_deg.1": 59.99999999999999,
+     "nulls_deg.1": 60.00000000000001,
      "nulls_deg.2": 120.00000000000001,
      "nulls_deg.3": 180.0,
-     "fnbw_deg": 60.00000000000002,
+     "fnbw_deg": 60.00000000000001,
      "first_sidelobe_db": -11.303337684950062,
      "hpbw_deg": 26.322952034675893,
      "directivity": 4.0,
      "grating_lobe_free": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.451,
+    "duration_s": 1.207,
     "error": null
    },
    {
@@ -601,7 +601,7 @@
      "directivity": 3.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -635,7 +635,7 @@
     "values": {
      "sidelobe_count": 0,
      "first_sidelobe_db": null,
-     "hpbw_deg": 60.00000000000002,
+     "hpbw_deg": 60.00000000000001,
      "first_null_low_deg": 0.0,
      "first_null_high_deg": 180.0,
      "directivity": 2.0
@@ -666,7 +666,7 @@
      "sidelobe_count": 0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -704,7 +704,7 @@
     "status": "ok",
     "run": "r0005",
     "values": {
-     "beam_angle_deg": 59.99999999999999,
+     "beam_angle_deg": 60.00000000000001,
      "first_null_low_deg": 41.40962210927086,
      "first_null_high_deg": 75.52248781407008,
      "fnbw_deg": 34.11286570479921,
@@ -713,7 +713,7 @@
      "max_spacing_no_grating_wavelengths": 0.6666666666666666
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -750,7 +750,7 @@
      "directivity": 10.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -775,13 +775,13 @@
     "status": "ok",
     "run": "r0007",
     "values": {
-     "first_sidelobe_db": -13.260728138829895,
+     "first_sidelobe_db": -13.260728138829913,
      "hpbw_deg": 0.507586402413466,
      "directivity": 199.99999999999997,
      "null_count": 200
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.074,
+    "duration_s": 0.049,
     "error": null
    },
    {
@@ -814,15 +814,15 @@
     "status": "ok",
     "run": "r0008",
     "values": {
-     "first_sidelobe_db": -25.9999999999999,
-     "max_sidelobe_db": -25.9999999999999,
+     "first_sidelobe_db": -25.999999999999925,
+     "max_sidelobe_db": -25.999999999999925,
      "first_null_low_deg": 73.99086380405971,
-     "first_null_high_deg": 106.00913619594029,
+     "first_null_high_deg": 106.0091361959403,
      "hpbw_deg": 12.345906500997643,
      "null_count": 10
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -844,7 +844,7 @@
      "max_sidelobe_db": -19.999999999999996
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -893,19 +893,19 @@
     "status": "ok",
     "run": "r0010",
     "values": {
-     "weights.0": 0.26221649119153645,
-     "weights.1": 0.5187470541275406,
-     "weights.2": 0.8119600672627038,
+     "weights.0": 0.2622164911915369,
+     "weights.1": 0.5187470541275409,
+     "weights.2": 0.8119600672627039,
      "weights.3": 1.0,
-     "weights.7": 0.26221649119153645,
-     "directivity": 6.732897247020389,
-     "max_sidelobe_db": -30.000000000000032,
+     "weights.7": 0.2622164911915369,
+     "directivity": 6.73289724702039,
+     "max_sidelobe_db": -30.00000000000003,
      "first_null_low_deg": 67.57304624389403,
      "hpbw_deg": 16.44319274122796,
      "null_count": 8
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -935,7 +935,7 @@
     "values": {
      "sidelobe_count": 0,
      "null_count": 2,
-     "hpbw_deg": 30.282621247075596,
+     "hpbw_deg": 30.282621247075582,
      "directivity": 3.6571428571428566,
      "centre_over_edge": 6.0
     },
@@ -980,7 +980,7 @@
      "max_spacing_no_grating_wavelengths": 0.6666666666666666
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -1011,10 +1011,10 @@
      "null_count": 2,
      "sidelobe_count": 0,
      "directivity": 3.1999999999999997,
-     "hpbw_deg": 34.93336215973878
+     "hpbw_deg": 34.93336215973879
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.027,
     "error": null
    },
    {
@@ -1040,8 +1040,8 @@
   ]
  },
  "arm": {
-  "instrument_hash": "e3e5a09d192ccc144d365d094f3563a42750bb149adfdb275d6c3436348a2446",
-  "version": "0.1.1",
+  "instrument_hash": "5735ed5d1727068a0c06fc1933fad4c41f9284b9242e119a69907f1fdfd51a64",
+  "version": "0.2.0",
   "cases": [
    {
     "name": "one level link of 2 kg, 1 m, 1 kg at its end: shoulder torque $g(mL/2 + PL) = 19.6133\\,\\mathrm{N\\,m}$, reach 1 m",
@@ -1062,7 +1062,7 @@
      "reach_m": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.603,
+    "duration_s": 1.424,
     "error": null
    },
    {
@@ -1099,7 +1099,7 @@
      "joints.J3.required_Nm": 4.903325
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.046,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -1121,7 +1121,7 @@
      "tip_sag_m": 0.0001845153658536585
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -1142,14 +1142,14 @@
      "reach_m": 1.36
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "arrhenius_fit": {
-  "instrument_hash": "be3680332164abd608b3f27fb7ac29f71c2998f0f1f2b822c96a0f8f1d54f04a",
-  "version": "0.1.1",
+  "instrument_hash": "e02af6e05afd763bc8ba351804f666887db6bfdc2babd59df03d6ae8b7765219",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "closed form: exact $k = A \\exp(-E_a/RT)$ with $E_a = 50\\,\\mathrm{kJ/mol}$, $A = 10^{10}\\,\\mathrm{/s}$ at 280-360 K gives both back, and $k$, $t_{90} = \\ln(10/9)/k$, $t_{1/2} = \\ln 2/k$, $Q_{10} = \\exp(E_a/R \\cdot 10/(T(T+10)))$ at 298.15 K ($10^{-9}$: round-off only)",
@@ -1197,7 +1197,7 @@
     "run": "r0001",
     "values": {
      "ea_kJ_per_mol": 49.99999999999999,
-     "prefactor_per_s": 9999999999.999968,
+     "prefactor_per_s": 9999999999.99997,
      "ln_a": 23.025850929940454,
      "r2": 1.0,
      "k_pred_per_s": 17.393179687362352,
@@ -1208,7 +1208,7 @@
      "fit_ok": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 3.032,
+    "duration_s": 0.525,
     "error": null
    },
    {
@@ -1243,7 +1243,7 @@
      "degrees_of_freedom": 0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -1292,7 +1292,7 @@
      "eyring_r2": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -1314,7 +1314,7 @@
      "k_pred_per_s": 1.000000000000002
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -1447,7 +1447,7 @@
      "half_life_s": 1250000.0000000028
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -1469,7 +1469,7 @@
      "half_life_s": 10000000.000000022
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -1497,8 +1497,8 @@
   ]
  },
  "backbone_build": {
-  "instrument_hash": "bdf65b01fba9dac86b4b22aa383720445fe227cbdf8b450b8d8a1099ffa60ecb",
-  "version": "0.1.1",
+  "instrument_hash": "df45d3353b506d53f3cd84e10c2e4a6ee7027b44aa5ac0dc6f52a6a1c059e2be",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "CA-CA = 3.803955 A for trans $\\omega$ whatever $\\phi$ and $\\psi$: 1-4 distance law $d^2 = l_1^2+l_2^2+l_3^2-2l_1l_2\\cos a_1-2l_2l_3\\cos a_2+2l_1l_3(\\cos a_1\\cos a_2-\\sin a_1\\sin a_2\\cos\\omega)$, $\\omega=180^\\circ$ (rel $10^{-9}$, double precision); O-C-N = 360-116.2-120.8 = $123^\\circ$ (planar $\\mathrm{sp^2}$ carbon)",
@@ -1529,7 +1529,7 @@
      "bond_angles_deg.o_c_n.max": 123.00000000000003
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.681,
+    "duration_s": 0.79,
     "error": null
    },
    {
@@ -1566,7 +1566,7 @@
      "built.omega_deg.3": -7.519647603888024e-15
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.049,
     "error": null
    },
    {
@@ -1587,12 +1587,12 @@
     "status": "ok",
     "run": "r0003",
     "values": {
-     "residues_per_turn": 3.6190733679831606,
+     "residues_per_turn": 3.6190733679831597,
      "rise_A": 1.5513528399544567,
      "handedness": "right"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -1618,13 +1618,13 @@
     "status": "ok",
     "run": "r0004",
     "values": {
-     "rotation_per_residue_deg": 99.47297647646779,
-     "residues_per_turn": 3.6190733679831606,
+     "rotation_per_residue_deg": 99.4729764764678,
+     "residues_per_turn": 3.6190733679831597,
      "rise_A": 1.5513528399544567,
-     "pitch_A": 5.614459747424217
+     "pitch_A": 5.614459747424215
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -1655,7 +1655,7 @@
      "rise_A": 3.0787900495758893
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -1687,7 +1687,7 @@
      "rg_ca_A": 10.476823923979593
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -1714,14 +1714,14 @@
      "rg_ca_A": 1.3856920180297791
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "battery_ecm": {
-  "instrument_hash": "fb92923d0f87abf1bf3c79eadcc26ab96dbb904112716c37df315d4f44f82cbd",
-  "version": "0.1.1",
+  "instrument_hash": "a5dd58231aac9f1f3a5bb7dd5cb83b98b440eac08c5c28bd81c7e244b880971c",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "constant current from full, no cut-off (Coulomb counting closed form): runtime $= Q/I = 3\\,\\mathrm{Ah} / 1.5\\,\\mathrm{A} = 7200\\,\\mathrm{s}$; instant drop $I R_0 = 0.075\\,\\mathrm{V}$; linear OCV 3.0-4.2 V gives chemical energy $Q \\times$ mean OCV = 10.8 Wh, heat $I^2 R_0 t = 810\\,\\mathrm{J}$, delivered 10.575 Wh (rel $10^{-9}$, exact piecewise solution)",
@@ -1766,7 +1766,7 @@
      "cell_voltage_end_V": 2.925
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.549,
+    "duration_s": 1.221,
     "error": null
    },
    {
@@ -1797,7 +1797,7 @@
      "cell_voltage_end_V": 3.3
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.021,
     "error": null
    },
    {
@@ -1839,7 +1839,7 @@
      "runtime_s": 420.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -1945,7 +1945,7 @@
      "soc_end": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -1987,14 +1987,14 @@
      "pack_capacity_Ah": 6.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.022,
     "error": null
    }
   ]
  },
  "beam": {
-  "instrument_hash": "8ebe0cb375426b58a0edfd74de334d1123d8da7e49fdf4906c74b76449709f45",
-  "version": "0.1.1",
+  "instrument_hash": "5f13acb2d18e261a0c8e2cffb257bb3bd38a951d256f7e292039d1fd72cfdc28",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "cantilever, end load: $PL^3/3EI$ and $PL$",
@@ -2015,7 +2015,7 @@
      "max_moment": 2000.0000000526734
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.284,
+    "duration_s": 1.076,
     "error": null
    },
    {
@@ -2037,7 +2037,7 @@
      "max_moment": 1000.0000000231822
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -2059,7 +2059,7 @@
      "max_moment": 500.0000000036449
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.027,
     "error": null
    },
    {
@@ -2081,14 +2081,14 @@
      "max_moment": 250.0000000027997
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "bode_margins": {
-  "instrument_hash": "ece097c67166d302e22ed59bc3f5aa2e4311b19c6bd10d5ca5e7481164b7e307",
-  "version": "0.1.1",
+  "instrument_hash": "6d2ff16ec02952dc7ed0e022bdcf196f21939003bec1182636a4b299676f9a60",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "textbook $K/(s(s+1)(s+2))$, $K=1$: phase crossover at $\\sqrt{2}$ rad/s, gain margin $6/K = 6 = 20 \\log_{10} 6 = 15.563025\\,\\mathrm{dB}$ (closed form, rel $10^{-6}$)",
@@ -2118,7 +2118,7 @@
      "closed_loop_stable": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.774,
+    "duration_s": 1.22,
     "error": null
    },
    {
@@ -2144,7 +2144,7 @@
      "closed_loop_stable": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.047,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -2243,7 +2243,7 @@
      "closed_loop_stable": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.027,
     "error": null
    },
    {
@@ -2271,18 +2271,18 @@
     "values": {
      "resonant_peak": 1.7471413945365304,
      "resonant_peak_dB": 4.846561069116191,
-     "resonant_rad_s": 1.8110770216542218,
+     "resonant_rad_s": 1.8110770218267787,
      "bandwidth_rad_s": 2.9073789246165878
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.021,
+    "duration_s": 0.077,
     "error": null
    }
   ]
  },
  "bolt_joint": {
-  "instrument_hash": "1ceb7051679c388c5718ec7dd1e3c37c847d179636c3ec920fed5dedc9f58be7",
-  "version": "0.1.1",
+  "instrument_hash": "06933140c53a321c1e747123d17d25df69a0f7706ca7b9c60fefe4ac7693ec93",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Rod $k = A E/L$ (full shank) and straight sleeves $k = E \\pi (D^2 - d_h^2)/(4 t)$ at cone angle 0, three pieces of two moduli in series: $C = 5/17$ exactly; bolt $F_i + C P$, clamp $F_i - (1 - C) P$, separation $F_i/(1 - C)$, $T = K F d$, proof load reached after opening at $S_p A_t / P$ (closed forms, rel $10^{-9}$)",
@@ -2338,7 +2338,7 @@
      "load_factor": 3.75
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.98,
+    "duration_s": 1.274,
     "error": null
    },
    {
@@ -2369,13 +2369,13 @@
     "run": "r0002",
     "values": {
      "tensile_area_mm2": 84.26653302773306,
-     "member_stiffness_kN_per_mm": 2497.9714503221267,
+     "member_stiffness_kN_per_mm": 2497.971450322127,
      "bolt_stiffness_kN_per_mm": 686.4300324786556,
-     "joint_constant": 0.21556014095148535,
+     "joint_constant": 0.21556014095148532,
      "preload_kN": 41.66666666666666
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -2402,7 +2402,7 @@
      "joint_constant": 0.21556014095148537
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -2495,14 +2495,14 @@
      "separation_factor": 4.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "buckled_beam": {
-  "instrument_hash": "759b98248406f6fc2614a280a1e0a0d1c9d4899e453e346b965f6423739e54bb",
-  "version": "0.1.1",
+  "instrument_hash": "3dc470f89400918196f97c7f84105cc26f51b406a7c626fb865f4e2d3d16aa33",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "pinned-pinned, first mode: the end slope of a buckled sine, $2 \\sqrt{\\Delta l/L}$ (Euler: $y = a \\sin(\\pi x/L)$, $\\Delta l = \\pi^2 a^2/4L$)",
@@ -2518,7 +2518,7 @@
      "coefficients.theta_stable": 2.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.06,
+    "duration_s": 1.299,
     "error": null
    },
    {
@@ -2535,7 +2535,7 @@
      "critical.dl_5mm.energy_stable_mJ": 8.433499854446474
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.047,
     "error": null
    },
    {
@@ -2552,14 +2552,14 @@
      "critical.dl_5mm.energy_stable_mJ": 17.252819811399707
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.023,
     "error": null
    }
   ]
  },
  "calibration_curve": {
-  "instrument_hash": "c402125be2f8f412cbc91a4378b0aa0a0d460178e4e93133f187cd81c7182427",
-  "version": "0.1.1",
+  "instrument_hash": "34da2e5295aec4b53e7d06166a162b004d935fb8570043094ddd059b28079041",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "exact line $y = 2x + 1$ (closed form): slope 2, intercept 1, residuals 0, $R^2$ 1; inverse of $y_0 = 8$ is $x_0 = 3.5$ exactly (rounding tolerance only)",
@@ -2605,7 +2605,7 @@
      "lod": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.416,
+    "duration_s": 5.747,
     "error": null
    },
    {
@@ -2682,7 +2682,7 @@
      "x_unknown_ci_half_width": 0.21729196449085245
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -2734,7 +2734,7 @@
      "x_unknown_ci_high": 2.640908877868498
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -2781,7 +2781,7 @@
      "s_x_unknown": 0.23215168352371499
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -2827,7 +2827,7 @@
      "lack_of_fit_significant": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -2864,7 +2864,7 @@
      "t_critical": 12.706204736174694
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -2892,8 +2892,8 @@
   ]
  },
  "channel2d": {
-  "instrument_hash": "cf1ee5c28431fc3faf372a2f200ffe2e67dfdd2531d31eb0b3382f35d4630132",
-  "version": "0.1.1",
+  "instrument_hash": "cbec6a249966b260b4033e774df9da3f39e1b2137bacbb3a819d4ad7a61f8ccc",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Poiseuille channel: peak speed within 1% of $g H^2 / 8 \\nu$",
@@ -2912,7 +2912,7 @@
      "profile_rms_error": 0.0005145118923758227
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.605,
+    "duration_s": 6.012,
     "error": null
    },
    {
@@ -2937,14 +2937,14 @@
      "probe_amplitude_over_U": 0.7024650223475722
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 20.774,
+    "duration_s": 18.677,
     "error": null
    }
   ]
  },
  "charge_deconvolution": {
-  "instrument_hash": "9f4dc5d8463fcc0f10bdae0dc25ebf09e8e5cda759c7ebf05a93edd604a1cfeb",
-  "version": "0.1.1",
+  "instrument_hash": "a81a04cef4255a024d7998cfdfcc8276236edab3e76347f312243632bd57ae0b",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Mann-Meng-Fenn adjacent-peak closed form: noise-free pair of $M = 16951.5\\,\\mathrm{Da}$ at $z = 10, 11$ ($m/z = M/z + m_p$, CODATA proton) gives $z_1 = (m_2 - m_p)/(m_1 - m_2) = 10$ and $M$ exactly (rel $10^{-9}$, float rounding only)",
@@ -2981,7 +2981,7 @@
      "n_assigned": 2
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.581,
+    "duration_s": 5.918,
     "error": null
    },
    {
@@ -3047,7 +3047,7 @@
      "mass_Da": 16951.500034818866
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -3078,7 +3078,7 @@
      "n_charges": 11
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -3139,8 +3139,8 @@
   ]
  },
  "circuit": {
-  "instrument_hash": "092e1b0a4d005075f201969c00d011d11d52904a137591c81dfc1f6aa7392418",
-  "version": "0.1.1",
+  "instrument_hash": "a734c768cc522df742a2b5153216212d64a4ca381f1dfc6c065845f5951c3bd4",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "divider operating point: 10 V over 1 kohm + 3 kohm gives 7.5 V, 2.5 mA, 18.75 mW in the 3 kohm, -25 mW in the source (Ohm's law; to $10^{-9}$)",
@@ -3171,7 +3171,7 @@
      "measures.p_v1": -0.025
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 4.706,
+    "duration_s": 2.26,
     "error": null
    },
    {
@@ -3206,7 +3206,7 @@
      "ok": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.046,
+    "duration_s": 0.049,
     "error": null
    },
    {
@@ -3233,12 +3233,12 @@
     "run": "r0003",
     "values": {
      "measures.f0": 1591.5500373818588,
-     "measures.ipk": 0.09999998948670087,
+     "measures.ipk": 0.09999998948670089,
      "measures.q": 9.999063455474056,
      "measures.bw": 159.16991070904282
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.051,
+    "duration_s": 0.05,
     "error": null
    },
    {
@@ -3259,7 +3259,7 @@
      "energy_balance_error": 4.0857890352413566e-15
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.097,
+    "duration_s": 0.095,
     "error": null
    },
    {
@@ -3276,7 +3276,7 @@
      "measures.vmean": 636.5558593249539
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.167,
+    "duration_s": 0.125,
     "error": null
    },
    {
@@ -3297,7 +3297,7 @@
      "energy_balance_error": 1.4011225216320349e-06
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.142,
+    "duration_s": 0.121,
     "error": null
    },
    {
@@ -3318,7 +3318,7 @@
      "energy_balance_error": 4.1074935068258986e-10
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.416,
+    "duration_s": 0.438,
     "error": null
    },
    {
@@ -3344,14 +3344,14 @@
      "energy_balance_error": 1.4613474572846147e-07
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.05,
+    "duration_s": 0.164,
     "error": null
    }
   ]
  },
  "compare": {
-  "instrument_hash": "144c7f3b9449be8eb943524fb87147a30fd2dbb86add580e11ebc60745252789",
-  "version": "0.1.1",
+  "instrument_hash": "6b339e74ecd62ab97fc1ac0acf93c6d74264971328921f9e04db2739e97507b8",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "102 against 100 is +2 %, within 2.5 %",
@@ -3375,7 +3375,7 @@
      "compared": 1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.574,
+    "duration_s": 0.907,
     "error": null
    },
    {
@@ -3400,14 +3400,14 @@
      "compared": 1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.021,
+    "duration_s": 0.055,
     "error": null
    }
   ]
  },
  "contact_map": {
-  "instrument_hash": "cbcc62fc5b225102c37614c67921b1245a29775ed00eb1868f7f78262149f7c1",
-  "version": "0.1.1",
+  "instrument_hash": "711b72025280dbd5f7ae521c2b14ba32362ac6948ba2ac5454e845503522f89b",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "ASP OD1 (chain A) and LYS NZ (chain B) at 3.2 \u00c5 $\\to$ 1 salt bridge, 1 H-bond candidate",
@@ -3435,14 +3435,14 @@
      "min_distance_A": 3.2
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 3.026,
+    "duration_s": 1.343,
     "error": null
    }
   ]
  },
  "control_chart": {
-  "instrument_hash": "ff52ddf600d94821732e77e767c9a6149501c490507ec79c85d423eb652daa2c",
-  "version": "0.1.1",
+  "instrument_hash": "9b62b7f76a89d1144d64f153c8e67fddb944fc6cc0f76ea1edf51ff8d527b2c9",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "$n = 2$ closed forms: $d_2 = 2/\\sqrt{\\pi}$, $d_3 = \\sqrt{2 - 4/\\pi}$, $c_4 = \\sqrt{2/\\pi}$, $D_4 = 1 + 3 \\sqrt{\\pi/2 - 1}$ (textbook 3.267); $d_2$, $d_3$ by 12-point Gauss-Legendre quadrature, rel $10^{-8}$",
@@ -3473,12 +3473,12 @@
     "values": {
      "constants.d2": 1.1283791670955114,
      "constants.d3": 0.8525024664274243,
-     "constants.c4": 0.7978845608028656,
+     "constants.c4": 0.7978845608028655,
      "constants.c4_gamma": 0.7978845608028654,
      "constants.D4": 3.2665319192886106
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.562,
+    "duration_s": 0.758,
     "error": null
    },
    {
@@ -3500,7 +3500,7 @@
      "constants.c4": 0.8862269254527588
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.048,
+    "duration_s": 0.051,
     "error": null
    },
    {
@@ -3532,7 +3532,7 @@
      "constants.A2": 0.576819334085086
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.049,
+    "duration_s": 0.051,
     "error": null
    },
    {
@@ -3569,7 +3569,7 @@
      "arl_in_control": 370.39834734495844
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.052,
+    "duration_s": 0.051,
     "error": null
    },
    {
@@ -3601,7 +3601,7 @@
      "fraction_outside_expected": 3.3976731566389772e-06
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.051,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -3656,7 +3656,7 @@
      "in_control": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.045,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -3712,7 +3712,7 @@
      "ppm_observed": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.05,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -3753,14 +3753,14 @@
      "dispersion_ucl": 3.6858865663777847
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.05,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "crystal_lattice": {
-  "instrument_hash": "e89dc05cf944ef2594dca9ca520d3fd40ac43cc27f51de1aefd8355d63d041f3",
-  "version": "0.1.1",
+  "instrument_hash": "28fe82564b4db230e59c5f2a4feadd73df795408cc0d1042c1c49ee1e4408422",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "silicon, diamond cubic $a = 5.4310$ A at Cu $K\\alpha_1$ 1.5406 A: closed forms $d = a/\\sqrt{h^2+k^2+l^2}$ ($d_{111} = 3.1356$ A), Bragg $2\\theta = 2 \\arcsin(\\lambda/2d)$ ($28.44^\\circ$), packing $\\pi \\sqrt{3}/16 = 0.34009$, neighbour $a \\sqrt{3}/4$; diamond rule: 200 and 222 absent, so the lines run 111 ($\\times 8$), 220 ($\\times 12$), 311 ($\\times 24$) (rel $10^{-9}$)",
@@ -3864,7 +3864,7 @@
      "lines.2.two_theta_deg": 56.12181246454284
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.536,
+    "duration_s": 1.006,
     "error": null
    },
    {
@@ -3942,7 +3942,7 @@
      "lines.1.multiplicity": 6
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -4060,7 +4060,7 @@
      "lines.0.multiplicity": 6
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -4123,7 +4123,7 @@
      "reflections.3.allowed": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -4155,7 +4155,7 @@
      "reciprocal.gamma_star_deg": 90.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -4224,7 +4224,7 @@
      "reciprocal.a_star_per_A": 0.21283555449518243
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -4261,7 +4261,7 @@
      "reciprocal.gamma_star_deg": 60.00000000000001
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.054,
     "error": null
    },
    {
@@ -4331,7 +4331,7 @@
      "lines.1.multiplicity": 6
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.048,
     "error": null
    },
    {
@@ -4428,7 +4428,7 @@
      "lines.2.multiplicity": 2
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.051,
     "error": null
    },
    {
@@ -4622,14 +4622,14 @@
      "lines.2.multiplicity": 2
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.021,
     "error": null
    }
   ]
  },
  "diffraction": {
-  "instrument_hash": "5f44ba621f3eec07af2634357a203df0028c101099d9b1b41f72c2dceafaef04",
-  "version": "0.1.1",
+  "instrument_hash": "472c183aea546f6516a428019a5f7284435c2796552e348c15b672cad49a2ac3",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "single slit, closed form (Hecht 10.2.1): zeros at $\\sin\\theta = m \\lambda/a$ (500 nm, 10 um: $\\arcsin 0.05$, $\\arcsin 0.1$); first side maximum at $\\tan\\beta = \\beta$, $\\beta = 4.4934094579 = 1.4302966531 \\pi$ (A&S Table 4.19), height $1/(1+\\beta^2) = 4.719$ %; FWHM $2(1.3915573783)/\\pi = 0.8858929\\, \\lambda/a$ (root of $\\sin x/x = 1/\\sqrt{2}$); $10^{-9}$ rel on the asin values, $10^{-8}$ on the tabled roots",
@@ -4670,7 +4670,7 @@
      "central_fwhm_lambda_over_width": 0.8858929413789048
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.207,
+    "duration_s": 0.515,
     "error": null
    },
    {
@@ -4711,7 +4711,7 @@
      "resolved": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -4753,7 +4753,7 @@
      "max_order": 3.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -4827,8 +4827,8 @@
   ]
  },
  "diffusion_solid": {
-  "instrument_hash": "ba4b79798a384a07572e33e1265a7aa89627866f333b9456db3dbac7f29ce9a1",
-  "version": "0.1.1",
+  "instrument_hash": "a457ed81f3ee275c33c6b93822fd7a0578a66631d908ec133561e2b4bf069cb1",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "erfc profile at $z = 0.5$: $\\operatorname{erf}(0.5) = 0.5204998778$ (Abramowitz & Stegun Table 7.1), $C = C_s - (C_s - C_0) \\operatorname{erf}(z)$; halfway depth $z = \\operatorname{erfinv}(0.5) = 0.4769362762$; closed form, rel $10^{-9}$",
@@ -4864,7 +4864,7 @@
      "depth_for_target_m": 0.00047693627620447
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.308,
+    "duration_s": 0.484,
     "error": null
    },
    {
@@ -4891,7 +4891,7 @@
      "c_at_probe": 0.294379524230171
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.083,
     "error": null
    },
    {
@@ -4908,7 +4908,7 @@
      "time_for_target_at_probe_s": 40000.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.057,
     "error": null
    },
    {
@@ -4950,7 +4950,7 @@
      "time_equivalent_s": 36.00000000000004
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.074,
     "error": null
    },
    {
@@ -4972,7 +4972,7 @@
      "diffusion_length_m": 5.999999999999988e-06
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.052,
     "error": null
    },
    {
@@ -5056,8 +5056,8 @@
   ]
  },
  "draft": {
-  "instrument_hash": "d5eb3fa5c367be9f285ab2537879e1a61361527447a66040c9b510e10e1a3d43",
-  "version": "0.1.1",
+  "instrument_hash": "8b54f9ba9c2b2cecb7623a5ced09b25e35ce46429d25c51539313862ddc02960",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "a $3 \\times 4$ closed polyline has area 12 and perimeter 14",
@@ -5078,7 +5078,7 @@
      "lines.1.perimeter": 14.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.664,
+    "duration_s": 0.935,
     "error": null
    },
    {
@@ -5104,7 +5104,7 @@
      "lines.4.maxDisplacement": 0.0005002249493971955
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.214,
+    "duration_s": 0.17,
     "error": null
    },
    {
@@ -5121,7 +5121,7 @@
      "lines.1.area": 20000.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -5163,8 +5163,8 @@
   ]
  },
  "drawing": {
-  "instrument_hash": "0e787d9c5a5d0362e634d85275f9ede6e05ab8fafd679d566dc4b9888b69fc38",
-  "version": "0.1.1",
+  "instrument_hash": "720ea300bda712fc58f9ac5559e57a96b6fa3307a7aec9f7144efe547ae5939d",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "a box $40 \\times 20 \\times 10$ with one 6 mm hole at (10, 10), forced to 2:1 on A4: every printed dimension equals the script's parameter (L, W, T, D, X, Y); drawn lengths are twice the model's (the scale arithmetic: $\\text{printed} = \\text{drawn} \\times \\mathrm{DIMLFAC} = \\text{drawn} / 2$); end points lie on the drawn lines",
@@ -5250,22 +5250,22 @@
      "dims.plate.right.size_y": 20.0,
      "dims.plate.front.size_z": 10.0,
      "dims.plate.right.size_z": 10.0,
-     "dims.plate.top.hole_d.0": 6.000000000000003,
+     "dims.plate.top.hole_d.0": 6.0000000000000036,
      "dims.plate.top.hole_x.0": 10.0,
      "dims.plate.top.hole_y.0": 9.999999999999998,
      "drawn.plate.top.size_x": 80.0,
-     "drawn.plate.top.hole_d.0": 12.000000000000005,
+     "drawn.plate.top.hole_d.0": 12.000000000000007,
      "sheets.plate.scale_factor": 2.0,
      "sheets.plate.dimlfac": 0.5,
      "sheets.plate.paper": "A4",
      "sheets.plate.mass_g": 20.83659298517768,
      "scale_check_max_rel": 0.0,
-     "max_dim_error": 4.440892098500626e-16,
+     "max_dim_error": 5.921189464667501e-16,
      "anchor_offset_max_mm": 0.0,
      "n_sheets": 1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 11.251,
+    "duration_s": 5.611,
     "error": null
    },
    {
@@ -5301,7 +5301,7 @@
      "max_dim_error": 2.5376526277146434e-16
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.615,
+    "duration_s": 0.46,
     "error": null
    },
    {
@@ -5375,7 +5375,7 @@
      "n_sheets": 3
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.872,
+    "duration_s": 0.632,
     "error": null
    },
    {
@@ -5420,13 +5420,13 @@
      "scale_check_max_rel": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.431,
+    "duration_s": 0.379,
     "error": null
    }
   ]
  },
  "dynamics": {
-  "instrument_hash": "17bcf465bd4a5f48b5eebf3165e99c11ba1ed6df694d70b5232bb6fa8902666a",
+  "instrument_hash": "14c4e261d36bf66098e278ecb52fd3af61f43eeb714ab0e63479ca94304d7e42",
   "version": "0.1.2",
   "cases": [
    {
@@ -5451,13 +5451,13 @@
     "status": "ok",
     "run": "r0001",
     "values": {
-     "fundamental_mm": 0.1363120069555958,
-     "swing_mm": 0.1363120069540693,
-     "phase_lag_deg": 25.346176308376187,
+     "fundamental_mm": 0.13631200695560242,
+     "swing_mm": 0.13631200695407195,
+     "phase_lag_deg": 25.346176308378176,
      "settled": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.017,
+    "duration_s": 0.581,
     "error": null
    },
    {
@@ -5475,11 +5475,11 @@
     "status": "ok",
     "run": "r0002",
     "values": {
-     "log_decrement": 0.12568885635892132,
+     "log_decrement": 0.12568885635892144,
      "damped_frequency_Hz": 24.994999518005773
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.047,
+    "duration_s": 0.043,
     "error": null
    },
    {
@@ -5498,12 +5498,12 @@
     "status": "ok",
     "run": "r0003",
     "values": {
-     "energy_balance_error": 1.1157261638021498e-09,
+     "energy_balance_error": 1.9342196572701142e-09,
      "time_outside_data_fraction": 0.39716028397160286,
      "snaps": 0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -5524,10 +5524,10 @@
     "values": {
      "snaps": 0,
      "stays_in_well": true,
-     "energy_balance_error": 3.2301836044504806e-11
+     "energy_balance_error": 3.2306492785405995e-11
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.05,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -5547,7 +5547,7 @@
      "stays_in_well": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.046,
     "error": null
    },
    {
@@ -5572,13 +5572,13 @@
     "status": "ok",
     "run": "r0006",
     "values": {
-     "stops.upper.restitution_measured": 0.4999999996597241,
+     "stops.upper.restitution_measured": 0.49999999965972675,
      "stops.upper.contact_time_s": 0.002715289192782206,
-     "stops.upper.peak_force_N": 0.8103673686845843,
+     "stops.upper.peak_force_N": 0.810367368684586,
      "stops.upper.impacts": 1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -5596,11 +5596,11 @@
     "status": "ok",
     "run": "r0007",
     "values": {
-     "swing_max_mm": 0.08086767704475498,
-     "swing_min_mm": -0.08086767785730856
+     "swing_max_mm": 0.08086767704475499,
+     "swing_min_mm": -0.08086767785730857
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.044,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -5614,10 +5614,10 @@
     "status": "ok",
     "run": "r0008",
     "values": {
-     "power_uW": 198.94366167143872
+     "power_uW": 198.94366167143545
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.051,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -5631,10 +5631,10 @@
     "status": "ok",
     "run": "r0009",
     "values": {
-     "power_load_uW": 155.87726178100542
+     "power_load_uW": 155.87726178116316
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.049,
+    "duration_s": 0.046,
     "error": null
    },
    {
@@ -5652,18 +5652,18 @@
     "status": "ok",
     "run": "r0010",
     "values": {
-     "best_load_ohm": 304551.39469255565,
-     "best_power_uW": 29.881565932748675
+     "best_load_ohm": 304551.39467140404,
+     "best_power_uW": 29.881565932747336
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.122,
+    "duration_s": 0.124,
     "error": null
    }
   ]
  },
  "elastic_network": {
-  "instrument_hash": "bef8f3d3362b35c7a8bf2e30a87c75e71dd87bb79a06ea6d15c68bd958313b32",
-  "version": "0.1.1",
+  "instrument_hash": "f7b2f55b7706dec30bdf2ec86543726ce7c0dc82c2ba57896dbd3ef0345d184e",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "GNM straight chain $N = 10$, nearest-neighbour contacts only: Kirchhoff = path-graph Laplacian, eigenvalues $2 - 2\\cos(k \\pi/N)$, one zero mode, trace $2(N-1) = 18$, sum of $1/\\lambda$ $(N^2-1)/6 = 16.5$, $[K^+]_{ii} = (1/N) \\sum_j \\lvert i-j \\rvert - (N^3-N)/(6N^2)$ (effective resistance, Klein-Randic 1993) so $\\langle \\Delta R_1^2 \\rangle = 3kT/\\gamma \\cdot 2.85$ and $\\langle \\Delta R_5^2 \\rangle = 3kT/\\gamma \\cdot 0.85$; mode 1 $= \\cos((i-1/2)\\pi/N)$ flips sign between residues 5 and 6 (hinge); file B set to $[K^+]_{ii}$ gives $r = 1$ and fitted $\\gamma = 8 \\pi^2 k_B T / \\mathrm{\\AA^2}$; ANM of a collinear chain: x block = the same Laplacian, y and z blocks empty: $2N+1 = 21$ zero modes. rel $10^{-9}$ (exact arithmetic up to rounding)",
@@ -5741,27 +5741,27 @@
     "values": {
      "gnm_zero_modes": 1,
      "gnm_contact_count": 9,
-     "gnm_slow_eigenvalues.0": 0.09788696740969285,
-     "gnm_slow_eigenvalues.1": 0.38196601125010526,
+     "gnm_slow_eigenvalues.0": 0.09788696740969295,
+     "gnm_slow_eigenvalues.1": 0.3819660112501052,
      "gnm_slow_eigenvalues.4": 1.999999999999999,
-     "gnm_lambda_max": 3.902113032590307,
-     "gnm_eigenvalue_sum": 17.999999999999996,
+     "gnm_lambda_max": 3.902113032590306,
+     "gnm_eigenvalue_sum": 17.999999999999993,
      "gnm_trace": 18.0,
-     "gnm_inverse_trace": 16.5,
+     "gnm_inverse_trace": 16.499999999999993,
      "gnm_hinge_indices": [
       5,
       6
      ],
-     "gnm_msf_A2.0": 3.541364684999999,
-     "gnm_msf_A2.4": 1.0561964849999996,
-     "gnm_bfactor_correlation": 1.0,
-     "gnm_gamma_fit_N_per_m": 32.7035026722231,
+     "gnm_msf_A2.0": 3.5413646849999956,
+     "gnm_msf_A2.4": 1.0561964849999994,
+     "gnm_bfactor_correlation": 0.9999999999999999,
+     "gnm_gamma_fit_N_per_m": 32.70350267222307,
      "anm_zero_modes": 21,
-     "anm_slow_eigenvalues_N_per_m.0": 0.09788696740969285,
-     "anm_lambda_max_N_per_m": 3.902113032590307
+     "anm_slow_eigenvalues_N_per_m.0": 0.09788696740969295,
+     "anm_lambda_max_N_per_m": 3.902113032590306
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.007,
+    "duration_s": 1.023,
     "error": null
    },
    {
@@ -5818,14 +5818,14 @@
      "gnm_bfactors_A2.1": 16.351751336111548,
      "anm_zero_modes": 5,
      "anm_spring_count": 1,
-     "anm_slow_eigenvalues_N_per_m.0": 0.9999999999999999,
-     "anm_eigenvalue_sum_N_per_m": 0.9999999999999999,
-     "anm_msf_A2.1": 0.20709735000000015,
+     "anm_slow_eigenvalues_N_per_m.0": 1.0,
+     "anm_eigenvalue_sum_N_per_m": 1.0,
+     "anm_msf_A2.1": 0.2070973500000001,
      "anm_mode1_collectivity": 1.0,
      "gnm_mode1_collectivity": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -5883,8 +5883,8 @@
      "anm_zero_modes": 6,
      "anm_rigid": true,
      "anm_slow_eigenvalues_N_per_m.0": 0.9999999999999997,
-     "anm_slow_eigenvalues_N_per_m.1": 1.0000000000000004,
-     "anm_slow_eigenvalues_N_per_m.2": 1.9999999999999987,
+     "anm_slow_eigenvalues_N_per_m.1": 1.0,
+     "anm_slow_eigenvalues_N_per_m.2": 1.9999999999999991,
      "anm_slow_eigenvalues_N_per_m.4": 2.000000000000001,
      "anm_slow_eigenvalues_N_per_m.5": 3.9999999999999987,
      "anm_eigenvalue_sum_N_per_m": 11.999999999999998,
@@ -5894,7 +5894,7 @@
      "gnm_lambda_max": 4.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -5943,7 +5943,7 @@
      "anm_zero_modes": 6,
      "anm_rigid": true,
      "anm_spring_count": 15,
-     "anm_eigenvalue_sum_N_per_m": 21.0,
+     "anm_eigenvalue_sum_N_per_m": 21.000000000000007,
      "anm_trace_N_per_m": 20.999999999999996,
      "gnm_contact_count": 15,
      "gnm_slow_eigenvalues.0": 5.999999999999991,
@@ -5952,14 +5952,14 @@
      "gnm_msf_A2.2": 0.24654446428571436
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.052,
     "error": null
    }
   ]
  },
  "elastica": {
-  "instrument_hash": "871e06489a5f9e4ba895ed40eb0c88a5dac3452c5dff57e0d31c85304cfed298",
-  "version": "0.1.1",
+  "instrument_hash": "d67160e7f90412ecdba993f852d67305c4fe99ecf9c502dd7a08b8b493ace17a",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "pinned-pinned Euler elastica, end slope $30^\\circ$ (exact, elliptic integrals): $dl/L = 2 - 2E(k)/K(k)$, $PL^2/EI = (2K(k))^2$, $k = \\sin(\\text{slope}/2)$",
@@ -5976,11 +5976,11 @@
     "status": "ok",
     "run": "r0001",
     "values": {
-     "critical.dl_13p5136mm.theta_stable_deg": 29.9999992985586,
-     "critical.dl_13p5136mm.p_stable": 10.216218387462627
+     "critical.dl_13p5136mm.theta_stable_deg": 29.999999298558514,
+     "critical.dl_13p5136mm.p_stable": 10.216218387462677
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.081,
+    "duration_s": 1.742,
     "error": null
    },
    {
@@ -5998,11 +5998,11 @@
     "status": "ok",
     "run": "r0002",
     "values": {
-     "critical.dl_51p7961mm.theta_stable_deg": 59.999995474652486,
-     "critical.dl_51p7961mm.p_stable": 11.367002364045895
+     "critical.dl_51p7961mm.theta_stable_deg": 59.99999547465223,
+     "critical.dl_51p7961mm.p_stable": 11.367002364046368
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.071,
+    "duration_s": 0.075,
     "error": null
    },
    {
@@ -6016,17 +6016,17 @@
     "status": "ok",
     "run": "r0003",
     "values": {
-     "critical.dl_0p01mm.p_stable": 20.191061012990577
+     "critical.dl_0p01mm.p_stable": 20.1910610129905
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.63,
+    "duration_s": 0.548,
     "error": null
    }
   ]
  },
  "fatigue": {
-  "instrument_hash": "73348efd729e99741f1f55add4ce121fdc02425e66de59ac36449d4624960274",
-  "version": "0.1.1",
+  "instrument_hash": "a2a8864a215e2fa8c661934713dbd022305f30d7c3c0a655e4acd393bbfb67c4",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "pure alternating stress: every rule gives $S_e / s_a$",
@@ -6052,7 +6052,7 @@
      "soderberg_factor": 4.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.408,
+    "duration_s": 0.475,
     "error": null
    },
    {
@@ -6106,14 +6106,14 @@
      "goodman_factor": 1.8181818181818181
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.03,
     "error": null
    }
   ]
  },
  "fea2d": {
-  "instrument_hash": "29e7f7626875b2b204a5eca9edd679f602adeffdc7a47bbbc50e6d0c68b88a38",
-  "version": "0.2.1",
+  "instrument_hash": "429dc918db1a4cb2971bff0160f43915965c079a57c5eb8370995ccce58566bd",
+  "version": "0.2.2",
   "cases": [
    {
     "name": "Lame thick cylinder, $r_i = 50$, $r_o = 100$, $p = 10$ (axisymmetric): hoop stress 16.667 / 9.259 / 6.667 at $r = 50 / 75 / 100$, within 2%",
@@ -6157,7 +6157,7 @@
      "scene.bounds_max.0": 100.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.319,
+    "duration_s": 1.277,
     "error": null
    },
    {
@@ -6171,10 +6171,10 @@
     "status": "ok",
     "run": "r0002",
     "values": {
-     "probes.0.stress.0": 3.0902521120154423
+     "probes.0.stress.0": 3.090252052890381
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.26,
+    "duration_s": 1.835,
     "error": null
    },
    {
@@ -6198,13 +6198,13 @@
     "status": "ok",
     "run": "r0003",
     "values": {
-     "summary.peaks.overall.value": 3.035979467986193,
+     "summary.peaks.overall.value": 3.035979470724223,
      "summary.convergence.status": "converged",
      "summary.arcs.0.radius": 9.999999357668624,
      "summary.arcs.0.points": 7
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.559,
+    "duration_s": 1.609,
     "error": null
    },
    {
@@ -6224,12 +6224,12 @@
     "status": "ok",
     "run": "r0004",
     "values": {
-     "summary.peaks.overall.value": 3.0359794679861793,
+     "summary.peaks.overall.value": 3.035979470724317,
      "summary.convergence.status": "converged",
      "summary.arcs.0.points": 91
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.831,
+    "duration_s": 2.052,
     "error": null
    },
    {
@@ -6258,14 +6258,14 @@
     "status": "ok",
     "run": "r0005",
     "values": {
-     "summary.peaks.overall.value": 23.333580318314034,
-     "probes.0.stress.0": 16.636539533743203,
-     "probes.1.stress.0": 6.666039293219003,
+     "summary.peaks.overall.value": 23.333580318308098,
+     "probes.0.stress.0": 16.636539533742663,
+     "probes.1.stress.0": 6.666039293219413,
      "summary.convergence.status": "converged",
      "summary.arcs.1.radius": 100.00000040511264
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.214,
+    "duration_s": 0.239,
     "error": null
    },
    {
@@ -6283,10 +6283,10 @@
     "run": "r0006",
     "values": {
      "summary.convergence.status": "limitedByDrawing",
-     "summary.peaks.overall.value": 5.076912611357914
+     "summary.peaks.overall.value": 5.076912611357974
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.246,
+    "duration_s": 1.546,
     "error": null
    },
    {
@@ -6306,14 +6306,14 @@
      "summary.peaks.overall.status": "limitedByDrawing"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.745,
+    "duration_s": 0.804,
     "error": null
    }
   ]
  },
  "fea3d": {
-  "instrument_hash": "da5837d73ecf403512d7306f62b0e402a183eb0450743b8344b24d86c77a70ba",
-  "version": "0.1.1",
+  "instrument_hash": "27a5e829627b1df7bc9c0420f899831bfcc7c2a7d9737ec4432257369285fdf2",
+  "version": "0.2.0",
   "cases": [
    {
     "name": "Cantilever $200 \\times 10 \\times 10$ mm, $E = 200$ GPa, $\\nu = 0.3$, 100 N at the free end, wall face clamped: tip deflection $PL^3/3EI + PL/(kGA) = 1.6031\\,\\mathrm{mm}$ (Timoshenko, $k = 5/6$) within 1%; bending stress $M c / I = 6P(L - x)/(b h^2) = 108\\,\\mathrm{MPa}$ at $x = 20$ and 60 MPa at $x = 100$ on the top face within 1%; the clamped edge's peak is singular (a rigid wall with $\\nu > 0$) and the part is judged by the peak away from it",
@@ -6369,7 +6369,7 @@
      "scene.bounds_max.0": 200.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 122.896,
+    "duration_s": 75.913,
     "error": null
    },
    {
@@ -6410,11 +6410,11 @@
      "convergence.status": "converged"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.554,
+    "duration_s": 0.394,
     "error": null
    },
    {
-    "name": "Lame thick cylinder, $r_i = 50$, $r_o = 100$, open ends, $p = 10$ inside (quarter model on symmetry planes): hoop stress 16.667 at the bore and 6.667 outside, bore radial displacement 0.0049167 mm, peak von Mises 23.333 at the bore, all within 1%; the peak converges. Solved with the AMG-CG branch (solver amg) that large parts use",
+    "name": "Lame thick cylinder, $r_i = 50$, $r_o = 100$, open ends, $p = 10$ inside (quarter model on symmetry planes): hoop stress 16.667 at the bore and 6.667 outside, bore radial displacement 0.0049167 mm, peak von Mises 23.333 at the bore, all within 1%; the peak converges",
     "expect": {
      "probes.0.stress.1": {
       "value": 16.6667,
@@ -6465,7 +6465,7 @@
      "scene.bounds_max.0": 100.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.288,
+    "duration_s": 0.908,
     "error": null
    },
    {
@@ -6497,11 +6497,11 @@
      "selections.1.area": 314.15619706315715
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.185,
+    "duration_s": 1.054,
     "error": null
    },
    {
-    "name": "Pin-loaded lug: plate $60 \\times 20 \\times 5$ mm held at $x = 0$, a pin pulls its hole ($r = 4$ at $x = 45$) with 1000 N (cosine bearing pressure): the assembled load is 1000 N, the reactions balance it, and the shank carries $F/A = 10\\,\\mathrm{MPa}$ at $x = 20$ within 2% (St Venant: 16 mm from the hole, 20 from the wall)",
+    "name": "Pin-loaded lug: plate $60 \\times 20 \\times 5$ mm held at $x = 0$, a pin pulls its hole ($r = 4$ at $x = 45$) with 1000 N (cosine bearing pressure): the assembled load is 1000 N, the reactions balance it, and the shank carries $F/A = 10\\,\\mathrm{MPa}$ at $x = 20$ within 2% (St Venant: 21 mm from the hole's edge, 20 from the wall)",
     "expect": {
      "summary.applied.0": {
       "value": 1000,
@@ -6529,7 +6529,7 @@
      "summary.bbox_max.2": 2.5
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.481,
+    "duration_s": 0.816,
     "error": null
    },
    {
@@ -6556,14 +6556,14 @@
      "probes.0.displacement.2": -1.596735507839978
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 14.341,
+    "duration_s": 8.678,
     "error": null
    }
   ]
  },
  "fiber_modes": {
-  "instrument_hash": "7fadc49a3faa094db95eba4242bfd00badba1483e96529c0720ec541346f5ac3",
-  "version": "0.1.1",
+  "instrument_hash": "1eb736f802b23b70d197389279a2394e0ae82764673073cc1e151821df11b62f",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "fibre closed forms: $\\mathrm{NA} = \\sqrt{1.45^2 - 1.44^2} = 0.17$, $V = 2 \\pi a\\,\\mathrm{NA} / \\lambda$, LP11 cutoff at $j_{01} = 2.404825557695773$ (Abramowitz & Stegun Table 9.5), cutoff wavelength $2 \\pi a\\,\\mathrm{NA} / j_{01}$; rel $10^{-9}$ (bisection to machine precision)",
@@ -6611,7 +6611,7 @@
      "mode_count": 2
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.732,
+    "duration_s": 0.218,
     "error": null
    },
    {
@@ -6638,7 +6638,7 @@
      "b_lp01": 0.43755621392942934
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.047,
+    "duration_s": 0.068,
     "error": null
    },
    {
@@ -6672,7 +6672,7 @@
      "modes.LP02.cutoff_V": 3.831705970207512
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.049,
+    "duration_s": 0.136,
     "error": null
    },
    {
@@ -6697,7 +6697,7 @@
      "modes.LP31.cutoff_V": 5.135622301840682
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.047,
+    "duration_s": 0.075,
     "error": null
    },
    {
@@ -6719,7 +6719,7 @@
      "b_lp01": 0.4161633926549724
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.048,
+    "duration_s": 0.073,
     "error": null
    },
    {
@@ -6763,7 +6763,7 @@
      "single_mode": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.05,
     "error": null
    },
    {
@@ -6793,14 +6793,14 @@
      "single_mode": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.049,
     "error": null
    }
   ]
  },
  "filter_design": {
-  "instrument_hash": "b3105b6cfddf6023ceb6add22bb576dbe9556ae17c81e89961daef7788747326",
-  "version": "0.1.1",
+  "instrument_hash": "8ddada434a07599578c0a306ec194927212f7a3c73cb1a16056576aa9e9e7911",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Butterworth $n = 3$ low-pass, 1 MHz, 50 ohm: $g = 2 \\sin((2k-1) \\pi/(2n))$ = 1, 2, 1; $C = g/(2 \\pi f_c R)$, $L = g R/(2 \\pi f_c)$; $10 \\log_{10}(2) = 3.0103\\,\\mathrm{dB}$ at cutoff read off the ladder (closed forms, $10^{-9}$)",
@@ -6856,7 +6856,7 @@
      "half_power_high_Hz": 1000000.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.02,
+    "duration_s": 0.302,
     "error": null
    },
    {
@@ -6903,7 +6903,7 @@
      "edge_attenuation_dB": 3.0102999566398103
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.044,
     "error": null
    },
    {
@@ -6990,7 +6990,7 @@
      "edge_attenuation_dB": 3.010299956639813
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -7060,11 +7060,11 @@
     "status": "ok",
     "run": "r0006",
     "values": {
-     "g.0": 0.6986228003778961,
+     "g.0": 0.698622800377896,
      "edge_attenuation_dB": 0.4999999999999996
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -7094,14 +7094,14 @@
     "status": "ok",
     "run": "r0007",
     "values": {
-     "g.0": 1.402893946382265,
+     "g.0": 1.4028939463822647,
      "g.1": 0.7070839481048019,
      "g_load": 1.984055712398003,
-     "edge_attenuation_dB": 0.4999999999999996,
-     "stop_attenuation_dB": 15.594677215559077
+     "edge_attenuation_dB": 0.4999999999999988,
+     "stop_attenuation_dB": 15.594677215559074
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -7163,7 +7163,7 @@
      "fractional_bandwidth": 0.1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -7220,14 +7220,14 @@
      "stop_attenuation_dB": 16.478892153012932
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.027,
     "error": null
    }
   ]
  },
  "fingerprint_sim": {
-  "instrument_hash": "cf8b77fd49bc203e3569d0a13e100d48ff78495481303e58c7abcfc0dd9be861",
-  "version": "0.1.0",
+  "instrument_hash": "d8615c9ac226a7d9357a5c6f98ce0454389ac4ede7aa95e8ef2e9d4e0cea1466",
+  "version": "0.1.1",
   "cases": [
    {
     "name": "identical molecules give Tanimoto 1.0; high-similarity potency jump flags 1 activity cliff",
@@ -7247,14 +7247,14 @@
      "activity_cliff_count": 1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.071,
+    "duration_s": 0.257,
     "error": null
    }
   ]
  },
  "fit": {
-  "instrument_hash": "af4d7fe3e436db469c236f7f46cf33e8298ddebd7d282629c317c1198e9723da",
-  "version": "0.2.1",
+  "instrument_hash": "81a05821c9a5760abe9bdb4d1fe9c63e053a4991e2d27fe7c7ac74d2a63627bd",
+  "version": "0.3.0",
   "cases": [
    {
     "name": "exact data $y = 3 \\exp(-0.5 x) + 1$ from a poor start: parameters recovered to $10^{-9}$, RSS 0",
@@ -7281,10 +7281,10 @@
      "params.a": 3.0,
      "params.k": 0.49999999999999994,
      "params.c": 1.0,
-     "rss": 3.944304526105059e-31
+     "rss": 1.9721522630525295e-31
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 3.163,
+    "duration_s": 0.213,
     "error": null
    },
    {
@@ -7326,7 +7326,7 @@
      "predictions.6": 11.989999999998846
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -7342,14 +7342,14 @@
      "converged": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "formula_from_mass": {
-  "instrument_hash": "f72d6a507182bfecd64f0aa7985262adf686f1bba90322e7bfa52eb866415700",
-  "version": "0.1.1",
+  "instrument_hash": "c628e3fa3510fd09ba0308fd3784a82fbacc59a4870166e132094a68ca914bc3",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Glucose $\\mathrm{C_6H_{12}O_6}$ at 180.06339 Da, 5 ppm (spec): listed; mass $= 72 + 12 \\times 1.00782503223 + 6 \\times 15.99491461957 = 180.06338810418\\,\\mathrm{Da}$ (IUPAC monoisotopic sum, rel $10^{-12}$); $\\mathrm{RDBE} = 6 - 12/2 + 1 = 1$; error $= (180.06339 - 180.06338810418)/180.06338810418 \\times 10^6 = 0.0105286256\\,\\mathrm{ppm}$ (exact decimal arithmetic, abs $10^{-6}$ ppm)",
@@ -7383,7 +7383,7 @@
      "best_formula": "C6H12O6"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.779,
+    "duration_s": 0.247,
     "error": null
    },
    {
@@ -7414,7 +7414,7 @@
      "best_error_ppm": -0.0104131705292883
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.152,
     "error": null
    },
    {
@@ -7444,7 +7444,7 @@
      "best_mass_Da": 78.04695019338
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -7498,7 +7498,7 @@
      "best_formula": "C6H5Cl"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -7527,7 +7527,7 @@
      "target.rdbe": 3.5
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -7552,14 +7552,14 @@
      "charge": -1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    }
   ]
  },
  "gas_eos": {
-  "instrument_hash": "8fb1792fcee0841cd58fbf0bc4fba11a9b9bfd142ae5a6f1f0f8d6184450c752",
-  "version": "0.1.1",
+  "instrument_hash": "afaa16cfcd5244ee03926c0259c2f372621a4dedac3bfa228aae763f407c8547",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "ideal gas molar volume $R T / P$ at 273.15 K and 101325 Pa = 22.41396954 L/mol (CODATA 2018, $R$ exact from $k_B N_A$); closed form, rel $10^{-9}$",
@@ -7580,7 +7580,7 @@
      "Z": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.585,
+    "duration_s": 0.24,
     "error": null
    },
    {
@@ -7632,7 +7632,7 @@
      "triple_root_spread": 2.750879472601664e-06
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.021,
     "error": null
    },
    {
@@ -7679,7 +7679,7 @@
      "triple_root_spread": 3.814711817540228e-06
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -7731,7 +7731,7 @@
      "triple_root_spread": 3.46589849486989e-06
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -7758,7 +7758,7 @@
      "Z": 0.9999999257812454
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -7790,14 +7790,14 @@
      "saturation_ln_phi_gap": -5.551115123125783e-16
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.053,
     "error": null
    }
   ]
  },
  "gear_train": {
-  "instrument_hash": "64f96521f853efe4fe8fecd231f47cbadd624a21d34bba0859b0ad310ca25950",
-  "version": "0.1.1",
+  "instrument_hash": "e45320fbd05aba9cd34683fd8c24e866a45409c04dbdf9b7755890468dc053b7",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "standard $20^\\circ$ pair m=2, z1=20, z2=40: center distance 60 mm, ratio 2.0, contact ratio 1.635186, no undercut",
@@ -7832,7 +7832,7 @@
      "tangential_force_N": 50.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.525,
+    "duration_s": 0.438,
     "error": null
    },
    {
@@ -7853,14 +7853,14 @@
      "center_distance_mm": 30.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.046,
+    "duration_s": 0.151,
     "error": null
    }
   ]
  },
  "hardy_weinberg": {
-  "instrument_hash": "be03272518d45fb14062c69a861df6210e2fb3361de6aa7bc1fb25fc8ad28007",
-  "version": "0.1.1",
+  "instrument_hash": "b1a6a641167878d7e4f5911b5a97780d64b2b56be10763ff6621320b0599fa8b",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "MN blood group textbook counts 298/489/213: $p = 1085/2000 = 0.5425$ exactly, expected M/N $= 2Npq = 496.3875$, $\\chi^2 = N F^2 = 0.221490$ (textbook 0.222), df 1 (closed form, rel $10^{-9}$)",
@@ -7901,7 +7901,7 @@
      "df": 1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.036,
+    "duration_s": 0.385,
     "error": null
    },
    {
@@ -7937,7 +7937,7 @@
      "hwe_ok": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -7979,7 +7979,7 @@
      "exact_tables": 3
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -8016,7 +8016,7 @@
      "df": 3
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -8075,7 +8075,7 @@
      "carriers_one_in": 25.510204081632654
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -8114,7 +8114,7 @@
      "chi_square_p": 0.049999999999999725
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -8131,7 +8131,7 @@
      "chi_square_p": 0.05000000000000008
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -8148,14 +8148,14 @@
      "chi_square_p": 0.04042768199451279
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    }
   ]
  },
  "hbond_find": {
-  "instrument_hash": "43ea9f254ed4791d15ce140e5dbe80822e8c8839a9f5436781e8e3df0c62eaa1",
-  "version": "0.1.1",
+  "instrument_hash": "a889ba1b69a4c3ae7a033ac3f52d6f931fba3327e7cbe4e3bdb8f0ae19d7f2c5",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "N-H...O at D-A 3.49 A, just inside 3.5 A, angle 180 (exact construction): 1 bb-bb bond, H...A = 3.49 - 1.01 = 2.48 A; placed H = (-1.01, 0, 0) on the C(i-1)-N-CA bisector, in plane, C-N-H $= 180^\\circ - \\arctan(15/8)$ (closed form)",
@@ -8228,7 +8228,7 @@
      "placed_h.0.angle_CA_N_H_deg": 118.07248693585296
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.825,
+    "duration_s": 0.444,
     "error": null
    },
    {
@@ -8283,7 +8283,7 @@
      "hbonds.0.distance_DA_A": 2.728387802347753
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -8336,7 +8336,7 @@
      "hbond_distance_only": 1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -8392,7 +8392,7 @@
      "amide_h_placed": 2
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -8430,7 +8430,7 @@
      "salt_bridge_count": 0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.025,
     "error": null
    }
   ]
@@ -8478,7 +8478,7 @@
      "F_factor": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.566,
+    "duration_s": 0.871,
     "error": null
    },
    {
@@ -8510,7 +8510,7 @@
      "area_m2": 22.729974563178995
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -8552,7 +8552,7 @@
      "F_factor": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -8589,7 +8589,7 @@
      "area_m2": 12.000057652606902
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.027,
     "error": null
    },
    {
@@ -8631,7 +8631,7 @@
      "S_gen_W_per_K": 1029.9189606082418
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -8653,7 +8653,7 @@
      "effectiveness_max": 0.585786437626905
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -8675,7 +8675,7 @@
      "effectiveness": 0.47622238819739127
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -8697,7 +8697,7 @@
      "area_m2": 4.000000000591391
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -8791,7 +8791,7 @@
      "required_length_m": 66.451052924065
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -8818,7 +8818,7 @@
      "cold_h_W_per_m2_K": 15825.612251919474
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.029,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -8835,14 +8835,14 @@
      "U_W_per_m2_K": 192.07683073229293
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.024,
     "error": null
    }
   ]
  },
  "hertz_contact": {
-  "instrument_hash": "ce4aaa7b67a6ac44d78874e919a946d6b7cc4f764c9998eb47f29bf158decdfb",
-  "version": "0.1.1",
+  "instrument_hash": "8b76afffd513ee8e69280f66d911638b04c4dccde0c72682c763228b1c02bff4",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Hertz sphere on flat, steel on steel, 100 N on $R$ 10 mm: closed forms $a = (3FR/4E^*)^{1/3}$, $p_0 = 3F/(2 \\pi a^2)$, $p_m = F/(\\pi a^2)$, approach $a^2/R$, stiffness $2E^*a$, centre surface stress $-(1+2\\nu)p_0/2$, edge tension $(1-2\\nu)p_0/3$ (Johnson 1985 eqs 3.44-3.45, 4.22-4.23); rel $10^{-6}$",
@@ -8893,7 +8893,7 @@
      "edge_tension_MPa": 182.78387715480423
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.33,
+    "duration_s": 0.924,
     "error": null
    },
    {
@@ -8935,7 +8935,7 @@
      "bodies.body_1.probe_lateral_stress_MPa": -528.9793952427049
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -8961,7 +8961,7 @@
      "approach_mm": null
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.049,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -9000,10 +9000,10 @@
      "peak_pressure_MPa": 3173.0238258979675,
      "approach_mm": 0.011848526172928949,
      "max_shear_over_p0": 0.31002050195452147,
-     "max_shear_depth_ratio": 0.48086447800469745
+     "max_shear_depth_ratio": 0.4808644821497929
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -9056,14 +9056,14 @@
      "all_ok": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "huckel_mo": {
-  "instrument_hash": "f27de15fae8dd10fdede2ba254e6a2e07351fb16c1e7fbae914f03019cfa855b",
-  "version": "0.1.1",
+  "instrument_hash": "c30d8c59b2303149b1473c966532e8824b251b86b6640fc19e5f5289e71ebaa1",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "ethylene: exact $2 \\times 2$ roots $x = \\pm 1$, $E = 2 \\alpha + 2 \\beta$, bond order 1, gap $2\\lvert \\beta \\rvert$; with $\\beta = -2.7\\,\\mathrm{eV}$ the gap wavelength is $hc/(5.4\\,\\mathrm{eV}) = 229.600367\\,\\mathrm{nm}$ from exact SI $h$, $c$, $e$ (closed form, rel $10^{-6}$)",
@@ -9109,7 +9109,7 @@
      "gap_wavelength_nm": 229.6003674688894
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.032,
+    "duration_s": 0.239,
     "error": null
    },
    {
@@ -9242,7 +9242,7 @@
      "closed_shell": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -9293,7 +9293,7 @@
      "largest_charge": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -9334,7 +9334,7 @@
      "closed_shell": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -9394,7 +9394,7 @@
      "bond_orders.1": 0.4999999999999999
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -9436,14 +9436,14 @@
      "delocalisation_energy_beta": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.022,
     "error": null
    }
   ]
  },
  "hypothesis_test": {
-  "instrument_hash": "6a69b0ec36938e99229dd5f89dbf8fae0552289a7fc0271a7f7a19b577f614ca",
-  "version": "0.1.1",
+  "instrument_hash": "b4be37596cdd8efa92424d4891f7c69897d0e8e4a350526a7402dadcd508c7e1",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Cauchy closed form: $t$ with 1 df, two-sided $p(t = 1) = 1 - (2/\\pi) \\arctan(1) = 0.5$, tails 1/4 and 3/4",
@@ -9469,7 +9469,7 @@
      "p_lower": 0.749999999999998
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.568,
+    "duration_s": 0.378,
     "error": null
    },
    {
@@ -9486,7 +9486,7 @@
      "p_value": 0.16666666666666546
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -9508,7 +9508,7 @@
      "critical_value": 4.302652729749443
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -9530,7 +9530,7 @@
      "critical_value": 5.991464547107983
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -9547,7 +9547,7 @@
      "p_value": 2.0611536224385566e-09
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.028,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -9569,7 +9569,7 @@
      "critical_value": 18.512820512820333
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -9591,7 +9591,7 @@
      "critical_value": 1.9599639845400523
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -9659,7 +9659,7 @@
      "reject_null": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -9690,7 +9690,7 @@
      "reject_null": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -9730,14 +9730,14 @@
     "values": {
      "statistic": 1.732050807568877,
      "df": 2.0,
-     "p_value": 0.22540333075851451,
+     "p_value": 0.2254033307585146,
      "ci_low": 2.0317245764993634,
      "ci_high": 11.968275423500636,
      "se": 1.1547005383792517,
      "cohen_d": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -9761,7 +9761,7 @@
     "values": {
      "statistic": -2.1213203435596424,
      "df": 2.0,
-     "p_value": 0.16794970566215478
+     "p_value": 0.16794970566215486
     },
     "sandbox": "macos-seatbelt",
     "duration_s": 0.026,
@@ -9791,7 +9791,7 @@
      "se": 1.35400640077266
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -9819,11 +9819,11 @@
     "values": {
      "statistic": 6.0621778264910695,
      "df": 2.0,
-     "p_value": 0.026148318903646404,
+     "p_value": 0.0261483189036464,
      "estimate": 7.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.048,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -9902,7 +9902,7 @@
      "cohens_w": 0.408248290463863
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.029,
     "error": null
    },
    {
@@ -9934,7 +9934,7 @@
      "cramers_v": 0.23570226039551584
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.103,
     "error": null
    },
    {
@@ -9966,7 +9966,7 @@
      "phi": 0.30000000000000004
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -9980,10 +9980,10 @@
     "status": "ok",
     "run": "r0019",
     "values": {
-     "p_value": 0.1991482734714558
+     "p_value": 0.1991482734714557
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.021,
     "error": null
    },
    {
@@ -10001,11 +10001,11 @@
     "status": "ok",
     "run": "r0020",
     "values": {
-     "p_value": 0.16000000000000034,
+     "p_value": 0.16000000000000036,
      "critical_value": 6.944271909999168
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10031,7 +10031,7 @@
      "reject_null": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10053,7 +10053,7 @@
      "p_value": 0.749999999999998
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -10084,10 +10084,10 @@
     "status": "ok",
     "run": "r0024",
     "values": {
-     "p_value": 0.23919827757583415
+     "p_value": 0.23919827757583412
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.021,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10134,7 +10134,7 @@
      "eta_squared": 0.8125
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -10151,14 +10151,14 @@
      "p_value": 0.5062141716528523
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.024,
     "error": null
    }
   ]
  },
  "isotope_pattern": {
-  "instrument_hash": "4b03d24f3a62c73f3e81b5dc4f0e04c0d9562f3b7b4db161f74aaeaf5ed6a19e",
-  "version": "0.1.1",
+  "instrument_hash": "bea24701d93b7d4df0b34fb801a2f57861012083dbcf1171413887928f935fec",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "aspirin $\\mathrm{C_9H_8O_4}$: 180.042259 Da, RDBE 6, M+1 ~9.88%",
@@ -10184,7 +10184,7 @@
      "m1_rel_pct": 9.978536304407
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.283,
+    "duration_s": 0.168,
     "error": null
    },
    {
@@ -10206,14 +10206,14 @@
      "m2_rel_pct": 32.17499118638362
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "kabsch_align": {
-  "instrument_hash": "ebfdeb01079054a08ed0358365c70530dfc3e3c022c70116ac2c37aa261f19df",
-  "version": "0.1.1",
+  "instrument_hash": "5efa6ed8fedffa530538e02125da55358c413beff20fb07352411bea08622ccb",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "rigid $90^\\circ$ rotation + translation recovers RMSD = 0.0 \u00c5 and TM-score = 1.0",
@@ -10239,14 +10239,14 @@
      "gdt_ts": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.916,
+    "duration_s": 0.192,
     "error": null
    }
   ]
  },
  "kalman_filter": {
-  "instrument_hash": "51723d5ea07a0ffa0488680d12bf15201dfd4515ee91e7cbf1a1506867688783",
-  "version": "0.1.1",
+  "instrument_hash": "194439f494dd1d00ec786323d2f70cc083bbb9ff11de5e15c828208c2bd99537",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "scalar random walk $q = 1$, $r = 2$: steady prior $P = \\left(q + \\sqrt{q^2 + 4qr}\\right)/2 = 2$, gain $P/(P + r) = 0.5$, posterior $P r/(P + r) = 1$ (closed-form Riccati fixed point, rel $10^{-6}$)",
@@ -10276,7 +10276,7 @@
      "steady_post_cov.0.0": 1.0000000000000107
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.129,
+    "duration_s": 0.193,
     "error": null
    },
    {
@@ -10298,7 +10298,7 @@
      "steady_gain.0.0": 0.6180339887498969
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10329,7 +10329,7 @@
      "steady_converged": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.072,
+    "duration_s": 0.071,
     "error": null
    },
    {
@@ -10366,7 +10366,7 @@
      "P_final.0.1": 0.05454545459493114
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.095,
+    "duration_s": 0.075,
     "error": null
    },
    {
@@ -10397,7 +10397,7 @@
      "steady_prior_cov.0.0": 3.000000000000196
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -10448,14 +10448,14 @@
      "consistent": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "kendrick_defect": {
-  "instrument_hash": "0dce18bd8dd674e1b72c190a4e36f5c7db74212bc1304f172f80e89436261965",
-  "version": "0.1.1",
+  "instrument_hash": "ca0288e1226f60cbf59ead8bcf25db1ecfc9fa5d8cda15994eeddccacbd47434",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Kendrick 1963 scale: $\\mathrm{CH_2}$ factor $= 14/(12 + 2 \\times 1.00782503223) = 0.99888338647$; olefins $\\mathrm{C_nH_{2n}}$ land on whole Kendrick masses, defect 0 (closed form, $10^{-9}$)",
@@ -10506,7 +10506,7 @@
      "series.0.nominal_class": 0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.253,
+    "duration_s": 0.268,
     "error": null
    },
    {
@@ -10577,7 +10577,7 @@
      "top_series_residual_mass_Da": 2.015650064459991
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.046,
+    "duration_s": 0.182,
     "error": null
    },
    {
@@ -10653,7 +10653,7 @@
      "top_series_dispersity": 1.0661443686739545
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.051,
     "error": null
    },
    {
@@ -10718,7 +10718,7 @@
      "peaks.1.series": "S1"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -10749,7 +10749,7 @@
      "peaks.0.kendrick_mass": 237.87572625152958
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10785,7 +10785,7 @@
      "series.0.kmd_spread": 5.684341886080802e-14
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10822,14 +10822,14 @@
      "series.0.kmd": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.024,
     "error": null
    }
   ]
  },
  "kinetics_fit": {
-  "instrument_hash": "9b9270ebe92aed6144b322919858d34e90403a6c689eab51d38d7e210347b88f",
-  "version": "0.1.1",
+  "instrument_hash": "ad2babe6d9e18310acfcb930e0ad25aeb1aedcb86e37daa337e7ecebcc264c73",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "exact Michaelis-Menten ($V_{max} = 100$, $K_m = 5$) recovers both parameters with $R^2 = 1.0$",
@@ -10855,7 +10855,7 @@
      "r2": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.625,
+    "duration_s": 0.348,
     "error": null
    },
    {
@@ -10882,14 +10882,14 @@
      "ki": 4.999999999999997
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.052,
     "error": null
    }
   ]
  },
  "kmer_spectrum": {
-  "instrument_hash": "ce335e278812768fce68f95d9136052855753093b9dbd0d83500f9457857b997",
-  "version": "0.1.1",
+  "instrument_hash": "65ee11ea3ddb25e047c47fea21e6c7d740d015424779752dd729c917afe555f1",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "homopolymer A x 50, $k = 5$ (closed form): one distinct k-mer counted $L - k + 1 = 46$ times, entropy 0, linguistic complexity 5/161 (Trifonov, $\\sum_{w=1}^{5} \\min(4^w, L - w + 1) = 161$)",
@@ -10926,7 +10926,7 @@
      "linguistic_complexity": 0.031055900621118012
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.489,
+    "duration_s": 0.281,
     "error": null
    },
    {
@@ -11030,7 +11030,7 @@
      "entropy_bits": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -11059,7 +11059,7 @@
      "entropy_bits": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -11083,7 +11083,7 @@
      "possible_kmers": 136
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -11128,14 +11128,14 @@
      "coverage_peak_found": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.025,
     "error": null
    }
   ]
  },
  "ld_stats": {
-  "instrument_hash": "1811d6d65d725e5ac70f3ff3d802b2e877247d6d9c55585d28cee290f3435b8b",
-  "version": "0.1.1",
+  "instrument_hash": "cd77e608e2b7e803caa6362ba2eb8ddba4a96514fdd1489f8b16b944285700f9",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "closed form, independence: counts equal $n p_A p_B$ ($p_A = 0.6$, $p_B = 0.3$, $n = 1000$) give $D = 0$, $D' = 0$, $r^2 = 0$, $\\chi^2 = 0$, $p = 1$ (exact up to rounding, abs $10^{-12}$)",
@@ -11181,7 +11181,7 @@
      "p_B": 0.3
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.266,
+    "duration_s": 0.368,
     "error": null
    },
    {
@@ -11275,7 +11275,7 @@
      "generations_to_r2_threshold": 5.713586331695707
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -11297,7 +11297,7 @@
      "p_value": 0.050000000000000044
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -11339,7 +11339,7 @@
      "D": 0.11428571428571428
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -11385,14 +11385,14 @@
      "em_converged": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.022,
     "error": null
    }
   ]
  },
  "lddt_score": {
-  "instrument_hash": "e53251c67144de902c651be58a0a6253664f30d988dcdf97f773987dc480d47a",
-  "version": "0.1.1",
+  "instrument_hash": "faf4e680e5de856fdc87940cf2fbedfb3c30e04d6f682ff5f052a58ab9f69069",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "identical structures (6 CA of an ideal helix): lDDT = 1 by definition, $\\binom{6}{2} = 15$ pairs (Mariani 2013); abs $10^{-9}$, a ratio of counts",
@@ -11422,7 +11422,7 @@
      "preserved_fraction.0": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.99,
+    "duration_s": 0.216,
     "error": null
    },
    {
@@ -11503,7 +11503,7 @@
      "min_residue": "A:3 ALA"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -11549,7 +11549,7 @@
      "residue_lddt.3": 0.75
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -11588,7 +11588,7 @@
      "complete": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -11624,7 +11624,7 @@
      "residue_lddt.0": 0.625
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -11645,7 +11645,7 @@
      "pairs_total": 1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -11681,14 +11681,14 @@
      "residue_lddt.0": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "life": {
-  "instrument_hash": "d1451791aa312a06ee41a6080cb6f30e6076da3904788dfade084689fbae0c40",
-  "version": "0.1.1",
+  "instrument_hash": "33fc0432bb063e4d258f04ddb2ff184af4226230482fa2b7c4e753b22f6f313e",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "EcoRI sites in a 21-mer: sites at 4 and 13, cut after base 4 (G^AATTC)",
@@ -11715,7 +11715,7 @@
      "results.2.0.cut_after_base": 4
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.195,
+    "duration_s": 0.191,
     "error": null
    },
    {
@@ -11738,8 +11738,8 @@
   ]
  },
  "lqr": {
-  "instrument_hash": "0a753b7d0d5e7562d0b05589f0ce7643ffa4f5e1be990f9abead9d8b41d753b8",
-  "version": "0.1.1",
+  "instrument_hash": "943a210fef773dc6960268eefc5be2259afee2dc7f4d532e8fb610b54777800c",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "double integrator $Q = I$, $R = 1$, closed form $K = [1, \\sqrt{3}]$, $P = [[\\sqrt{3}, 1], [1, \\sqrt{3}]]$, poles $-\\sqrt{3}/2 \\pm j/2$ ($\\omega_n = 1$, $\\zeta = \\sqrt{3}/2$); rel $10^{-9}$: solver converges to round-off",
@@ -11811,7 +11811,7 @@
      "design_ok": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.315,
+    "duration_s": 0.216,
     "error": null
    },
    {
@@ -11975,7 +11975,7 @@
      "riccati_residual_rel": 1.9881945294555627e-17
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -12038,14 +12038,14 @@
      "design_ok": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "material": {
-  "instrument_hash": "a5b48a7cf1212a8159a2887e343e3435efea54ea1a95515db12f81674d1240d3",
-  "version": "0.1.1",
+  "instrument_hash": "05c6e9a7ab4446807f15bdd2ebb2a17303051183990c95402cf371fd21c8a13d",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "library read-back: AISI 301 full hard, A basis, L: MIL-HDBK-5J Table 2.7.1.0(b) p. 2-223 prints $F_{tu}$ 174 ksi, $E$ $26.0 \\times 10^{3}$ ksi, $\\mu$ 0.27, $w$ 0.286 $\\mathrm{lb/in^3}$; exact conversion",
@@ -12092,7 +12092,7 @@
      "source.statement": "Cover: 'DISTRIBUTION STATEMENT A. Approved for public release; distribution is unlimited.' Work of the US Government."
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.375,
+    "duration_s": 0.436,
     "error": null
    },
    {
@@ -12127,11 +12127,11 @@
      "values.yield.where": "Table 3.6.2.0(c1), p. 3-267 (PDF p. 569)"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.021,
+    "duration_s": 0.023,
     "error": null
    },
    {
-    "name": "library read-back: Ti-6Al-4V annealed sheet and 7075-T6 sheet, MIL-HDBK-5J Tables 5.4.1.0(b) p. 5-53 ($E$ $16.0 \\times 10^{3}$ ksi, $F_{ty}$ A L 126 ksi) and 3.7.6.0(b1) p. 3-371",
+    "name": "library read-back: Ti-6Al-4V annealed sheet, MIL-HDBK-5J Table 5.4.1.0(b) p. 5-53 ($E$ $16.0 \\times 10^{3}$ ksi, $F_{ty}$ A L 126 ksi)",
     "expect": {
      "E_GPa": {
       "value": 110.31611669069378,
@@ -12158,7 +12158,7 @@
      "values.E.where": "Table 5.4.1.0(b), p. 5-53 (PDF p. 945)"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -12184,7 +12184,7 @@
      "values.yield.printed": 71
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.027,
     "error": null
    },
    {
@@ -12205,7 +12205,7 @@
      "fatigue.basquin_k": 9.84
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.027,
     "error": null
    },
    {
@@ -12269,7 +12269,7 @@
      "ok": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -12296,7 +12296,7 @@
      "design.endurance_MPa": 81.38921700489577
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -12372,7 +12372,7 @@
      "design.endurance_MPa": 84.12764593069242
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.021,
     "error": null
    },
    {
@@ -12398,7 +12398,7 @@
      "design.endurance_MPa": 90.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -12420,14 +12420,14 @@
      "k_size": 0.8576658821822056
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.024,
     "error": null
    }
   ]
  },
  "measure": {
-  "instrument_hash": "d04b4d3c88d11fc53a37f9dc97e120e091fb026a1c19058a03605e8f267b2634",
-  "version": "0.1.1",
+  "instrument_hash": "9ad92021376ec964d2a3d0d7f409f154da7e61b30febd5633232ae203b584686",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "random, a linear oscillator $f_n$ 13.3 Hz, $\\zeta$ 0.014, gain 0.93 (exact lsim response to band-limited noise, 100 s at 1024 Hz), 32 s Hann segments: the single-mode fit gives $f_n$ to $10^{-3}$, $\\zeta$ to 3 % (the Hann main lobe, 0.047 Hz, smooths a 0.37 Hz-wide peak: about +1 % bias, 0.3 % scatter over seeds), gain to 1 %; the peak of $|R|$ is at $f_n \\sqrt{1 - 2\\zeta^2} = 13.2974\\,\\mathrm{Hz}$ to 0.01 Hz (a third of a bin), the half-power damping to 5 %",
@@ -12464,15 +12464,15 @@
     "run": "r0001",
     "values": {
      "fit.f_n_Hz": 13.300045854446248,
-     "fit.zeta": 0.01421606339634181,
-     "fit.gain": 0.9328911303133559,
-     "peak_frequency_Hz": 13.293814425444426,
-     "half_power_zeta": 0.014361067711624013,
+     "fit.zeta": 0.014216063396341797,
+     "fit.gain": 0.9328911303133557,
+     "peak_frequency_Hz": 13.293814425444427,
+     "half_power_zeta": 0.01436106771162401,
      "coherence_at_peak": 0.9898666203129629,
-     "base_rms_mps2": 0.2999999999999988
+     "base_rms_mps2": 0.29999999999999905
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.183,
+    "duration_s": 0.335,
     "error": null
    },
    {
@@ -12498,13 +12498,13 @@
     "status": "ok",
     "run": "r0002",
     "values": {
-     "fit.f_n_Hz": 18.000045848324774,
-     "fit.zeta": 0.03008228401339978,
-     "fit.gain": 1.1998103993542109,
-     "half_power_zeta": 0.03011993241177006
+     "fit.f_n_Hz": 18.00004584832477,
+     "fit.zeta": 0.030082284013400584,
+     "fit.gain": 1.1998103993542337,
+     "half_power_zeta": 0.03011993241176996
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.121,
+    "duration_s": 0.094,
     "error": null
    },
    {
@@ -12549,17 +12549,17 @@
     "run": "r0003",
     "values": {
      "f_max_Hz": 15.996340172857106,
-     "sweep_rate_Hz_per_min": 1.1699981250631803,
-     "base_rms_mps2": 0.12020815095004676,
-     "probe.up_10p5.rel_disp_amp_mm": 0.05948941824130544,
-     "peak_mean_Hz": 13.299997436503535,
-     "up.peak_mm": 0.8009637635578488,
-     "down.peak_mm": 0.8050481807095703,
+     "sweep_rate_Hz_per_min": 1.1699981250632,
+     "base_rms_mps2": 0.12020815095004653,
+     "probe.up_10p5.rel_disp_amp_mm": 0.05948941824130858,
+     "peak_mean_Hz": 13.299997436503538,
+     "up.peak_mm": 0.800963763557846,
+     "down.peak_mm": 0.805048180709568,
      "jump_up_Hz": null,
      "jump_down_Hz": null
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.722,
+    "duration_s": 0.601,
     "error": null
    },
    {
@@ -12593,15 +12593,15 @@
     "status": "ok",
     "run": "r0004",
     "values": {
-     "jump_up_Hz": 14.200000854506023,
-     "jump_down_Hz": 13.599998291023063,
+     "jump_up_Hz": 14.200000854506015,
+     "jump_down_Hz": 13.599998291023065,
      "up.peak_mm": 1.000001732841815,
-     "up.jump_to_mm": 0.3000001513046748,
-     "down.jump_to_mm": 1.0000008179517146,
-     "down.jump_from_mm": 0.300000061189865
+     "up.jump_to_mm": 0.3000001513046759,
+     "down.jump_to_mm": 1.0000008179517101,
+     "down.jump_from_mm": 0.30000006118986444
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.339,
+    "duration_s": 0.275,
     "error": null
    },
    {
@@ -12627,19 +12627,19 @@
     "run": "r0005",
     "values": {
      "levels": 4,
-     "frequency_Hz": 13.000003162091927,
-     "steps.l03.base_accel_rms_mps2": 0.19999999993903236,
-     "steps.l03.rel_disp_amp_mm": 0.7194415584749834
+     "frequency_Hz": 13.000003162091925,
+     "steps.l03.base_accel_rms_mps2": 0.19999999993903256,
+     "steps.l03.rel_disp_amp_mm": 0.7194415584749843
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.069,
+    "duration_s": 0.051,
     "error": null
    }
   ]
  },
  "modal_chain": {
-  "instrument_hash": "b5110c7e4369729a2ca26c5f613bef751443d7edce202de90a597541954b8275",
-  "version": "0.1.1",
+  "instrument_hash": "f8b589106f2abbb5eceb7be4e70316a225f955d0994b84be081c244aa0df3a5a",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "uniform fixed-fixed $n = 5$, $k$ = 1000 N/m, $m$ = 1 kg: $\\omega_j = 2\\sqrt{k/m}\\,\\sin(j\\pi/(2(n+1)))$ (closed form); shape $\\sin(ij\\pi/(n+1))$ gives $m_{eff,1} = 2m\\cot^2(\\pi/12)/(n+1)$, $m_{eff,2} = 0$ by symmetry; rel $10^{-9}$",
@@ -12683,7 +12683,7 @@
      "checks_ok": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.993,
+    "duration_s": 0.214,
     "error": null
    },
    {
@@ -12714,7 +12714,7 @@
      "checks_ok": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.047,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -12756,7 +12756,7 @@
      "effective_mass_sum_kg": 7.999999999999999
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.021,
     "error": null
    },
    {
@@ -12798,7 +12798,7 @@
      "mode_shapes.0.0": 0.6180339887498947
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -12825,7 +12825,7 @@
      "effective_mass_sum_kg": 2.9999999999999996
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -12861,7 +12861,7 @@
      "effective_mass_kg.1": 1.1093356479670479e-31
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.027,
     "error": null
    },
    {
@@ -12902,14 +12902,14 @@
      "effective_mass_sum_kg": 3.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "molecule": {
-  "instrument_hash": "af05b35eeb646ca4dca5f19bd0d8e9ccfdeeff4a558607fc806d239538759440",
-  "version": "0.1.1",
+  "instrument_hash": "ad218d6f9599c0196937d7f5bad22cd5bd01005cf0e4c94724c18c7307238c45",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "aspirin: $\\mathrm{C_9H_8O_4}$, 180.159 g/mol, 180.042259 Da",
@@ -12934,7 +12934,7 @@
      "exact_mass": 180.04225874399998
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.255,
+    "duration_s": 0.201,
     "error": null
    },
    {
@@ -12960,17 +12960,17 @@
      "exact_mass": 194.080375584
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "molecule3d": {
-  "instrument_hash": "2ebfc9143b071122c8e9e1d13186e2f55e5720421cb9f94e0aa782dff862c9f6",
-  "version": "0.1.0",
+  "instrument_hash": "760c7b704840a752e94688db1f362a795ed3293493560605086f1cebeeb802d5",
+  "version": "0.2.0",
   "cases": [
    {
-    "name": "ethane: the C-C bond is a single bond, 1.50-1.55 \u00c5 after MMFF94; 8 atoms with hydrogens",
+    "name": "ethane: the C-C bond is a single bond, 1.50-1.55 \u00c5 after relaxing; 8 atoms with hydrogens",
     "expect": {
      "atoms": {
       "equals": 8
@@ -12984,10 +12984,10 @@
     "run": "r0001",
     "values": {
      "atoms": 8,
-     "heavy_bond_min": 1.5274792458062634
+     "heavy_bond_min": 1.5274792458062625
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.139,
+    "duration_s": 0.198,
     "error": null
    },
    {
@@ -13008,19 +13008,128 @@
     "status": "ok",
     "run": "r0002",
     "values": {
-     "planarity_rms": 1.0108921224326825e-08,
-     "heavy_bond_min": 1.4025377442814229,
-     "heavy_bond_max": 1.4025377461529416
+     "planarity_rms": 1.0110638786473116e-08,
+     "heavy_bond_min": 1.4025377442814009,
+     "heavy_bond_max": 1.4025377461529467
     },
     "sandbox": "macos-seatbelt",
     "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "ethene: C=C 1.339 \u00c5, within 0.02 \u00c5 (NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov), experimental geometry; its source: Herzberg 1966); 6 atoms with hydrogens",
+    "expect": {
+     "atoms": {
+      "equals": 6
+     },
+     "heavy_bond_min": {
+      "min": 1.319,
+      "max": 1.359
+     },
+     "heavy_bond_max": {
+      "min": 1.319,
+      "max": 1.359
+     }
+    },
+    "status": "ok",
+    "run": "r0003",
+    "values": {
+     "atoms": 6,
+     "heavy_bond_min": 1.3384625335718285,
+     "heavy_bond_max": 1.3384625335718285
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "ethyne: C\u2261C 1.203 \u00c5, within 0.02 \u00c5 (NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov), experimental geometry; its source: Kuchitsu 1998); 4 atoms with hydrogens",
+    "expect": {
+     "atoms": {
+      "equals": 4
+     },
+     "heavy_bond_min": {
+      "min": 1.183,
+      "max": 1.223
+     },
+     "heavy_bond_max": {
+      "min": 1.183,
+      "max": 1.223
+     }
+    },
+    "status": "ok",
+    "run": "r0004",
+    "values": {
+     "atoms": 4,
+     "heavy_bond_min": 1.203994154506752,
+     "heavy_bond_max": 1.203994154506752
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "methanol: C-O 1.427 \u00c5, within 0.02 \u00c5 (NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov), experimental geometry; its source: Venkateswarlu and Gordy, J. Chem. Phys. 23 (1955) 1200); 6 atoms with hydrogens",
+    "expect": {
+     "atoms": {
+      "equals": 6
+     },
+     "heavy_bond_min": {
+      "min": 1.407,
+      "max": 1.447
+     },
+     "heavy_bond_max": {
+      "min": 1.407,
+      "max": 1.447
+     }
+    },
+    "status": "ok",
+    "run": "r0005",
+    "values": {
+     "atoms": 6,
+     "heavy_bond_min": 1.4269205035207093,
+     "heavy_bond_max": 1.4269205035207093
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "cyclohexane is a chair, not flat: with the published C-C $r = 1.530$ \u00c5 and C-C-C angle $\\theta = 111.28$\u00b0 (NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov), experimental geometry; its source: Kuchitsu 1998), the carbons sit $h = r\\sqrt{(1/2 + \\cos\\theta)/6} = 0.231$ \u00c5 above and below their mean plane, and that is also their RMS distance from it. Both lengths within 0.02 \u00c5",
+    "expect": {
+     "atoms": {
+      "equals": 18
+     },
+     "planarity_rms": {
+      "min": 0.211,
+      "max": 0.251
+     },
+     "heavy_bond_min": {
+      "min": 1.51,
+      "max": 1.55
+     },
+     "heavy_bond_max": {
+      "min": 1.51,
+      "max": 1.55
+     }
+    },
+    "status": "ok",
+    "run": "r0006",
+    "values": {
+     "atoms": 18,
+     "planarity_rms": 0.24043121932972944,
+     "heavy_bond_min": 1.534937969654303,
+     "heavy_bond_max": 1.5349379727403554
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.022,
     "error": null
    }
   ]
  },
  "motif_scan": {
-  "instrument_hash": "461c217254230b8fb604293ff05443757bbb083b4f49f913c660c6a064b338ae",
-  "version": "0.1.0",
+  "instrument_hash": "262f7e5c32b20ef397ae2befee6971fbe2867511568cedae789943662434c00f",
+  "version": "0.1.1",
   "cases": [
    {
     "name": "exact TATA-box TATAAA at position 6 gives 1 hit with rel_score = 1.0",
@@ -13049,14 +13158,14 @@
      "information_content_bits": 11.973495219433541
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.248,
+    "duration_s": 0.27,
     "error": null
    }
   ]
  },
  "nernst_cell": {
-  "instrument_hash": "63b1b118b4349efef8e24d3ba0cfcafae72e54f5ce76f4964a19618a3ea6297a",
-  "version": "0.1.1",
+  "instrument_hash": "7e1b029de05ff20e9ffadb04d4313e2138c80d09c4fe2abc57c8cedc2d1364e7",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Daniell cell, spec known answer: $\\mathrm{Cu^{2+}/Cu}$ +0.34 V, $\\mathrm{Zn^{2+}/Zn}$ -0.76 V, $n = 2$, 25 \u00b0C $\\to E^0 = 1.10\\,\\mathrm{V}$, $\\Delta G^0 = -nFE^0 = -212.27\\,\\mathrm{kJ/mol}$, $\\log_{10} K = nFE^0/(RT \\ln 10) = 37.19$ (closed forms with exact SI $e$, $k$, $N_A$; rel $10^{-9}$)",
@@ -13096,7 +13205,7 @@
      "spontaneous": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.851,
+    "duration_s": 0.412,
     "error": null
    },
    {
@@ -13164,7 +13273,7 @@
      "spontaneous": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -13200,7 +13309,7 @@
      "spontaneous": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -13323,7 +13432,7 @@
      "thermodynamic_efficiency": 0.8297130995225673
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -13355,7 +13464,7 @@
      "dh_standard_kJ_per_mol": -285.8348825582758
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -13372,14 +13481,14 @@
      "specific_capacity_mAh_per_g": 3861.8848912628087
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "neutral_loss": {
-  "instrument_hash": "68f1c4a340543c75f6e692bec967d57d581f4d4f81081c711cf8f51edea244cd",
-  "version": "0.1.1",
+  "instrument_hash": "c20a2dddc132cbaf1554c33a04fcb012fc2b6de4b0dc100a0456daeb30cb2b02",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "aspirin $\\mathrm{[M-H]^-}$ 179.0350 $\\to$ fragment 137.0244 identifies ketene ($\\mathrm{C_2H_2O}$) loss",
@@ -13398,14 +13507,14 @@
      "top_loss_formula": "C2H2O"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.312,
+    "duration_s": 0.398,
     "error": null
    }
   ]
  },
  "optics": {
-  "instrument_hash": "8495b434052760f1156254b68850c6204f37d910794aa37c76d952d5dd93511d",
-  "version": "0.1.1",
+  "instrument_hash": "be5885d55ba31f0af6400ab857de1d76a8ea6df50a06fa132285727b4ad3af04",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Gaussian beam on a disc: on the axis the fraction is $1 - \\exp(-2R^2/w^2)$ (closed form) for $R/w = 0.5, 1, 2$ ($10^{-9}$); off the axis ($d/w = 0.35, 0.7, 1.4$, $R = w$) the noncentral $\\chi^2$ form against direct polar quadrature of the Gaussian over the disc, 4000 x 8000 cells ($10^{-6}$)",
@@ -13428,7 +13537,7 @@
      "far_fraction": 1.5045833753931283e-36
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.993,
+    "duration_s": 0.633,
     "error": null
    },
    {
@@ -13459,7 +13568,7 @@
      "flux_isotropic": 1.0000000000102949
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.043,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -13484,7 +13593,7 @@
      "thin_beam_off_sphere": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.682,
+    "duration_s": 0.522,
     "error": null
    },
    {
@@ -13513,10 +13622,10 @@
      "fresnel_R_acrylic": 0.038725181851905606,
      "unlit_luminance": 7.7349302342661135,
      "heat_rise_K": 6.074616148545624,
-     "lens_equal": 1.2283696986087567
+     "lens_equal": 1.228369698608757
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -13548,14 +13657,14 @@
      "seen_behind": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "orbit_kepler": {
-  "instrument_hash": "88a30695b07ef51b89192903fedbfd735881c3816d0d70f5790c089d6f1c3069",
-  "version": "0.1.1",
+  "instrument_hash": "6d02894573ae6a43019079b3deb50b0aa4dcfe5c055209ccd87aa069e1a5e3f1",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "circular orbit 400 km above $R$ = 6378.137 km, $GM$ = 398600.4418: closed forms $v = \\sqrt{GM/r} = 7.66856\\,\\mathrm{km/s}$, $T = 2\\pi\\sqrt{r^3/GM}$, $v_{esc} = \\sqrt{2}\\,v$, energy $= -GM/2r$, $h = \\sqrt{GM r}$ (rel $10^{-9}$)",
@@ -13601,7 +13710,7 @@
      "r_mag_km": 6778.137
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.581,
+    "duration_s": 0.193,
     "error": null
    },
    {
@@ -13628,7 +13737,7 @@
      "v_mag_km_s": 3.0746601054638782
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -13684,7 +13793,7 @@
      "roundtrip_rel_error": 2.717689147680559e-16
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -13712,11 +13821,11 @@
     "status": "ok",
     "run": "r0004",
     "values": {
-     "r_end_mag_km": 10000.0,
-     "true_anomaly_end_deg": 119.99999999999999,
+     "r_end_mag_km": 10000.000000000004,
+     "true_anomaly_end_deg": 120.00000000000001,
      "mean_anomaly_end_deg": 61.35211024345884,
-     "energy_rel_change": 1.960853344282743e-15,
-     "h_rel_change": 1.4878037444056968e-16
+     "energy_rel_change": 2.3173721341523323e-15,
+     "h_rel_change": 5.405459440292978e-16
     },
     "sandbox": "macos-seatbelt",
     "duration_s": 0.026,
@@ -13755,7 +13864,7 @@
      "specific_energy_km2_s2": -7.105427357601002e-15
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -13785,14 +13894,14 @@
     "status": "ok",
     "run": "r0006",
     "values": {
-     "turn_angle_deg": 59.99999999999999,
+     "turn_angle_deg": 60.00000000000001,
      "v_infinity_km_s": 7.612608173223869,
      "a_km": -6878.137,
      "true_anomaly_end_deg": 90.0,
      "r_end_mag_km": 20634.410999999996
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.021,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -13847,7 +13956,7 @@
      "raan_deg": 255.27928533439618,
      "e": 0.1712111819541692,
      "argp_deg": 20.06813997300543,
-     "true_anomaly_deg": 28.445804984192044,
+     "true_anomaly_deg": 28.44580498419204,
      "a_km": 8788.081767279667,
      "position_change_km": 5.92918004731714e-12,
      "velocity_change_km_s": 5.65233285126159e-15,
@@ -13861,8 +13970,8 @@
   ]
  },
  "orbit_transfer": {
-  "instrument_hash": "30a07c4985511e688320db8d4afc96d346208aed7011f4626f1ade298d24e1d5",
-  "version": "0.1.1",
+  "instrument_hash": "e12bdc8c38077ae420deb0920ae3e77e0e245c19c0293d760098c9d3e0858509",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Hohmann 300 km to geostationary, vis-viva closed form $\\Delta v_1 = \\sqrt{GM/r_1}(\\sqrt{2 r_2/(r_1+r_2)} - 1)$, $\\Delta v_2 = \\sqrt{GM/r_2}(1 - \\sqrt{2 r_1/(r_1+r_2)})$, $t = \\pi\\sqrt{a^3/GM}$ (textbook: about 3.89 km/s); rel $10^{-6}$",
@@ -13898,7 +14007,7 @@
      "transfer_sma_km": 24421.137
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.579,
+    "duration_s": 0.201,
     "error": null
    },
    {
@@ -13925,7 +14034,7 @@
      "exhaust_speed_m_s": 2941.995
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -13947,7 +14056,7 @@
      "dv_total_m_s": 3803.442644556449
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -13974,7 +14083,7 @@
      "dv_total_m_s": 4255.956731341583
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -14059,7 +14168,7 @@
      "ratio_bielliptic_always_above": 15.581715442036483
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -14117,14 +14226,14 @@
      "propellant_kg": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    }
   ]
  },
  "orf_codon": {
-  "instrument_hash": "182e214f6ca330453839cc2760c963d9f37d3075736e3656f17bc7846638c250",
-  "version": "0.1.1",
+  "instrument_hash": "5f74a68890fa80ac19cb182266e84a76fbac00e71b05ef29765f68a1b0d7a096",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "10-aa poly-Ala ORF (ATG + 9xGCC + TAA) $\\to$ longest_orf_aa 10, 1 ORF, GC3 90.9%",
@@ -14152,14 +14261,14 @@
      "gc_pct": 84.84848484848484
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.3,
+    "duration_s": 0.193,
     "error": null
    }
   ]
  },
  "pdb_parse": {
-  "instrument_hash": "9dd6ef16b09772535291e9229036ba6cc17ea3d88c0b830dd2067640c63b5b0d",
-  "version": "0.1.1",
+  "instrument_hash": "9f3ca45fb112da1dcf040adeb4132d6334e97a0d390f2a6ea6394b595f76a0ab",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "4 CA atoms on a 3.8 \u00c5 square $\\to$ $R_g = 1.9\\sqrt{2} = 2.687006$ \u00c5",
@@ -14187,14 +14296,14 @@
      "radius_of_gyration_A": 2.68700576850888
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.006,
+    "duration_s": 0.245,
     "error": null
    }
   ]
  },
  "pendulum": {
-  "instrument_hash": "f3ae3acce61ff7e79ffd4080c0b21e3cf89c61d9466fd523ab86932a8ef44bde",
-  "version": "0.1.1",
+  "instrument_hash": "b8115790677fca8a3cd3d30ec08d5da9f4be60766e11d237928cefaf0ded7e15",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "small-angle formula $T_0 = 2\\pi\\sqrt{L/g}$: $L = 0.25\\,\\mathrm{m}$ with $g = \\pi^2\\,\\mathrm{m/s^2}$ is exactly 1 s; at $0.1^\\circ$ the ratio is the textbook series $1 + a^2/16 + 11 a^4/3072 = 1.00000019038592$ (closed forms, $10^{-9}$)",
@@ -14220,7 +14329,7 @@
      "natural_frequency_rad_per_s": 6.283185307179586
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.743,
+    "duration_s": 0.355,
     "error": null
    },
    {
@@ -14251,7 +14360,7 @@
      "small_angle_ok": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.027,
     "error": null
    },
    {
@@ -14268,7 +14377,7 @@
      "period_ratio": 1.0731820071493645
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -14340,7 +14449,7 @@
      "energy_final_fraction": 0.9999999999995934
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -14413,7 +14522,7 @@
      "small_angle_ok": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -14439,14 +14548,14 @@
      "quality_factor": 0.25
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    }
   ]
  },
  "peptide_fragments": {
-  "instrument_hash": "0a5ba3273501dc04835895c7277a5b8cf898a7a04c081bbd0865e80792099a83",
-  "version": "0.1.1",
+  "instrument_hash": "5741a28d1e723c3700add2685a94469d45294a15ce148eb906e65dd0cf9474a0",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Gly $b_1$ = $\\mathrm{C_2H_3NO}$ residue + proton, closed form from AME2020 element masses + CODATA 2018 proton (58.028740; textbook 58.0287); $y_1$ of Ala = protonated alanine $\\mathrm{C_3H_8NO_2^+}$ (90.054955; textbook 90.0550); rel $10^{-9}$, float sums only",
@@ -14476,7 +14585,7 @@
      "formula_unmodified": "C5H10N2O3"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.093,
+    "duration_s": 0.335,
     "error": null
    },
    {
@@ -14526,7 +14635,7 @@
      "complement_residual_max_Da": 2.2737367544323206e-13
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -14563,7 +14672,7 @@
      "series_mz.zdot.0": 74.036230866911
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -14589,7 +14698,7 @@
      "modified": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -14627,7 +14736,7 @@
      "ions.3.name": "y2(2+)"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -14683,14 +14792,14 @@
      "ladder": "P.E|P.T.I|D|E"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "ph_speciation": {
-  "instrument_hash": "cdc9c58c6a85a2172720a365cff3bdb94998b03e6021d5dae72b923d4cf07ec7",
-  "version": "0.1.1",
+  "instrument_hash": "0a24b1a87ea26dd72756980afc644b2d8d6a67001632d8cb4710c92240f05e19",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "acetic acid (pKa 4.76) at pH 4.76 $\\to$ charge -0.5, neutral 0.5, $\\beta = \\ln(10)/4 = 0.575646$",
@@ -14721,7 +14830,7 @@
      "logd": 1.6989700043360187
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.986,
+    "duration_s": 0.298,
     "error": null
    },
    {
@@ -14742,14 +14851,14 @@
      "dominant_charge": 0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "phylo_tree": {
-  "instrument_hash": "1a7368064dee3c8191cce186a5e1d7eec0dfd5de81ce4580c6af9ffd9f3db8a6",
-  "version": "0.1.1",
+  "instrument_hash": "2d473b08103ef316c394e7081e672101226d53991c6330f55010166590fb8314",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Jukes-Cantor 1969 closed form: 3 of 10 sites differ, $p = 0.3$, $d = -(3/4)\\ln(0.6) = 0.383119$; $\\mathrm{SE} = \\sqrt{p(1-p)/n}/(1-4p/3) = 0.241523$ (rel $10^{-9}$, exact formula)",
@@ -14780,7 +14889,7 @@
      "nj_tree_length": 0.3831192178244929
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.267,
+    "duration_s": 0.788,
     "error": null
    },
    {
@@ -14815,7 +14924,7 @@
      "ts_tv_ratio": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -14885,7 +14994,7 @@
      "ultrametric": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -14935,7 +15044,7 @@
      "upgma_newick": "((a:1,b:1):2,(c:2,d:2):1);"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -15010,14 +15119,14 @@
      "ultrametric": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.024,
     "error": null
    }
   ]
  },
  "plate_bending": {
-  "instrument_hash": "547deffc174e991ee481383388c05a8b53277ef4eed4f7b4a021b3206cd68b73",
-  "version": "0.1.1",
+  "instrument_hash": "bba5592b69a27d77a47bacab868528862db2660e3e2b3a6327bb363a74fd3489",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Timoshenko & Woinowsky-Krieger, Theory of Plates and Shells, SS plate uniform load table, $b/a=1$, $\\nu=0.3$: $\\alpha=0.00406$, $\\beta=\\beta_1=0.0479$, corner $n=0.065$ (tol = half a unit in the table's last digit); $D = E h^3/(12(1-\\nu^2))$ closed form rel $10^{-9}$",
@@ -15053,7 +15162,7 @@
      "flexural_rigidity_N_m": 18315.018315018315
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.645,
+    "duration_s": 0.757,
     "error": null
    },
    {
@@ -15077,10 +15186,10 @@
     "values": {
      "deflection_coeff": 0.010128663055205721,
      "moment_coeff_short_span": 0.10168308510456221,
-     "moment_coeff_long_span": 0.046350296241669676
+     "moment_coeff_long_span": 0.04635029624166968
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.067,
+    "duration_s": 0.07,
     "error": null
    },
    {
@@ -15102,12 +15211,12 @@
     "status": "ok",
     "run": "r0003",
     "values": {
-     "deflection_coeff": 0.013020833333290741,
-     "moment_coeff_short_span": 0.12499999902432488,
-     "moment_coeff_long_span": 0.03749999677249599
+     "deflection_coeff": 0.013020833333290738,
+     "moment_coeff_short_span": 0.12499999902432483,
+     "moment_coeff_long_span": 0.03749999677249597
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.194,
+    "duration_s": 0.166,
     "error": null
    },
    {
@@ -15160,14 +15269,14 @@
      "moment_coeff_short_span": null
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.212,
+    "duration_s": 0.151,
     "error": null
    }
   ]
  },
  "plddt_analyze": {
-  "instrument_hash": "b3b6c7d6eed5e4b6ce4f94420846007c32e383ee9a4bec27cee5d4356fcbbd8b",
-  "version": "0.1.1",
+  "instrument_hash": "b5edf61b9666b73e137d04c4c388b0bf53716b8fef7edf1d6f4f682d5d3306b7",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "6 residues [95,92,78,42,35,85] $\\to$ mean 71.167, 33.33% disordered, 1 disordered span",
@@ -15201,14 +15310,14 @@
      "confident_domain_count": 2
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.98,
+    "duration_s": 0.267,
     "error": null
    }
   ]
  },
  "plot": {
-  "instrument_hash": "46104c47f56deed2d904f0047f24549a099472e946f9ad5d49944fd29f127b1a",
-  "version": "0.2.0",
+  "instrument_hash": "46824dfc22207eda9ff39d652b2d26cf03759490268e78edf41470b2fa4d28a4",
+  "version": "0.2.1",
   "cases": [
    {
     "name": "inline data: three points, y from 0 to 4",
@@ -15233,7 +15342,7 @@
      "y_max": 4.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.128,
+    "duration_s": 0.216,
     "error": null
    },
    {
@@ -15264,8 +15373,8 @@
   ]
  },
  "potion": {
-  "instrument_hash": "71d819415f0561f8fa3b1a141c3471d3a4ae3d0535d1624a9088fcb47f4daf0a",
-  "version": "0.1.0",
+  "instrument_hash": "610433537df6d20439f2e2b3dc0980b3cfd71f4f2c57565cb16328ed5046723f",
+  "version": "0.1.1",
   "cases": [
    {
     "name": "aspirin from 1.000 g salicylic acid (138.122 g/mol): 7.240 mmol; 1.000 g aspirin back is a 76.7 % yield",
@@ -15295,14 +15404,14 @@
      "results.3.rows.2.yield": 76.7
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.59,
+    "duration_s": 0.221,
     "error": null
    }
   ]
  },
  "primer_check": {
-  "instrument_hash": "5c515a6a83b59d2acc5bbcb94a0797f0cd2f9abc3bcaa0a7aa9b2487ec8b7f48",
-  "version": "0.1.1",
+  "instrument_hash": "f7d6a59a273de1bc8f5f7a097c9098f7b86428af3892d020e9f1929d19b39d40",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Wallace $2(A+T)+4(G+C)$, Marmur-Doty $64.9+41(\\mathrm{GC}-16.4)/N$, GC % by count: M13 fwd(-20) GTAAAACGACGGCCAGT has A6 C4 G5 T2 $\\to$ 52 degC, 47.0529411765 degC, 9/17 = 52.9411764706 %; last five CCAGT clamp 3; AAAA run 4 (exact arithmetic, rel $10^{-9}$)",
@@ -15340,7 +15449,7 @@
      "forward_max_run_nt": 4
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.183,
+    "duration_s": 0.361,
     "error": null
    },
    {
@@ -15424,7 +15533,7 @@
      "amplicon_gc_pct": 50.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.028,
     "error": null
    },
    {
@@ -15452,7 +15561,7 @@
      "forward_max_run_nt": 5
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.027,
     "error": null
    },
    {
@@ -15495,14 +15604,14 @@
      "all_ok": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.021,
     "error": null
    }
   ]
  },
  "protein_digest": {
-  "instrument_hash": "ac01e1cbf16193d63e14da9e6262c2fb4ef090a86147c1754a927177083e40c2",
-  "version": "0.1.1",
+  "instrument_hash": "19f2a126f22cbf3e3263988eb8b463009c81750ae6b31a499202dedc63701d8a",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "hand count, trypsin with the proline rule: MAKRPGLKFRPSKKEDRAWK cuts to MAK|RPGLK|FRPSK|K|EDR|AWK (R-P and R-P bonds kept); 2 missed cleavages give $6+5+4 = 15$ peptides; masses are hand formulas $\\times$ IUPAC element masses (closed form, rel $10^{-9}$); pieces sum to protein + 5 $\\mathrm{H_2O}$",
@@ -15580,7 +15689,7 @@
      "peptides.2.mz2": 758.450662650896
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.269,
+    "duration_s": 0.346,
     "error": null
    },
    {
@@ -15625,7 +15734,7 @@
      "peptides.0.mz3": 349.5187813935411
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -15672,7 +15781,7 @@
      "mass_balance_residual_Da": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -15733,7 +15842,7 @@
      "mass_balance_residual_Da": -1.1368683772161603e-13
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -15801,7 +15910,7 @@
      "peptides.0.mono_mass_Da": 501.20709221697996
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -15826,7 +15935,7 @@
      "coverage_pct": 50.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.027,
     "error": null
    },
    {
@@ -15847,14 +15956,14 @@
      "protein_mono_mass_Da": 377.17329016461
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.048,
     "error": null
    }
   ]
  },
  "protein_props": {
-  "instrument_hash": "6c14f071281dc81320a34e3b7e486ecb62fa5b1e0c70a42d20f41d2af1ac72d0",
-  "version": "0.1.0",
+  "instrument_hash": "a681ca6abd13131f65b9215f7c4d796ca75f18b9eacd89226a341e3231788363",
+  "version": "0.1.1",
   "cases": [
    {
     "name": "human insulin B-chain (30 aa): MW ~3429.9 Da, ext280 2980/3105, pI ~6.9",
@@ -15889,14 +15998,14 @@
      "isoelectric_point": 6.90374453637795
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.026,
+    "duration_s": 0.286,
     "error": null
    }
   ]
  },
  "qsar_ridge": {
-  "instrument_hash": "d8cf8005fcd58463fb6c6b3e6e9f8ed0ed482677e5e52fdd0ac1b753c8626af0",
-  "version": "0.1.1",
+  "instrument_hash": "7ea24360d22a9c4f1ea1eae8acaaf6695503a11b4b3b93520df1120bdc4331fe",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "exact linear SAR $y = 2x_1 - 3x_2 + 5$ $\\to$ $R^2 = 1.0$, $Q^2_\\mathrm{LOO} = 1.0$, predicts [3,1] = 8.0",
@@ -15922,14 +16031,14 @@
      "first_prediction": 7.999999333333479
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.235,
+    "duration_s": 0.597,
     "error": null
    }
   ]
  },
  "ramachandran": {
-  "instrument_hash": "a7fe25639290e4b85f63259af9cefe820cf1f40b1cc7c1f1a7161a7b799c1005",
-  "version": "0.1.1",
+  "instrument_hash": "870598fe970c1c4f656b05483c919f3e983c449ce963a9dc9556586c933f3208",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "exact analytical 3-residue helix backbone $\\to$ $\\phi = -60^\\circ$, $\\psi = -45^\\circ$, 100% favored helix",
@@ -15964,14 +16073,14 @@
      "helix_pct": 100.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.523,
+    "duration_s": 0.322,
     "error": null
    }
   ]
  },
  "reaction_network": {
-  "instrument_hash": "561ddbd2772e3a09c2c3ec8ba83a193612d778b08bc92f723746d62b800a51b9",
-  "version": "0.1.1",
+  "instrument_hash": "2b3330fb0bc59b678d4370bf240816f155bf465d1560a7ce91e0f0feffe50d78",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "first order $A \\to B$, $k = 0.3$ /s, $A_0 = 1$ M: $[A](10\\,\\mathrm{s}) = \\exp(-3)$, $[B] = 1 - \\exp(-3)$, half-life $\\ln 2/k$ (closed form, rel $10^{-6}$)",
@@ -16001,7 +16110,7 @@
      "mass_balance_drift_rel": 6.661338147750935e-16
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.141,
+    "duration_s": 0.382,
     "error": null
    },
    {
@@ -16032,7 +16141,7 @@
      "final_mol_per_L.B": 0.013385094138647583
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -16063,7 +16172,7 @@
      "steady": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.021,
     "error": null
    },
    {
@@ -16099,7 +16208,7 @@
      "conserved.0.final_mol_per_L": 1.0000000000000002
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.079,
     "error": null
    },
    {
@@ -16139,7 +16248,7 @@
      "mass_balance_drift_rel": 4.440892098500626e-16
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -16164,13 +16273,13 @@
     "status": "ok",
     "run": "r0006",
     "values": {
-     "peak_time_s.B": 0.0009211261537799966,
+     "peak_time_s.B": 0.0009211261537799964,
      "peak_mol_per_L.B": 0.9990792979526875,
-     "final_mol_per_L.B": 0.006738620861172996,
+     "final_mol_per_L.B": 0.006738620861172992,
      "stiffness_index": 50005.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.05,
+    "duration_s": 0.045,
     "error": null
    },
    {
@@ -16191,7 +16300,7 @@
      "mass_balance_drift_rel": null
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.027,
     "error": null
    },
    {
@@ -16222,14 +16331,14 @@
      "conserved.0.drift_rel": 1.0210499112768386e-11
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "resolving_power": {
-  "instrument_hash": "7f8ddf3100b699a79880b3e4f97e9a4175db63aa92566a99fa68d3fdeab31a03",
-  "version": "0.1.1",
+  "instrument_hash": "52c72a633e7bac5a335bf457ecbc1a8ca42d7df66bfaf5209a9e7fcdb50a1868",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "CO vs $\\mathrm{N_2}$ from AME2016 masses (C 12, O 15.99491461957, N 14.00307400443): $R = \\bar{m} / \\Delta m = 2492.6$ (closed form, $10^{-9}$); Gaussian 10 % valley factor $\\sqrt{\\ln 20 / \\ln 2}$",
@@ -16260,7 +16369,7 @@
      "required_resolving_power_10pct_valley": 5181.962087864689
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.244,
+    "duration_s": 1.104,
     "error": null
    },
    {
@@ -16292,7 +16401,7 @@
      "apex_mz": 500.0000000000281
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -16391,7 +16500,7 @@
      "fwhm_mDa": 11.428571428571429
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -16413,7 +16522,7 @@
      "resolving_power": 8048.396444587776
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -16430,14 +16539,14 @@
      "resolving_power": 250000.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.052,
     "error": null
    }
   ]
  },
  "resonator": {
-  "instrument_hash": "70a015e42661bb5f89044a94789b61c6dd202943a8de6b446f7aeb116482a3a6",
-  "version": "0.1.1",
+  "instrument_hash": "5b0af57239794838f50a9a41fcc3c6a564ef23a3db9ac2a3a79f35a974d6e8c1",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "tuned, matched damping: $P = m A^2 / (16 \\zeta \\omega_n)$ (Williams and Yates)",
@@ -16453,7 +16562,7 @@
      "power_uW": 198.9436788648692
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.509,
+    "duration_s": 1.341,
     "error": null
    },
    {
@@ -16470,7 +16579,7 @@
      "swing_mm": 0.028660822201662994
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.021,
     "error": null
    },
    {
@@ -16487,14 +16596,14 @@
      "bandwidth_Hz": 0.9875000000000007
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "restriction_map": {
-  "instrument_hash": "ad8d905f4d419bb2ec2ee98c07ce57b1a7ebd08ce1f0412b1a522db6ed460672",
-  "version": "0.1.1",
+  "instrument_hash": "f5a3812719321f0c7cb9ce0021869641a60e17ef5020ccc9baa9d6c974fc9b7f",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "site placement by hand, EcoRI G^AATTC on a linear 50-mer with sites starting at bases 11 and 37: top strand cut after 11 and 37, bottom after 15 and 41 (4-nt 5' overhang AATT); a palindromic site is counted once (2 cuts, not 4); linear $n$ cuts give $n + 1 = 3$ fragments of 11, 26, 13 bp summing to 50 (exact counts)",
@@ -16577,7 +16686,7 @@
      "single_cutters": []
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.056,
+    "duration_s": 1.136,
     "error": null
    },
    {
@@ -16621,7 +16730,7 @@
      ]
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.029,
     "error": null
    },
    {
@@ -16677,7 +16786,7 @@
      ]
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -16713,7 +16822,7 @@
      ]
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -16853,7 +16962,7 @@
      ]
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -16951,7 +17060,7 @@
      ]
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -17023,7 +17132,7 @@
      "sum_fragments_bp": 52
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.027,
     "error": null
    },
    {
@@ -17093,7 +17202,7 @@
      "sum_fragments_bp": 20
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -17181,7 +17290,7 @@
      "sum_fragments_bp": 54
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -17321,7 +17430,7 @@
      ]
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -17393,7 +17502,7 @@
      ]
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -17457,14 +17566,14 @@
      "sum_fragments_bp": 33
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    }
   ]
  },
  "rigid_body_spin": {
-  "instrument_hash": "f4b37e44307694e5b61518556256b094bb173e0655f7d6a08fa8c6d1b4e2bc43",
-  "version": "0.1.1",
+  "instrument_hash": "305eac56ba421334136ee646b24f854d2b4ced55ec6131111f456b3c74082b5f",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "axisymmetric body $I=(2,2,3)$, $\\omega=(0.1,0,1)$: body-frame precession $(I_3-I_1)/I_1 \\cdot \\omega_3 = 0.5$ rad/s, period $4\\pi$; after two periods ($8\\pi$ s) $\\omega$ returns to its start (Goldstein, free symmetric top). RK4 tolerance $10^{-8}$ at $h = 2.5 \\times 10^{-4}$ s",
@@ -17528,7 +17637,7 @@
      "angular_momentum_drift_rel": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.276,
+    "duration_s": 0.392,
     "error": null
    },
    {
@@ -17578,7 +17687,7 @@
      "regime": "sphere"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.054,
     "error": null
    },
    {
@@ -17691,7 +17800,7 @@
      "stability.axis_2.kind": "unstable",
      "omega0_rad_per_s": 1.0000499987500624,
      "stability.axis_2.rate_closed_rad_per_s": 0.5773791359814335,
-     "stability.axis_2.rate_measured_rad_per_s": 0.5773915000749412,
+     "stability.axis_2.rate_measured_rad_per_s": 0.5773915000749409,
      "stability.axis_2.amplification": 161950.43052985903,
      "stability.axis_1.kind": "stable",
      "stability.axis_1.rate_measured_rad_per_s": 0.5773791359811095,
@@ -17702,7 +17811,7 @@
      "energy_drift_rel": 1.6872859045445562e-14
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.048,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -17751,13 +17860,13 @@
      "I3_kg_m2": 0.005000000000000001,
      "unstable_axis": 2,
      "stability.axis_2.rate_closed_rad_per_s": 5.999999999999998,
-     "stability.axis_2.rate_measured_rad_per_s": 5.999999522533922,
+     "stability.axis_2.rate_measured_rad_per_s": 5.999999522533925,
      "spin_stable": true,
      "energy_J": 1.0000000000000002,
      "omega_max_change_rad_per_s": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.047,
+    "duration_s": 0.049,
     "error": null
    },
    {
@@ -17843,7 +17952,7 @@
      "angular_momentum_kg_m2_per_s": 2.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.045,
+    "duration_s": 0.046,
     "error": null
    },
    {
@@ -17887,14 +17996,14 @@
      "stability.axis_3.kind": "stable"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.052,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "sasa": {
-  "instrument_hash": "1ec167b344586d4dd05ee21567424440862cf326cfe29f96a21fbb77d9ec8291",
-  "version": "0.1.1",
+  "instrument_hash": "cb47120d70bac801ce2c725381039395d9ba1b786323710e4164743d9bad0ba4",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "closed form: isolated C atom ($r$ 1.7 \u00c5, probe 1.4 \u00c5) exposes $4\\pi(r + 1.4)^2 = 120.763$ $\\AA^2$; rel $10^{-9}$ (every point is exposed, no counting error)",
@@ -17924,7 +18033,7 @@
      "n_atoms": 1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.995,
+    "duration_s": 0.45,
     "error": null
    },
    {
@@ -17956,7 +18065,7 @@
      "mean_relative_accessibility": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -17992,7 +18101,7 @@
      "n_buried_residues": 0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -18014,7 +18123,7 @@
      "total_sasa_A2": 128.67963509103794
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.048,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -18044,14 +18153,14 @@
      "converged": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.023,
     "error": null
    }
   ]
  },
  "seq_align": {
-  "instrument_hash": "32b0187e73128ea831cd41b51d98c48fb4e29ab112ea11dabfdb69ca2d6b6803",
-  "version": "0.1.1",
+  "instrument_hash": "21dc66c723877000fa946fb7bee720442eb07b3b61e061b2308e8d6edf9c9886",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "identical protein PAWHEAE global BLOSUM62 $\\to$ score 44, 100% identity",
@@ -18075,7 +18184,7 @@
      "cigar": "7M"
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.133,
+    "duration_s": 0.492,
     "error": null
    },
    {
@@ -18106,8 +18215,8 @@
   ]
  },
  "servo_control": {
-  "instrument_hash": "1e72852f85afd85f128519710b9bb97ebfba01d3a0e9ccb8f96e3ce1cffff1a4",
-  "version": "0.1.1",
+  "instrument_hash": "ee80c60863bd0f2b0c778f40dddd79b1ffd8b6bf03aaf5e287fbd8ba5c7d9a36",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "critically damped PD ($J = 1$, kp=100, kd=20 $\\to \\omega_n = 10$, $\\zeta = 1.0$): 0% overshoot, exact settling",
@@ -18138,7 +18247,7 @@
      "steady_state_error_rad": 4.3284225204054394e-08
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.457,
+    "duration_s": 0.191,
     "error": null
    },
    {
@@ -18160,14 +18269,14 @@
      "overshoot_pct": 16.303306516665806
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "smiles_graph": {
-  "instrument_hash": "a7337478cb68c6ad107001d4b817c4dcc3885f9cc9f009e7a816e082cd47b884",
-  "version": "0.1.1",
+  "instrument_hash": "a88478a993d7d6d985fbac3d840ad165020b10be01e42668adeb7530df8f211d",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "aspirin CC(=O)Oc1ccccc1C(=O)O: $\\mathrm{C_9H_8O_4}$, 180.042259 Da, RDBE 6, 1 ring, TPSA 63.60 \u00c5\u00b2",
@@ -18209,14 +18318,14 @@
      "tpsa_A2": 63.60000000000001
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.008,
+    "duration_s": 0.322,
     "error": null
    }
   ]
  },
  "solid": {
-  "instrument_hash": "bfa3e8360c3e6febea59460dce2325f9118949c6cac30643adbb7f9c9a5c33ea",
-  "version": "0.2.1",
+  "instrument_hash": "5dcde2a842d9b8916e2263e8d4042b22f011deaa048bc72ea7cab3443757ec4b",
+  "version": "0.2.2",
   "cases": [
    {
     "name": "box $40 \\times 20 \\times 10$ mm, 2.70 $\\mathrm{g/cm^3}$: $V = 8000\\,\\mathrm{mm^3}$, $A = 2800\\,\\mathrm{mm^2}$, centroid (20, 10, 5), mass 21.6 g",
@@ -18280,7 +18389,7 @@
      "scene_meshes": 1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 5.349,
+    "duration_s": 2.453,
     "error": null
    },
    {
@@ -18332,7 +18441,7 @@
      "parts.rod.size_mm.2": 20.000000000000004
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.292,
+    "duration_s": 0.26,
     "error": null
    },
    {
@@ -18369,7 +18478,7 @@
      "parts.plate.com_mm.2": 5.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.208,
+    "duration_s": 0.494,
     "error": null
    },
    {
@@ -18449,7 +18558,7 @@
      "step_bodies": 2
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.355,
+    "duration_s": 0.315,
     "error": null
    },
    {
@@ -18486,7 +18595,7 @@
      "parts.wedge.com_mm.2": 2.5
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.097,
+    "duration_s": 0.074,
     "error": null
    },
    {
@@ -18513,7 +18622,7 @@
      "parts.bar.size_mm.0": 30.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.334,
+    "duration_s": 0.243,
     "error": null
    },
    {
@@ -18555,7 +18664,7 @@
      "parts.half.mass_g": 3.0159289474462025
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.297,
+    "duration_s": 0.25,
     "error": null
    },
    {
@@ -18581,7 +18690,7 @@
      "step_ok": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.402,
+    "duration_s": 0.314,
     "error": null
    },
    {
@@ -18650,14 +18759,14 @@
      "drawing.volume_max_rel_diff": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.495,
+    "duration_s": 0.386,
     "error": null
    }
   ]
  },
  "spectral_match": {
-  "instrument_hash": "ef395ae3d0fb22fc770c2eebeb4faee53925cb27cae96a9773119a97930669e3",
-  "version": "0.1.1",
+  "instrument_hash": "13e24bb02a90d85f9118da913d2b0f9bd99136a0e0d73aade68b6cc6eb2e50b8",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "identical spectra give cosine 1.0 and 100% coverage",
@@ -18683,7 +18792,7 @@
      "intensity_coverage": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.891,
+    "duration_s": 0.362,
     "error": null
    },
    {
@@ -18705,14 +18814,14 @@
      "modified_cosine": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.049,
     "error": null
    }
   ]
  },
  "spectrum_clean": {
-  "instrument_hash": "82b35233443f9b10c61626562c14150b148f2ffefa480d9ef5bc3eedd62e88c7",
-  "version": "0.1.0",
+  "instrument_hash": "ed2f30667b8f7c28fc6213d9e6e0f607fe19547fd55eb67975beb20a705804c6",
+  "version": "0.1.1",
   "cases": [
    {
     "name": "merges split peak, drops noise and precursor ion",
@@ -18737,14 +18846,14 @@
      "total_intensity": 1400.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.734,
+    "duration_s": 0.395,
     "error": null
    }
   ]
  },
  "spectrum_fft": {
-  "instrument_hash": "23d22f5a822d32e9d0dcd8f4a670a21f035f13a2962733ceb9552195433b34e0",
-  "version": "0.1.1",
+  "instrument_hash": "d55069d47a0fcbd9b7f98d5ce4e24dab8c0aba5495ada14c338ae0d2d193f8d5",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "hand-written samples $2.5 \\sin(\\pi n/2)$, 16 points at 1 kHz: tone at $f_s/4 = 250\\,\\mathrm{Hz}$, amplitude 2.5, RMS $2.5/\\sqrt{2}$, mean square $A^2/2 = 3.125$ (definition of a sampled sine; rel $10^{-9}$)",
@@ -18780,7 +18889,7 @@
      "signal_power": 3.125
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.909,
+    "duration_s": 0.262,
     "error": null
    },
    {
@@ -18807,7 +18916,7 @@
      "psd_integral": 21.249999999999993
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -18850,10 +18959,10 @@
      "mean": 1.499999999999999,
      "signal_power": 4.499999999999993,
      "psd_integral": 4.499999999999993,
-     "thd": 8.972108783758697e-17
+     "thd": 8.841042516760538e-17
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.051,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -18894,7 +19003,7 @@
      "peak2_amplitude": 1.0000000000000018
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.076,
+    "duration_s": 0.071,
     "error": null
    },
    {
@@ -18924,14 +19033,14 @@
     "status": "ok",
     "run": "r0005",
     "values": {
-     "fundamental_Hz": 123.40000000016185,
-     "fundamental_amplitude": 1.0000000000000024,
-     "fundamental_phase_deg": 29.999999880673016,
-     "peak2_frequency_Hz": 310.69999997803086,
-     "peak2_amplitude": 0.25000000000000144
+     "fundamental_Hz": 123.39999999201126,
+     "fundamental_amplitude": 0.9999999999999964,
+     "fundamental_phase_deg": 30.000005889941384,
+     "peak2_frequency_Hz": 310.69999999479035,
+     "peak2_amplitude": 0.24999999999999992
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.045,
+    "duration_s": 0.051,
     "error": null
    },
    {
@@ -18982,7 +19091,7 @@
      "rms": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.562,
+    "duration_s": 0.987,
     "error": null
    },
    {
@@ -19014,7 +19123,7 @@
      "fundamental_amplitude": 1.0000008593896976
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.073,
+    "duration_s": 0.07,
     "error": null
    },
    {
@@ -19041,7 +19150,7 @@
      "rms": 0.49953850766958474
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.27,
+    "duration_s": 3.394,
     "error": null
    },
    {
@@ -19119,9 +19228,9 @@
     "run": "r0009",
     "values": {
      "fundamental_Hz": 400.0,
-     "fundamental_amplitude": 1.9999999999998666,
-     "fundamental_rms": 1.4142135623730006,
-     "fundamental_phase_deg": 29.99999999999671,
+     "fundamental_amplitude": 1.9999999999998663,
+     "fundamental_rms": 1.4142135623730003,
+     "fundamental_phase_deg": 29.999999999996703,
      "peak2_frequency_Hz": 1200.0,
      "peak2_amplitude": 0.49999999999991807,
      "harmonic_3_rel": 0.24999999999997588,
@@ -19215,7 +19324,7 @@
      "fundamental_amplitude": 1.4999999999999512,
      "fundamental_phase_deg": 89.99999999999727,
      "peak2_frequency_Hz": 10.0,
-     "peak2_amplitude": 0.29999999999998433,
+     "peak2_amplitude": 0.2999999999999844,
      "harmonic_2_rel": 0.1999999999999959,
      "harmonic_3_rel": 0.10000000000002064,
      "thd": 0.22360679774998454,
@@ -19229,7 +19338,7 @@
      "resolution_Hz": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.028,
     "error": null
    },
    {
@@ -19280,7 +19389,7 @@
      "fundamental_rms": 1.5
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.021,
     "error": null
    },
    {
@@ -19306,14 +19415,14 @@
      "segment_count": 1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.214,
+    "duration_s": 1.641,
     "error": null
    }
   ]
  },
  "spring_design": {
-  "instrument_hash": "1be326cd98f22e9de5049c0e4bb5dd0d2aa316e00134e35c228568ca2172f231",
-  "version": "0.1.1",
+  "instrument_hash": "ca2b70e6d0ef41c9359fa4e8ca740daec86c21a8065bc25e10e4c8d32d65afa7",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "closed forms $k = G d^4/(8 D^3 N_a)$, $K_w = (4C - 1)/(4C - 4) + 0.615/C$, $\\tau = K_w \\cdot 8FD/(\\pi d^3)$: $d = 2$, $D = 16$, $N_a = 10$, $G = 80\\,\\mathrm{GPa}$, $F = 39.0625\\,\\mathrm{N}$ give $k = 3.90625\\,\\mathrm{N/mm}$ and $y = 10\\,\\mathrm{mm}$ exactly, $C = 8$, $K_w = 31/28 + 0.615/8$, $K_B = 34/29$, $K_s = 17/16$, $\\tau = K_w \\cdot 625/\\pi\\,\\mathrm{MPa}$, energy $= k y^2/2 = 0.1953125\\,\\mathrm{J}$ ($10^{-9}$: exact arithmetic)",
@@ -19369,7 +19478,7 @@
      "energy_stored_J": 0.1953125
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.173,
+    "duration_s": 0.29,
     "error": null
    },
    {
@@ -19444,7 +19553,7 @@
      "all_ok": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -19496,7 +19605,7 @@
      "shear_stress_bergstrasser_MPa": 1002.2013615507917
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -19536,7 +19645,7 @@
      "buckles": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -19571,7 +19680,7 @@
      "all_ok": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -19596,7 +19705,7 @@
      "buckles": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -19623,7 +19732,7 @@
      "surge_ratio": 27.976454840372224
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -19640,7 +19749,7 @@
      "surge_frequency_Hz": 139.88227420186112
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.021,
     "error": null
    },
    {
@@ -19661,7 +19770,7 @@
      "all_ok": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -19706,7 +19815,7 @@
      "all_ok": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.023,
     "error": null
    }
   ]
@@ -19758,7 +19867,7 @@
      "w_m_per_s": 1507.739209669031
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.13,
+    "duration_s": 0.482,
     "error": null
    },
    {
@@ -19850,7 +19959,7 @@
      "w_m_per_s": 1240.7133731017252
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -19896,7 +20005,7 @@
      "w_m_per_s": 427.9201722631048
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -19992,7 +20101,7 @@
      "w_m_per_s": 481.9418193079657
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -20084,7 +20193,7 @@
      "w_m_per_s": 502.0055530777927
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -20130,7 +20239,7 @@
      "w_m_per_s": 760.696040754364
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -20177,7 +20286,7 @@
      "p_sat_MPa": 16.52916425260448
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.021,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -20198,7 +20307,7 @@
      "T_sat_K": 584.1494879985282
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -20244,7 +20353,7 @@
      "w_m_per_s": 1067.3694787774248
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -20275,14 +20384,14 @@
      "h_kJ_per_kg": 2375.1240058328026
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "stoich_balance": {
-  "instrument_hash": "4960a8b0965333ba4b2e386695f58afbcca2bb6efb5d9cdacaa28fd7320739e9",
-  "version": "0.1.1",
+  "instrument_hash": "949580cda309a1f33294a64fc254e6c4400f57a64742406caa5d5a17cb57ccf0",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "propane combustion, textbook: $\\mathrm{C_3H_8} + 5\\,\\mathrm{O_2} \\to 3\\,\\mathrm{CO_2} + 4\\,\\mathrm{H_2O}$ (exact integers)",
@@ -20311,7 +20420,7 @@
      "coefficient_sum": 13
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 2.247,
+    "duration_s": 0.469,
     "error": null
    },
    {
@@ -20341,7 +20450,7 @@
      ]
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.111,
     "error": null
    },
    {
@@ -20445,7 +20554,7 @@
      ]
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -20491,7 +20600,7 @@
      "atom_economy_pct": 100.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -20512,7 +20621,7 @@
      "theoretical_yield_g": 18.016126007875492
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -20554,7 +20663,7 @@
      "composition.0.count": 3
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -20588,14 +20697,14 @@
      "charge_per_side": 0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.021,
     "error": null
    }
   ]
  },
  "strip": {
-  "instrument_hash": "97765c1cad2378099c24aa0ca65959e36dbe04533a4aa46a3a05a57a4fc5a129",
-  "version": "0.3.1",
+  "instrument_hash": "637da979150ecc5c5fd6a030b459e3ff15504dc0a47674e903c8aee6c354f596",
+  "version": "0.3.2",
   "cases": [
    {
     "name": "nearly straight clamped strip ($\\Delta l/L = 10^{-4}$): rests at $d/L = (2/\\pi)\\sqrt{\\Delta l/L}$ under the Euler load $4\\pi^2$; the snap passes the first antisymmetric mode, load 80.763 ($kL = 8.9868$); stability (derived in NOTES.md): the constrained second variation of the Euler state has smallest eigenvalue $k_2^2 - 4\\pi^2 = 41.2845$ ($k_2 = 8.98682$, $\\tan(k/2) = k/2$) and the S state the negative of that, with exactly one unstable direction",
@@ -20643,20 +20752,20 @@
     "status": "ok",
     "run": "r0001",
     "values": {
-     "cases.dl_0p01pct.upper_state_d_over_L": 0.006365867875019222,
-     "cases.dl_0p01pct.states.2.axial_force": 39.47957985993834,
-     "cases.dl_0p01pct.states.1.axial_force": 80.76289177820948,
+     "cases.dl_0p01pct.upper_state_d_over_L": 0.0063658678750192245,
+     "cases.dl_0p01pct.states.2.axial_force": 39.47957985993836,
+     "cases.dl_0p01pct.states.1.axial_force": 80.7628917782094,
      "cases.dl_0p01pct.stable_count": 2,
-     "cases.dl_0p01pct.states.0.stability_eigenvalue": 41.2846955076999,
-     "cases.dl_0p01pct.states.2.stability_eigenvalue": 41.284695507759224,
-     "cases.dl_0p01pct.states.1.stability_eigenvalue": -41.277992263726,
+     "cases.dl_0p01pct.states.0.stability_eigenvalue": 41.28469550765633,
+     "cases.dl_0p01pct.states.2.stability_eigenvalue": 41.284695507688824,
+     "cases.dl_0p01pct.states.1.stability_eigenvalue": -41.27799226374062,
      "cases.dl_0p01pct.states.1.unstable_directions": 1,
      "cases.dl_0p01pct.states.0.unstable_directions": 0,
      "cases.dl_0p01pct.states.0.stable": true,
      "cases.dl_0p01pct.states.1.stable": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.469,
+    "duration_s": 0.687,
     "error": null
    },
    {
@@ -20693,16 +20802,16 @@
     "run": "r0002",
     "values": {
      "cases.dl_6p75678pct.upper_state_d_over_L": 0.16194652643312915,
-     "cases.dl_6p75678pct.states.2.axial_force": 40.86408511285936,
-     "cases.dl_6p75678pct.curve.oddness_mismatch": 6.297030934275529e-06,
-     "cases.dl_6p75678pct.curve.energy_vs_force_integral": 4.804621862760871e-06,
+     "cases.dl_6p75678pct.states.2.axial_force": 40.86408511285915,
+     "cases.dl_6p75678pct.curve.oddness_mismatch": 6.297030934168689e-06,
+     "cases.dl_6p75678pct.curve.energy_vs_force_integral": 4.80462186319148e-06,
      "cases.dl_6p75678pct.curve.reaches_upper_state": true,
      "cases.dl_6p75678pct.states.0.stable": true,
      "cases.dl_6p75678pct.states.2.stable": true,
-     "cases.dl_6p75678pct.min_stability_eigenvalue_of_stable_states": 43.05086170876011
+     "cases.dl_6p75678pct.min_stability_eigenvalue_of_stable_states": 43.05086170875868
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.329,
+    "duration_s": 0.285,
     "error": null
    },
    {
@@ -20724,12 +20833,12 @@
     "status": "ok",
     "run": "r0003",
     "values": {
-     "cases.dl_0p01pct.rest_stress_MPa": 12.566089457481871,
+     "cases.dl_0p01pct.rest_stress_MPa": 12.566089457481876,
      "EI_Nm2": 0.00016666666666666666,
      "length_m": 0.1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.192,
+    "duration_s": 0.168,
     "error": null
    },
    {
@@ -20785,29 +20894,29 @@
     "status": "ok",
     "run": "r0004",
     "values": {
-     "cases.dl_0p01pct.path_barrier_from_lower": 0.004122005928527639,
-     "cases.dl_0p01pct.path_barrier_from_upper": 0.004122005928527643,
-     "cases.dl_0p01pct.curve_energy_peak_above_lower": 0.004121924103061315,
-     "cases.dl_0p01pct.path_saddle.axial_force": 80.73152300747279,
+     "cases.dl_0p01pct.path_barrier_from_lower": 0.00412200592852764,
+     "cases.dl_0p01pct.path_barrier_from_upper": 0.00412200592852764,
+     "cases.dl_0p01pct.curve_energy_peak_above_lower": 0.004121924103061314,
+     "cases.dl_0p01pct.path_saddle.axial_force": 80.73152300747269,
      "cases.dl_0p01pct.path_saddle.unstable_directions": 1,
-     "cases.dl_0p01pct.path_saddle.stability_eigenvalue": -41.24662953162275,
-     "cases.dl_0p01pct.curve.oddness_mismatch": 0.00017470264629740095,
-     "cases.dl_0p01pct.curve.energy_vs_force_integral": 3.511845993482436e-06,
+     "cases.dl_0p01pct.path_saddle.stability_eigenvalue": -41.24662953170511,
+     "cases.dl_0p01pct.curve.oddness_mismatch": 0.000174702646302474,
+     "cases.dl_0p01pct.curve.energy_vs_force_integral": 3.5118459897736713e-06,
      "cases.dl_0p01pct.curve.reaches_upper_state": true,
      "cases.dl_0p01pct.curve.reaches_margin_below": true,
      "cases.dl_0p01pct.curve.reaches_margin_above": true,
-     "cases.dl_0p01pct.curve.beyond_lower_state_d_over_L": 0.0003217363229294128,
-     "cases.dl_0p01pct.curve.beyond_upper_state_d_over_L": 0.00031988400894228386
+     "cases.dl_0p01pct.curve.beyond_lower_state_d_over_L": 0.00032173632292941713,
+     "cases.dl_0p01pct.curve.beyond_upper_state_d_over_L": 0.00031988400894228906
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.231,
+    "duration_s": 0.196,
     "error": null
    }
   ]
  },
  "surface_finish": {
-  "instrument_hash": "a95c661235e8c7208fac35b3a81b6df6265c46bcb95c249f499185b3863eaef6",
-  "version": "0.1.1",
+  "instrument_hash": "3f9826494337cc34519352137b4ded32047e7f546ca19c3282fddea490d46a47",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "smooth surface gives $R_a = 0$, $R_q = 0$, unit normals",
@@ -20832,7 +20941,7 @@
      "normal_unit_error": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.185,
+    "duration_s": 0.222,
     "error": null
    },
    {
@@ -20864,8 +20973,8 @@
   ]
  },
  "thin_film": {
-  "instrument_hash": "7932d7109e61e9b92f109922b5d24ba98488f6b51893786e8e060ba80a3f2f5c",
-  "version": "0.1.1",
+  "instrument_hash": "574452075254f38488ff173854b888df7637116c59faaadfc66829c04e486e8e",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Fresnel, normal incidence, air to glass $n = 1.5$: $R = ((1 - 1.5)/(1 + 1.5))^2 = 0.04$, $T = 0.96$, reflection phase $180^\\circ$ (Hecht, Optics, sec. 4.6); closed form, $10^{-9}$",
@@ -20910,7 +21019,7 @@
      "layer_count": 0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.255,
+    "duration_s": 0.197,
     "error": null
    },
    {
@@ -21016,7 +21125,7 @@
      "T_avg": 0.9574200050390527
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -21050,15 +21159,15 @@
     "status": "ok",
     "run": "r0005",
     "values": {
-     "Rp": 3.081487911019579e-33,
-     "Tp": 1.0000000000000004,
+     "Rp": 0.0,
+     "Tp": 1.0000000000000002,
      "Rs": 0.14792899408284024,
      "brewster_bare_deg": 56.309932474020215,
      "angle_at_Rp_min_deg": 56.309932475561396,
      "Rp_min": 2.6208534314733685e-22
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -21087,7 +21196,7 @@
      "Rs": 0.0920133630455244,
      "Rp": 0.008466458978947489,
      "R_plus_Ts": 1.0,
-     "R_plus_Tp": 1.0000000000000004
+     "R_plus_Tp": 1.0
     },
     "sandbox": "macos-seatbelt",
     "duration_s": 0.026,
@@ -21112,11 +21221,11 @@
     "run": "r0007",
     "values": {
      "Rs": 0.9567604616052785,
-     "Ts": 0.04323953839472138,
+     "Ts": 0.043239538394721305,
      "layer_count": 8
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -21138,7 +21247,7 @@
     "status": "ok",
     "run": "r0008",
     "values": {
-     "Rs": 0.9233716475095782,
+     "Rs": 0.9233716475095785,
      "Rp": 0.9233716475095788,
      "Ts": 0.07662835249042149
     },
@@ -21177,12 +21286,12 @@
     "status": "ok",
     "run": "r0009",
     "values": {
-     "Rs": 0.23845495763659075,
-     "Ts": 0.34225100570841965,
-     "As": 0.4192940366549896,
+     "Rs": 0.23845495763659072,
+     "Ts": 0.3422510057084196,
+     "As": 0.41929403665498965,
      "Rp": 0.14514403534846212,
-     "Tp": 0.3799705277307458,
-     "Ap": 0.4748854369207921
+     "Tp": 0.3799705277307459,
+     "Ap": 0.474885436920792
     },
     "sandbox": "macos-seatbelt",
     "duration_s": 0.026,
@@ -21222,7 +21331,7 @@
      "critical_angle_deg": 41.810314895778596
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -21263,8 +21372,8 @@
   ]
  },
  "tm_score": {
-  "instrument_hash": "61c79276016f329419fcc122d554e4a11f52ca5766a1f09e282b8d6d0397b140",
-  "version": "0.1.1",
+  "instrument_hash": "993957f907677aa7f999270ed128cbc9355cd168f0264b964b74ca5d8457e4f5",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "identical structures, 100 CA (Zhang & Skolnick 2004 definition): TM = 1, RMSD = 0, GDT-TS = GDT-HA = 100, $d_0(100) = 1.24 \\times 85^{1/3} - 1.8$; tol $10^{-9}$ (exact arithmetic)",
@@ -21305,7 +21414,7 @@
      "n_matched": 100
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.671,
+    "duration_s": 0.193,
     "error": null
    },
    {
@@ -21401,7 +21510,7 @@
      "within_8A_pct": 50.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -21428,7 +21537,7 @@
      "d0_A": 5.265543826978281
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -21470,14 +21579,14 @@
      "d0_A": 1.2581029721697832
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "torsion_shaft": {
-  "instrument_hash": "88238bce087f41c23a5e4718f7ff97c5014ec38a2d2675b9eb536e65ba4aa74f",
-  "version": "0.1.1",
+  "instrument_hash": "d7b6d74da92ed0e012eeb1bd4fe8b54a94c2063d67ea3e0a5a8b8cf4f5e15d8b",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "solid shaft closed form (Timoshenko/Gere): $d = 50\\,\\mathrm{mm}$, $L = 1\\,\\mathrm{m}$, $T = 1000\\,\\mathrm{N\\,m}$, $G = 80\\,\\mathrm{GPa} \\to \\tau = 16T/(\\pi d^3) = 40.744\\,\\mathrm{MPa}$, $\\phi = TL/(GJ) = 0.020372\\,\\mathrm{rad}$, $k = GJ/L$, Tresca $\\mathrm{SF} = (S_y/2)/\\tau$; rel $10^{-9}$ (exact arithmetic)",
@@ -21522,7 +21631,7 @@
      "all_ok": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.813,
+    "duration_s": 0.213,
     "error": null
    },
    {
@@ -21554,7 +21663,7 @@
      "torsional_stiffness_Nm_per_rad": 161933.39332928587
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -21586,7 +21695,7 @@
      "total_twist_rad": 0.025330295910584444
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -21652,7 +21761,7 @@
      "total_length_mm": 899.9999999999999
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -21683,14 +21792,14 @@
      "all_ok": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    }
   ]
  },
  "trajectory": {
-  "instrument_hash": "bb228507140ede7a88139b4418542f934a5a89988f062fb6f0995e3968b68879",
-  "version": "0.1.1",
+  "instrument_hash": "f2ec36bc4429e67c5a604120d964e6c30374ac882bea12450c4938af7dc3ccd1",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "vacuum $45^\\circ$ launch at 20 m/s matches exact closed-form range $v_0^2/g$, apex $v_0^2/(4g)$, flight time $\\sqrt{2}\\,v_0/g$",
@@ -21716,7 +21825,7 @@
      "flight_time_s": 2.884192942340764
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.938,
+    "duration_s": 0.375,
     "error": null
    },
    {
@@ -21736,17 +21845,17 @@
      "miss_distance_m": 2.8698786589475024e-11
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.07,
+    "duration_s": 0.05,
     "error": null
    }
   ]
  },
  "transducer": {
-  "instrument_hash": "9d4f468993f9516f1345cd51af252fcba48cca7a1820ca60a9d870c1a2e5d9fb",
-  "version": "0.1.1",
+  "instrument_hash": "1230bfdebad545ff2b0794beb95f8f8525c686dc6becab4b5fe417bd2b698e8c",
+  "version": "0.1.2",
   "cases": [
    {
-    "name": "bare cantilever, static tip-load shape: $K = 3EI/L^3 = 500\\,\\mathrm{N/m}$, effective mass $M_t + \\frac{33}{140} m L$, forcing mass $M_t + \\frac{3}{8} m L$, root stress $3EI/L^3 \\times 1\\,\\mathrm{mm} \\times L \\times (h/2)/I = 30$ MPa per mm (tolerance $10^{-6}$: the stiffness solve's round-off at 240 elements)",
+    "name": "bare cantilever, static tip-load shape: $K = 3EI/L^3 = 500\\,\\mathrm{N/m}$, effective mass $M_t + \\frac{33}{140} m L$, forcing mass $M_t + \\frac{3}{8} m L$, root stress $3EI/L^3 \\times 1\\,\\mathrm{mm} \\times L \\times (h/2)/I = 30$ MPa per mm (tolerance $10^{-6}$)",
     "expect": {
      "stiffness_N_per_m": {
       "value": 500.0,
@@ -21789,7 +21898,7 @@
      "beam_mass_kg": 0.0078000000000000005
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.11,
+    "duration_s": 0.239,
     "error": null
    },
    {
@@ -21811,12 +21920,12 @@
     "status": "ok",
     "run": "r0002",
     "values": {
-     "sc_frequency_Hz": 81.79899303962544,
-     "effective_mass_kg": 0.0019499999999798168,
-     "stiffness_N_per_m": 515.0984736775803
+     "sc_frequency_Hz": 81.79899303962206,
+     "effective_mass_kg": 0.0019499999999798398,
+     "stiffness_N_per_m": 515.0984736775439
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.051,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -21830,10 +21939,10 @@
     "status": "ok",
     "run": "r0003",
     "values": {
-     "sc_frequency_Hz": 32.696652149414405
+     "sc_frequency_Hz": 32.69665214941082
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -21870,7 +21979,7 @@
      "capacitance_F": 2.6562563438400005e-08
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.051,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -21922,11 +22031,11 @@
      "stress_per_mm_bare_MPa": 73.12702250279453
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.045,
+    "duration_s": 0.023,
     "error": null
    },
    {
-    "name": "a PZT-5A bimorph on brass with a 12 g tip mass (geometry and materials as restated, CC BY, in Machu et al., Sensors 21 (2021) 6759, Tables 1-2) wired in parallel: capacitance $2\\varepsilon_{33}^S b L/h_p$ ($4 \\times$ the series value) while the coupling and the short-circuit frequency are the series wiring's (values pinned from this instrument's series run; that run was compared, read only, with the resonances published for this bimorph: within 0.4 %)",
+    "name": "a PZT-5A bimorph on brass with a 12 g tip mass (geometry and materials as restated, CC BY, in Machu et al., Sensors 21 (2021) 6759, Tables 1-2) wired in parallel: capacitance $2\\varepsilon_{33}^S b L/h_p$ ($4 \\times$ the series value) while the coupling and the short-circuit frequency are the series wiring's (the coupling and frequency expected here are this instrument's own results for the series wiring, so this case checks one thing: that parallel wiring multiplies the capacitance by 4 and changes nothing else)",
     "expect": {
      "coupling_k2": {
       "value": 0.11337638545171753,
@@ -21944,12 +22053,12 @@
     "status": "ok",
     "run": "r0006",
     "values": {
-     "coupling_k2": 0.11337638545178286,
-     "sc_frequency_Hz": 45.70315653874233,
+     "coupling_k2": 0.1133763854517708,
+     "sc_frequency_Hz": 45.70315653874651,
      "capacitance_F": 1.6503933646511117e-07
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.049,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -21967,11 +22076,11 @@
     "status": "ok",
     "run": "r0007",
     "values": {
-     "length_m": 0.09044279575488447,
-     "sc_frequency_Hz": 100.00000000003546
+     "length_m": 0.09044279575487826,
+     "sc_frequency_Hz": 100.00000000005807
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.163,
+    "duration_s": 0.14,
     "error": null
    },
    {
@@ -21993,11 +22102,11 @@
      "stress_per_mm_MPa": 20.9302325581395
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.046,
+    "duration_s": 0.022,
     "error": null
    },
    {
-    "name": "PVDF unimorph on steel with a 2.6 g tip mass over its last 4 mm, measured first resonance 18.7 Hz (Sensors 21 (2021) 6759, CC BY: Tables 1 and 2 and section 3.3); the tip mass taken as a point at its centre on a rigid 2 mm arm (tolerance 3 %: the mass's shape is not given; as a point at the end of a 69.9 mm beam it gives 1.4 % lower)",
+    "name": "PVDF unimorph on steel with a 2.6 g tip mass over its last 4 mm, measured first resonance 18.7 Hz (Sensors 21 (2021) 6759, CC BY: Tables 1 and 2 and section 3.3); the tip mass taken as a point at its centre on a rigid 2 mm arm (tolerance 3 %: the mass's shape is not given)",
     "expect": {
      "sc_frequency_Hz": {
       "value": 18.7,
@@ -22007,17 +22116,17 @@
     "status": "ok",
     "run": "r0009",
     "values": {
-     "sc_frequency_Hz": 19.109095097546163
+     "sc_frequency_Hz": 19.109095097546803
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.047,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "transmission_line": {
-  "instrument_hash": "a902a9f8ccf09ae905fec029e4e433ef8448f0fc7f9467a5abd0f08f9c53a2b0",
-  "version": "0.1.1",
+  "instrument_hash": "9ac4bcaa37c2c3261ea74244e83e83a90aa9f7e80370abd29b2ab6921b6eadc3",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Air coax, $D/d = e$: $Z_0 = \\eta_0/(2\\pi)\\,\\ln(D/d) = 59.95849\\,\\Omega$, $\\eta_0 = \\mu_0 c$ (CODATA 2018 $\\mu_0$; Pozar, Microwave Engineering, sec. 2.2); closed form, rel $10^{-9}$",
@@ -22048,7 +22157,7 @@
      "wavelength_mm": 299.792458
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.732,
+    "duration_s": 0.274,
     "error": null
    },
    {
@@ -22070,7 +22179,7 @@
      "velocity_factor": 0.6666666666666666
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -22137,12 +22246,12 @@
      "quarter_wave_z_ohm": 70.71067811865476,
      "vmax_from_load_wavelengths": 0.0,
      "vmin_from_load_wavelengths": 0.25,
-     "stub1_d_wavelengths": 0.15204336199234816,
-     "stub1_short_wavelengths": 0.15204336199234816,
-     "stub2_d_wavelengths": 0.34795663800765186
+     "stub1_d_wavelengths": 0.1520433619923482,
+     "stub1_short_wavelengths": 0.1520433619923482,
+     "stub2_d_wavelengths": 0.3479566380076518
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -22169,7 +22278,7 @@
      "zin_x_ohm": -40.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -22241,7 +22350,7 @@
      "zin_x_ohm": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -22277,7 +22386,7 @@
      "stub_residual_gamma": 6.280369834735098e-16
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.021,
     "error": null
    },
    {
@@ -22304,7 +22413,7 @@
      "length_mm": 21.91599301282143
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.021,
     "error": null
    },
    {
@@ -22326,14 +22435,14 @@
      "z0_ohm": 166.70684310574478
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.021,
     "error": null
    }
   ]
  },
  "truss2d": {
-  "instrument_hash": "a1138a7046e53bc871a5d8d943addccb0f672c48b7f699792bcb2f9ced1a0d6f",
-  "version": "0.1.1",
+  "instrument_hash": "f221c2943317a83e341f9343a125c1a624b86640064a26c66ba2c68ae1420b8e",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "single bar (textbook $N = P$, $\\sigma = P/A$, extension $PL/(EA)$): 10 kN on 2 m, 100 $\\mathrm{mm^2}$, 200 GPa $\\to$ 10 kN, 100 MPa, 1.000 mm; exact, rel $10^{-9}$ roundoff only",
@@ -22374,7 +22483,7 @@
      "worst_utilisation": 0.4
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.435,
+    "duration_s": 0.74,
     "error": null
    },
    {
@@ -22421,7 +22530,7 @@
      "nodes.1.rx_kN": -80.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.021,
     "error": null
    },
    {
@@ -22486,7 +22595,7 @@
      "static_indeterminacy": 0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -22538,7 +22647,7 @@
      "joint_residual_kN": 1.8189894035458565e-14
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.021,
     "error": null
    },
    {
@@ -22574,14 +22683,14 @@
      "static_indeterminacy": 1
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "uncertainty": {
-  "instrument_hash": "ecf1a6dc1b28412a22396f2f8c5deddf4269dbeb2e21d0474d80913952e76a81",
-  "version": "0.1.1",
+  "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "sum $y = a + b$ (GUM eq. 10 closed form): $u = \\sqrt{0.3^2 + 0.4^2} = 0.5$ exactly, $k$ = normal 97.5 % quantile 1.959963984540054 (textbook), rel $10^{-9}$ (finite-difference sensitivity)",
@@ -22616,7 +22725,7 @@
      "mc_agrees": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.639,
+    "duration_s": 0.534,
     "error": null
    },
    {
@@ -22643,7 +22752,7 @@
      "u_c": 0.13416407865012486
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.046,
+    "duration_s": 0.051,
     "error": null
    },
    {
@@ -22670,7 +22779,7 @@
      "contributions.x.sensitivity": 6.000000000003779
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.045,
+    "duration_s": 0.047,
     "error": null
    },
    {
@@ -22694,10 +22803,10 @@
     "values": {
      "y": 3.0,
      "u_c": 0.0,
-     "mc_u": 6.154553521433537e-16
+     "mc_u": 6.154905994803044e-16
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.049,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -22756,7 +22865,7 @@
      "U": 6.0848698445858815
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.051,
+    "duration_s": 0.048,
     "error": null
    },
    {
@@ -22783,7 +22892,7 @@
      "u_c": 1.0000000000013702
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.047,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -22815,7 +22924,7 @@
      "U": 5.552890210380593
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.049,
+    "duration_s": 0.051,
     "error": null
    },
    {
@@ -22842,7 +22951,7 @@
      "k": 4.6040948713499805
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.045,
+    "duration_s": 0.046,
     "error": null
    },
    {
@@ -22873,14 +22982,14 @@
      "mc_agrees": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.051,
+    "duration_s": 0.025,
     "error": null
    }
   ]
  },
  "variant_effect": {
-  "instrument_hash": "0689a2ef814e5b3719df90045623fd5236c69702b1d2bf2ba85c1e218d0fb957",
-  "version": "0.1.1",
+  "instrument_hash": "175694e3ce88bab34c2f348f4916451c2323c99a98a1aa88fc073479ecfbeed1",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "Val$\\to$Glu missense (GTG>GAG): p.Val2Glu, Grantham 121, BLOSUM62 -2",
@@ -22908,7 +23017,7 @@
      "grantham_distance": 121.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.823,
+    "duration_s": 0.218,
     "error": null
    },
    {
@@ -22933,14 +23042,14 @@
      "grantham_distance": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
     "error": null
    }
   ]
  },
  "vle_flash": {
-  "instrument_hash": "e726987e31ba3d1784f0aea3dcc4d4860f6bfda6f9d525725dc508a3b39b9dd8",
-  "version": "0.1.1",
+  "instrument_hash": "2875cfb9b4e9627c69b91aeb1833bc2e7986b6dfa4f1b8abaad5a6d298df94e2",
+  "version": "0.1.2",
   "cases": [
    {
     "name": "pure component, $\\log_{10}$ Antoine in kPa and K ($A = 4$, $B = 600$, $C = 0$) at 100 kPa: closed form $T = B/(A - \\log_{10} P) = 300\\,\\mathrm{K}$ exactly, bubble = dew (rel $10^{-9}$: bisection to neighbouring floats)",
@@ -22971,7 +23080,7 @@
      "pure_boiling_temperature_K.0": 300.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 1.721,
+    "duration_s": 0.299,
     "error": null
    },
    {
@@ -22998,7 +23107,7 @@
      "boiling_range_K": 0.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    },
    {
@@ -23108,7 +23217,7 @@
      "y.0": 0.8695652173913043
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.027,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -23130,7 +23239,7 @@
      "x.0": 0.062499999999999986
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -23218,7 +23327,7 @@
      "material_balance_residual": 4.163336342344337e-17
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.022,
     "error": null
    }
   ]

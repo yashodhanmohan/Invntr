@@ -9,13 +9,13 @@
   "platform": "macos-aarch64"
  },
  "instruments": {
-  "circuit": "0.1.1",
-  "drawing": "0.1.1",
+  "circuit": "0.1.2",
+  "drawing": "0.1.2",
   "dynamics": "0.1.2",
-  "fatigue": "0.1.1",
-  "material": "0.1.1",
-  "solid": "0.2.1",
-  "transducer": "0.1.1"
+  "fatigue": "0.1.2",
+  "material": "0.1.2",
+  "solid": "0.2.2",
+  "transducer": "0.1.2"
  },
  "requirement": {
   "budget_uW": 30,
@@ -186,19 +186,19 @@
  ],
  "readings": {
   "resonance_Hz": {
-   "value": 24.58400000000338,
+   "value": 24.584000000002465,
    "step": "cantilever",
    "reading": "sc_frequency_Hz",
    "ran_here": true
   },
   "coupling_k2": {
-   "value": 0.017319336295178095,
+   "value": 0.01731933629518093,
    "step": "cantilever",
    "reading": "coupling_k2",
    "ran_here": true
   },
   "beam_length_mm": {
-   "value": 38.140877519979654,
+   "value": 38.14087751997931,
    "step": "cantilever",
    "reading": "length_m",
    "ran_here": true
@@ -210,19 +210,19 @@
    "ran_here": true
   },
   "resistor_uW": {
-   "value": 222.31709234180204,
+   "value": 222.3170923418735,
    "step": "healthy",
    "reading": "power_uW",
    "ran_here": true
   },
   "best_load_kohm": {
-   "value": 579.0265579911784,
+   "value": 579.0265574869561,
    "step": "healthy",
    "reading": "best_load_ohm",
    "ran_here": true
   },
   "swing_mm": {
-   "value": 0.8880835736216626,
+   "value": 0.8880835736480497,
    "step": "healthy",
    "reading": "swing_mm",
    "ran_here": true
@@ -240,7 +240,7 @@
    "ran_here": true
   },
   "resistor_slow_uW": {
-   "value": 122.3508644505087,
+   "value": 122.35086447708187,
    "step": "slow",
    "reading": "power_uW",
    "ran_here": true
@@ -252,19 +252,19 @@
    "ran_here": true
   },
   "resistor_fast_uW": {
-   "value": 139.73520213954015,
+   "value": 139.73520209959412,
    "step": "fast",
    "reading": "power_uW",
    "ran_here": true
   },
   "resistor_damped_uW": {
-   "value": 77.18201809432735,
+   "value": 77.18201809434419,
    "step": "damped",
    "reading": "power_uW",
    "ran_here": true
   },
   "resistor_damped_slow_uW": {
-   "value": 59.30274679110299,
+   "value": 59.30274679151905,
    "step": "damped_slow",
    "reading": "power_uW",
    "ran_here": true
@@ -276,13 +276,13 @@
    "ran_here": true
   },
   "tolerance_p5_Hz": {
-   "value": 23.12536972576315,
+   "value": 23.12536972576171,
    "step": "tolerances",
    "reading": "/stats/sc_frequency_Hz/p5",
    "ran_here": true
   },
   "tolerance_p95_Hz": {
-   "value": 25.966972467428224,
+   "value": 25.96697246743003,
    "step": "tolerances",
    "reading": "/stats/sc_frequency_Hz/p95",
    "ran_here": true
@@ -294,7 +294,7 @@
    "ran_here": true
   },
   "fatigue_factor": {
-   "value": 4.587274367177547,
+   "value": 4.587274367177179,
    "step": "fatigue",
    "reading": "governing_factor",
    "ran_here": true
@@ -306,19 +306,19 @@
    "ran_here": true
   },
   "store_uW": {
-   "value": 138.06587598101544,
+   "value": 138.06587598965407,
    "step": "bridge_voltages",
    "reading": "/stats/measures.p_store/max",
    "ran_here": true
   },
   "store_slow_uW": {
-   "value": 75.42694151049534,
+   "value": 75.42694153345866,
    "step": "bridge_slow_voltages",
    "reading": "/stats/measures.p_store/max",
    "ran_here": true
   },
   "store_worst_uW": {
-   "value": 36.06098048073814,
+   "value": 36.06098048105045,
    "step": "bridge_worst_voltages",
    "reading": "/stats/measures.p_store/max",
    "ran_here": true
@@ -344,8 +344,8 @@
  },
  "replay": {
   "platform": "Darwin arm64",
-  "with_admissions_s": 43.3,
-  "seconds": 35.7,
+  "with_admissions_s": 33.9,
+  "seconds": 26.8,
   "steps": 20,
   "agree": 20,
   "differ": 0,
