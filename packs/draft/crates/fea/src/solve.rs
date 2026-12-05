@@ -473,6 +473,9 @@ fn summarise(
     let num: f64 = comps.iter().map(|c| (applied[*c] + reactions[*c]).powi(2)).sum::<f64>().sqrt();
     // Relative to the sum of nodal load magnitudes (balanced loads have no resultant to scale by).
     let den: f64 = f.chunks(2).map(|n| comps.iter().map(|c| n[*c].powi(2)).sum::<f64>().sqrt()).sum();
+    // A reaction component below a billionth of the load is rounding, not a force: two machines
+    // differ in it. It is reported as zero (the equilibrium error above keeps what was computed).
+    let reactions = reactions.map(|r| if den > 0.0 && r.abs() <= crate::convergence::ROUNDING * den { 0.0 } else { r });
     let max_vm = vm.get(ivm).copied().unwrap_or(0.0);
     let ifree = (0..mesh.nodes.len()).filter(|i| !near.get(*i).copied().unwrap_or(false)).max_by(|a, b| vm[*a].total_cmp(&vm[*b]));
     let (free_vm, free_at) = match ifree {

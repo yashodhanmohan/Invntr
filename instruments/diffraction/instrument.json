@@ -1,6 +1,6 @@
 {
  "name": "diffraction",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Fraunhofer (far-field) diffraction at normal incidence by a single slit, a double slit, an $N$-slit grating and a circular aperture: intensity against angle, dark fringes and maxima, missing orders, resolving power $mN$ and the Rayleigh limit, with the pattern as csv. Scalar theory; Bessel functions and every root computed, nothing tabled.",
  "command": [
   "{dir}/bin/bench-diffraction"

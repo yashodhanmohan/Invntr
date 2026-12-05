@@ -1,6 +1,6 @@
 {
  "name": "formula_from_mass",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Candidate elemental formulas (C, H, N, O, S, P, F, Cl, Br, I within limits) for a measured monoisotopic neutral mass, or an m/z with its adduct ([M+H]+, [M-H]-, [M+Na]+, [M+2H]2+, [2M+H]+ ...), within a ppm tolerance. Exhaustive search inside the element limits; ring-and-double-bond equivalents $\\mathrm{RDBE} = C - (H+X)/2 + (N+P)/2 + 1$, the nitrogen rule and H/C limits as filters; ranked by absolute ppm error. Monoisotopic masses are the single IUPAC/AME values of bench_science::iupac, the electron mass CODATA.",
  "command": [
   "{dir}/bin/bench-formula-from-mass"

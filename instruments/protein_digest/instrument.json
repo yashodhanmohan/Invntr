@@ -1,6 +1,6 @@
 {
  "name": "protein_digest",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "In-silico protease digestion of one protein sequence (trypsin with the proline rule, trypsin without it, Lys-C, chymotrypsin, Glu-C, CNBr, or a custom rule) with up to 5 missed cleavages: every peptide with its positions, formula, monoisotopic and average mass and m/z at charges 1 to 3, the mass balance of the complete digest, and sequence coverage by peptides in a mass window. Masses come from element counts and IUPAC element masses, never from a residue mass table.",
  "command": ["{dir}/bin/bench-protein-digest"],
  "hash_files": ["{dir}/bin/bench-protein-digest"],

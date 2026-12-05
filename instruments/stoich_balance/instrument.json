@@ -1,6 +1,6 @@
 {
  "name": "stoich_balance",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Balances a chemical equation, ionic ones too (charge is a conserved row), by the exact integer null space of its composition matrix; molar masses from formulas with brackets and hydrates; limiting reagent, theoretical and percent yield, excess left over, atom economy.",
  "command": [
   "{dir}/bin/bench-stoich-balance"

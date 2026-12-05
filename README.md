@@ -104,6 +104,22 @@ readings agree to nine digits. Before you submit, try a second machine: run `inv
 should be zero and holds only rounding noise is declared in the manifest
 (`"agreement": {"near_zero": {"residual": 1e-9}}`); a reading two machines cannot agree on is a defect.
 
+**Why two machines differ, and what is done about it.** `sin`, `exp`, `pow` and the other maths
+functions come from each operating system's own library, and those libraries differ in the last digit
+(macOS against Linux: 24 of 28 function families, measured). A program that feeds its own output back
+in (a fit, an integrator, a search) can turn that last digit into the sixth. Two things remove it:
+
+1. The kernel builds every Rust instrument with the compiler's folding of maths calls switched off
+   (`-C llvm-args=-disable-fp-call-folding`). Without it the compiler works out `sin` or `pow` of a
+   constant itself, with the build machine's library, and bakes that machine's answer into the program.
+2. The program uses the same maths code everywhere. The instruments in this repository link
+   `crates/portable-math`, which answers the C names (`sin`, `exp`, `pow`, ...) with the pure-Rust
+   `libm` crate, pinned to one version. In an instrument of your own, depend on `libm = "=0.2.15"` and
+   call `libm::sin(x)`, `libm::pow(x, y)` in place of `x.sin()`, `x.powf(y)`.
+
+`sh tools/check_maths.sh` checks that no compiled instrument here still takes a maths function from the
+operating system.
+
 Packages carry source only: Rust with its `Cargo.lock` (libraries from crates.io, checked by
 checksum, built with no network) or Python. Math in descriptions is written as `$…$` TeX.
 

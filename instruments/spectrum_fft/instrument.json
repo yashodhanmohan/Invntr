@@ -1,6 +1,6 @@
 {
  "name": "spectrum_fft",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Spectrum of an equally sampled signal (inline samples, a csv, or a synthetic test signal): windowed FFT amplitude spectrum, peak frequencies and amplitudes refined between bins by a least-squares sine fit, power spectral density (one periodogram or Welch's average), total harmonic distortion, SNR, SINAD, effective bits, SFDR and the noise floor. Writes the spectrum, PSD, peaks and harmonics as csv.",
  "command": [
   "{dir}/bin/bench-spectrum-fft"

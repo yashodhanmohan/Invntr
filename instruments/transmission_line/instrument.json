@@ -1,6 +1,6 @@
 {
  "name": "transmission_line",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Lossless transmission line: characteristic impedance (given, air- or dielectric-filled coax, or microstrip by Hammerstad's quasi-static formulas), load reflection coefficient, standing-wave ratio, return and mismatch loss, input impedance of the loaded line at a physical or electrical length, voltage maxima and minima, quarter-wave transformer and single shunt-stub matching (short or open stub, both solutions). No conductor or dielectric loss, no dispersion, zero strip thickness.",
  "command": [
   "{dir}/bin/bench-transmission-line"

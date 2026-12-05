@@ -63,6 +63,8 @@ fn main() {
         let top = scene["legend_max"].as_f64().unwrap_or(f64::NAN);
         scene["legend_max_is_reported_peak"] = json!((top - peak).abs() <= 1e-9 * peak.abs().max(1e-300));
     }
+    let mut summary = summary;
+    without_timings(&mut summary);
     done(json!({"summary": summary, "probes": probes, "scene": scene, "stress_components": "plane: [sx, sy, txy, sz]; axisymmetric: [sr, sz, trz, s_hoop]"}))
 }
 
@@ -158,4 +160,17 @@ fn scene3d(study: &Study, nodes: &[[f64; 2]], elements: &[[usize; 6]], vm: &[f64
     std::fs::write(out("scene.glb"), &bytes).map_err(|e| e.to_string())?;
     let (bmin, bmax) = scene.bounds().unwrap_or(([0.0; 3], [0.0; 3]));
     Ok(json!({"file": "scene.glb", "triangles": scene.triangle_count(), "bounds_min": bmin, "bounds_max": bmax, "legend_min": lo, "legend_max": hi}))
+}
+
+/// How long a solve took is a fact about one machine on one day, not a reading: the run's own
+/// record carries its duration. Take every `solveMs` out of what is reported.
+fn without_timings(v: &mut Value) {
+    match v {
+        Value::Object(o) => {
+            o.remove("solveMs");
+            o.values_mut().for_each(without_timings);
+        }
+        Value::Array(a) => a.iter_mut().for_each(without_timings),
+        _ => {}
+    }
 }

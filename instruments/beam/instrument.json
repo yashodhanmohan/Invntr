@@ -1,6 +1,6 @@
 {
  "name": "beam",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Euler-Bernoulli beam, finite elements with cubic Hermite shape functions. Cantilever or simply supported, under a point load or a uniform load. Readings: maximum deflection and maximum bending moment; file deflection.csv (x, deflection).",
  "command": [
   "{dir}/bin/bench-beam"

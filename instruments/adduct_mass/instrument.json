@@ -1,6 +1,6 @@
 {
  "name": "adduct_mass",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Converts between observed ESI precursor m/z and neutral monoisotopic mass (Da) for standard positive/negative adducts, with optional ppm mass error against a reference mass.",
  "command": [
   "{dir}/bin/bench-adduct-mass"

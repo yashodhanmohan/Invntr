@@ -25,6 +25,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
+/// Compiler flags every instrument is built with, so that two machines build the same arithmetic.
+pub const SAME_MATHS: &str = "-C llvm-args=-disable-fp-call-folding";
+
 pub fn build(inst: &Instrument) -> Result<Value> {
     if !inst.is_source_package() {
         bail!("{} is not built from a package's source (no Cargo.toml in {}); the lab's own compiled instruments are built by sh packs/install.sh", inst.name, inst.dir.display());
@@ -127,7 +130,11 @@ fn run_cargo(work: &Path, cache: &Path, network: bool, args: &[&str]) -> Result<
     c.args(args).current_dir(&src).stdin(Stdio::null());
     c.env("CARGO_TARGET_DIR", work.join("target"));
     c.env("CARGO_NET_OFFLINE", if network { "false" } else { "true" });
-    c.env("RUSTFLAGS", format!("--remap-path-prefix={}=/invntr/package --remap-path-prefix={}=/invntr/cargo", src.display(), cache.display()));
+    // `-disable-fp-call-folding`: the compiler otherwise works out `sin`, `exp`, `pow` of constants
+    // itself, with the maths library of the machine that builds, and two machines then build
+    // programs that differ in the last digit of those constants. With it off, every such call is
+    // made when the program runs (see `crates/portable-math`).
+    c.env("RUSTFLAGS", format!("--remap-path-prefix={}=/invntr/package --remap-path-prefix={}=/invntr/cargo {SAME_MATHS}", src.display(), cache.display()));
     let out = c.output().with_context(|| format!("could not start cargo {}", args[0]))?;
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr);

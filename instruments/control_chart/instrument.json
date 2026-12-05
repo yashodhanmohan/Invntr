@@ -1,6 +1,6 @@
 {
  "name": "control_chart",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Statistical process control: $\\bar{X}$ and $R$, $\\bar{X}$ and $S$, and individuals / moving-range charts from subgrouped data, with $d_2$, $d_3$ and $c_4$ computed by integration over the normal distribution (no copied table), Western Electric or Nelson run rules, capability $C_p$, $C_{pk}$, $P_p$, $P_{pk}$ and the expected parts per million outside the specification.",
  "command": [
   "{dir}/bin/bench-control-chart"

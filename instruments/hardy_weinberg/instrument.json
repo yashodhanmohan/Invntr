@@ -1,6 +1,6 @@
 {
  "name": "hardy_weinberg",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Hardy-Weinberg analysis of genotype counts at one autosomal locus with two or more alleles: allele frequencies with standard errors, expected counts, Pearson $\\chi^2$, the Levene-Haldane exact test (full enumeration, or seeded Monte Carlo when too large), observed and expected heterozygosity and the inbreeding coefficient $F$. Also: allele and carrier frequency from the incidence of a recessive condition (with optional Wright's $F$), and the $\\chi^2$ upper tail.",
  "command": [
   "{dir}/bin/bench-hardy-weinberg"

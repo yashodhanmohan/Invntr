@@ -1,6 +1,6 @@
 {
  "name": "modal_chain",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Undamped modes of a spring-mass chain with $n$ degrees of freedom (fixed-fixed, fixed-free or free-free; uniform or per-element masses and stiffnesses): natural frequencies, mode shapes, participation factors and effective modal masses for base excitation. One-sided Jacobi SVD of $K^{1/2}$-weighted incidence matrix; every result checked against $K$ and $M$.",
  "command": [
   "{dir}/bin/bench-modal-chain"

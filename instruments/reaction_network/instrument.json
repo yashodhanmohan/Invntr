@@ -1,6 +1,6 @@
 {
  "name": "reaction_network",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Mass-action kinetics of a reaction network written as text ('A + B -> C; k = 0.5', 'A <=> B; kf = 2; kr = 0.5', sources '0 -> A', sinks 'A -> 0'), integrated by 3-stage Radau IIA (order 5, L-stable) with an exact Jacobian and step-doubling error control. Gives concentration histories, final state, half-lives, times and heights of maxima, the conserved totals (left null space of the stoichiometric matrix) and their drift, and an atom balance from formulas or a given composition. Rate of a reaction = $k$ times the product of reactant concentrations raised to their coefficients; $k$ is in $(\\mathrm{mol/L})^{1-\\text{order}}/\\mathrm{s}$.",
  "command": [
   "{dir}/bin/bench-reaction-network"

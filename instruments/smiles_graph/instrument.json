@@ -1,6 +1,6 @@
 {
  "name": "smiles_graph",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Pure-Rust SMILES molecular graph analyzer: Hill formula, exact monoisotopic mass (Da), average MW (g/mol), RDBE, SSSR ring count, aromaticity, HBD/HBA, rotatable bonds, Ertl TPSA (Å²), and Lipinski/Veber drug-likeness checks.",
  "command": [
   "{dir}/bin/bench-smiles-graph"

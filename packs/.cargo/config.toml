@@ -1,0 +1,6 @@
+# Every compiled instrument is built with constant folding of maths calls switched off.
+# The compiler otherwise works out sin, exp, pow of constants itself, with the maths library of the
+# machine that builds, and two machines then build programs that differ in the last digit.
+# The kernel passes the same flag when it builds an instrument from a package (src/build.rs).
+[build]
+rustflags = ["-C", "llvm-args=-disable-fp-call-folding"]

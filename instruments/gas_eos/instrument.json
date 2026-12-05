@@ -1,6 +1,6 @@
 {
  "name": "gas_eos",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Real-gas equations of state (ideal, van der Waals, Redlich-Kwong, Peng-Robinson) from the critical temperature, critical pressure and acentric factor given as inputs: compressibility $Z$, liquid and vapour molar volumes, fugacity coefficient, second virial coefficient, saturation pressure by equal fugacity, the isotherm and the vapour-pressure curve as csv.",
  "command": [
   "{dir}/bin/bench-gas-eos"

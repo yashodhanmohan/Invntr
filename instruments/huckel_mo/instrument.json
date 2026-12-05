@@ -1,6 +1,6 @@
 {
  "name": "huckel_mo",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Hueckel molecular-orbital theory for a conjugated $\\pi$ system given as atoms and bonds (heteroatom $h$ and $k$ optional): orbital energies $\\alpha + x \\beta$, coefficients, $\\pi$-electron energy, delocalisation energy against a localised structure, HOMO-LUMO gap, $\\pi$ charges, bond orders and free valences. Optional $\\beta$ in eV turns the gap into eV and a wavelength.",
  "command": [
   "{dir}/bin/bench-huckel-mo"

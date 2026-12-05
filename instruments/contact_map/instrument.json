@@ -1,6 +1,6 @@
 {
  "name": "contact_map",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Analyzes 3D protein-protein or protein-ligand contacts from PDB/mmCIF: heavy-atom contacts within cutoff, interface residue counts, H-bond candidates, salt bridges, steric clashes, and an interface scene.glb.",
  "command": [
   "{dir}/bin/bench-contact-map"

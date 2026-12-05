@@ -88,6 +88,13 @@ pub fn packages(base_files: &Files, base_manifest: &Value, new_files: &Files, ne
             _ => {}
         }
     }
+    for (path, tol) in &now.within {
+        match was.within.iter().find(|(p, _)| p == path) {
+            None => loosened.push(format!("labs may differ on {} by {tol:e}: declared an absolute tolerance", path.join("."))),
+            Some((_, old)) if tol > old => loosened.push(format!("{}: its absolute tolerance widened from {old:e} to {tol:e}", path.join("."))),
+            _ => {}
+        }
+    }
     for (path, band) in &now.near_zero {
         match was.near_zero.iter().find(|(p, _)| p == path) {
             None => loosened.push(format!("labs no longer compare the digits of {}: declared near zero (within {band:e})", path.join("."))),

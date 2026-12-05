@@ -1,6 +1,6 @@
 {
  "name": "gear_train",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Generic ISO/AGMA involute spur gear pair designer: pitch/tip/root diameters, center distance, gear ratio, transverse contact ratio, undercut check, tangential/radial forces, Lewis tooth bending stress, Hertzian contact stress, exact 2D involute tooth profiles (gear_profiles.json for solid), and a 3D meshed scene.glb.",
  "command": [
   "{dir}/bin/bench-gear-train"

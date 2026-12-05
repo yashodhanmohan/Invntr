@@ -41,7 +41,7 @@ What is on offer today (checked 2026-12-03):
 - **ngspice**: Homebrew has 47 (latest only). conda-forge has no macOS arm64 build at all.
 - **gmsh**: Homebrew has 4.15.2. conda-forge osx-arm64 has 4.13.1 and 4.15.x, no 4.14. The PyPI
   wheel `gmsh==4.14.0` exists for macOS arm64, and it ships a `gmsh` command (a 4-line Python
-  script over `libgmsh.4.14.dylib`, seen in the uv cache). `fea3d/run.py` already pins it.
+  script over `libgmsh.4.14.dylib`, seen in the uv cache). The first, Python version of `fea3d` pinned that wheel; today `fea3d/install.sh` fetches the standalone 4.14.0 program.
 - **SolidCraft**: public on GitHub, Apache-2.0, pure Rust. Only a release zip. No package manager.
 
 Two lessons follow. First, **exact pins are not reliably installable** (Homebrew keeps only the

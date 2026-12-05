@@ -1,6 +1,6 @@
 {
  "name": "spectral_match",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Computes greedy-matched cosine similarity, mass-shifted modified (analog) cosine similarity, and peak-count & intensity-weighted spectral coverage between two MS2 spectra.",
  "command": [
   "{dir}/bin/bench-spectral-match"

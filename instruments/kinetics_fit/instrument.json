@@ -1,6 +1,6 @@
 {
  "name": "kinetics_fit",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Nonlinear Levenberg-Marquardt solver for enzyme kinetics (Michaelis-Menten $V_{max}$, $K_m$) and 4PL Hill dose-response curves ($\\mathrm{IC_{50}}$/$\\mathrm{EC_{50}}$, Hill slope), with Cheng-Prusoff $K_i$ conversion.",
  "command": [
   "{dir}/bin/bench-kinetics-fit"

@@ -1,6 +1,6 @@
 {
  "name": "potion",
- "version": "0.1.0",
+ "version": "0.1.1",
  "summary": "PotionCraft's chemistry engine: draw structures and reactions from SMILES, formula and masses, reaction tables (mmol, equivalents, limiting reagent, yield), MOL/SD/SVG/PNG export, 1D NMR processing. Runs a batch of engine commands on one document (new, smiles, or a staged file); commands=\"<filter>\" lists them with parameters. Save under out/.",
  "command": [
   "{dir}/bin/bench-potion"

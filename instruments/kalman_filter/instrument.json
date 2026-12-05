@@ -1,6 +1,6 @@
 {
  "name": "kalman_filter",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Linear Kalman filter for a small state-space model $x_k = F x_{k-1} + w$ (covariance $Q$), $z_k = H x_k + v$ (covariance $R$): filtered states and covariance (Joseph form), innovation statistics with the NIS $\\chi^2$ consistency band, log-likelihood, the steady-state gain and covariance (Riccati recursion to its fixed point), and the RMS error against a truth track when given. Measurements inline ($z$) or from a csv; a null step is predicted, not updated. States carry the model's own units (declared 1).",
  "command": ["{dir}/bin/bench-kalman-filter"],
  "hash_files": ["{dir}/bin/bench-kalman-filter"],

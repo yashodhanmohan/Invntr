@@ -32,7 +32,7 @@ libc = "0.2"
 landlock = "0.4"
 
 [workspace]
-members = [".", "crates/protocol", "crates/scene", "crates/registry-core"]
+members = [".", "crates/protocol", "crates/portable-math", "crates/scene", "crates/registry-core"]
 exclude = ["crates/view", "packs/draft", "packs/chem", "packs/bio", "packs/core", "packs/science", "packs/science2", "crates/registry-worker"]
 resolver = "2"
 

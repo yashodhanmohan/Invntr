@@ -1,6 +1,6 @@
 {
  "name": "motif_scan",
- "version": "0.1.0",
+ "version": "0.1.1",
  "summary": "Scans DNA/RNA sequences against a Position Frequency Matrix (PFM / JASPAR format) converted to a log-odds PWM: information content (bits), forward & reverse-complement binding site hits, and relative scores.",
  "command": [
   "{dir}/bin/bench-motif-scan"

@@ -1,6 +1,6 @@
 {
  "name": "surface_finish",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Generic procedural PBR surface finish & texture synthesizer (pure Rust): generates tileable albedo.png, tangent-space normal.png, glTF metallic_roughness.png, and a 3D embossed swatch scene.glb for brushed_metal, knurled, anodized, carbon_weave, fdm_print, machined_swirl, or smooth finishes, with $R_a$/$R_q$ surface roughness metrics.",
  "command": [
   "{dir}/bin/bench-surface-finish"

@@ -1,7 +1,7 @@
 {
  "name": "fit",
- "version": "0.2.1",
- "summary": "Nonlinear least-squares fit of a model to measured data (Levenberg-Marquardt and trust-region, SciPy, exact complex-step derivatives, tolerances at machine precision): parameters, standard errors from $s^2 (J^T J)^{-1}$, residual sum of squares, residual standard deviation, predictions at given $x$. Files: fit.csv (x, y, fitted, residual), fit.png (data, curve, residuals). `converged` is true only when the solution passes its checks (stop reason, gradient, conditioning, finite errors); otherwise `warnings` says why.",
+ "version": "0.3.0",
+ "summary": "Nonlinear least-squares fit of a model to measured data (damped Levenberg-Marquardt with a scaled Jacobian, exact complex-step derivatives, tolerances at machine precision; one method, no bounds on parameters): parameters, standard errors from $s^2 (J^T J)^{-1}$, residual sum of squares, residual standard deviation, predictions at given $x$. Files: fit.csv (x, y, fitted, residual), fit.png (data, curve, residuals). `converged` is true only when the solution passes its checks (stop reason, gradient, conditioning, finite errors); otherwise `warnings` says why.",
  "command": [
   "{dir}/bin/bench-fit"
  ],
@@ -38,13 +38,10 @@
    "method": {
     "type": "string",
     "enum": [
-     "auto",
-     "lm",
-     "trf",
-     "dogbox"
+     "lm"
     ],
-    "default": "auto",
-    "description": "auto: Levenberg-Marquardt and trust-region, keep the better trustworthy fit. lm, trf, dogbox: one method."
+    "default": "lm",
+    "description": "lm: damped Levenberg-Marquardt, the one method this instrument has. Any other name is refused."
    },
    "max_evaluations": {
     "type": "integer",
@@ -55,9 +52,6 @@
    "predict": {
     "type": "array",
     "description": "x values at which to report the fitted model."
-   },
-   "title": {
-    "type": "string"
    }
   },
   "required": [

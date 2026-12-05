@@ -1,6 +1,6 @@
 {
  "name": "pendulum",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Rigid pendulum released from rest at any amplitude, with optional viscous damping: exact period by the arithmetic-geometric mean ($T/T_0 = 1/\\operatorname{AGM}(1, \\cos(a/2))$), the error of the small-angle formula and the amplitude up to which it holds, an RK4 time history with its period, energy drift, speed and rod tension at the bottom, and the measured decay rate of the swing. Writes trace.csv and peaks.csv.",
  "command": [
   "{dir}/bin/bench-pendulum"

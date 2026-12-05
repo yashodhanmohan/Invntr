@@ -1,6 +1,6 @@
 {
  "name": "kendrick_defect",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Kendrick mass analysis of a peak list: rescales masses so a chosen repeat unit ($\\mathrm{CH_2}$, $\\mathrm{C_2H_4O}$, $\\mathrm{CF_2}$, any formula or mass) weighs a whole number, gives each peak its Kendrick mass and mass defect, groups peaks into homologous series, and reports series length, gaps, repeat counts, end-group residual and $M_n/M_w$.",
  "command": [
   "{dir}/bin/bench-kendrick-defect"

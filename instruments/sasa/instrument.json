@@ -1,6 +1,6 @@
 {
  "name": "sasa",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Solvent-accessible surface area by Shrake-Rupley point counting (probe 1.4 Å) from PDB or mmCIF text or a file: total, per-residue and per-chain area, polar and apolar parts, relative accessibility against the residue alone, buried residues, area lost between chains.",
  "command": [
   "{dir}/bin/bench-sasa"

@@ -1,6 +1,6 @@
 {
  "name": "channel2d",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "2D incompressible flow by the lattice Boltzmann method (D2Q9, BGK). mode=cylinder: flow past a cylinder, vortex street, Strouhal number, vorticity.png, probe.csv and scene.glb (the vorticity as a 3D surface). mode=poiseuille: channel flow checked against the exact parabola, profile.csv. All lengths in lattice cells, velocities in lattice units.",
  "command": [
   "{dir}/bin/bench-channel2d"

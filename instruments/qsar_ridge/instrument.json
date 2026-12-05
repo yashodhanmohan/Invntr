@@ -1,6 +1,6 @@
 {
  "name": "qsar_ridge",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Small-N standardized Ridge QSAR/ADMET regressor with exact Hat-matrix Leave-One-Out cross-validation ($R^2$, $Q^2_\\mathrm{LOO}$, $\\mathrm{RMSE}_\\mathrm{LOO}$) and leverage applicability-domain checks for candidate predictions.",
  "command": [
   "{dir}/bin/bench-qsar-ridge"

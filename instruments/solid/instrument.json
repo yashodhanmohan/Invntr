@@ -1,7 +1,7 @@
 {
  "name": "solid",
- "version": "0.2.1",
- "summary": "One parametric solid model of a part or an assembly, built from a model script by SolidCraft's headless CLI (pinned release 0.45.0, B-rep kernel solidcore). The script names parameters (numbers or expressions; `parameters` overrides them), parts made of features (box, cylinder, extruded polygon, hole, fillet, chamfer; each in mode add, cut or intersect) with a density each, and an assembly of instances placed by rotations about world axes then a translation. Readings per instance (`parts.<name>`: volume, mass, centre of mass, bounding box, area), per part summed over its instances (`by_part.<part>`), and for the assembly (mass, centre of mass, bounding box). Files: model.step (AP242, one named body per instance, read back and checked), scene.glb (one mesh per instance, named as it, mm), parts.csv; with drawing_data, drawing.json for the `drawing` instrument (each part in its own frame: exact faces with planes and cylinders, edges, bounding box, mass, and projected views front, top, right, iso and one auxiliary view per slanted hole axis, hidden edges dashed; the assembly's views). Lengths in mm, densities in $\\mathrm{g/cm^3}$.",
+ "version": "0.2.2",
+ "summary": "One parametric solid model of a part or an assembly, built from a model script by SolidCraft's headless CLI (pinned release 0.45.0, B-rep kernel solidcore). The script names parameters (numbers or expressions; `parameters` overrides them), parts made of features (box, cylinder and extruded polygon, each in mode add, cut or intersect; hole, fillet and chamfer, which act on what is already there) with a density each, and an assembly of instances placed by rotations about world axes then a translation. Readings per instance (`parts.<name>`: volume, mass, centre of mass, bounding box, area), per part summed over its instances (`by_part.<part>`), and for the assembly (mass, centre of mass, bounding box). Files: model.step (STEP as SolidCraft exports it, one named body per instance, read back and checked), scene.glb (one mesh per instance, named as it, mm), parts.csv; with drawing_data, drawing.json for the `drawing` instrument (each part in its own frame: exact faces with planes and cylinders, edges, bounding box, mass, and projected views front, top, right, iso and one auxiliary view per slanted cylinder axis (a hole, and also a boss or fillet whose axis is off the main axes), hidden edges dashed; the assembly's views). Lengths in mm, densities in $\\mathrm{g/cm^3}$.",
  "command": [
   "{dir}/bin/bench-solid"
  ],
@@ -75,7 +75,7 @@
    "drawing_data": {
     "type": "boolean",
     "default": false,
-    "description": "Also write drawing.json for the `drawing` instrument: each part built again in its own frame (its volume must equal its placed instances', rel $10^{-9}$), measured on the B-rep (faces with their plane normals and cylinder axes and radii, edges, bounding box, mass) and projected by SolidCraft (file.export_view_dxf: front, top, right, iso, and an auxiliary view along each slanted hole axis; hidden edges kept dashed, hidden pieces lying under visible edges dropped), plus the assembly's views. Readings drawing.parts.<part>.views.<view>.{n_visible, n_hidden} count the edges a person would count."
+    "description": "Also write drawing.json for the `drawing` instrument: each part built again in its own frame (its volume must equal its placed instances', rel $10^{-9}$), measured on the B-rep (faces with their plane normals and cylinder axes and radii, edges, bounding box, mass) and projected by SolidCraft (file.export_view_dxf: front, top, right, iso, and an auxiliary view along each slanted cylinder axis; hidden edges kept dashed, hidden pieces lying under visible edges dropped), plus the assembly's views. Readings drawing.parts.<part>.views.<view>.{n_visible, n_hidden} count the edges a person would count."
    }
   }
  },
@@ -941,7 +941,7 @@
    }
   ],
   "notes": [
-   "Volumes, areas and centres are measured exactly on the B-rep; mass = volume x the part's density.",
+   "Volumes, areas and centres are measured by SolidCraft on the B-rep, not on a mesh (the known answers hold them to 1e-9); mass = volume x the part's density.",
    "The scene's meshes are for looking only; no reading comes from them."
   ]
  }

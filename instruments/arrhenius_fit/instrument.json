@@ -1,6 +1,6 @@
 {
  "name": "arrhenius_fit",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Arrhenius and Eyring analysis of rate constants measured at several temperatures: activation energy and pre-exponential factor, activation enthalpy, entropy and free energy, each with its least-squares standard error; the rate, half-life and shelf life predicted at another temperature for a reaction of order 0, 1 or 2; $Q_{10}$. Unweighted straight lines of $\\ln k$ and $\\ln(k/T)$ against $1/T$.",
  "command": [
   "{dir}/bin/bench-arrhenius-fit"

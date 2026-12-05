@@ -1,7 +1,7 @@
 {
  "name": "measure",
- "version": "0.1.1",
- "summary": "A measured time series (base and response accelerations, e.g. a shaker test) turned into quantities a model can be compared with. random: H1 transmissibility with coherence (Welch, Hann), the relative-motion FRF $R = (T - 1)/(-\\omega^2)$ in mm per $\\mathrm{m/s^2}$, its peak, the half-power damping and a single-mode fit of the complex $R$ ($f_n$, $\\zeta$, gain), and the relative displacement in time (RMS, peak, share of time beyond a gap). sweep: the frequency measured from the base signal itself (analytic phase), split up and down at its turning point, in bins a lock-in on the base's phase gives the base, tip and relative fundamentals; the relative displacement amplitude against frequency, each direction's peak and jumps. stepped: levels found from the base's RMS, transients dropped, per level the base RMS and the relative displacement amplitude. Files: frf.csv, sweep.csv or steps.csv, plot.png (Python: NumPy, SciPy, matplotlib).",
+ "version": "0.1.2",
+ "summary": "A measured time series (base and response accelerations, e.g. a shaker test) turned into quantities a model can be compared with. random: H1 transmissibility with coherence (Welch, Hann), the relative-motion FRF $R = (T - 1)/(-\\omega^2)$ in mm per $\\mathrm{m/s^2}$, its peak, the half-power damping and a single-mode fit of the complex $R$ ($f_n$, $\\zeta$, gain), and the relative displacement in time (RMS, peak, share of time beyond a gap). sweep: the frequency measured from the base signal itself (analytic phase), split up and down at its turning point, in bins a lock-in on the base's phase gives the base, tip and relative fundamentals; the relative displacement amplitude against frequency, each direction's peak and jumps. stepped: levels found from the base's RMS, transients dropped, per level the base RMS and the relative displacement amplitude. Files: frf.csv, sweep.csv or steps.csv, plot.png.",
  "command": [
   "{dir}/bin/bench-measure"
  ],
@@ -32,7 +32,7 @@
    },
    "synthetic": {
     "type": "object",
-    "description": "Instead of data, a test signal generated here with a known answer: {signal: random|chirp|envelope|steps, f_n_Hz, zeta, gain, ...} (see run.py)."
+    "description": "Instead of data, a test signal generated here with a known answer: {signal: random|chirp|envelope|steps, f_n_Hz, zeta, gain, ...}."
    },
    "time_column": {
     "type": "string",

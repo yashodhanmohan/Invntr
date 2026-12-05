@@ -1,6 +1,6 @@
 {
  "name": "antenna_array",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Linear antenna array of equally spaced isotropic elements: the array factor against angle from the array axis for $N$ elements, spacing in wavelengths and a progressive phase step (or a steering angle), with uniform, binomial, Dolph-Chebyshev or custom symmetric amplitude taper. Gives beam direction, half-power and first-null beamwidths, every null, first and highest sidelobe, directivity (exact sum), and a grating-lobe check. Array factor only: element pattern, mutual coupling and losses are not modelled.",
  "command": [
   "{dir}/bin/bench-antenna-array"

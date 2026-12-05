@@ -1,6 +1,6 @@
 {
  "name": "calibration_curve",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Instrument calibration: unweighted or weighted least-squares straight line (or quadratic) of response against standard concentration, with residuals, $R^2$, standard errors, detection and quantitation limits ($k s$ / slope), inverse prediction of an unknown with its confidence interval, and a lack-of-fit $F$ test from replicate standards. Student's $t$ and Fisher's $F$ are computed from the incomplete beta function; no table is stored.",
  "command": ["{dir}/bin/bench-calibration-curve"],
  "hash_files": ["{dir}/bin/bench-calibration-curve"],

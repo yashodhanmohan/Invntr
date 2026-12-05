@@ -1,0 +1,12 @@
+[package]
+name = "bench-portable-math"
+description = "The same sin, cos, exp, pow and the rest on every machine: binds the C maths names to a pure-Rust library, so an instrument's readings do not depend on the operating system it runs on"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# No workspace lints here: this crate exists to define the C library's names, which the workspace's
+# ban on unsafe code would refuse. It contains nothing else.
+
+[dependencies]
+libm = "=0.2.15"

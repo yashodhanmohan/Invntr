@@ -1,6 +1,6 @@
 {
  "name": "ramachandran",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Computes backbone dihedral angles ($\\phi$, $\\psi$, $\\omega$) from PDB/mmCIF N-CA-C atoms, assigns secondary structure and Ramachandran favored/allowed/outlier fractions, and writes an outlier-highlighted 3D scene.glb.",
  "command": [
   "{dir}/bin/bench-ramachandran"

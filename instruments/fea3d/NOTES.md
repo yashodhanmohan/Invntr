@@ -1,205 +1,187 @@
-# fea3d: notes for the master (package P2)
+# fea3d: notes
 
-All run ids below are in the agent lab `bench/lab/agents/fea3d` (not the main lab). The
-instrument was re-admitted there after this file was written last (this file is part of the
-folder hash); the code that produced every run listed below did not change between them.
+These notes describe the program as it is now: `packs/core/src/bin/bench-fea3d.rs`. It runs
+`gmsh` as a separate program for the geometry and the mesh. It uses this repository's
+`bench-protocol` crate to read the request and write the result, and `bench-scene` to write
+`scene.glb`.
 
-## What it is
+## What it does
 
-3D linear elastic stress and deflection of a solid part, wrapped around proven open-source code.
-`run.py` is a `uv run --script` with pinned wheels.
+3D linear elastic stress and deflection of one solid part.
 
-- **Geometry and mesh:** gmsh 4.14.0 with its OpenCASCADE kernel.
-  - Parts: box, cylinder, tube (also as a sector, for quarter models), a 2D outline extruded
-    through a thickness with true-circle holes and true-arc corner fillets, or a STEP file.
-  - Mesh: quadratic, curved 10-node tetrahedra.
-- **Elements and assembly:** scikit-fem 11.0.0 (`MeshTet2`, `ElementTetP2`, `linear_elasticity`).
-- **Solve:** SciPy SuperLU up to 60 000 free dofs. Above that, PyAMG smoothed aggregation (six
-  rigid-body modes, sparse coarse solve) as the preconditioner for SciPy CG, to a relative
-  tolerance of 1e-11. The residual is checked independently and reported.
-- **Ported:** the convergence verdict, from fea2d (`crates/fea/src/convergence.rs`: `classify`,
-  `verdict`, the 3D constants).
-  - Same constants: 2 % tolerance, singular slope 0.1, levels h/2 and h/4 in a ball of
-    1.5 h0, read radius 1 h.
-  - Same "away from supports" rule: farther than 1.5 h from every held node.
+- **Part:** a box, a cylinder or a tube (either also as a sector, for quarter models), a 2D
+  outline extruded through a thickness with round holes and corner fillets, or a STEP file.
+- **Supports and loads** act on whole CAD faces. A face is picked by a plane, a box or a hole.
+- **Loads:** pressure, a total force spread evenly over the area, a traction (force per area),
+  or a pin bearing on a hole.
+- **Readings:** peak von Mises stress and where, the peak away from supports, the mesh
+  convergence check, safety factor on yield, largest displacement, applied load against
+  reactions, mesh size and quality, values at probe points.
+- **Files:** `scene.glb` (the surface coloured by von Mises in 12 bands, CAD edges as lines),
+  `results.csv` (the readings and every convergence level), `nodes.csv` (every node: position,
+  displacement, stress), `part.step` (the part as built; its header time stamp is replaced by a
+  fixed one).
 
-**One deliberate difference from fea2d:** a support on a `plane` selector that holds only the
-plane's normal direction counts as a symmetry plane. It is not a "support" for the peak away
-from supports, because a frictionless roller makes no singularity. Without this, a half-thickness
-model on its mid-plane had no node "away from supports" at all. The rule can be overridden with
-`symmetry: true/false`.
+## Method
 
-**Files:**
-- `scene.glb`: von Mises in 12 bands, legend in the stress unit, CAD edges as lines. The legend
-  top is the reported peak, pinned by selftest.
-- `results.csv`: the readings, plus every convergence level.
-- `nodes.csv`: every node's position, displacement and stress.
-- `part.step`: the part as built. The header time is pinned, so replays are byte-identical.
+1. **Geometry and mesh (gmsh).** The program writes a `.geo` script that uses gmsh's
+   OpenCASCADE kernel and runs `bin/gmsh` on it.
+   - Elements are second-order tetrahedra with 10 nodes. Their mid-edge nodes follow curved faces.
+   - `Mesh.MeshSizeMax` is `mesh_size`. `Mesh.MeshSizeFromCurvature` is `curve_elements`
+     (default 24 elements round a full circle).
+   - gmsh runs on one thread with `Mesh.RandomSeed = 1`.
+   - The mesh comes back as a version 2 `.msh` text file. The program reads it itself.
+2. **Elements.** The program assembles the stiffness of each 10-node tetrahedron itself:
+   isoparametric quadratic shape functions, a 4-point Gauss rule, isotropic Hooke's law with
+   $\lambda = E\nu / ((1+\nu)(1-2\nu))$ and $\mu = E / (2(1+\nu))$.
+3. **Loads.** Face loads are integrated on the 6-node triangles of the picked faces with a
+   6-point Gauss rule. A bearing load is a pressure $\propto \cos\theta$ on the half of the hole
+   that faces the load, the same along the hole's axis, scaled so its resultant is the given
+   force.
+4. **Supports.** Held directions are set to zero displacement. Before solving, the program
+   checks that the supports stop all six rigid-body motions. If not, it stops and names the
+   free motion.
+5. **Solve.** Conjugate gradients on $3 \times 3$ node blocks.
+   - Preconditioner: block incomplete Cholesky with no fill-in, IC(0). If that factorisation
+     breaks down it is tried again with the diagonal scaled up (by $10^{-4}$ up to 0.2). If all
+     tries fail, block SSOR is used. `summary.solver` says which one ran and how many iterations.
+   - The iteration stops when its running relative residual is under $10^{-11}$. The true
+     residual $\lVert f - Ku \rVert / \lVert f \rVert$ on the free directions is then computed
+     afresh. It is accepted at $10^{-10}$ or less. Otherwise the iteration restarts from it.
+   - At most 12 000 iterations. If they run out, the solve fails when the true residual is over
+     $10^{-6}$. Under that, the result is returned. `summary.residual` always shows the true
+     residual.
+6. **Stress.** Stress is computed at the ten nodes of each element and averaged at each node
+   over the elements that share it. Von Mises stress is taken from the averaged stress.
+7. **Reactions.** The sum of $Ku - f$ over the held directions. `equilibrium_error` is
+   $\lvert \text{applied} + \text{reactions} \rvert / \lvert \text{applied} \rvert$.
+8. **Probes.** A probe point is located in the straight-sided tetrahedron on the element's four
+   corners. Displacement and the averaged stress are then interpolated with the quadratic shape
+   functions. A point in no such tetrahedron (for example just outside it on a curved face)
+   takes the nearest node and reports `inside: false`.
+9. **Mesh quality.** `quality_min` and `quality_mean` use the formula of gmsh's SICN measure
+   (1 is a regular tetrahedron, 0 is flat). The program computes it itself at five points of
+   each element (the four corners and the centroid) and keeps the lowest. It is not read from
+   gmsh.
 
-## Admission (known answers independent of the bracket)
+### Peaks and the convergence check
 
-Lab admission runs r0067 to r0072 (the code that made the named-case runs). The final re-admission
-after this file was written gives the same readings.
+- **Peak away from supports:** the largest von Mises stress at nodes farther than
+  $1.5 \times$ `mesh_size` from every node of a support.
+- **Symmetry planes are not supports for this rule.** A support picked by a `plane` selector
+  that holds only the direction normal to that plane counts as a symmetry plane. A frictionless
+  roller makes no singularity. `symmetry: true/false` on the support overrides this.
+- **The check** follows up to two points: the overall peak, and the peak away from supports
+  when it is more than one `mesh_size` from the overall peak.
+  - Let $h_0$ be the smaller of `mesh_size` and the element size measured at the point. The
+    whole part is meshed and solved again twice, with a gmsh `Ball` field of radius
+    $1.5\,h_0$ round the point (its `Thickness` set to the same value) asking for elements of
+    $h_0/2$, then $h_0/4$. Two points mean four extra solves.
+  - The value on each mesh is the largest nodal von Mises stress within one `mesh_size` of the
+    point. For the peak away from supports, only nodes away from supports count.
+  - **singular:** the least-squares slope of $\ln\sigma$ against $-\ln h$ over all levels is
+    0.1 or more, the last value is above the first, the last step went up, and it changed by
+    more than 1 %.
+  - **converged:** otherwise, if the last refinement changed the value by 2 % or less.
+  - **notConverged:** anything else.
+- **Governing peak:** the overall peak, unless it is singular. Then the peak away from supports
+  governs. If the two were the same point, there is no second point, and the singular overall
+  peak still governs. The safety factor is yield over the governing peak on the finest mesh. A
+  singular governing peak gives no safety factor.
+- The check is skipped above 400 000 nodes, and with `convergence: false`. The governing value
+  is then read on the first mesh: the peak away from supports when the overall peak sits at a
+  support, otherwise the overall peak.
 
-| Case | Known answer | Got | Tolerance and why |
-|---|---|---|---|
-| Cantilever 200×10×10, E 200 GPa, ν 0.3, 100 N tip, wall face clamped | Tip deflection PL³/3EI + PL/kGA = 1.6031 mm (Timoshenko, k = 5/6) | 1.5967 (−0.40 %) | 1 %. Beam theory ignores the clamped wall's restraint of Poisson contraction and warping, an effect of order (h/L)² (about 0.3 % here). 1 % fails on a wrong E, I, ν or load spread. |
-| same | σ = 6P(L−x)/bh² = 108 MPa at x = 20, 60 MPa at x = 100 (top face) | 107.994, 59.982 | 1 %. Quadratic tets give stress errors of O(h²): 0.03 % observed at 3 elements through the depth. |
-| same | The wall-edge peak is singular; the peak away from it governs and converges | singular / converged | Exercises the singularity rule on a known singular edge. |
-| Axial bar on 3 symmetry planes, 1000 N | σ = F/A = 10 MPa, δ = FL/EA = 0.005 mm, lateral −νεy = −7.5e-5 mm | Exact to 1e-13 | 1e-6. Linear fields are represented exactly (patch test). |
-| Lamé cylinder ri 50, ro 100, open ends, p 10 (quarter model), **solved with the AMG-CG branch** (`solver: amg`), the branch the bracket uses | Hoop 16.667 at the bore, 6.667 outside, 9.259 at r 75; bore u 0.0049167; von Mises at the bore 23.333 | 16.659, 6.664, 9.296, 0.0049169, 23.379 (first mesh); 23.336 on the finest mesh | 1 % (fea2d uses 2 % for its Lamé case). Mesh 6 gives 8 curved quadratic elements through the wall; the worst observed error is 0.4 % (r = 75). Also graded: peak converged. |
-| Solid cylinder r 10, 100 long, base clamped, traction 10 MPa along z on the far end, picked by a `box` selector | Load t·πr² = 3141.59 N; end-face area 314.159; σzz = 10 at mid-length (centre and off-centre) | 3141.562, 314.156, 9.99995, 9.99996 | Load and area 0.1 %: curved quadratic faces get the area to 1e-5. Stress 1 % (St Venant: 2.5 diameters from the clamp). Covers `cylinder`, `box` and `traction`. |
-| Pin-loaded lug 60×20×5, hole r 4, 1000 N bearing | Applied load sums to 1000 N, reactions balance, shank σ = F/A = 10 MPa at x = 20 | 1000.000, −1000.000, 9.988 | Load 1e-9 and reactions 1e-6 (assembly is exact). Shank 2 %, for St Venant decay 16 mm from the hole. |
-| The cantilever read from `samples/bar_200x10x10_mm.step` | 200 mm long; tip 1.6031 mm | bbox 200.0000001; tip 1.5967 | bbox ±1e-3 mm checks the units are read as mm; tip 1 % as above. |
+The status rule and its numbers are the same as in fea2d's library
+(`packs/draft/crates/fea/src/convergence.rs`: `classify`, `verdict`, and its 3D levels, ball and
+read radius). The differences found include these:
 
-**Also checked:**
-- Equilibrium error at most 1e-8 and solver residual at most 1e-8 in the cantilever case;
-  about 1e-12 observed on the bracket.
-- **Replays are byte-identical on both solver branches**, including the full convergence check:
-  - Lamé AMG case: r0056 → r0061.
-  - Bracket half-thickness model (60k nodes, AMG-CG): r0074 → r0077.
-- **What made that possible:**
-  - PyAMG draws its spectral-radius start vector from NumPy's unseeded global generator. Before
-    the fix, the bracket replay differed in the 11th digit and the files did not match. NumPy's
-    generator is now seeded right before the AMG setup.
-  - BLAS threads are pinned to 1.
+- For the peak away from supports, this program reads only nodes away from supports. The
+  library reads every node near the point.
+- The library skips its own 3D check above 120 000 nodes.
+- The library can stop refining at the facets of a tessellated face and then says "limited by
+  the drawing". This program has no such floor and no such status.
 
-## Named case: the wall bracket (examples/bracket, w 70, R 25, t 6, S235, 1.5 kN)
+## Known answers and their sources
 
-2D reference: main-lab r0384 (fea2d). Peak away from supports 78.82 MPa, converged at
-(71.69, 123.95); the overall peak at the upper bolt was not converged (118.7 → 122.4).
+All are closed-form results of standard elasticity and beam theory. The manifest names them;
+it records no book or page for them.
 
-| Run | Model | Peak away from supports: first mesh → finest | Status | Overall peak (at upper bolt hole) |
-|---|---|---|---|---|
-| **r0073** | Full 6 mm thickness, true R25 arc, bolt holes held x y z, cosine bearing 1.5 kN | 75.92 → 75.95 → **75.99** at (71.40, 123.26, 0) | converged (0.06 %) | 118.41 → 121.00, converged 0.49 %; SF 1.94 |
-| r0074 | Half thickness on the mid-plane (z held there), bolt holes held x y only (the 2D supports), 750 N | 75.82 → 75.97 → 75.96 | converged | 120.83 → 125.96, converged 0.94 % |
-| r0075 | As r0074, but the outline is the 2D study's own polyline (fillet as 6° facets) | 77.35 → 79.18 → 81.82 at a facet joint (71.22, 122.73) | **not converged**, still growing | 119.86 → 126.36, not converged |
-| r0076 | r0073 read back from its own `part.step` (`step=@r0073/part.step`) | 75.92 → 75.94 → 75.97 | converged | 118.56 → 120.83 |
-
-fea2d controls, in the same lab, with today's fea2d:
-
-| Run | Fillet drawn as | 2D peak away from supports: first → finest |
+| Case | Known answer | Tolerance |
 |---|---|---|
-| r0021 | 6° facets: r0384's exact study, reproduces it | 75.40 → 78.04 → 78.82 |
-| r0022 | 2° facets | 75.84 → 76.85 → 77.51 |
-| r0023 | 1° facets | 75.86 → 76.25 → 76.62 |
-| r0024 | 0.5° facets | 75.87 → 76.12 → 76.26 |
+| Cantilever $200 \times 10 \times 10$ mm, $E = 200$ GPa, $\nu = 0.3$, 100 N at the free end, wall face clamped | Tip deflection $PL^3/(3EI) + PL/(kGA) = 1.6031$ mm (Timoshenko beam, $k = 5/6$). Bending stress on the top face $6P(L-x)/(bh^2)$: 108 MPa at $x = 20$, 60 MPa at $x = 100$ | 1 % each |
+| same | The peak at the clamped edge must read singular. The study must read converged, judged by the peak away from the wall. Equilibrium error and residual at most $10^{-8}$ | exact statuses |
+| Axial bar $100 \times 10 \times 10$ mm on three symmetry planes, 1000 N | $\sigma = F/A = 10$ MPa, $\delta = FL/(EA) = 0.005$ mm, $u_y = -\nu F y/(EA) = -7.5 \times 10^{-5}$ mm at $y = 5$ | $10^{-6}$: a uniform stress field is inside what quadratic elements represent |
+| Lamé thick cylinder, $r_i = 50$, $r_o = 100$, open ends, $p = 10$, quarter model | Hoop stress $\frac{p r_i^2}{r_o^2 - r_i^2}\left(1 + \frac{r_o^2}{r^2}\right)$: 16.667 at the bore, 9.259 at $r = 75$, 6.667 outside. Bore displacement $r_i(\sigma_\theta + \nu p)/E = 0.0049167$ mm. Von Mises at the bore $\sqrt{16.667^2 + 16.667 \cdot 10 + 10^2} = 23.333$. Pressure load on the quarter bore $p\,r_i L = 10\,000$ N | 1 %; load $10^{-6}$; peak must converge |
+| Solid cylinder $r = 10$, 100 long, base clamped, traction 10 MPa on the far end picked by a `box` | Load $t\pi r^2 = 3141.59$ N and face area $314.159$. $\sigma_{zz} = 10$ MPa at mid-length, 2.5 diameters from the clamp (Saint-Venant) | load and area 0.1 %; stress 1 % |
+| Pin-loaded lug $60 \times 20 \times 5$ mm, hole $r = 4$ at $x = 45$, 1000 N bearing | Applied load sums to 1000 N and the reactions balance it. Shank stress $F/A = 10$ MPa at $x = 20$ (20 mm from the wall, 21 mm from the hole's edge) | load $10^{-9}$, reaction $10^{-6}$, stress 2 % |
+| The cantilever read from `samples/bar_200x10x10_mm.step` | The part is 200 mm long and 10 mm high, so the file's units are read as mm. Tip deflection 1.6031 mm | size $10^{-3}$ mm; deflection 1 % |
 
-**Result.** 3D gives 75.99 MPa (r0073, reading `summary.peak_away_finest`; safety factor on yield
-3.09, `summary.safety_factor_away`) against 2D's 78.82 (r0384). The difference, 2.83 MPa or 3.6 %,
-is arithmetic on those two readings.
+The 1 % on the cantilever is loose on purpose: beam theory is itself approximate at a clamped
+wall. Two cases also check that the top of the scene's legend is the reported peak.
 
-**Why they differ: the 2D model's fillet facets, not the third dimension.**
-- **The 2D value depends on the facet size.** Drawing the same fillet with finer facets drops the
-  2D peak toward 76: 78.82 at 6°, 77.51 at 2°, 76.62 at 1°, 76.26 at 0.5° (r0021–r0024).
-- **The 3D model reproduces the effect.** Given the 2D study's own 6° facets, the 3D peak sits on
-  a facet joint and keeps growing with refinement, to 81.82 (r0075). The true arc converges at
-  75.96–75.99 (r0073, r0074).
-- **fea2d's check could not see it.** It stops refining at half a facet length (facet floor
-  1.31 mm), and at that point the last change was under 2 %, so it said "converged".
-- **The plane-stress assumption costs little.**
-  - Through the thickness at the 2D peak location, the 3D von Mises varies from 75.1 at the
-    faces to 75.9 at the mid-plane (r0073, probes at z = −3…3). That is a 1 % spread.
-  - Full thickness with xyz-held holes (r0073) and the 2D-matched supports (r0074) agree within
-    0.04 %.
+## What was read and what was ported
 
-**Not the same:** the overall peak at the upper bolt hole.
-- 3D calls it converged (121.0 in r0073, 126.0 in r0074); 2D said not converged.
-- Both are rigid-hole idealisations: no bolt, no clearance, no contact, no preload. The slope is
-  positive (0.017–0.034), and the 2 % rule passes it only narrowly.
-- Do not judge the part by it. `summary.safety_factor` (1.94 in r0073) is yield over that
-  bolt-hole value, under fea2d's governing rule (overall unless singular).
-- `summary.safety_factor_away` (3.09) is yield over the fillet peak. Both are shown in the panel.
-  The run carries a warning that the overall peak sits at a held face and is an idealisation.
+- **gmsh** is run unchanged as a program. Only its `.geo` script language and its `.msh` file
+  format are used.
+- **The convergence rule** follows fea2d's library, which is this repository's own code.
+- The Rust source carries no `Provenance:` tag, the mark this repository puts on ported or
+  copied code.
 
-**Pictures:**
-- `lab/agents/fea3d/r0073_iso.png` and `r0073_front.png`, from
-  `bench-view render <r0073 scene.glb> --view iso|front`.
-- Study `fea3d-bracket` in the agent lab groups r0073–r0076 and r0021–r0024. The two earlier
-  bracket studies there hold runs made by earlier code; ignore them.
+## Third-party code and licences
 
-**Cost:** r0073 is 47 556 tets, 247 749 dofs. One solve takes about 20 s (mesh 1 s, assembly
-5 s, AMG-CG about 10 s); with the convergence check, about 3 min.
+Read from `packs/core/Cargo.toml`, `Cargo.lock`, the crates' own `Cargo.toml` and `install.sh`.
+Only what the program imports is listed, and what our own crates under it bring in. The
+dependencies of those outside crates are not listed.
 
-## Provenance rows (for PROVENANCE.md)
+| Project | Version | Licence | Use |
+|---|---|---|---|
+| gmsh | 4.14.0 | GPL-2.0-or-later (`install.sh`: "GNU GPL v2+") | A separate program: geometry, meshing, STEP read and write |
+| serde_json | 1.0.154 | MIT OR Apache-2.0 | JSON |
+| gltf (through our `bench-scene`) | 1.4.1 | MIT OR Apache-2.0 | A dependency of `bench-scene`, which uses it to read `.glb` files. This program only writes one |
+| libm (through our `bench-protocol` and `bench-portable-math`) | 0.2.15 | MIT | Maths functions |
 
-Licences are read from the installed wheels' metadata unless marked "recall".
+**gmsh and the GPL.**
+- gmsh is run as a separate process. It is not linked into the program.
+- gmsh is not in the repository. `install.sh` downloads the official 4.14.0 build for macOS
+  arm64, checks its SHA-256, and puts it in `bin/`, which git ignores.
+- gmsh contains the OpenCASCADE kernel, which has its own licence. That licence was not checked
+  for these notes.
 
-| Project | Version (pinned wheel) | Licence | URL | Use |
-|---|---|---|---|---|
-| gmsh (Python wheel, includes the gmsh library) | 4.14.0 | GPL-2.0-or-later (wheel: "GPLv2+") | https://gmsh.info, https://pypi.org/project/gmsh/ | Wrapped, unmodified: geometry (OCC), meshing, STEP read and write |
-| OpenCASCADE (inside the gmsh wheel; the STEP header says "Open CASCADE 7.8") | 7.8 | LGPL-2.1 with the OCCT exception (**recall**, not read from the wheel) | https://dev.opencascade.org | Through gmsh only |
-| scikit-fem | 11.0.0 | BSD-3-Clause | https://github.com/kinnala/scikit-fem | Wrapped: elements, assembly, facet integrals |
-| PyAMG | 5.2.1 | MIT | https://github.com/pyamg/pyamg | Wrapped: AMG preconditioner. Its own `cg` fails on SciPy 1.16 (`make_system` signature), so SciPy's CG is used. |
-| SciPy | 1.16.1 | BSD-3-Clause | https://scipy.org | SuperLU, CG, KD-tree |
-| NumPy | 2.3.2 | BSD-3-Clause | https://numpy.org | Arrays |
+**Other machines.** `install.sh` only knows macOS arm64. On any other machine the instrument
+does not run until a gmsh 4.14.0 program is put at `instruments/fea3d/bin/gmsh` by hand. The
+program looks for `gmsh` only beside its own executable.
 
-`samples/bar_200x10x10_mm.step` was written by this package with gmsh/OCC (a plain box). It is
-our own file.
+## What it does not cover
 
-**GPL note.** gmsh is GPL. `run.py` imports it as a separate wheel at run time, and nothing of
-gmsh is copied into the repo. That is fine while private. If the Bench is ever distributed, the
-GPL question for the instrument folder is the master's to settle.
+- **Linear elastic, small displacement, one isotropic material.** No plasticity, contact, bolt
+  preload, thermal load, body load (no gravity) or modal analysis.
+- **Supports are rigid.** There are no spring supports and no remote loads. A peak at a held
+  face is an idealisation: no bolt, no clearance, no contact. The run warns when the overall
+  peak sits there. Such a peak can pass the 2 % rule and still be an artefact of the rigid hold.
+- **Selectors pick whole CAD faces**, by coordinates only. A face is picked only when every
+  node on it satisfies the selector. A load on part of a face is not possible.
+- **Loads:** no moments, no torques, no prescribed non-zero displacement.
+- **STEP:** the only STEP case among the known answers is the sample: one solid, in mm. The
+  script sets `Geometry.OCCTargetUnit = "MM"` and tells gmsh to fragment a file with several
+  solids into one mesh. Neither has a known-answer case.
+- **Convergence check:** it re-meshes and re-solves the whole part each time, so it costs up
+  to four more full solves. It refines only round the peaks of the first mesh. It has no rule
+  for a peak that sits on the facets of a tessellated surface in an imported STEP.
+- **Stress recovery is node averaging.** There is no error estimate beyond the convergence
+  check.
+- **One solver.** The `solver` input accepts only `"auto"`. Any other name is refused.
 
-## Line for BENCH.md's instrument table
+## History
 
-`| fea3d | 3D linear elastic stress and deflection of a solid part (box, cylinder, tube, extruded profile with holes and fillets, or STEP): peak von Mises and where, away from supports, mesh convergence check, safety factor, reactions against load; scene coloured by stress (Python: gmsh + scikit-fem + PyAMG) | written for the Bench (roadmap P2) |`
-
-## Limits (not done or not trusted)
-
-- **Linear elastic, small displacement, one material.** No plasticity, contact, bolt preload,
-  thermal or body loads (no gravity), and no modal analysis.
-- **Supports are rigid.** A peak at a held face is an idealisation:
-  - Singular at a clamped edge with ν > 0 (the cantilever case shows it flagged).
-  - At a held hole it may "converge" under the 2 % rule while it is still the rigid-hole
-    artefact (the bracket's bolt hole).
-  - There are no spring supports and no remote or rigid-body (RBE) loads.
-- **Selectors pick whole CAD faces.**
-  - A load on part of a face (a patch) needs the face split first. That is not done; gmsh could
-    fragment it with a patch surface.
-  - `box` needs a face entirely inside the box.
-- **Loads:** pressure, total force (spread evenly), traction, and bearing (cosine on the half of
-  the hole facing the load, uniform along the hole axis, as in fea2d). No moments and no
-  torques.
-- **STEP:**
-  - Only one-solid mm files are tested: the sample, and `@r0073/part.step` in r0076.
-  - Untested: `Geometry.OCCTargetUnit = MM` converting files in other units, and multi-solid
-    files (they are fragmented into a conformal mesh).
-- **Convergence check:** it re-meshes and re-solves the whole part four times.
-  - The bracket check costs about 3 min.
-  - It is skipped above 400 000 nodes.
-  - A peak at a facet-like feature of an imported STEP (a tessellated surface) has no facet
-    floor, unlike fea2d.
-- **Stress recovery is node averaging.** Probes interpolate in the element holding the point,
-  found on the straight-sided corner mesh. A point on a curved face, outside that mesh by the
-  facet sag, takes the nearest node and reports `inside: false`.
-- **Memory:** about 250k dofs ran comfortably. 1M+ dofs (mesh_size 1.5 on the bracket) were not
-  tried.
-
-## What a STEP-driven workflow still needs
-
-1. **A way to name faces that survives a design change.**
-   - Today: plane, box or hole by coordinates.
-   - Wanted: STEP face names or colours (AP242), or "the face nearest point P with normal N".
-     Both need P1 `solid` to write names into its STEP.
-2. **Load patches** (a pad, a bolt head footprint) cut into a face before meshing.
-3. **Units other than mm**, tested with a STEP in metres or inches.
-4. **Assemblies:** several bodies with bonded or contact interfaces, and bolts as beams with
-   preload.
-5. **Defeaturing and per-face mesh size**, for real CAD with small fillets and text.
-6. **P1 `solid` → fea3d.** The route works today (`step=@<solid run>/<part>.step`, shown here with
-   fea3d's own `part.step` in r0076), but it has not been run with a P1 output, because P1 was
-   being built at the same time.
-
-## A finding for fea2d (not changed: not this package's to touch)
-
-fea2d's "converged" on r0384 (78.82) depends on the 6° facets of its polyline fillet.
-
-- Its convergence check stops at half a facet length and then reads a last change under 2 % as
-  converged.
-- Suggested change: when `facetFloor` is hit, fea2d could say the value depends on the facets
-  (as it already does when nothing can be refined). Or the bracket example could draw its fillet
-  at 1° or finer.
-- The bracket sweep (`examples/bracket/sweep.py`, through `draft`'s FEA) draws the same 6°
-  outline and probably inherits this. Not checked here. At this design the 2D peak falls 3.3 %
-  from 6° to 0.5° facets (r0021 against r0024).
+- The first version of this instrument was a Python script. It used gmsh's Python module,
+  scikit-fem for assembly, and SciPy with PyAMG for the solve. It has been replaced by the
+  compiled program described above. None of those Python packages is used any more.
+- That version offered `solver: "direct"` and `"amg"`. The current program refuses both, so
+  that a result is never labelled with a solver that did not run.
+- With that version, a wall-bracket study was compared with fea2d. It showed that fea2d's peak
+  at a fillet depended on how finely the fillet was drawn. fea2d was changed after that: it now
+  meshes circle arcs as true arcs (see its notes). The numbers of that study came from the
+  Python version and are not repeated here.
+- The sample STEP file was written by that version through gmsh. Its header names Open CASCADE
+  7.8 as the writer.

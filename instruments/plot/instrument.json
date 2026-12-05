@@ -1,7 +1,7 @@
 {
  "name": "plot",
- "version": "0.2.0",
- "summary": "Line plot of columns from a CSV (a file from an earlier run, or inline text), optionally one line per value of a group column, and a second CSV overlaid dashed (theory against simulation). Writes plot.png. Readings: point count, series drawn, the range of each y column.",
+ "version": "0.2.1",
+ "summary": "Line plot of columns from a CSV (a file from an earlier run, or inline text), optionally one line per value of a group column, and a second CSV overlaid dashed (theory against simulation). Writes plot.png: the lines on a frame, with no title, axis numbers or legend drawn yet (read the numbers from the readings and the CSV). Readings: point count, series drawn, the range of each y column.",
  "command": [
   "{dir}/bin/bench-plot"
  ],
@@ -29,13 +29,24 @@
    },
    "title": {
     "type": "string",
-    "default": ""
+    "default": "",
+    "description": "Kept with the run's inputs as a label. Not drawn: the picture has no text yet."
    },
    "xlabel": {
-    "type": "string"
+    "type": "string",
+    "description": "Kept with the run's inputs as a label. Not drawn: the picture has no text yet."
    },
    "ylabel": {
-    "type": "string"
+    "type": "string",
+    "description": "Kept with the run's inputs as a label. Not drawn: the picture has no text yet."
+   },
+   "label": {
+    "type": "string",
+    "description": "Name of the first CSV's lines. Kept with the run's inputs as a label. Not drawn: the picture has no text yet."
+   },
+   "overlay_label": {
+    "type": "string",
+    "description": "Name of the overlay's lines. Kept with the run's inputs as a label. Not drawn: the picture has no text yet."
    },
    "logy": {
     "type": "boolean",
@@ -49,14 +60,6 @@
     "type": "string",
     "format": "bench-file",
     "description": "A second CSV with the same columns, drawn dashed in the same colours."
-   },
-   "label": {
-    "type": "string",
-    "description": "Legend name for the first CSV."
-   },
-   "overlay_label": {
-    "type": "string",
-    "description": "Legend name for the overlay."
    }
   }
  },

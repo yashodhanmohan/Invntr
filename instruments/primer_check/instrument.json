@@ -1,6 +1,6 @@
 {
  "name": "primer_check",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "PCR primer quality check by counting and exact matching only (no nearest-neighbour tables): length, GC %, GC clamp, homopolymer runs and dinucleotide repeats, self- and cross-complementarity (longest run and longest run at a 3' end), hairpin stems, Wallace and Marmur-Doty melting estimates, and exact primer sites and amplicon size on a template.",
  "command": ["{dir}/bin/bench-primer-check"],
  "hash_files": ["{dir}/bin/bench-primer-check"],

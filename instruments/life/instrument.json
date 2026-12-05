@@ -1,6 +1,6 @@
 {
  "name": "life",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "LifeCraft's sequence engine (molecular biology): GenBank, FASTA and other sequence files, restriction enzymes and digests, cloning (restriction, Gibson, Golden Gate), primers (Tm, checks, design, mutagenesis), translation, Sanger verification. Runs a batch of engine commands; commands=\"<filter>\" lists them with their parameters. Read files from inputs/ (staged file inputs); save outputs under out/.",
  "command": [
   "{dir}/bin/bench-life"

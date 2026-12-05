@@ -1,7 +1,7 @@
 {
  "name": "acoustics",
- "version": "0.2.1",
- "summary": "Airborne ultrasound from arrays of piston transducers (far-field piston model, checked against the Rayleigh integral) and the radiation force on small spheres (Gor'kov's potential, checked against the exact partial-wave solution for a rigid sphere and corrected by it), plus self-consistent bead-to-bead multiple acoustic scattering (exact fluid-sphere Mie monopole+dipole partial waves, checked against Silva & Bruus 2014 secondary radiation forces and exact $4M \\times 4M$ dense linear solves). levitator: two opposed flat arrays holding drops/beads (global, nearest-trap, tiled, or full-array crystal phasing with per-column height shifts); per trap the coupled equilibrium with gravity, restoring forces, lift over weight, sideways grip, stiffness, scattering shift; frames for animation and merging; sound level outside through an enclosure wall (mass law, coincidence); evaporation ($d^2$ law) and heating. Files: traps.csv, frames.csv, field.png, scene.glb (Python: NumPy, SciPy, matplotlib).",
+ "version": "0.2.2",
+ "summary": "Airborne ultrasound from arrays of piston transducers (far-field piston model, checked against the Rayleigh integral) and the radiation force on small spheres (Gor'kov's potential, checked against the exact partial-wave solution for a rigid sphere and corrected by it), plus self-consistent bead-to-bead multiple acoustic scattering (exact fluid-sphere Mie monopole+dipole partial waves, checked against Silva & Bruus 2014 secondary radiation forces and exact $4M \\times 4M$ dense linear solves). levitator: two opposed flat arrays holding drops/beads (global, nearest-trap, tiled, or full-array crystal phasing with per-column height shifts); per trap the coupled equilibrium with gravity, restoring forces, lift over weight, sideways grip, stiffness, scattering shift; frames for animation and merging; sound level outside through an enclosure wall (mass law, coincidence); evaporation ($d^2$ law) and heating. Files: traps.csv, frames.csv, field.png, scene.glb.",
  "command": [
   "{dir}/bin/bench-acoustics"
  ],
@@ -23,7 +23,7 @@
      "scattering"
     ],
     "default": "levitator",
-    "description": "levitator: opposed arrays holding drops/beads (the design mode). The others are the known-answer checks (see run.py)."
+    "description": "levitator: opposed arrays holding drops/beads (the design mode). The others are the known-answer checks."
    },
    "frequency_Hz": {
     "type": "number",

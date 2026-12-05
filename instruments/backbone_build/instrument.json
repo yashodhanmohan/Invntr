@@ -1,6 +1,6 @@
 {
  "name": "backbone_build",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Builds a protein backbone (N, CA, C, O) from a sequence and $\\phi$, $\\psi$, $\\omega$ with ideal bond lengths and angles (internal coordinates, NeRF placement). Writes a PDB, measures every bond, angle and dihedral back from the atoms, and reports end-to-end distance, radius of gyration and, for a regular chain, the exact helix screw: rise, residues per turn, handedness. Presets: alpha helix, $3_{10}$ helix, beta strand, polyproline II, extended.",
  "command": [
   "{dir}/bin/bench-backbone-build"

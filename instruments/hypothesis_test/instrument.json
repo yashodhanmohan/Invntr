@@ -1,6 +1,6 @@
 {
  "name": "hypothesis_test",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Classical tests on small data sets: one-sample, paired and two-sample $t$ (Student and Welch), one-way ANOVA, $\\chi^2$ goodness of fit and independence, or a plain p-value from a $t$, $z$, $\\chi^2$ or $F$ statistic. Gives the statistic, degrees of freedom, exact p-value (own incomplete beta and gamma functions), critical value, effect size and confidence interval.",
  "command": [
   "{dir}/bin/bench-hypothesis-test"

@@ -1,6 +1,6 @@
 {
  "name": "kabsch_align",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Exact Horn quaternion Kabsch 3D superposition of two protein structures (CA atoms): RMSD (Å), TM-score, GDT-TS, rotation matrix, translation vector, and superposed 3D scene.glb.",
  "command": [
   "{dir}/bin/bench-kabsch-align"

@@ -31,6 +31,8 @@ use serde::{Deserialize, Serialize};
 use crate::solve::{Results, solve_mesh};
 use crate::{Refine, Study};
 
+/// A relative change at or below this is rounding noise and is reported as no change.
+pub const ROUNDING: f64 = 1e-9;
 /// The largest relative change of the last refinement that counts as converged.
 pub const TOLERANCE: f64 = 0.02;
 
@@ -455,10 +457,15 @@ fn classify(label: &str, at: [f64; 2], sizes: Vec<f64>, values: Vec<f64>) -> Hot
             };
         }
     };
-    let (d1, d2) = (s1 - s0, s2 - s1);
+    // A change below a billionth of the value is rounding, not refinement: two machines solve the
+    // same mesh to about thirteen digits and differ after that. Such a change is reported as no
+    // change, and no ratio is made from it (noise over noise is any number at all).
+    let quiet = |d: f64| if d.abs() <= ROUNDING * s2.abs() { 0.0 } else { d };
+    let (d1, d2) = (quiet(s1 - s0), quiet(s2 - s1));
     let change = if s2.abs() > 0.0 { d2.abs() / s2.abs() } else { 0.0 };
-    let ratio = (d1.abs() > f64::EPSILON * s2.abs().max(1.0)).then(|| d2 / d1);
-    let slope = growth_slope(&sizes, &values);
+    let ratio = (d1 != 0.0).then(|| d2 / d1);
+    // A growth exponent this small is the same rounding (see above): no growth.
+    let slope = Some(growth_slope(&sizes, &values)).filter(|g| g.abs() > ROUNDING).unwrap_or(0.0);
     let first = values.first().copied().unwrap_or(0.0);
     // A singular peak is still growing at the last refinement; one that fell back is settling.
     // One refinement (stopped at a curve's facets) can't tell growth from settling: singular needs two.

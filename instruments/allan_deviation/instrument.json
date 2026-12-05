@@ -1,6 +1,6 @@
 {
  "name": "allan_deviation",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Overlapping Allan deviation of a rate (frequency) or phase time series at logarithmically spaced averaging times: white-noise, bias-instability, random-walk and drift regions from a non-negative power-law fit, the random-walk coefficient, the minimum and its averaging time, the log-log slope; curve as csv. Takes measured samples or synthesises a seeded series.",
  "command": [
   "{dir}/bin/bench-allan-deviation"

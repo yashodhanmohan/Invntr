@@ -1,6 +1,6 @@
 {
  "name": "resonator",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "A vibration energy harvester as a base-excited mass-spring-damper (Williams and Yates): mass, tuned frequency, mechanical and electrical damping, the source's vibration (RMS acceleration or velocity). Readings: harvested power, relative swing, half-power bandwidth, the power when the source runs off tune, the margin against a power budget, the piezo coupling needed (estimate). File: power.csv (power and swing across $\\pm 20$ % of the tuned frequency).",
  "command": [
   "{dir}/bin/bench-resonator"

@@ -1,6 +1,6 @@
 {
  "name": "bolt_joint",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Preloaded bolted joint in tension: bolt stiffness (shank and thread in series), member stiffness by the pressure-cone (frustum) method over a stack of plates, joint constant $C = k_b/(k_b + k_m)$, preload from tightening torque ($T = K F d$), bolt and clamp loads $F_i + C P$ and $F_i - (1 - C) P$, separation load $F_i/(1 - C)$, and safety factors against proof (yield), separation and fatigue (Goodman).",
  "command": ["{dir}/bin/bench-bolt-joint"],
  "hash_files": ["{dir}/bin/bench-bolt-joint"],

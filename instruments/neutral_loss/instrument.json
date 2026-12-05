@@ -1,6 +1,6 @@
 {
  "name": "neutral_loss",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Screens a singly-charged MS2 spectrum for curated literature neutral losses ($\\mathrm{H_2O}$, CO, $\\mathrm{CO_2}$, $\\mathrm{NH_3}$, ketene, sulfate, phosphate, hexose, glucuronide, etc.) within a Da tolerance.",
  "command": [
   "{dir}/bin/bench-neutral-loss"

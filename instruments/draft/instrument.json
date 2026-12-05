@@ -1,6 +1,6 @@
 {
  "name": "draft",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "The drafting engine (from DraftCore, with ForgeCraft's and MasonCraft's commands): 2D drawings, dimensions, tables, blocks, DXF/DWG/PDF/SVG/PNG; FEA studies on a drawn profile (fea.*), STEP views (cad.view); site layouts, placement, rules checks, material flow and space programmes (site.*, place.*, rules.*, flow.*, program.*). args are the drafting tool's arguments: [\"commands\"] lists all 516 commands; [\"run\", \"--metric\", \"--cmd\", \"<id> {json}\", ..., \"--save\", \"out/a.dxf\"] runs them. Read staged files from inputs/, write under out/.",
  "command": [
   "{dir}/bin/bench-draft"
@@ -165,5 +165,13 @@
   "notes": [
    "Each command's answer is under Details: Readings; the files it wrote are under Details: Files."
   ]
+ },
+ "agreement": {
+  "abs_tol": {
+   "lines.*.convergence.points.*.change": 2e-09
+  },
+  "rel_tol": {
+   "lines.*.convergence.points.*.ratio": 0.001
+  }
  }
 }

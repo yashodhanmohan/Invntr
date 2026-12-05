@@ -1,281 +1,190 @@
-# fea2d: notes for the master (package W2, curves)
+# fea2d: notes
 
-All run ids below are in the agent lab `bench/lab/agents/fea2d`, unless they say "main lab".
-The binary is `bench/lab/agents/fea2d/target/release/bench-fea2d` (and `bench-draft` beside it);
-set `BENCH_BIN_DIR` to that folder to use them (`lab/agents/fea2d/env.sh` sets all three variables).
+These notes describe the program as it is now: the instrument
+`packs/draft/crates/instr-fea/src/main.rs` and the library it calls,
+`packs/draft/crates/fea/` (`bench-fea`). Both are Rust.
 
-## The cause, in full
+## What it does
 
-A study's profile is loops of points. A fillet or a hole reaches the solver as straight facets,
-and the mesher used those facets as its boundary. Three things followed:
+It solves a 2D study given as JSON (the manifest calls it ForgeCraft study JSON): closed loops
+of points, a material, an analysis type, supports and loads.
 
-1. **Each facet joint is a small corner.** On the wall bracket the R25 fillet was drawn at 6°.
-   The joints there turn 6° (3° at the two tangent points). Stress at a corner grows without
-   bound as the mesh is refined.
-2. **The check stopped at the facets, then believed itself.**
-   - `facetFloor` (convergence.rs) stops refinement at half a facet: 1.31 mm on the bracket.
-     It does this on purpose, so that a facet joint is not called singular.
-   - In r0384 the peak read 75.40 → 78.04 → 78.82 at element sizes 2.86, 1.74 and 0.99. The last
-     change was 1.0 %, under the 2 % rule, so the point was called "converged".
-   - The only thing that changed between levels was how close the mesh came to the facets. The
-     peak was already 78.04 at size 1.74, above the floor. So even the floor being reached was
-     not the real tell: a peak sitting on a faceted curve is.
-3. **The answer belonged to the drawing.** The same part drawn at 2°, 1° and 0.5° reads 77.51,
-   76.62 and 76.26 (fea3d's lab, r0021–r0024). A finer drawing overturns a "converged" verdict.
+- **Analysis:** plane stress, plane strain, or axisymmetric (about the Y axis; x is the radius;
+  forces and reactions are totals over the full 360°).
+- **Linear elastic** by default. When the study has `nonlinear`, the elastic-plastic solver
+  runs instead: load stages, plasticity and contact. That solver takes plane strain and
+  axisymmetric studies only.
+- **Readings:** the solver summary (peak von Mises stress, displacement, reactions,
+  equilibrium error, residual), the mesh convergence check, the circle arcs found, and the
+  nearest node's displacement and stress at each probe point.
+- **Files:** `nodes.csv` (every node: position, displacement, stress, von Mises) and `scene.glb`
+  (a plane study extruded through its thickness, an axisymmetric one revolved through 270°,
+  coloured by von Mises in 12 bands).
 
-**The same flaw elsewhere:**
-- The bolt holes were 48-gons, so the overall peak at the upper bolt hole carried the same flaw.
-  That peak said "not converged" (118.7 → 122.4).
-- `examples/bracket/sweep.py` writes its fillets at 6° and its holes as 48-gons, through
-  `draft`, so every row of the sweep inherited both effects.
+## Method
 
-**How curves reach the solver:**
-- **`fea2d`:** the study JSON has loops of points only, no arcs.
-- **`draft`:** `fea.study` tessellates real arcs and circles (polyline bulges, circles, regions)
-  at a chord tolerance that keeps facets under half an element. `sweep.py` bypasses that by
-  writing its fillet as a point list.
+1. **Mesh.** Loops are grouped into bodies: an outer loop and the holes directly inside it.
+   Each body gets a constrained Delaunay triangulation (the `spade` crate), refined until no
+   triangle is larger than $h^2\sqrt{3}/4$ in area or has an angle under 25°. If the refinement
+   hits its vertex limit first, the run carries a warning. Midside nodes are then added, which
+   gives quadratic 6-node triangles. The default $h$ is 1/30 of the model's
+   larger extent. A mesh may have at most 400 000 nodes.
+2. **Curves.** Runs of points that lie on one circle are meshed as that circle (next section).
+3. **Element.** One isoparametric 6-node triangle serves all three analyses, with strains
+   $[\varepsilon_x, \varepsilon_y, \gamma_{xy}, \varepsilon_\theta]$ and a 6-point Gauss rule.
+   The weight is the thickness in the plane cases and $2\pi r$ in axisymmetry. Edge loads use a
+   3-point Gauss rule along each quadratic edge.
+4. **Loads.** Pressure, traction, a total force spread evenly along the picked edges, a pin
+   bearing on a hole (pressure $\propto \cos\theta$ on the half facing the load, scaled to the
+   total), and body acceleration with a density. A prescribed displacement is solved only by
+   the elastic-plastic solver. A study may also carry temperatures, uniform or solved by steady
+   heat conduction on the same mesh; the thermal strain then loads the body.
+5. **Solve.** The stiffness matrix on the free directions is factorised by sparse Cholesky
+   (the `faer` crate). If the factorisation fails, the study is reported as not restrained.
+   The residual $\lVert Ku - f \rVert / \lVert f \rVert$ on the free directions must be
+   $10^{-6}$ or less, or the solve is refused.
+6. **Stress.** Stress is computed at the six nodes of each element and averaged at each node.
+   The fourth component is $\sigma_z = \nu(\sigma_x + \sigma_y)$ in plane strain, the hoop
+   stress in axisymmetry and 0 in plane stress. Von Mises stress uses all four.
+7. **Elastic-plastic solver.** Newton–Raphson with the consistent tangent. An increment that
+   does not converge is halved. Plasticity is J2 (von Mises) with isotropic hardening, linear
+   or a table, by radial return. Contact is frictionless, by penalty, with small sliding: the
+   penalty is integrated along the edges of one boundary against segments of the other. The
+   readings are then per stage, and the fields are those at the end of the last stage.
 
-## The fix, and why this one
+### Curves drawn as points
 
-The study format and `draft` (not mine to edit) only ever deliver points. So the fix lives in the
-library (`crates/fea/src/curves.rs`, used by `mesh_profile`, so every caller gets it).
+A study has only points, so a fillet or a hole arrives as straight facets. Meshed as drawn,
+every facet joint is a small corner, and the stress there depends on how finely the curve was
+drawn. So the library (`curves.rs`) does three things.
 
-1. **Find the circles.** A circle arc is a run of points with these properties:
-   - It has at least 3 facets.
-   - Its joints each turn between 0.01° and 20°, all the same way.
-   - Every point is within 0.1 % of the radius of one circle.
-   - It goes round the circle in order.
-   - Each joint turns by what an inscribed polygon turns there (half the arc on either side).
-   
-   That last test keeps a straight side out of an arc. A run of joints splits only at a facet
-   more than 3× longer than its neighbours: a straight piece between two arcs, as `draft`
-   tessellates a slot. The arc's end points stay exactly as drawn. Whole circles (holes) are
-   found too. `summary.arcs` lists what was found: centre, radius, sweep, the drawn facet.
-2. **Re-draw them.**
-   - The drawn points between the ends are replaced by points on the true circle, half an
-     element apart, at most 15° apart.
-   - The refinement windows apply, so the convergence check's levels re-draw the arc finer each
-     time.
-   - A whole circle gets a multiple of four points, so it keeps its symmetry.
-   - The mesh therefore no longer depends on the drawn facets at all, not even the first mesh.
-3. **Curve the elements.**
-   - Boundary nodes on an arc are put on the circle, corners and midsides alike, so the T6
-     elements are isoparametric arcs.
-   - Points the mesher inserted on chords are projected onto the circle too. This matters: an
-     unprojected chord point on a 4.5 mm bolt hole falls outside the circle selector's
-     tolerance, which leaves a gap in the support.
-   - An element that would turn inside out puts the arcs back to straight-sided elements, with a
-     warning. It never happened in any run here.
-4. **The honest verdict for everything else.**
-   - A new status, `limitedByDrawing` ("limited by the drawing"). A peak gets it whenever it sits
-     on a faceted curve that is not a circle, whether or not the refinement reached the facets.
-   - Whether it would otherwise have read converged or not, it is never called converged.
-   - The status is set per point, so `points[1]` (what `sweep.py` reads) carries it as well as
-     the governing peak. A non-governing limited peak also gets a warning.
-   - The reason says what to do: draw the curve finer than an element, or as circle arcs.
-   - `curves: "asDrawn"` in a study turns arc recognition off and gets this verdict on facets.
-   - In 3D (`check3`), a peak whose refinement was floored at a tessellated face gets the same
-     status instead of "converged" or "not converged".
+1. **Finds circle arcs.** A run of points is taken as an arc when all of these hold:
+   - it has at least 3 facets;
+   - each joint turns by more than 0.01° and less than 20°, all the same way;
+   - every point is within 0.1 % of the radius of one circle, and the points go round it in
+     order;
+   - each joint turns by what a polygon inscribed in that circle turns there, within 10 %.
+     This keeps a long straight side out of an arc.
 
-**Rejected options:**
-- **Arcs in the study format.** This would need `draft` changes and new study JSON, and old
-  studies and `sweep.py` would keep the flaw.
-- **Fitting piecewise circles to non-circular curves.** I tried it. An ellipse became 8 arc
-  pieces with off-centre kinks; it read 5.10 at 45 facets and 5.03 at 180, still climbing. That
-  is the same dishonesty again. Non-circles now stay faceted and say so.
+   A run is split at a facet more than 3 times longer than the facets on both sides of it: a
+   straight piece between two arcs. A whole loop can be one circle (a hole).
+2. **Re-draws them.** The drawn points between the ends of an arc are replaced by points on
+   the true circle. They are half an element apart and at most 15° apart. Refinement windows
+   apply, so each level of the convergence check re-draws the arc finer. A whole circle gets a
+   multiple of four points.
+3. **Curves the elements.** Boundary nodes on an arc, corners and midsides, are put on the
+   circle. If any element would turn inside out, that body goes back to straight-sided elements
+   and the run carries a warning.
 
-**Interface:** compatible.
-- New: `Study.curves` (serde default `arcs`, not serialized when default), `Mesh.arcs`,
-  `Status::LimitedByDrawing`, `pub mod curves`.
-- `draft` builds studies with `Study::new` and reads only `status.label()` and `reason`, so it
-  compiles unchanged.
+`summary.arcs` lists each arc found: loop, first point, number of drawn points, centre, radius,
+sweep, whether it is a full circle, the drawn facet length, and how far the drawn points were
+from the circle.
+`curves: "asDrawn"` in the study turns all of this off.
 
-**Readings added to the instrument:**
-- `summary.peaks.{overall,away_from_supports}`: `value` (finest mesh), `first_mesh`, `status`,
-  `at`, `change`, `facet`. These are flat, so nobody has to index `convergence.points`.
-- `summary.arcs`.
+A curve that is not a circle (an ellipse, a spline) stays as drawn. Fitting it with pieces of
+circles would put kinks where the pieces meet, so that is not done.
 
-## Tests
+### Peaks and the convergence check
 
-`cargo test --release -p bench-fea -p bench-instr-fea -p bench-forge-draft`, in
-`lab/agents/fea2d/target`:
+- **Peak away from supports:** the largest von Mises stress at nodes more than 1.5 element
+  sizes from any node with a held direction. When more than 4000 nodes are held, a sample of
+  them is used. A symmetry edge counts as a support here.
+- **The check** runs for linear studies. It follows up to two points: the overall peak, and
+  the peak away from supports when it is more than one element size from the overall peak.
+  - Each point is solved again with the mesh refined round it, to $h/2$, $h/4$ and $h/8$, in a
+    square window 4 base element sizes to each side.
+  - The value on each mesh is the largest nodal von Mises stress within one element size of
+    the point.
+  - **singular:** there are at least two refinements, the least-squares slope of $\ln\sigma$
+    against $-\ln h$ over all levels is 0.1 or more, the last value is above the first, the
+    last step went up, and it changed by more than 1 %.
+  - **converged:** otherwise, if the last refinement changed the value by 2 % or less.
+  - **notConverged:** anything else. When the last change is under 0.6 of the one before, a
+    Richardson extrapolation is given.
+  - **limitedByDrawing:** the point sits on a curve drawn as facets that is not a circle arc.
+    Refinement stops at half a facet. The status is set whether or not the refinement reached
+    the facets, and whatever the last change was: a finer drawing of the same curve can move
+    the value.
+- **Governing peak:** the overall peak, unless it is singular. Then the peak away from supports
+  governs. If the two were the same point, there is no second point, and the singular overall
+  peak still governs. The safety factor is yield over the governing peak on the finest mesh. A
+  singular governing peak gives no safety factor. Without the check, the safety factor is
+  yield over the first-mesh peak away from supports.
+- `summary.peaks` gives both peaks flat: value on the finest mesh, value on the first mesh,
+  status, place, last change, facet length.
+- The check is not run for elastic-plastic or contact studies, or with `convergence: false`.
+  If a refined solve fails, the status is `notChecked` with the reason.
 
-| | Before (HEAD, baseline run) | After |
-|---|---|---|
-| bench-fea | 57 passed, 1 ignored | 59 passed, 1 ignored (2 new in `curves.rs`) |
-| bench-forge-draft (draft's FEA commands) | 27 passed | 27 passed |
-| bench-instr-fea | 0 tests | 0 tests |
+## Known answers and their sources
 
-**One existing test was edited:** `refinement_stops_at_a_curves_facets`.
-- Its 8-facet quarter hole is a circle, so by default it is now meshed as the true circle.
-- The test exists to exercise the facet floor, so it now sets `curves = AsDrawn`. Its asserts
-  are unchanged.
-
-**New tests:**
-- A fillet drawn at 6°, 2° and 0.5° is found as exactly its points. A long side ending in a
-  gentle joint is not taken as an arc.
-- A hole drawn with 24, 64 or 720 points has every boundary node, midsides included, on the true
-  circle.
-
-## Admission (lab, hash 60c8a903…, runs r0021–r0027)
-
-The two old cases are unchanged; five are new. All known answers are independent of the bracket.
-
-| Run | Case | Known answer (source) | Got | Tolerance, why |
-|---|---|---|---|---|
-| r0021 | Lamé cylinder, axisymmetric (old) | hoop 16.667 / 9.259 / 6.667 | 16.671 / 9.337 / 6.667 | 2 % (as before) |
-| r0022 | Kirsch square plate (old) | 2.9–3.25 | 3.090 | range (as before) |
-| r0023 | Hole d/W = 0.1, plate 300 long, hole drawn as **6** facets per quarter | 3.032 × gross stress. Heywood, *Designing by Photoelasticity* (1952): Kt_net = 2 + (1 − d/W)³; Howland 1930 agrees within about 1 % | 3.036, converged; arc found, R 10, 7 points | 1.5 %: Heywood's fit against the exact solution, plus mesh |
-| r0024 | The same, **90** facets per quarter | 3.032 | 3.036, converged | 1.5 %. Same number as r0023: the drawing does not matter |
-| r0025 | Lamé ring in plane stress, ri 50, ro 100, p 10, both circles as **6** facets per quarter | von Mises at the bore √(16.667² + 16.667·10 + 10²) = 23.333; hoop 16.667 bore, 6.667 outside (closed form) | 23.334; 16.637; 6.666; converged | 0.5 % on von Mises, 1 % on node stresses |
-| r0026 | Elliptic hole, semi-axes 10 across the load and 5 along it, **45** facets per quarter, plate 400 | Kt = 1 + 2a/b = 5 (Inglis 1913, Trans. INA 55) | 5.077, **limitedByDrawing** | Status must be limitedByDrawing (an ellipse is not a circle); value within 5 % |
-| r0027 | The r0023 hole with `curves: "asDrawn"` | must not say converged | limitedByDrawing | status only |
-
-**Also checked by hand (scratch runs, same binary):**
-- The r0023 and r0024 holes give identical readings: same first mesh, same levels.
-- The Lamé ring drawn at 90 facets gives 23.3335.
-- The ellipse drawn at 180 facets reads 5.032, also limitedByDrawing.
-- The ellipse drawn with only 8 facets has tip joints turning over 20°. Those are corners, so its
-  overall peak is *singular*. The governing rule then moves to the peak away from supports and
-  calls the study converged. That rule is old and is not touched here (see Limits).
-
-**A fillet with a published factor:** I did not find a source I could open and verify for the
-semicircular edge notch (Kt ≈ 3.065, usually cited to Peterson or Isida), so it is not used.
-NACA TN 2566 (Hardrath and Ohman 1951, public domain) has fillet factors, but they are measured
-on specimens drawn in its figures, so they are not a closed form to grade against. The ellipse
-stands in as the published curved-edge factor.
-
-## The named case: the wall bracket (study `fea2d W2 bracket`)
-
-The same study as main-lab r0384 (its loops checked equal point for point), probe (72, 132):
-
-| Run | Fillet drawn as | Peak away from supports, first mesh → finest | Status | Overall peak (upper bolt hole) |
-|---|---|---|---|---|
-| main lab r0384 | 6° (old fea2d) | 75.40 → 78.82 | converged (wrongly) | 122.36, not converged |
-| **r0028** | 6°: r0384's own study | 75.859 → **75.869** | **converged** (0.004 %) | 118.581, converged; SF 1.982 |
-| r0029 | 2° | 75.859 → 75.869 | converged | 118.581 |
-| r0030 | 1° | 75.960 → 75.869 | converged | 118.581 |
-| r0031 | 0.5° | 75.859 → 75.869 | converged | 118.581 |
-| r0032 | 6°, `curves: "asDrawn"` | 75.399 → 78.815 | **limitedByDrawing** | 122.361, limitedByDrawing |
-
-**Against fea3d:** 75.99 MPa (main lab r0836). 2D now gives 75.869, which is −0.16 % (my
-arithmetic on the two readings).
-- The stated tolerance is 1 %. fea3d's own through-thickness spread at that spot is 75.1 to 75.9
-  (its NOTES, r0073 probes). A plane-stress model can't be judged closer than that.
-- No drawing changes the 2D answer. The spread across the four drawings is 0.0009 MPa at the
-  finest level.
-- r0032 shows the old number is reproduced only when the facets are asked for, and is then
-  labelled.
-- Replay: r0028 → r0054, identical.
-
-The overall peak at the upper bolt hole is now converged at 118.58. fea3d gives 121.0 (r0073)
-and 126.0 (r0074). Both are rigid-hole idealisations with no bolt. It still governs the safety
-factor: 235/118.58 = 1.98.
-
-### `examples/bracket/sweep.py`
-
-Run as a copy, so that it writes to this lab (scratch, not committed). It used the rebuilt
-`draft` in `lab/agents/fea2d/target/release`. Sweep r0033–r0050, plot r0052, report run r0053.
-Against the main lab's original rows r0162–r0179:
-
-| Design | Main lab (old) | Agent lab (new) | Change |
+| Case | Known answer | Source | Tolerance |
 |---|---|---|---|
-| w30 R10 (t 6/8/10) | 471.97 / 353.98 / 283.18, **not converged** | 443.87 / 332.90 / 266.32, converged | −6.0 % |
-| w30 R25 | 373.07 / 279.80 / 223.84, not converged | 361.08 / 270.81 / 216.65, converged | −3.2 % |
-| w50 R10 | 194.86 / 146.14 / 116.91, not converged | 183.24 / 137.43 / 109.94, converged | −6.0 % |
-| w50 R25 | 140.51 / 105.38 / 84.31, not converged | 138.03 / 103.52 / 82.82, converged | −1.8 % |
-| w70 R10 | 118.71 / 89.03 / 71.23, converged | **113.81** / 85.36 / 68.29, converged | −4.1 % |
-| w70 R25 | 78.82 / 59.11 / 47.29, converged | 75.87 / 56.90 / 45.52, converged | −3.7 % |
+| Thick cylinder, $r_i = 50$, $r_o = 100$, $p = 10$, axisymmetric | Hoop stress $\frac{p r_i^2}{r_o^2 - r_i^2}\left(1 + \frac{r_o^2}{r^2}\right)$: 16.667, 9.259, 6.667 at $r = 50, 75, 100$ | Lamé, closed form | 2 %; residual at most $10^{-6}$ |
+| Quarter plate with a round hole in tension | Peak 2.9 to 3.25 times the far-field stress | Kirsch: 3 for an infinite plate. This plate is finite, so a range is used | the range |
+| Plate with a hole, $d/W = 0.1$, in tension. The hole is drawn as 6 facets per quarter | Peak $3.032 \times$ the gross stress: $K_{t,\mathrm{net}} = 2 + (1 - d/W)^3 = 2.729$, divided by $1 - d/W$. The hole must be found as an arc of radius 10 with 7 drawn points. Status converged | Heywood (1952). The manifest says Howland (1930) agrees within 1 %; that was not checked again for these notes | 1.5 % |
+| The same hole drawn as 90 facets per quarter | The same 3.032, status converged, 91 drawn points | as above | 1.5 % |
+| Ring in plane stress, $r_i = 50$, $r_o = 100$, $p = 10$, both circles drawn as 6 facets per quarter | Von Mises at the bore $\sqrt{16.667^2 + 16.667 \cdot 10 + 10^2} = 23.333$. Hoop 16.667 at the bore, 6.667 outside. Status converged | Lamé, closed form | 0.5 % on von Mises, 1 % on hoop |
+| Elliptic hole, semi-axes 10 across the load and 5 along it, 45 facets per quarter, wide plate | $K_t = 1 + 2a/b = 5$. Status must be `limitedByDrawing`: an ellipse is not a circle | Inglis (1913) | status exact; value 5 % |
+| The 6-facet hole again with `curves: "asDrawn"` | Status must be `limitedByDrawing` for the study and for the overall peak | none: a check of the rule | status exact |
 
-**What changes:** every number, and 12 of the 18 verdicts. The rows that said "not converged"
-now converge, because the fillets are arcs now.
+The third and fourth cases together check that a circle drawn with 6 facets and with 90 facets
+gives the same answer within the tolerance. No fillet or notch with a published factor is
+among the known answers. The ellipse
+is the only curved edge that is not a circle.
 
-**Does the design conclusion hold?**
-- **Leg width and thickness: yes.** w70, t6 is still the lightest passing class (1026.8 g by the
-  script's mass model).
-- **The fillet: it becomes a tie.**
-  - w70 R10 t6 moves from SF 1.98 (failed) to **2.06 (passes)**.
-  - The script's mass ignores the fillet, so R10 and R25 weigh the same. `min()` now returns
-    R10 (r0045) only because it comes first in the list.
-  - The old answer, R25 (SF 3.10 now), keeps a far larger margin. R10 passes by 3 %, on a
-    rigid-bolt model.
-  - The engineering choice is still R25. The script's tie-break should prefer the larger safety
-    factor, or count the fillet's mass. That is the master's file (`examples/`), not mine.
-- **Note:** `sweep.py` judges the peak away from supports. The bolt-hole peak (118.58 for
-  w70 R25 t6) would give SF 1.98 < 2 if it were judged. It is a rigid-hole artefact, as fea3d's
-  notes say.
+## What was read and what was ported
 
-## What changes for `draft`'s FEA commands
+- **The library** was copied from the ForgeCraft project's `crates/fea`. `PROVENANCE.md` lists
+  it under "Absorbed app crates", which it describes as our own code.
+- **The known answers** take formulas from the sources in the table. Only those formulas and
+  the numbers worked out from them appear in the manifest and the source.
+- No file of the library or the instrument carries a `Provenance:` tag, the mark this
+  repository puts on ported or copied code.
 
-- **`fea.study` / `fea.solve`:**
-  - Studies made from tessellated arcs and circles, and point-list outlines like `sweep.py`'s,
-    are meshed with true arcs and curved elements.
-  - Peak values on fillets and holes change by a few percent (lower on faceted drawings, as
-    above). First-mesh node counts change too: arcs are re-drawn at half an element.
-  - Verdicts that were "not converged" because of facets now converge.
-  - A peak on a non-circular faceted curve now reads "limited by the drawing" where it used to
-    read converged or not converged.
-- **Command line and the report's table:** these print the status, so they show the new phrase.
-- **A gap in `draft`'s report, needing an edit I may not make.** The headline verdict in
-  `crates/forge-draft/src/fea/report.rs` (`html`, about line 369) downgrades only `singular` and
-  `notConverged`. A `limitedByDrawing` study therefore keeps a green "ok" headline in the HTML
-  report, though its Checks table and warnings say "limited by the drawing". Wanted: add
-  `"limitedByDrawing" if cls == "ok" => ("warn", ...)` next to the `notConverged` arm.
-- **Swept 3D solids** mesh their profile with `mesh_profile`, so their arcs are curved too.
-  Covered only by draft's existing tests, which pass.
-- **Imported STEP parts:** a peak whose refinement stops at tessellated facets now says
-  "limited by the drawing" instead of "converged". The draft test of the sample part passes, and
-  its singular edge is unchanged.
+## Third-party code and licences
 
-## Limits (not done, not trusted)
+Read from the two crates' `Cargo.toml`, `packs/draft/Cargo.lock` and the outside crates' own
+`Cargo.toml`. Direct dependencies are listed, and what our own crates under the instrument
+bring in. The dependencies of those outside crates are not listed.
 
-- **Only circles are made exact.** Ellipses, splines and other non-circular curves stay faceted
-  and are reported as limited by the drawing. A tangent pair of arcs of different radius with no
-  straight piece between them is not one circle and is not split, so it also stays faceted and
-  limited.
-- **Thresholds are rules, not proofs.**
-  - On-circle tolerance: 0.1 % of the radius.
-  - Joint turn: 20° or less.
-  - Split: a facet 3× longer than its neighbours.
-  - Consequences: a polygon of 18 or more sides inscribed in a circle is taken as that circle,
-    and a coarser polygon (joints over 20°) is a polygon with corners.
-  - A drawing in metres rounded to 0.1 mm may miss the 0.1 % tolerance on small radii and stay
-    faceted. It is then reported honestly, not wrongly.
-- **The singular-overall rule is old.** When the overall peak is singular, the peak away from
-  supports governs, even when the singular point is not at a support. An 8-facet ellipse shows
-  it. Not changed here.
-- **Re-drawing makes boundary elements about half the element size along arcs.** That means
-  more nodes; the bracket goes from about 17k to 18.3k. Each check level re-meshes the whole
-  part, as before. `bench-fea`'s tests take about 9–18 s instead of 7.7 s.
-- **Contact studies** (nonlinear) also mesh arcs as true circles. The contact pairs use the
-  curved midside sub-segments. Only the existing axisymmetric contact tests cover this; no
-  curved contact case was run.
-- The edge-notch factor was not verified from an open source and is not admitted (see above).
-- Not done: arcs as a first-class study entity (`{"arc": ...}` in loops). It would let `draft`
-  pass its exact arcs instead of points.
+| Crate | Version | Licence | Use |
+|---|---|---|---|
+| spade | 2.15.1 | MIT OR Apache-2.0 | Constrained Delaunay triangulation and its refinement |
+| faer | 0.24.4 | MIT | Sparse Cholesky; built with its `rayon` feature on native targets |
+| robust | 1.2.0 | MIT OR Apache-2.0 | Exact predicates for the library's 3D mesher (`solid/delaunay.rs`). The instrument does not call the 3D code |
+| serde, serde_json | 1.0.229, 1.0.154 | MIT OR Apache-2.0 | JSON |
+| thiserror | 2.0.21 | MIT OR Apache-2.0 | Error types |
+| gltf (through our `bench-scene`) | 1.4.1 | MIT OR Apache-2.0 | A dependency of `bench-scene`, which uses it to read `.glb` files. This program only writes one |
+| libm (through our `bench-protocol` and `bench-portable-math`) | 0.2.15 | MIT | Maths functions |
 
-## Files changed
+## What it does not cover
 
-- `crates/fea/src/curves.rs` (new): arc finding, re-drawing, curving, 2 tests
-- `crates/fea/src/mesh.rs`: re-drawn loops into the mesher, curving after it, `Mesh.arcs`
-- `crates/fea/src/convergence.rs`: `LimitedByDrawing`, per-point verdict, arc exemption from the
-  facet floor, 3D floored → limited; one test opts into `AsDrawn`
-- `crates/fea/src/lib.rs`: `pub mod curves`, `Study.curves`
-- `crates/instr-fea/src/main.rs`: `summary.peaks`, `summary.arcs`
-- `instruments/fea2d/instrument.json`: version 0.2.0, 5 new cases, `present` updated, `curves`
-  documented
-- `instruments/fea2d/NOTES.md`: this file
+- **No elastic-plastic or contact solve in plane stress.** It is refused with a message.
+- **No convergence check for elastic-plastic or contact studies.**
+- **Only circles are made exact.** Ellipses, splines and other curves stay faceted and read
+  `limitedByDrawing`. Two tangent arcs of different radius that turn the same way, with no
+  straight piece between them, are not one circle and are not split. They also stay faceted.
+- **The arc thresholds are rules, not proofs.** They are 0.1 % of the radius, a 20° joint, and
+  a facet 3 times longer than its neighbours. So a regular polygon is taken as a circle only
+  when its joints turn less than 20°, which needs more than 18 sides. A drawing whose points
+  are rounded by more than 0.1 % of a small radius stays faceted.
+- **The singular rule does not ask where the peak is.** When the overall peak is singular, the
+  peak away from supports governs, even if the singular point is not at a support.
+- **Supports are rigid** and hold x, y or both. There are no spring supports. A symmetry edge
+  counts as a support for the peak away from supports.
+- **Probes read the nearest node.** They do not interpolate.
+- **The known answers cover linear plane stress and linear axisymmetric studies only.** Plane
+  strain, plasticity, contact, thermal strain and bearing loads have unit tests in the library
+  (`tests.rs`, `nonlinear.rs`, `thermal.rs`). Those tests are not among the instrument's known
+  answers and were not run for these notes. Body loads have neither.
+- **2D only.** The library also has 3D code. This instrument does not call it.
 
-## For the master
+## History
 
-- **BENCH.md row for fea2d:**
-  `| fea2d | 2D finite elements from a study JSON; curves drawn as points on a circle are meshed as true arcs; a peak on a faceted non-circular curve is reported "limited by the drawing" | ForgeCraft |`
-- **Provenance:** no code was taken from outside. The sources for known answers (formulas only)
-  are Heywood 1952, Howland 1930, Inglis 1913, and Lamé.
-- **Re-admit fea2d and draft in the main lab** after merging. Both binaries change: draft links
-  `bench-fea`.
-- **Runs that need a stale flag:** main-lab r0384, the sweep rows and the bracket report.
-- **`examples/bracket/sweep.py`:** prefer the larger safety factor on equal mass, or count the
-  fillet in the mass.
-- **`draft`'s report headline:** treat `limitedByDrawing` like `notConverged` (see "What changes
-  for draft").
+- An earlier build of this program meshed every curve as the facets it was drawn with. The
+  value at a fillet then depended on the drawing. `curves.rs` records the case: a wall
+  bracket's R25 fillet drawn as 6° facets read 78.8 MPa and was called converged; drawn at
+  0.5° it read 76.3.
+- Two changes came from that: circle arcs are meshed as true arcs, and a peak on any other
+  faceted curve reads `limitedByDrawing`, never converged. The last five known answers were
+  added to pin both.

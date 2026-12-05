@@ -1,6 +1,6 @@
 {
  "name": "fiber_modes",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Step-index optical fibre (weakly guiding LP modes) and symmetric slab waveguide: numerical aperture, $V$ number, single-mode cutoff wavelength, every guided mode with its cutoff and effective index from the exact characteristic equation (Bessel $J$ and $K$ computed, no tables), LP01 mode-field diameter by Marcuse's fit; slab TE and TM modes.",
  "command": [
   "{dir}/bin/bench-fiber-modes"

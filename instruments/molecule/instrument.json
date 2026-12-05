@@ -1,6 +1,6 @@
 {
  "name": "molecule",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Molecules from SMILES, one per line with an optional name after a space: molecular formula, average mass (g/mol), monoisotopic mass (Da), Crippen $\\log P$, TPSA, Lipinski counts. Files: molecules.csv, library.sdf (2D coordinates). Chemistry core from PotionCraft.",
  "command": [
   "{dir}/bin/bench-molecule"

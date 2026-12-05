@@ -1156,8 +1156,11 @@ fn wall_tl(fr: f64, c: f64, wall: &Map<String, Value>) -> Map<String, Value> {
     out
 }
 
+/// Sound pressure level of a pressure amplitude. A pressure under a nanopascal is a numerical
+/// zero (a node of the field), and the level of rounding noise differs from machine to machine:
+/// it is reported as the level of one nanopascal, about -89 dB.
 fn spl(p_amp: f64) -> f64 {
-    20.0 * (p_amp.max(1e-30) / 2.0f64.sqrt() / 20e-6).log10()
+    20.0 * (p_amp.max(1e-9) / 2.0f64.sqrt() / 20e-6).log10()
 }
 
 fn magma_color(t: f64) -> Rgb<u8> {

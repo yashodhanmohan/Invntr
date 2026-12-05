@@ -1,7 +1,7 @@
 {
  "name": "fea2d",
- "version": "0.2.1",
- "summary": "2D finite elements (quadratic triangles) from ForgeCraft: plane stress, plane strain or axisymmetric; linear, or elastic-plastic with stages and contact when the study has \"nonlinear\". Units are whatever the study uses consistently (mm, N, MPa). Readings: solver summary (peak von Mises, displacement, reactions, equilibrium error) and fields at probe points. File nodes.csv. Curves: a run of loop points that lie on one circle (a fillet, a hole drawn as facets) is meshed as the true arc with curved elements, re-drawn at the element size, so the answer does not depend on how finely it was drawn (summary.arcs lists them; study.curves = \"asDrawn\" turns this off). Linear studies run the mesh convergence check by default: summary.convergence says whether the governing peak converged, is singular, is not converged, or is limited by the drawing (it sits on a faceted curve that is not a circle, so a finer drawing could move it); summary.peaks gives each peak's finest value and status.",
+ "version": "0.2.2",
+ "summary": "2D finite elements (quadratic triangles) from ForgeCraft: plane stress, plane strain or axisymmetric; linear, or elastic-plastic with stages and contact when the study has \"nonlinear\" (plane strain and axisymmetric only: nonlinear plane stress is refused). Units are whatever the study uses consistently (mm, N, MPa). Readings: solver summary (peak von Mises, displacement, reactions, equilibrium error) and fields at probe points. File nodes.csv. Curves: a run of loop points that lie on one circle (a fillet, a hole drawn as facets) is meshed as the true arc with curved elements, re-drawn with points half an element size apart (15° of arc at most), so the answer does not depend on how finely it was drawn (summary.arcs lists them; study.curves = \"asDrawn\" turns this off). Linear studies run the mesh convergence check by default: summary.convergence says whether the governing peak converged, is singular, is not converged, or is limited by the drawing (it sits on a faceted curve that is not a circle, so a finer drawing could move it); summary.peaks gives each peak's finest value and status.",
  "command": [
   "{dir}/bin/bench-fea2d"
  ],
@@ -1753,5 +1753,18 @@
   "notes": [
    "Curves drawn as points that lie on a circle are meshed as the true arc (summary.arcs). A peak on a faceted curve that is not a circle is reported as limited by the drawing: draw it finer or as arcs."
   ]
+ },
+ "agreement": {
+  "near_zero": {
+   "summary.equilibriumError": 1e-09,
+   "summary.residual": 1e-09
+  },
+  "abs_tol": {
+   "summary.convergence.points.*.change": 2e-09,
+   "summary.peaks.*.change": 2e-09
+  },
+  "rel_tol": {
+   "summary.convergence.points.*.ratio": 0.001
+  }
  }
 }

@@ -1,6 +1,6 @@
 {
  "name": "compare",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Compare two tables of numbers cell by cell: relative error $(\\text{measured} - \\text{reference})/|\\text{reference}|$, the worst cell, whether all are within a tolerance. Tables are objects of rows, usually other runs' readings (\"@r0012:critical\"). Only rows and numeric columns present in both are compared.",
  "command": [
   "{dir}/bin/bench-compare"

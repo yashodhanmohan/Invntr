@@ -1,6 +1,6 @@
 {
  "name": "bode_margins",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Frequency response of an open loop $L(s) = \\text{gain} \\cdot \\text{num}(s)/\\text{den}(s) \\cdot \\exp(-s T)$ on a log sweep: gain and phase margins with their crossover frequencies, delay margin, $-3$ dB bandwidth and resonant peak of $L$, unity-feedback closed-loop and sensitivity peaks, closed-loop stability by Routh (and delay margin when $T > 0$); bode.csv and crossovers.csv.",
  "command": [
   "{dir}/bin/bench-bode-margins"

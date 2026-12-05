@@ -1,7 +1,7 @@
 {
  "name": "circuit",
- "version": "0.1.1",
- "summary": "An electrical circuit simulated by ngspice 47 (the open-source SPICE; built from its pinned source tarball by install.sh): what reaches a load over time. The circuit is a small JSON netlist (named nodes; resistors, capacitors, inductors, diodes from a small library or with stated model parameters, timed switches, voltage and current sources as DC, sine, pulse, piecewise-linear or a sampled waveform from a CSV file of an earlier run; raw SPICE lines as an escape). Analyses: operating point, transient (duration and step), AC sweep. Measures, named by the caller (measures.<name>): a node's voltage, a part's current or power (every part is sensed by a 0 V source in series), as mean, RMS, peak, min, max, final, value at a time, time to reach a level, integral (energy); AC: peak, peak frequency, $-3$ dB bandwidth, $Q$. A criterion on one measure gives the verdict. Transients carry an energy balance (net source energy against dissipated plus stored). Files: waveforms.csv (every node voltage and part current; envelope-decimated when long), plot.png, deck.cir (the SPICE deck as run).",
+ "version": "0.2.0",
+ "summary": "An electrical circuit simulated by ngspice 47 (the open-source SPICE; built from its pinned source tarball by install.sh): what reaches a load over time. The circuit is a small JSON netlist (named nodes; resistors, capacitors, inductors, diodes from a small library or with stated model parameters, timed switches, voltage and current sources as DC, sine, pulse, piecewise-linear or a sampled waveform from a CSV file of an earlier run; raw SPICE lines as an escape). Analyses: operating point, transient (duration and step), AC sweep. Measures, named by the caller (measures.<name>): a node's voltage, a part's current or power (every part is sensed by a 0 V source in series), as mean, RMS, peak, min, max, final, value at a time, time to reach a level, integral (energy); AC: peak, peak frequency, $-3$ dB bandwidth, $Q$. A criterion on one measure gives the verdict. Transients carry an energy balance (net source energy against dissipated plus stored), unless the circuit has raw spice lines or keep is measured. Files: waveforms.csv (every node voltage and part current; envelope-decimated when long), plot.png, deck.cir (the SPICE deck as run).",
  "command": [
   "{dir}/bin/bench-circuit"
  ],
@@ -16,7 +16,7 @@
   "properties": {
    "circuit": {
     "type": "object",
-    "description": "The netlist: {ground?: \"0\", parts: [...]}. Nodes are named (letters, digits, _; \"0\" or \"gnd\" is ground; SPICE ignores case). Parts, each with a unique name: {type: resistor|capacitor|inductor, between: [n1, n2], value (ohm, F, H), ic? (V or A, starting value)}; {type: diode, anode, cathode, part: ideal|BAS70 or model: {IS, N, RS, CJO, VJ, M, BV, IBV, TT, EG, XTI, ISR, NR...} with source: where the figures come from, leak_ohm?: a resistor across it}; {type: switch, between, closed: [[t_on, t_off], ...] or wave (closed while > 0.5), r_on? 1e-3, r_off? 1e12}; {type: voltage_source, plus, minus, wave, ac?}; {type: current_source, from, to, wave, ac?} (pushes current into node 'to'); {type: spice, lines: [raw SPICE]} (escape hatch: parts and models only). Waves: {dc: x}, {sine: {amplitude, frequency_Hz, offset?, phase_deg?, delay_s?}}, {pulse: {low, high, width_s, period_s?, delay_s?, rise_s?, fall_s?}}, {pwl: [[t, x], ...], repeat?}, {csv: {time: column, value: column, scale?, time_from_zero?, repeat?}} (file: wave_file). Every number may be a string naming a params entry or an expression over them. Plain numbers only: 1e-6, never 1u (SPICE suffixes are not read; M would be milli)."
+    "description": "The netlist: {ground?: \"0\", parts: [...]}. Nodes are named (letters, digits, _; \"0\" or \"gnd\" is ground; SPICE ignores case). Parts, each with a unique name: {type: resistor|capacitor|inductor, between: [n1, n2], value (ohm, F, H), ic? (V or A, starting value)}; {type: diode, anode, cathode, part: ideal|BAS70 or model: {IS, N, RS, CJO, VJ, M, BV, IBV, TT, EG, XTI, ISR, NR...} with source: where the figures come from, leak_ohm?: a resistor across it}; {type: switch, between, closed: [[t_on, t_off], ...] or wave (closed while > 0.5), r_on? 1e-3, r_off? 1e12}; {type: voltage_source, plus, minus, wave, ac?}; {type: current_source, from, to, wave, ac?} (pushes current into node 'to'); {type: spice, lines: [raw SPICE]} (escape hatch: parts and models only). Waves: {dc: x}, {sine: {amplitude, frequency_Hz, offset?, phase_deg?, delay_s?}}, {pulse: {low, high, width_s, period_s?, delay_s?, rise_s?, fall_s?}}, {pwl: [[t, x], ...], repeat?}, {csv: {time: column, value: column, scale?, time_from_zero?, repeat?}} (file: wave_file). Every number may be a string naming a params entry or an expression over them (three may not, and a string there is ignored: a csv source's scale, analysis.points_per_decade, csv_max_rows). Plain numbers only: 1e-6, never 1u (SPICE suffixes are not read; M would be milli)."
    },
    "circuit_file": {
     "type": "string",
@@ -39,7 +39,7 @@
    },
    "measures": {
     "type": "array",
-    "description": "Default none (an operating point still lists every node voltage and part current in op). [{name, of: v(node) | v(a,b) | i(part) | p(part), stat, ...}]. Transient stats: mean, rms, max, min, peak (largest |x|), peak_to_peak, final, initial, change (end of the window minus its start), at (time_s), time_to (level, direction rise|fall|either, after_s), integral (J for p()); window from_s/to_s or last_s. AC (magnitude): peak, peak_frequency, bandwidth, q, at (frequency_Hz), phase_at. Op: value. i(part) is the current into the part's first terminal (between[0], anode, plus, from); p(part) the power it absorbs (sources delivering: negative)."
+    "description": "Default none (an operating point still lists every node voltage and part current in op). [{name, of: v(node) | v(a,b) | i(part) | p(part), stat, ...}]. Transient stats: mean, rms, max, min, peak (largest |x|), peak_to_peak, final, initial, change (end of the window minus its start), at (time_s), time_to (level, direction rise|fall|either, after_s), integral (J for p()); window from_s/to_s or last_s. AC (magnitude): peak, peak_frequency, bandwidth, q, at (frequency_Hz), phase_at. Op: value. i(part) is the current into the part's first terminal (between[0], anode, plus, from); p(part) the power it absorbs (sources delivering: negative); in an AC sweep p(part) is the product of the voltage and current phasors, not an average power."
    },
    "criterion": {
     "type": "object",
@@ -57,7 +57,7 @@
    "energy_balance": {
     "type": "boolean",
     "default": true,
-    "description": "Transient energy balance (needs every vector saved: off when keep is measured)."
+    "description": "Transient energy balance (needs every vector saved: off when keep is measured, and off when the circuit has raw spice lines)."
    },
    "keep": {
     "type": "string",
@@ -70,22 +70,16 @@
    },
    "plot": {
     "type": "array",
-    "description": "Quantities to plot (default: those the measures use), e.g. [\"v(out)\", \"i(RL)\"]."
+    "description": "Quantities to plot (default: those the measures use; an operating point has no plot), e.g. [\"v(out)\", \"i(RL)\"]."
    },
    "title": {
     "type": "string",
-    "description": "The plot's title."
+    "description": "A label for the run, kept with its inputs. Not drawn: the plot has no text yet."
    },
    "csv_max_rows": {
     "type": "integer",
     "default": 20000,
     "description": "Rows of waveforms.csv before it is envelope-decimated."
-   },
-   "timeout_s": {
-    "type": "number",
-    "default": 3000,
-    "unit": "s",
-    "description": "Wall time allowed to ngspice."
    }
   }
  },
@@ -888,7 +882,7 @@
   ],
   "notes": [
    "Every number comes from ngspice 47's own time points; the circuit is only as true as its part models (see parts.<name>.source).",
-   "i(part) is the current into the part's first terminal; p(part) is the power it absorbs (a source delivering power reads negative).",
+   "i(part) is the current into the part's first terminal; p(part) is the power it absorbs (a source delivering power reads negative). In an AC sweep it is the product of the voltage and current phasors, not an average power.",
    "Diode leakage in SPICE is the saturation current plus gmin (1e-12 S by default) plus any leak_ohm: measure it with a reverse-biased operating point before trusting a leakage-limited answer."
   ]
  }

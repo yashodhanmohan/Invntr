@@ -1,7 +1,7 @@
 {
  "name": "optics",
- "version": "0.1.1",
- "summary": "Light on small spheres in a box: narrow Gaussian beams from projectors outside light chosen spheres among many (a volumetric display of held beads). Per beam, the exact fraction on the target through the spheres in front (offset-disc Gaussian, noncentral $\\chi^2$), the spill onto spheres behind (crosstalk) and the beam that ends on a board or leaves through a tinted wall (eye safety, peak mW). Brightness of each sphere toward each eye (Lambertian sphere mixed with isotropic scattering, phase angle per source), covering by spheres in front (angular disc overlap) and by opaque boards, room light through tinted walls with front-surface reflection and ports, heat (conduction to still air) and light force against the sphere's grip. Pictures from chosen eyes at true angular size. Files: spheres.csv, eyes.csv, view_<eye>.png, scene.glb (Python: NumPy, SciPy, matplotlib).",
+ "version": "0.1.2",
+ "summary": "Light on small spheres in a box: narrow Gaussian beams from projectors outside light chosen spheres among many (a volumetric display of held beads). Per beam, the exact fraction on the target through the spheres in front (offset-disc Gaussian, noncentral $\\chi^2$), the spill onto spheres behind (crosstalk) and the beam that ends on a board or leaves through a tinted wall (eye safety, peak mW). Brightness of each sphere toward each eye (Lambertian sphere mixed with isotropic scattering, phase angle per source), covering by spheres in front (angular disc overlap) and by opaque boards, room light through tinted walls with front-surface reflection and ports, heat (conduction to still air) and light force against the sphere's grip. Pictures from chosen eyes at true angular size. Files: spheres.csv, eyes.csv, view_<eye>.png, scene.glb.",
  "command": [
   "{dir}/bin/bench-optics"
  ],
@@ -21,7 +21,7 @@
      "pair"
     ],
     "default": "display",
-    "description": "display: the design mode. The others are known-answer checks (see run.py)."
+    "description": "display: the design mode. The others are known-answer checks."
    },
    "sites": {
     "type": "array",

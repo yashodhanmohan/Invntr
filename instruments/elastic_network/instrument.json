@@ -1,6 +1,6 @@
 {
  "name": "elastic_network",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Gaussian (GNM) and anisotropic (ANM) elastic network models on $\\mathrm{C}_\\alpha$ atoms from PDB or mmCIF text or a file: slowest modes, predicted mean-square fluctuations and B-factors, correlation with the file's B-factors and the spring constant that matches them, hinge residues of the slowest GNM mode, mode collectivity.",
  "command": [
   "{dir}/bin/bench-elastic-network"

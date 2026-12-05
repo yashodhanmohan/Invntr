@@ -316,9 +316,10 @@ fn readings(values: &Value, rule: &Rule) -> Value {
         match v {
             Value::Number(n) => {
                 if let Some(x) = n.as_f64().filter(|x| x.is_finite()) {
-                    let e = match rule.band(path).filter(|b| x.abs() <= *b) {
-                        Some(band) => json!({"min": -band, "max": band}),
-                        None => json!({"value": n, "rel_tol": rule.tolerance(path)}),
+                    let e = match (rule.band(path).filter(|b| x.abs() <= *b), rule.abs_tol(path)) {
+                        (Some(band), _) => json!({"min": -band, "max": band}),
+                        (None, Some(tol)) => json!({"value": n, "rel_tol": rule.tolerance(path), "abs_tol": tol}),
+                        (None, None) => json!({"value": n, "rel_tol": rule.tolerance(path)}),
                     };
                     out.push((depth, name(), e));
                 }

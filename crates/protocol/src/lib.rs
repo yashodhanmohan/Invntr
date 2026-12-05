@@ -1,5 +1,9 @@
 //! The Bench instrument protocol for Rust instruments. The kernel starts the instrument in a
 //! fresh folder holding `request.json`; the instrument writes `result.json` and files under `out/`.
+//!
+//! Linking this crate also gives the instrument the same transcendental functions on every
+//! machine (`bench-portable-math`), which is what lets two labs agree on its readings to the
+//! last digits.
 
 use serde_json::{Map, Value, json};
 use std::path::PathBuf;
@@ -45,5 +49,8 @@ pub fn fail(error: &str, hint: Option<&str>) -> ! {
 }
 
 fn write(v: &Value) {
+    // Every instrument ends here, so every instrument carries the portable maths library: its
+    // sin, exp, pow and the rest give the same bits on every machine (see bench-portable-math).
+    std::hint::black_box(bench_portable_math::anchor());
     std::fs::write("result.json", serde_json::to_string_pretty(v).unwrap()).expect("cannot write result.json");
 }

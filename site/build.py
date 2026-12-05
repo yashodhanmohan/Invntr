@@ -1314,6 +1314,10 @@ outside your own work: closed forms, exact solutions, published values. Two labs
 `"agreement": {{"near_zero": {{"energy_balance_error": 1e-6}}}}`; one that is only so sharp by nature gets its own tolerance:
 `"agreement": {{"rel_tol": {{"peak_position_mm": 1e-6}}}}`. Nothing can be left out of the comparison. Try two machines before you
 submit: `invntr challenge <name>` on both, then `invntr agree <the other journal.jsonl>`.
+Machines differ in the last digit of `sin`, `exp`, `pow` (each operating system has its own maths library), and a fit or an
+integrator can turn that digit into the sixth. The kernel builds Rust instruments with the compiler's folding of maths calls
+switched off; in your own Rust instrument, depend on `libm = "=0.2.15"` and call `libm::sin(x)`, `libm::pow(x, y)` in place of
+`x.sin()`, `x.powf(y)`, so every machine runs the same maths code.
 
 ## Registry
 

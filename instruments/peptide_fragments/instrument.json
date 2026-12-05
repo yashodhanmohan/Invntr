@@ -1,6 +1,6 @@
 {
  "name": "peptide_fragments",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Peptide fragment ions for tandem MS: a, b, c, x, y, z and z+1 series m/z at chosen charges, built from element monoisotopic masses, with fixed and variable modifications (Da or formula), precursor m/z, and matching of an observed peak list within a ppm window with bond coverage.",
  "command": ["{dir}/bin/bench-peptide-fragments"],
  "hash_files": ["{dir}/bin/bench-peptide-fragments"],

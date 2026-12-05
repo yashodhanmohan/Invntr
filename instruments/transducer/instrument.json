@@ -1,6 +1,6 @@
 {
  "name": "transducer",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "A cantilever with a tip mass and bonded piezoelectric patches (31 mode) reduced to the one-mass numbers dynamics takes, referred to the motion of the tip mass's centre: force per volt ($\\theta$), clamped capacitance, short-circuit stiffness, effective and forcing mass, coupling $k^2$, short- and open-circuit frequencies; the beam's worst bending stress and each patch's peak strain per mm of motion, judged at a swing against a strain limit. Stepped Euler-Bernoulli beam (composite section per piece: neutral axis, EI), cubic finite elements, first mode with the tip mass or the static tip-load shape; series or parallel wiring; optional bond layer; length tuned to a frequency. Built-in PZT-5A and PVDF constants (CC BY sources). Files: shape.csv, scene.glb (the beam, patches and mass deflected, coloured by surface strain).",
  "command": [
   "{dir}/bin/bench-transducer"
@@ -39,7 +39,7 @@
    "length_m": {
     "type": "number",
     "unit": "m",
-    "description": "Free length, clamp to the beam's end (the start value when tune_length_to_Hz is given)."
+    "description": "Free length, clamp to the beam's end (when tune_length_to_Hz is given, the program finds the length itself and this value only sets where it searches)."
    },
    "tip_mass_kg": {
     "type": "number",
@@ -75,7 +75,7 @@
         "custom"
        ],
        "default": "custom",
-       "description": "Built-in constants (PZT-5A: Sensors 11 (2011) 7285 Tables 2 and 5; PVDF: Micromachines 15 (2024) 274 Table 2; both CC BY), any field below overrides them."
+       "description": "Built-in constants (PZT-5A: Sensors 11 (2011) 7285 Tables 2 and 5; PVDF: Micromachines 15 (2024) 274 Table 2), any field below overrides them."
       },
       "d31_C_per_N": {
        "type": "number",
@@ -374,7 +374,7 @@
  "replay_rel_tol": 1e-07,
  "selftest": [
   {
-   "name": "bare cantilever, static tip-load shape: $K = 3EI/L^3 = 500\\,\\mathrm{N/m}$, effective mass $M_t + \\frac{33}{140} m L$, forcing mass $M_t + \\frac{3}{8} m L$, root stress $3EI/L^3 \\times 1\\,\\mathrm{mm} \\times L \\times (h/2)/I = 30$ MPa per mm (tolerance $10^{-6}$: the stiffness solve's round-off at 240 elements)",
+   "name": "bare cantilever, static tip-load shape: $K = 3EI/L^3 = 500\\,\\mathrm{N/m}$, effective mass $M_t + \\frac{33}{140} m L$, forcing mass $M_t + \\frac{3}{8} m L$, root stress $3EI/L^3 \\times 1\\,\\mathrm{mm} \\times L \\times (h/2)/I = 30$ MPa per mm (tolerance $10^{-6}$)",
    "inputs": {
     "beam_E_Pa": 200000000000.0,
     "beam_thickness_m": 0.001,
@@ -557,7 +557,7 @@
    }
   },
   {
-   "name": "a PZT-5A bimorph on brass with a 12 g tip mass (geometry and materials as restated, CC BY, in Machu et al., Sensors 21 (2021) 6759, Tables 1-2) wired in parallel: capacitance $2\\varepsilon_{33}^S b L/h_p$ ($4 \\times$ the series value) while the coupling and the short-circuit frequency are the series wiring's (values pinned from this instrument's series run; that run was compared, read only, with the resonances published for this bimorph: within 0.4 %)",
+   "name": "a PZT-5A bimorph on brass with a 12 g tip mass (geometry and materials as restated, CC BY, in Machu et al., Sensors 21 (2021) 6759, Tables 1-2) wired in parallel: capacitance $2\\varepsilon_{33}^S b L/h_p$ ($4 \\times$ the series value) while the coupling and the short-circuit frequency are the series wiring's (the coupling and frequency expected here are this instrument's own results for the series wiring, so this case checks one thing: that parallel wiring multiplies the capacitance by 4 and changes nothing else)",
    "inputs": {
     "beam_E_Pa": 105000000000.0,
     "beam_thickness_m": 0.00014,
@@ -645,7 +645,7 @@
    }
   },
   {
-   "name": "PVDF unimorph on steel with a 2.6 g tip mass over its last 4 mm, measured first resonance 18.7 Hz (Sensors 21 (2021) 6759, CC BY: Tables 1 and 2 and section 3.3); the tip mass taken as a point at its centre on a rigid 2 mm arm (tolerance 3 %: the mass's shape is not given; as a point at the end of a 69.9 mm beam it gives 1.4 % lower)",
+   "name": "PVDF unimorph on steel with a 2.6 g tip mass over its last 4 mm, measured first resonance 18.7 Hz (Sensors 21 (2021) 6759, CC BY: Tables 1 and 2 and section 3.3); the tip mass taken as a point at its centre on a rigid 2 mm arm (tolerance 3 %: the mass's shape is not given)",
    "inputs": {
     "beam_E_Pa": 210000000000.0,
     "beam_thickness_m": 0.0003,

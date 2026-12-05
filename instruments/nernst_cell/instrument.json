@@ -1,6 +1,6 @@
 {
  "name": "nernst_cell",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Electrochemical cell thermodynamics: two half-reactions (standard reduction potentials as inputs), electrons, activities, pH and temperature give the standard and actual cell voltage (Nernst), free energy and equilibrium constant; a temperature coefficient gives entropy, enthalpy and thermoneutral voltage; Faraday's law gives charge, mass and specific capacity for electrolysis.",
  "command": [
   "{dir}/bin/bench-nernst-cell"

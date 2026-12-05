@@ -1,6 +1,6 @@
 {
  "name": "vle_flash",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Vapour-liquid equilibrium of an ideal mixture (Raoult's law, Antoine vapour pressures given as inputs per component): bubble and dew pressure at a temperature, bubble and dew temperature at a pressure, isothermal flash by Rachford-Rice at both, relative volatility; P-x-y and T-x-y csv for a binary.",
  "command": [
   "{dir}/bin/bench-vle-flash"

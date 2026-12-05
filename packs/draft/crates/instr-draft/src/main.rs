@@ -85,11 +85,29 @@ fn main() {
         let tail: Vec<&str> = stderr.lines().rev().take(8).collect();
         fail(&format!("exit {code}: {}", tail.into_iter().rev().collect::<Vec<_>>().join(" | ")), Some("see the error; [\"commands\"] lists the engine's commands"));
     }
-    let mut values = json!({"exit": code, "stderr": stderr});
+    // What the engine wrote for a person to read is kept as a file, not as a reading: it carries
+    // timings and wording that are not the same from one machine to the next.
+    std::fs::write("out/stderr.txt", stderr.as_bytes()).ok();
+    let mut values = json!({"exit": code});
     if stdout.len() <= 60_000 {
-        values["lines"] = Value::Array(lines);
+        let mut lines = Value::Array(lines);
+        without_timings(&mut lines);
+        values["lines"] = lines;
     } else {
         values["note"] = json!("stdout too large for readings; it is in stdout.txt");
     }
     done(values)
+}
+
+/// How long a solve took is a fact about one machine on one day, not a reading: the run's own
+/// record carries its duration. Take every `solveMs` out of what is reported.
+fn without_timings(v: &mut Value) {
+    match v {
+        Value::Object(o) => {
+            o.remove("solveMs");
+            o.values_mut().for_each(without_timings);
+        }
+        Value::Array(a) => a.iter_mut().for_each(without_timings),
+        _ => {}
+    }
 }

@@ -1,6 +1,6 @@
 {
  "name": "resolving_power",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Mass resolving power: FWHM and m/FWHM of a profile peak; the resolving power two formulas or m/z values need (FWHM and 10 % valley), and what a given analyser shows of the doublet (valley, two maxima, peak pull); scaling of resolving power with m/z on Orbitrap, FT-ICR, quadrupole and time-of-flight analysers.",
  "command": [
   "{dir}/bin/bench-resolving-power"

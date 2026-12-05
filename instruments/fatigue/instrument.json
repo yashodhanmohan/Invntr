@@ -1,6 +1,6 @@
 {
  "name": "fatigue",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Infinite-life fatigue check under a mean plus an alternating stress: Goodman, Soderberg and Gerber safety factors, and the first-cycle yield factor; pass when the governing rule (Goodman by default) and yield both meet the required factor. The endurance limit is the part's, as made (surface, size, reliability factors applied by the user).",
  "command": [
   "{dir}/bin/bench-fatigue"

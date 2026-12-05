@@ -1,6 +1,6 @@
 {
  "name": "uncertainty",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Measurement uncertainty budget after the GUM (JCGM 100): a formula over named quantities with standard uncertainties, optional dof and correlations gives the combined standard uncertainty from numeric sensitivities, Welch-Satterthwaite effective dof, coverage factor from Student's t, expanded uncertainty, a contribution table, and a fixed-seed Monte Carlo cross-check validated as in GUM Supplement 1 (JCGM 101) section 8.",
  "command": [
   "{dir}/bin/bench-uncertainty"

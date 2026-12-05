@@ -1,6 +1,6 @@
 {
  "name": "ph_speciation",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Exact Henderson-Hasselbalch polyprotic acid-base microspecies solver: species fractions, net charge at pH, molar buffer capacity, and pH-dependent logD from intrinsic logP.",
  "command": [
   "{dir}/bin/bench-ph-speciation"

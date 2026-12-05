@@ -6,9 +6,22 @@
 //! different households get the same readings for them; a volunteer who did not run the code
 //! cannot guess them.
 //!
-//! The inputs stay inside what the schema allows: numbers within `minimum`/`maximum` (or within
-//! ±20 % of the default when no bounds are given), integers rounded, one of an `enum`, a boolean
-//! either way. Inputs without a usable default or bounds keep their default (or are left out).
+//! A challenge is one of the instrument's own known-answer cases with its numbers nudged: each
+//! top-level number moved by up to 8 %, kept inside the schema's `minimum`/`maximum`, and rounded
+//! to six figures so it prints the same everywhere. Whole numbers, words, switches and nested
+//! inputs stay as the case has them. So a challenge asks a question the instrument is known to be
+//! able to answer, a little to one side of where the answer is published.
+//!
+//! A case with no number to nudge (its inputs are a sequence, a structure, a nested study) is
+//! asked as it stands: not secret, but a real question, and the volunteer still has to produce
+//! every reading of it, not only the few the manifest publishes.
+//!
+//! (Drawing every input at random from the schema, as this did at first, asks mostly nonsense of
+//! an instrument with required or structured inputs: it refuses, and all the volunteers learn is
+//! that they agree on the refusal.) Only an instrument with no known-answer case at all gets that
+//! schema draw: numbers within `minimum`/`maximum` (or within ±20 % of the default when no bounds
+//! are given), integers rounded, one of an `enum`, a boolean either way.
+//!
 //! An instrument that refuses a challenge input is fine: the refusal must agree across households too.
 
 use serde_json::{json, Map, Value};
@@ -17,8 +30,13 @@ use serde_json::{json, Map, Value};
 pub fn inputs(manifest: &Value, seed: u64, count: usize) -> Vec<Value> {
     let mut rng = SplitMix(seed ^ 0x9e37_79b9_7f4a_7c15);
     let props = manifest["inputs"]["properties"].as_object().cloned().unwrap_or_default();
+    let cases: Vec<&Map<String, Value>> = manifest["selftest"].as_array().into_iter().flatten().filter_map(|c| c["inputs"].as_object()).collect();
     (0..count)
         .map(|_| {
+            if !cases.is_empty() {
+                let case = cases[(rng.next() % cases.len() as u64) as usize];
+                return Value::Object(nudge(case, &props, &mut rng).unwrap_or_else(|| case.clone()));
+            }
             let mut out = Map::new();
             for (k, schema) in &props {
                 if let Some(v) = draw(schema, &mut rng) {
@@ -28,6 +46,31 @@ pub fn inputs(manifest: &Value, seed: u64, count: usize) -> Vec<Value> {
             Value::Object(out)
         })
         .collect()
+}
+
+/// A known-answer case's inputs with each top-level number moved by up to 8 %. `None` when the
+/// case has no number that can move.
+fn nudge(case: &Map<String, Value>, props: &Map<String, Value>, rng: &mut SplitMix) -> Option<Map<String, Value>> {
+    let mut out = case.clone();
+    let mut moved = false;
+    for (k, v) in case {
+        let schema = props.get(k).unwrap_or(&Value::Null);
+        // Counts and choices stay; so does a whole number the schema does not call a real number.
+        let real = schema["type"] == "number" && schema["enum"].is_null();
+        let Some(x) = v.as_f64().filter(|x| real && x.is_finite() && *x != 0.0 && !v.is_boolean()) else { continue };
+        let mut y = round_sig(x * (0.92 + 0.16 * rng.unit()), 6);
+        if let Some(lo) = schema["minimum"].as_f64() {
+            y = y.max(lo);
+        }
+        if let Some(hi) = schema["maximum"].as_f64() {
+            y = y.min(hi);
+        }
+        if y != x {
+            moved = true;
+        }
+        out.insert(k.clone(), json!(y));
+    }
+    moved.then_some(out)
 }
 
 fn draw(s: &Value, rng: &mut SplitMix) -> Option<Value> {
@@ -92,6 +135,43 @@ mod tests {
             "label": {"type": "string", "default": "run"},
             "curve": {"type": "string"}
         }}})
+    }
+
+    #[test]
+    fn a_challenge_is_a_known_case_nudged() {
+        let mut m = manifest();
+        m["selftest"] = json!([
+            {"name": "a", "inputs": {"length": 2.0, "g": 9.81, "steps": 40, "support": "cantilever", "curve": "@r0001/c.csv", "nested": {"x": 1.5}}},
+            {"name": "b", "inputs": {"length": 9.9, "steps": 7}},
+            {"name": "c", "inputs": {"support": "simply_supported"}}]);
+        assert_eq!(inputs(&m, 5, 4), inputs(&m, 5, 4));
+        assert_ne!(inputs(&m, 5, 4), inputs(&m, 6, 4));
+        let (mut from_a, mut from_b, mut as_it_stands) = (0, 0, 0);
+        for seed in 0..300 {
+            for set in inputs(&m, seed, 1) {
+                if set == json!({"support": "simply_supported"}) {
+                    // Case c has no number to move: asked as it stands, never a draw from the schema.
+                    as_it_stands += 1;
+                    continue;
+                }
+                let l = set["length"].as_f64().unwrap();
+                assert!((0.1..=10.0).contains(&l), "inside the schema: {l}");
+                if set["curve"] == "@r0001/c.csv" {
+                    // Case a: its numbers moved by at most 8 %, everything else as the case has it.
+                    from_a += 1;
+                    assert!(l != 2.0 && (2.0 * 0.92..=2.0 * 1.08 + 1e-9).contains(&l), "{l}");
+                    let g = set["g"].as_f64().unwrap();
+                    assert!((9.81 * 0.92..=9.81 * 1.08 + 1e-9).contains(&g), "{g}");
+                    assert_eq!((set["steps"].clone(), set["support"].clone(), set["nested"].clone()), (json!(40), json!("cantilever"), json!({"x": 1.5})));
+                } else {
+                    // Case b: 9.9 can move up only as far as the schema's maximum.
+                    from_b += 1;
+                    assert!(set["steps"] == 7 && set.as_object().unwrap().len() == 2, "{set}");
+                    assert!(l <= 10.0 && l >= 9.9 * 0.92 - 1e-9, "{l}");
+                }
+            }
+        }
+        assert!(from_a > 50 && from_b > 50 && as_it_stands > 50, "{from_a} {from_b} {as_it_stands}");
     }
 
     #[test]

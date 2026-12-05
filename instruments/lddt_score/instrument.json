@@ -1,6 +1,6 @@
 {
  "name": "lddt_score",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "lDDT (local distance difference test, Mariani et al. 2013) of a model against a reference structure, per residue and overall, without superposition: the fraction of reference atom pairs of different residues within 15 Å whose distance the model keeps within 0.5, 1, 2 and 4 Å, averaged over the four thresholds. CA atoms or all heavy atoms; PDB or mmCIF text or files, or bare coordinate lists. Atoms are matched by chain, residue number, insertion code and atom name (no sequence alignment, no swap of equivalent side-chain atoms, no stereochemistry check); a reference atom the model lacks loses all its pairs.",
  "command": [
   "{dir}/bin/bench-lddt-score"

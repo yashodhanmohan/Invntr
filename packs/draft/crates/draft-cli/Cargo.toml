@@ -22,6 +22,7 @@ bench-draft-engine = { workspace = true }
 bench-draft-io = { workspace = true }
 bench-draft-mcp = { workspace = true }
 bench-draft-render = { workspace = true }
+bench-portable-math = { path = "../../../../crates/portable-math" }
 clap = { workspace = true }
 same-file = { workspace = true }
 serde_json = { workspace = true }

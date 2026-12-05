@@ -1,6 +1,6 @@
 {
  "name": "orbit_kepler",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Two-body (Kepler) orbits about any central body given by its GM (Earth by default): state vector to classical elements and back, period, specific energy and angular momentum, speeds at periapsis and apoapsis (vis-viva), escape and circular speed, hyperbolic excess speed and turn angle, and propagation in time by Kepler's equation (ellipse, hyperbola; Barker's equation on a parabola). Writes the orbit track as out/orbit.csv. Units: km, s, deg.",
  "command": ["{dir}/bin/bench-orbit-kepler"],
  "hash_files": ["{dir}/bin/bench-orbit-kepler"],

@@ -1,6 +1,6 @@
 {
  "name": "filter_design",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Passive LC ladder filter synthesis: Butterworth or Chebyshev, low-pass, high-pass or band-pass of order $n$ for a cutoff and impedance. Prototype $g$ values from the closed forms, inductors and capacitors, load resistance, attenuation at a stop frequency and the order a stop requirement needs. The response is computed from the finished ladder as a circuit (ABCD chain between the terminations) and compared with the closed form; response and element csv.",
  "command": [
   "{dir}/bin/bench-filter-design"

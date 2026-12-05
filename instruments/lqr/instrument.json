@@ -1,6 +1,6 @@
 {
  "name": "lqr",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Continuous-time linear-quadratic regulator for a small state-space plant $\\dot{x} = Ax + Bu$ (up to 8 states, tested to 6): stabilising Riccati solution $P$ (Hamiltonian matrix sign + Newton-Kleinman), gain $K = R^{-1} B'P$, closed-loop poles with damping, Riccati residual, and the response to an initial state with an exact cost balance (cost paid $+ x_{end}'P x_{end} = x_0'P x_0$). Writes out/response.csv, out/poles.csv, out/gain.csv.",
  "command": ["{dir}/bin/bench-lqr"],
  "hash_files": ["{dir}/bin/bench-lqr"],

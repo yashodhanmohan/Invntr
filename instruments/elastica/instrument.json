@@ -1,6 +1,6 @@
 {
  "name": "elastica",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "The planar elastica, exact (no small-angle approximation): an inextensible straight beam, ends $l = L - dl$ apart, right end pinned and turned (angle control), left end pinned or clamped. Finite differences in the beam angle, Newton with a sparse Jacobian, pseudo-arclength continuation from the stable state through the moment limit to the fold where the beam snaps. Per precompression: stable angle, moment limit, angle limit, the output's extreme, energies, axial force at rest (named as buckled_beam names them). Files: curves.csv, scene.glb (the exact shapes at the critical states, mm).",
  "command": [
   "{dir}/bin/bench-elastica"

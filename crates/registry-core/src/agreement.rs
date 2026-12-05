@@ -14,6 +14,10 @@
 //! - **A reading that is only so sharp by nature** (where a flat maximum sits, how many steps an
 //!   adaptive integrator took) can be given its own, wider relative tolerance, at most `1e-3`:
 //!   `"agreement": {"rel_tol": {"max_shear_depth_mm": 1e-6}}`.
+//! - **A reading that is a small difference of large numbers** (how much a result changed between
+//!   two meshes, the difference of two close frequencies) has few digits of its own, however many
+//!   the numbers it came from had. Its author states how far apart two labs may be, in the
+//!   reading's own unit: `"agreement": {"abs_tol": {"frequency_difference_pct": 1e-9}}`.
 //! - Everything else (words, yes/no, the shape of lists and objects) must be the same.
 //!
 //! There is no way to leave a reading out of the comparison. A reading two honest machines cannot
@@ -38,6 +42,8 @@ pub struct Rule {
     pub near_zero: Vec<(Vec<String>, f64)>,
     /// Readings with their own, wider relative tolerance: path pattern, and the tolerance.
     pub wider: Vec<(Vec<String>, f64)>,
+    /// Readings two labs may differ on by an absolute amount: path pattern, and the amount.
+    pub within: Vec<(Vec<String>, f64)>,
 }
 
 fn patterns(v: &Value, keep: impl Fn(f64) -> bool) -> Vec<(Vec<String>, f64)> {
@@ -60,17 +66,23 @@ impl Rule {
             rel_tol,
             near_zero: patterns(&manifest["agreement"]["near_zero"], |b| b > 0.0),
             wider: patterns(&manifest["agreement"]["rel_tol"], |t| t > rel_tol && t <= WIDEST),
+            within: patterns(&manifest["agreement"]["abs_tol"], |t| t > 0.0),
         }
     }
 
     /// The plain rule: numbers within `rel_tol` (never tighter than the floor), nothing declared.
     pub fn plain(rel_tol: f64) -> Rule {
-        Rule { rel_tol: rel_tol.max(FLOOR), near_zero: vec![], wider: vec![] }
+        Rule { rel_tol: rel_tol.max(FLOOR), near_zero: vec![], wider: vec![], within: vec![] }
     }
 
     /// The band around zero declared for the reading at `path`, if any (the widest that matches).
     pub fn band(&self, path: &[&str]) -> Option<f64> {
         matching(&self.near_zero, path)
+    }
+
+    /// The absolute difference allowed for the reading at `path`, if its author declared one.
+    pub fn abs_tol(&self, path: &[&str]) -> Option<f64> {
+        matching(&self.within, path)
     }
 
     /// The relative tolerance the reading at `path` is held to.
@@ -80,7 +92,10 @@ impl Rule {
 
     /// Whether two numbers read at `path` agree.
     pub fn numbers(&self, path: &[&str], x: f64, y: f64) -> bool {
-        x == y || (x - y).abs() <= self.tolerance(path) * x.abs().max(y.abs()) || self.band(path).is_some_and(|b| x.abs() <= b && y.abs() <= b)
+        x == y
+            || (x - y).abs() <= self.tolerance(path) * x.abs().max(y.abs())
+            || self.band(path).is_some_and(|b| x.abs() <= b && y.abs() <= b)
+            || self.abs_tol(path).is_some_and(|t| (x - y).abs() <= t)
     }
 
     /// Whether two sets of readings (any JSON) agree.
@@ -129,6 +144,7 @@ impl Rule {
     pub fn describe(&self) -> Vec<String> {
         let mut out = vec![format!("numbers within {:e} of each other, relative", self.rel_tol)];
         out.extend(self.wider.iter().map(|(p, t)| format!("{}: within {t:e}, relative", p.join("."))));
+        out.extend(self.within.iter().map(|(p, t)| format!("{}: within {t:e} of each other", p.join("."))));
         out.extend(self.near_zero.iter().map(|(p, b)| format!("{}: both within {b:e} of zero", p.join("."))));
         out
     }
@@ -152,8 +168,8 @@ pub fn check(manifest: &Value) -> crate::Result<()> {
     }
     let Some(a) = manifest.get("agreement") else { return Ok(()) };
     let Some(o) = a.as_object() else { return Err(crate::Refusal::new("agreement must be an object: {\"near_zero\": {\"<reading>\": <band>}, \"rel_tol\": {\"<reading>\": <tolerance>}}")) };
-    if let Some(k) = o.keys().find(|k| *k != "near_zero" && *k != "rel_tol") {
-        return Err(crate::Refusal::new(format!("agreement.{k} is not known; only near_zero and rel_tol are")).hint("a reading cannot be left out of the comparison between labs: fix it or stop reporting it"));
+    if let Some(k) = o.keys().find(|k| !["near_zero", "rel_tol", "abs_tol"].contains(&k.as_str())) {
+        return Err(crate::Refusal::new(format!("agreement.{k} is not known; only near_zero, rel_tol and abs_tol are")).hint("a reading cannot be left out of the comparison between labs: fix it or stop reporting it"));
     }
     for (key, list) in o {
         let Some(entries) = list.as_object() else { return Err(crate::Refusal::new(format!("agreement.{key} must be an object of reading: number"))) };
@@ -165,13 +181,13 @@ pub fn check(manifest: &Value) -> crate::Result<()> {
                 return Err(crate::Refusal::new(format!("agreement.{key}: {path:?} names every reading")).hint("name the readings it is for; replay_rel_tol is the tolerance for all of them"));
             }
             let ok = match key.as_str() {
-                "near_zero" => x.as_f64().is_some_and(|b| b.is_finite() && b > 0.0),
-                _ => x.as_f64().is_some_and(|t| t.is_finite() && t > FLOOR && t <= WIDEST),
+                "rel_tol" => x.as_f64().is_some_and(|t| t.is_finite() && t > FLOOR && t <= WIDEST),
+                _ => x.as_f64().is_some_and(|b| b.is_finite() && b > 0.0),
             };
             if !ok {
                 return Err(crate::Refusal::new(match key.as_str() {
-                    "near_zero" => format!("agreement.near_zero.{path}: the band must be a positive number, in the reading's own unit"),
-                    _ => format!("agreement.rel_tol.{path}: a relative tolerance above {FLOOR:e} and at most {WIDEST:e}"),
+                    "rel_tol" => format!("agreement.rel_tol.{path}: a relative tolerance above {FLOOR:e} and at most {WIDEST:e}"),
+                    _ => format!("agreement.{key}.{path}: must be a positive number, in the reading's own unit"),
                 }));
             }
         }
@@ -220,6 +236,15 @@ mod tests {
     }
 
     #[test]
+    fn a_small_difference_of_large_numbers_is_compared_absolutely() {
+        let r = Rule::of(&json!({"agreement": {"abs_tol": {"points.*.change": 1e-7}}}));
+        assert!(r.agree(&json!({"points": [{"change": 1.65904e-5}]}), &json!({"points": [{"change": 1.66038e-5}]})));
+        assert!(!r.agree(&json!({"points": [{"change": 1.6e-5}]}), &json!({"points": [{"change": 2.6e-5}]})));
+        assert!(!r.agree(&json!({"other": 1.65904e-5}), &json!({"other": 1.66038e-5})));
+        assert_eq!(r.describe().len(), 2);
+    }
+
+    #[test]
     fn one_reading_can_have_its_own_wider_tolerance() {
         let r = Rule::of(&json!({"agreement": {"rel_tol": {"integrator.evaluations": 1e-3, "bodies.*.max_shear_depth_mm": 1e-6}}}));
         assert!(r.agree(&json!({"integrator": {"evaluations": 19207}, "power_uW": 222.3}), &json!({"integrator": {"evaluations": 19201}, "power_uW": 222.3})));
@@ -236,11 +261,12 @@ mod tests {
         assert!(check(&json!({"replay_rel_tol": 1e-6, "agreement": {"near_zero": {"mean_offset_mm": 1e-6}}})).is_ok());
         for (m, why) in [
             (json!({"replay_rel_tol": 0.5}), "from 0 to 0.001"),
-            (json!({"agreement": {"ignore": ["phase_deg"]}}), "only near_zero and rel_tol are"),
+            (json!({"agreement": {"ignore": ["phase_deg"]}}), "only near_zero, rel_tol and abs_tol are"),
+            (json!({"agreement": {"abs_tol": {"change": -1.0}}}), "must be a positive number"),
             (json!({"agreement": {"rel_tol": {"depth_mm": 0.5}}}), "at most"),
             (json!({"agreement": {"near_zero": {"*": 1.0}}}), "names every reading"),
             (json!({"agreement": {"near_zero": {"a..b": 1.0}}}), "not a reading's path"),
-            (json!({"agreement": {"near_zero": {"a": 0}}}), "positive number"),
+            (json!({"agreement": {"near_zero": {"a": 0}}}), "must be a positive number"),
             (json!({"agreement": []}), "must be an object"),
         ] {
             let e = check(&m).unwrap_err();

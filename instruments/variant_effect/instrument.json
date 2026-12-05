@@ -1,6 +1,6 @@
 {
  "name": "variant_effect",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Annotates coding DNA variants (SNVs and indels): classifies synonymous, missense, nonsense, frameshift, inframe indel, start/stop loss, generates HGVS protein notation, and computes BLOSUM62 and Grantham severity scores.",
  "command": [
   "{dir}/bin/bench-variant-effect"

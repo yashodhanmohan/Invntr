@@ -1,6 +1,6 @@
 {
  "name": "protein_props",
- "version": "0.1.0",
+ "version": "0.1.1",
  "summary": "Computes ProtParam-style physicochemical properties from an amino acid sequence: average MW (Da), isoelectric point (pI), net charge at pH, 280 nm extinction coefficients (oxidized/reduced), GRAVY hydropathy, and aromaticity.",
  "command": [
   "{dir}/bin/bench-protein-props"

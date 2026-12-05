@@ -1,6 +1,6 @@
 {
  "name": "phylo_tree",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Evolutionary distances from aligned DNA (p-distance, Jukes-Cantor 1969, Kimura two-parameter 1980, with large-sample standard errors) or a distance matrix given directly, and trees from them by neighbour joining (Saitou-Nei, Studier-Keppler form) and UPGMA: Newick text, branch lengths, tree-against-input residuals, cophenetic correlation, and the three-point (ultrametric) and four-point (additive) tests.",
  "command": [
   "{dir}/bin/bench-phylo-tree"

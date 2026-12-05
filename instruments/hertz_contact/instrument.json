@@ -1,6 +1,6 @@
 {
  "name": "hertz_contact",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Hertz contact of two elastic bodies (sphere on flat, sphere on sphere or in a cup, cylinder on flat, parallel cylinders): contact radius or half-width, peak and mean pressure, approach and stiffness, the stresses down the load axis with the largest shear and von Mises stress and their depths, and an optional first-yield check per body. Closed forms of Hertz (1882) as given by K. L. Johnson, Contact Mechanics (1985), chapters 3 and 4.",
  "command": [
   "{dir}/bin/bench-hertz-contact"

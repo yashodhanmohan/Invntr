@@ -1,6 +1,6 @@
 {
  "name": "plate_bending",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Thin rectangular plate simply supported on all four edges (Kirchhoff theory, small deflection) under a uniform pressure, a half-sine pressure or a central force (true point or spread over a patch), by the Navier double sine series: largest deflection, bending and twisting moments, surface and von Mises stresses, corner reaction, convergence with the number of terms; deflection and moment field csv.",
  "command": [
   "{dir}/bin/bench-plate-bending"

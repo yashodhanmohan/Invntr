@@ -1,6 +1,6 @@
 {
  "name": "material",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "A material's properties with the source of every value, and a design endurance limit derived as a run. action=library: a built-in material from open sources only (MIL-HDBK-5J, NASA TN D-2899), values as printed with document, table and page, converted exactly to SI. action=record: a property set from outside the library with its source (URL or document, where, date read, trust), validated and journalled, so a design cites the run instead of a typed number. action=endurance: the endurance limit of the part as made from a test value: Goodman mean-stress conversion, life change (Basquin slope, flat, or a stated factor), surface, size, loading, temperature, other and reliability factors (normal distribution), each with its formula or source. Readings feed other instruments: @run:E_Pa (strip), @run:arm_material (arm), @run:ultimate_MPa, @run:yield_MPa, @run:design.endurance_MPa (fatigue).",
  "command": [
   "{dir}/bin/bench-material"
@@ -68,7 +68,7 @@
    },
    "test": {
     "type": "object",
-    "description": "endurance: the test value: a record's fatigue_test (\"@run:fatigue_test\") or {amplitude, mean?, cycles, survival, loading, source, trust?} in stress_unit.",
+    "description": "endurance: the test value: a record's fatigue_test (\"@run:fatigue_test\") or {amplitude, mean?, cycles, survival, loading, source, trust?} in stress_unit (loading is kept as a label; no factor is worked out from it).",
     "units": {
      "amplitude_MPa": "MPa",
      "mean_MPa": "MPa",
@@ -332,7 +332,7 @@
    }
   },
   {
-   "name": "library read-back: Ti-6Al-4V annealed sheet and 7075-T6 sheet, MIL-HDBK-5J Tables 5.4.1.0(b) p. 5-53 ($E$ $16.0 \\times 10^{3}$ ksi, $F_{ty}$ A L 126 ksi) and 3.7.6.0(b1) p. 3-371",
+   "name": "library read-back: Ti-6Al-4V annealed sheet, MIL-HDBK-5J Table 5.4.1.0(b) p. 5-53 ($E$ $16.0 \\times 10^{3}$ ksi, $F_{ty}$ A L 126 ksi)",
    "inputs": {
     "action": "library",
     "material": "ti6al4v-annealed-sheet"

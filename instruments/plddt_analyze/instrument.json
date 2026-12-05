@@ -1,6 +1,6 @@
 {
  "name": "plddt_analyze",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Analyzes AlphaFold pLDDT confidence scores from PDB/mmCIF B-factors: mean/median pLDDT, 4-band confidence fractions, contiguous disordered spans ($<50$) and confident domains ($\\ge 70$), plus a pLDDT-colored 3D scene.glb.",
  "command": [
   "{dir}/bin/bench-plddt-analyze"

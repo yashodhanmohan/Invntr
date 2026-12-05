@@ -1,6 +1,6 @@
 {
  "name": "thin_film",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Multilayer thin-film stack by the transfer-matrix (characteristic-matrix) method: reflectance, transmittance and absorptance for s and p polarisation at one wavelength and angle, across a wavelength band and across an angle scan. Layers are listed from the incident side to the substrate, each with a complex index $n + ik$ ($k \\ge 0$ absorbs) and a thickness in nm or in quarter-waves at the design wavelength. Indices are constants: give them at the wavelength of interest (no dispersion model, no material table). Coherent, flat, isotropic layers; the substrate is semi-infinite (no back-face reflection).",
  "command": [
   "{dir}/bin/bench-thin-film"

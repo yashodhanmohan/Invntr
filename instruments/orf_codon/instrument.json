@@ -1,6 +1,6 @@
 {
  "name": "orf_codon",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Finds Open Reading Frames (ORFs) across all 6 reading frames, translates the longest ORF, and computes sequence GC%, longest-ORF GC3%, and codon usage counts.",
  "command": [
   "{dir}/bin/bench-orf-codon"

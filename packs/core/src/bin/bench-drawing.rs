@@ -7,7 +7,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const VERSION: &str = "0.1.0";
 const MARGIN: f64 = 10.0;
 const TB_W: f64 = 180.0;
 const TB_ROW: f64 = 8.0;
@@ -2019,7 +2018,7 @@ fn main() {
             vec![("SCALE", scale_text(sc), 0.2), ("UNITS", "mm".into(), 0.15), ("PROJECTION", "third angle".into(), 0.3), ("PAPER", format!("{pick} landscape"), 0.35)],
             vec![("PARAMETERS", par_txt, 1.0)],
             vec![("MADE FROM", src_txt, 0.62), ("DATE", if date.is_empty() { "-".into() } else { date.clone() }, 0.38)],
-            vec![("DRAWN BY", format!("Bench drawing {VERSION} (draft engine)"), 0.62), ("SHEET", format!("{} of {nsheets}", si + 1), 0.38)],
+            vec![("DRAWN BY", "Invntr drawing instrument (draft engine)".to_string(), 0.62), ("SHEET", format!("{} of {nsheets}", si + 1), 0.38)],
         ];
         title_block(&mut sh, pick, &rows);
         third_angle_symbol(&mut sh, w_p - MARGIN - TB_W - 22.0, MARGIN + 6.0 * TB_ROW - 9.0);

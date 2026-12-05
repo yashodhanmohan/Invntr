@@ -662,14 +662,9 @@ impl Molecule {
 }
 
 // ============================================================================
-// Force Field Parameters (MMFF94 / UFF)
+// Force field parameters: one small generic valence force field, by element and hybridisation.
+// It is not MMFF94 and not UFF, and its energies compare with no published force field.
 // ============================================================================
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ForceFieldKind {
-    Mmff,
-    Uff,
-}
 
 fn cov_radius(z: u8, hyb: Hyb, aromatic: bool) -> f64 {
     match z {
@@ -717,7 +712,7 @@ fn cov_radius(z: u8, hyb: Hyb, aromatic: bool) -> f64 {
     }
 }
 
-fn bond_params(a: &Atom, b: &Atom, order: f64, ff: ForceFieldKind) -> (f64, f64) {
+fn bond_params(a: &Atom, b: &Atom, order: f64) -> (f64, f64) {
     // Returns (r0 in Angstrom, k_b in kcal/(mol*A^2))
     let (mut z1, mut h1, mut ar1) = (a.atomic_num, a.hyb, a.aromatic);
     let (mut z2, mut h2, mut ar2) = (b.atomic_num, b.hyb, b.aromatic);
@@ -742,19 +737,13 @@ fn bond_params(a: &Atom, b: &Atom, order: f64, ff: ForceFieldKind) -> (f64, f64)
             } else if order >= 1.75 {
                 1.338
             } else if (order - 1.5).abs() < 1e-6 || (ar1 && ar2 && order > 1.2) {
-                match ff {
-                    ForceFieldKind::Mmff => 1.394,
-                    ForceFieldKind::Uff => 1.390,
-                }
+                1.394
             } else if h1 == Hyb::Sp2 && h2 == Hyb::Sp2 {
                 1.470
             } else if h1 == Hyb::Sp2 || h2 == Hyb::Sp2 {
                 1.505
             } else {
-                match ff {
-                    ForceFieldKind::Mmff => 1.526,
-                    ForceFieldKind::Uff => 1.514,
-                }
+                1.526
             }
         }
         (6, 7) => {
@@ -815,11 +804,7 @@ fn bond_params(a: &Atom, b: &Atom, order: f64, ff: ForceFieldKind) -> (f64, f64)
     } else {
         600.0
     };
-    let kb = match ff {
-        ForceFieldKind::Mmff => kb_base,
-        ForceFieldKind::Uff => kb_base * 0.95,
-    };
-    (r0, kb)
+    (r0, kb_base)
 }
 
 fn ideal_angle_rad(center: &Atom) -> f64 {
@@ -837,7 +822,7 @@ fn ideal_angle_rad(center: &Atom) -> f64 {
     deg.to_radians()
 }
 
-fn vdw_params(z: u8, ff: ForceFieldKind) -> (f64, f64) {
+fn vdw_params(z: u8) -> (f64, f64) {
     // Returns (R* in Angstrom, epsilon in kcal/mol)
     let (r, eps) = match z {
         1 => (1.44, 0.020),
@@ -854,10 +839,7 @@ fn vdw_params(z: u8, ff: ForceFieldKind) -> (f64, f64) {
         53 => (2.25, 0.339),
         _ => (1.95, 0.100),
     };
-    match ff {
-        ForceFieldKind::Mmff => (r, eps),
-        ForceFieldKind::Uff => (r * 1.01, eps * 0.95),
-    }
+    (r, eps)
 }
 
 // ============================================================================
@@ -913,13 +895,13 @@ struct ForceField {
     vdw: Vec<VdwTerm>,
 }
 
-fn build_forcefield(mol: &Molecule, kind: ForceFieldKind) -> ForceField {
+fn build_forcefield(mol: &Molecule) -> ForceField {
     let n = mol.atoms.len();
 
     // 1. Bond stretch terms
     let mut bonds = Vec::with_capacity(mol.bonds.len());
     for b in &mol.bonds {
-        let (r0, kb) = bond_params(&mol.atoms[b.i], &mol.atoms[b.j], b.order, kind);
+        let (r0, kb) = bond_params(&mol.atoms[b.i], &mol.atoms[b.j], b.order);
         bonds.push(BondTerm { i: b.i, j: b.j, r0, kb });
     }
 
@@ -1019,14 +1001,14 @@ fn build_forcefield(mol: &Molecule, kind: ForceFieldKind) -> ForceField {
     }
     let mut vdw = Vec::new();
     for i in 0..n {
-        let (ri, ei) = vdw_params(mol.atoms[i].atomic_num, kind);
+        let (ri, ei) = vdw_params(mol.atoms[i].atomic_num);
         for j in (i + 1)..n {
             let d = dist_mat[i][j];
             if d <= 2 {
                 continue;
             }
             let scale = if d == 3 { 0.5 } else { 1.0 };
-            let (rj, ej) = vdw_params(mol.atoms[j].atomic_num, kind);
+            let (rj, ej) = vdw_params(mol.atoms[j].atomic_num);
             vdw.push(VdwTerm {
                 i,
                 j,
@@ -1215,7 +1197,7 @@ impl ForceField {
 // Seeded 3D Coordinate Embedding (Ring-Aware VSEPR)
 // ============================================================================
 
-fn embed_3d(mol: &Molecule, ff_kind: ForceFieldKind, rng: &mut Rng) -> Vec<[f64; 3]> {
+fn embed_3d(mol: &Molecule, rng: &mut Rng) -> Vec<[f64; 3]> {
     let n = mol.atoms.len();
     let mut pos = vec![[0.0; 3]; n];
     let mut placed = vec![false; n];
@@ -1223,7 +1205,7 @@ fn embed_3d(mol: &Molecule, ff_kind: ForceFieldKind, rng: &mut Rng) -> Vec<[f64;
     let ideal_len = |u: usize, v: usize| -> f64 {
         for &(nb, bi) in &mol.adj[u] {
             if nb == v {
-                return bond_params(&mol.atoms[u], &mol.atoms[v], mol.bonds[bi].order, ff_kind).0;
+                return bond_params(&mol.atoms[u], &mol.atoms[v], mol.bonds[bi].order).0;
             }
         }
         1.5
@@ -1817,7 +1799,17 @@ fn append_sdf(
 fn main() {
     let req = Request::read();
     let smiles_raw = req.str("smiles").unwrap_or("");
-    let ff_str = req.str("forcefield").unwrap_or("mmff");
+    // One force field, and it has no published name. Older requests asked for "mmff" or "uff";
+    // answering those with this force field would be a false label, so they are refused.
+    let ff_name = "generic";
+    if let Some(asked) = req.str("forcefield") {
+        if asked != ff_name {
+            fail(
+                &format!("forcefield '{asked}' is not available"),
+                Some("this instrument has one small generic force field (forcefield=\"generic\"); it is not MMFF94 or UFF"),
+            );
+        }
+    }
     let seed = req.inputs.get("seed").and_then(Value::as_u64).unwrap_or(42);
     let max_iterations = req
         .inputs
@@ -1825,14 +1817,6 @@ fn main() {
         .and_then(Value::as_u64)
         .unwrap_or(2000) as usize;
 
-    let ff_kind = match ff_str {
-        "uff" => ForceFieldKind::Uff,
-        _ => ForceFieldKind::Mmff,
-    };
-    let ff_name = match ff_kind {
-        ForceFieldKind::Mmff => "mmff",
-        ForceFieldKind::Uff => "uff",
-    };
 
     let lines: Vec<&str> = smiles_raw
         .lines()
@@ -1867,8 +1851,8 @@ fn main() {
         });
 
         let mut rng = Rng::new(seed.wrapping_add((idx as u64).wrapping_mul(0x9E37_79B9)));
-        let mut pos = embed_3d(&mol, ff_kind, &mut rng);
-        let ff = build_forcefield(&mol, ff_kind);
+        let mut pos = embed_3d(&mol, &mut rng);
+        let ff = build_forcefield(&mol);
         let energy = minimize(&ff, &mut pos, max_iterations);
 
         // Center molecule by mean of all atoms

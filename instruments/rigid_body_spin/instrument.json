@@ -1,6 +1,6 @@
 {
  "name": "rigid_body_spin",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Torque-free rotation of a rigid body: Euler's equations in the principal body frame, integrated by classical RK4. Gives the angular velocity history, the conserved rotational energy and angular momentum and how far RK4 drifted from them, the polhode (body-frame precession) period by the Jacobi-elliptic closed form and as measured from the history, the body- and space-frame precession rates of an axisymmetric body, and for steady spin about each principal axis whether it is stable, with the wobble or growth rate by the linearised closed form and as measured by a perturbed RK4 probe. The body is given by its three principal moments or as a uniform box. Writes out/trace.csv and out/stability.csv.",
  "command": ["{dir}/bin/bench-rigid-body-spin"],
  "hash_files": ["{dir}/bin/bench-rigid-body-spin"],

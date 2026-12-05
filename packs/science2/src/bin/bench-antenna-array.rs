@@ -349,14 +349,23 @@ fn main() {
     }
     // A grating lobe exactly on a grid edge may have been merged with a neighbour: list from the closed form.
     let grating: Vec<f64> = if main_visible { principal.iter().skip(1).map(|g| g.1).collect() } else { grating };
-    let first_side = adjacent.iter().cloned().fold(None, |best: Option<(f64, f64)>, x| match best {
-        Some(b) if b.1 >= x.1 => Some(b),
-        _ => Some(x),
-    });
-    let max_side = side.iter().cloned().fold(None, |best: Option<(f64, f64)>, x| match best {
-        Some(b) if b.1 >= x.1 => Some(b),
-        _ => Some(x),
-    });
+    // The strongest of a list of lobes (u, power). A symmetric pattern has its sidelobes in equal
+    // pairs, and which of two equal lobes a machine calls the stronger hangs on the last bit of its
+    // arithmetic. So lobes equal to within 1e-9 are a tie, and a tie goes to the lobe nearer the
+    // main beam, then to the one at the larger u: the same lobe on every machine.
+    let strongest = |lobes: &[(f64, f64)]| -> Option<(f64, f64)> {
+        lobes.iter().cloned().fold(None, |best: Option<(f64, f64)>, x| match best {
+            None => Some(x),
+            Some(b) => {
+                let tie = (b.1 - x.1).abs() <= 1e-9 * b.1.abs().max(x.1.abs());
+                let (db_, dx) = ((b.0 - u_main).abs(), (x.0 - u_main).abs());
+                let x_wins = if tie { dx < db_ - 1e-9 || ((dx - db_).abs() <= 1e-9 && x.0 > b.0) } else { x.1 > b.1 };
+                Some(if x_wins { x } else { b })
+            }
+        })
+    };
+    let first_side = strongest(&adjacent);
+    let max_side = strongest(&side);
 
     // Nulls (u values).
     let amp = p_peak.sqrt();

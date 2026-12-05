@@ -1,7 +1,7 @@
 {
  "name": "molecule3d",
- "version": "0.1.0",
- "summary": "Molecules in 3D from SMILES (one per line, optional name after a space): an RDKit ETKDG conformer minimised with MMFF94 (UFF when MMFF lacks parameters), seeded so replays agree. Readings: energy (kcal/mol), atom counts, heavy-atom bond lengths, ring planarity. Files: scene.glb (ball and stick, angstroms), molecules3d.sdf (3D coordinates).",
+ "version": "0.2.0",
+ "summary": "A plausible 3D shape for a molecule from SMILES (one per line, optional name after a space), for pictures and as starting coordinates. Atoms are placed from ideal bond lengths and angles, then relaxed in a small generic force field written for this instrument: harmonic bonds and angles, out-of-plane and 2- and 3-fold torsion terms, Lennard-Jones contacts, with parameters chosen by element and hybridisation. It is NOT MMFF94, UFF or any published force field (versions before 0.2.0 said MMFF94; that was wrong). So: bond lengths are typical values for the bond type, good to a few hundredths of an angstrom; the shape is one reasonable conformer, not the lowest; and the energy means nothing outside this instrument (compare it only between conformers of the same molecule made here). Seeded, so replays agree. Readings: energy (kcal/mol, see above), atom counts, heavy-atom bond lengths, ring planarity. Files: scene.glb (ball and stick, angstroms), molecules3d.sdf (3D coordinates).",
  "command": [
   "{dir}/bin/bench-molecule3d"
  ],
@@ -20,10 +20,10 @@
    "forcefield": {
     "type": "string",
     "enum": [
-     "mmff",
-     "uff"
+     "generic"
     ],
-    "default": "mmff"
+    "default": "generic",
+    "description": "generic: the one force field this instrument has. \"mmff\" and \"uff\" are refused: it is neither."
    },
    "seed": {
     "type": "integer",
@@ -44,7 +44,8 @@
  },
  "outputs": {
   "energy_kcal_mol": {
-   "unit": "kcal/mol"
+   "unit": "kcal/mol",
+   "description": "Energy in this instrument's own generic force field. Not comparable with MMFF94, UFF or any other program's energy."
   },
   "heavy_bond_mean": {
    "unit": "\u00c5"
@@ -64,7 +65,7 @@
  "replay_rel_tol": 1e-09,
  "selftest": [
   {
-   "name": "ethane: the C-C bond is a single bond, 1.50-1.55 \u00c5 after MMFF94; 8 atoms with hydrogens",
+   "name": "ethane: the C-C bond is a single bond, 1.50-1.55 \u00c5 after relaxing; 8 atoms with hydrogens",
    "inputs": {
     "smiles": "CC ethane"
    },
@@ -94,6 +95,86 @@
     "heavy_bond_max": {
      "min": 1.38,
      "max": 1.41
+    }
+   }
+  },
+  {
+   "name": "ethene: C=C 1.339 \u00c5, within 0.02 \u00c5 (experimental gas-phase value, NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov)); 6 atoms with hydrogens",
+   "inputs": {
+    "smiles": "C=C ethene"
+   },
+   "expect": {
+    "atoms": {
+     "equals": 6
+    },
+    "heavy_bond_min": {
+     "min": 1.319,
+     "max": 1.359
+    },
+    "heavy_bond_max": {
+     "min": 1.319,
+     "max": 1.359
+    }
+   }
+  },
+  {
+   "name": "ethyne: C\u2261C 1.203 \u00c5, within 0.02 \u00c5 (experimental gas-phase value, NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov)); 4 atoms with hydrogens",
+   "inputs": {
+    "smiles": "C#C ethyne"
+   },
+   "expect": {
+    "atoms": {
+     "equals": 4
+    },
+    "heavy_bond_min": {
+     "min": 1.183,
+     "max": 1.223
+    },
+    "heavy_bond_max": {
+     "min": 1.183,
+     "max": 1.223
+    }
+   }
+  },
+  {
+   "name": "methanol: C-O 1.427 \u00c5, within 0.02 \u00c5 (experimental gas-phase value, NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov)); 6 atoms with hydrogens",
+   "inputs": {
+    "smiles": "CO methanol"
+   },
+   "expect": {
+    "atoms": {
+     "equals": 6
+    },
+    "heavy_bond_min": {
+     "min": 1.407,
+     "max": 1.447
+    },
+    "heavy_bond_max": {
+     "min": 1.407,
+     "max": 1.447
+    }
+   }
+  },
+  {
+   "name": "cyclohexane is a chair, not flat: with C-C $r = 1.536$ \u00c5 (experimental gas-phase value, NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov)) and C-C-C angles $\\theta$ between 109.5\u00b0 and 112\u00b0, the carbons sit $h = r\\sqrt{(1/2 + \\cos\\theta)/6}$ = 0.23 to 0.26 \u00c5 above and below their mean plane, so the RMS distance from it is the same",
+   "inputs": {
+    "smiles": "C1CCCCC1 cyclohexane"
+   },
+   "expect": {
+    "atoms": {
+     "equals": 18
+    },
+    "planarity_rms": {
+     "min": 0.22,
+     "max": 0.27
+    },
+    "heavy_bond_min": {
+     "min": 1.516,
+     "max": 1.556
+    },
+    "heavy_bond_max": {
+     "min": 1.516,
+     "max": 1.556
     }
    }
   }

@@ -1,7 +1,7 @@
 {
  "name": "drawing",
- "version": "0.1.1",
- "summary": "A dimensioned workshop drawing made from a `solid` model: per part, projected views (front, top, right side, isometric, and an auxiliary view along any slanted hole axis; third angle; hidden edges dashed) and, for an assembly, front and top views with balloons and a parts list (item, part, material, quantity, mass each and total). Every dimension's end points come from the model's exact B-rep facts (bounding box for overall sizes; a cylindrical face's axis and radius for hole diameters and centre positions; a slanted planar face's normal and edges for an angle), never typed. The Bench's drafting engine (draft, bench-draft-cli) draws and measures the dimensions (DIMLFAC = 1 / scale, so the text reads true size) and writes DXF, PDF and PNG on A4 or A3 at the largest ISO 5455 scale that fits. Each printed value is read back from the DXF the engine wrote and returned beside the model's value. Title block: part, material, mass from the model, scale, units, projection, the solid run it was made from (checked against the journal), date. Input: `drawing_file` (\"@<solid run>/drawing.json\", made with drawing_data: true) and `source_run`, or a `model` script (the solid instrument's own code then runs inside this run).",
+ "version": "0.1.2",
+ "summary": "A dimensioned workshop drawing made from a `solid` model: per part, projected views (front, top, right side, isometric, and an auxiliary view along any slanted cylinder axis (a hole, and also a boss or fillet whose axis is off the main axes); third angle; hidden edges dashed) and, for an assembly, front, top and isometric views with balloons and a parts list (item, part, material, quantity, mass each and total). Every dimension's end points come from the model's exact B-rep facts (bounding box for overall sizes; a cylindrical face's axis and radius for hole diameters and centre positions; a slanted planar face's normal and edges for an angle), never typed. The Bench's drafting engine (draft, bench-draft-cli) draws and measures the dimensions (DIMLFAC = 1 / scale, so the text reads true size) and writes DXF, PDF and PNG on A4 or A3 at the largest ISO 5455 scale that fits. Each printed value is read back from the DXF the engine wrote and returned beside the model's value. Title block: part, material, mass from the model, scale, units, projection, the solid run it was made from (checked against the journal when the run is there, marked not checked when it is not), date. Input: `drawing_file` (\"@<solid run>/drawing.json\", made with drawing_data: true) and `source_run`, or a `model` script (the solid instrument's own code then runs inside this run).",
  "command": [
   "{dir}/bin/bench-drawing"
  ],
@@ -23,7 +23,7 @@
    },
    "source_run": {
     "type": "string",
-    "description": "The solid run drawing_file came from (\"r0019\"): printed in the title block; checked against the lab's journal (same instrument, same file hash) and refused if it does not match."
+    "description": "The solid run drawing_file came from (\"r0019\"): printed in the title block; when the lab's journal has that run it is checked (same instrument, same file hash) and a mismatch is refused; when the journal has no such run the sheet is still drawn and the title block says \"(not checked)\"."
    },
    "model": {
     "type": "object",
@@ -55,7 +55,7 @@
    },
    "date": {
     "type": "string",
-    "description": "Date for the title block. Default: the date of the source run (so a replay draws the same sheet)."
+    "description": "Date for the title block. Default: the date of the source run (so a replay draws the same sheet); with model, or when the source run is not in the journal, the title block prints \"-\"."
    },
    "show_parameters": {
     "type": "array",
@@ -66,7 +66,7 @@
  },
  "outputs": {
   "dims": {
-   "description": "dims.<sheet>.<view>.<what>: each printed dimension's value (mm or degrees), as the engine measured it $\\times$ DIMLFAC. <what>: size_x|size_y|size_z, hole_d.<i>, hole_x.<i> (centre from the left edge), hole_y.<i>/hole_z.<i> (from the bottom edge), radius.<i>, angle.<i>"
+   "description": "dims.<sheet>.<view>.<what>: each printed dimension's value (mm or degrees), as the engine measured it $\\times$ DIMLFAC. <what>: size_x|size_y|size_z, hole_d.<i>, hole_x.<i> (centre from the left edge), hole_y.<i>/hole_z.<i> (from the bottom edge), face_* (a slanted face's edges; in an auxiliary view these are measured from a model edge), radius.<i>, angle.<i>"
   },
   "drawn": {
    "description": "drawn.<sheet>.<view>.<what>: the length on paper (mm; angles in degrees) the engine measured"
@@ -79,7 +79,7 @@
   },
   "anchor_offset_max_mm": {
    "unit": "mm",
-   "description": "largest distance of a dimension end point from the drawn geometry (curved edges are drawn as chords within 0.001 mm)"
+   "description": "largest distance of a dimension end point from the drawn geometry"
   },
   "scale_check_max_rel": {
    "description": "largest $\\lvert \\text{drawn} / \\text{printed} - \\text{scale} \\rvert / \\text{scale}$ over the linear dimensions"

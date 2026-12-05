@@ -1,6 +1,6 @@
 {
  "name": "hbond_find",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Hydrogen bonds and salt bridges in a protein from PDB/mmCIF by geometry: donor-acceptor distance and D-H...A angle, backbone amide H placed on the C(i-1)-N-CA bisector, counts by type (bb-bb, sc-bb, bb-sc, sc-sc), backbone $i \\to i+4$ helix pairs, Asp/Glu-Lys/Arg salt bridges.",
  "command": [
   "{dir}/bin/bench-hbond-find"

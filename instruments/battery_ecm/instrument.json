@@ -1,6 +1,6 @@
 {
  "name": "battery_ecm",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Battery cell equivalent-circuit (Thevenin) model: open-circuit voltage against state of charge given as points, series resistance $R_0$ and up to two RC pairs, capacity. Over a constant, pulse, csv or discharge-charge round-trip current profile it gives terminal voltage, state of charge, heat and energy, time to a voltage cut-off and round-trip efficiency, for one cell or an n_series x n_parallel pack. Solved exactly piecewise (no numerical integration); trace in out/trace.csv.",
  "command": [
   "{dir}/bin/bench-battery-ecm"

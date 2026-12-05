@@ -1,6 +1,6 @@
 {
  "name": "charge_deconvolution",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Electrospray charge-state deconvolution: from the m/z peaks of one envelope (and optional intensities) find each peak's charge, the neutral mass with its spread, and the peaks that fit no charge; or predict the envelope $m/z = (M \\pm z m_c)/z$ for a mass. Adjacent-peak rule $z_1 = (m_2 - m_c)/(m_1 - m_2)$ (Mann, Meng and Fenn 1989).",
  "command": [
   "{dir}/bin/bench-charge-deconvolution"

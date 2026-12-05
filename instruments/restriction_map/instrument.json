@@ -1,6 +1,6 @@
 {
  "name": "restriction_map",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Restriction digest of one DNA sequence, linear or circular, with named enzymes (66 common sites built in, IUPAC degenerate codes, type IIS enzymes that cut outside their site, custom sites): every cut on both strands, overhang type and sequence, fragments in map order and by size, single cutters and non-cutters, and a gel-like band table that says which fragments would run together. It finds sites by exact matching on both strands; it knows nothing of methylation, star activity or buffer.",
  "command": [
   "{dir}/bin/bench-restriction-map"

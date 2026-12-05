@@ -9,6 +9,8 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// A relative change, or a reaction against the load, at or below this is rounding noise.
+const ROUNDING: f64 = 1e-9;
 const TOLERANCE: f64 = 0.02;
 const SINGULAR_SLOPE: f64 = 0.1;
 const SHRINKING: f64 = 0.6;
@@ -1595,10 +1597,12 @@ fn solve_once(
     let mu = e_mod / (2.0 * (1.0 + nu));
 
     let choice = req.get("solver").and_then(Value::as_str).unwrap_or("auto");
-    if !matches!(choice, "auto" | "direct" | "amg") {
+    // One solver (conjugate gradients, block incomplete Cholesky). Older requests could ask for
+    // "direct" or "amg"; solving another way under that name would be a false label.
+    if choice != "auto" {
         return Err(InputError::new(
-            format!("solver '{choice}' is not known"),
-            Some("auto, direct or amg"),
+            format!("solver '{choice}' is not available"),
+            Some("this instrument has one solver; leave solver out, or pass \"auto\""),
         ));
     }
 
@@ -1963,6 +1967,9 @@ fn solve_once(
         }
     }
     let eq = norm3(add3(applied, reactions)) / norm3(applied).max(1e-300);
+    // A reaction component below a billionth of the load is rounding, not a force.
+    let load = norm3(applied);
+    let reactions = reactions.map(|r| if load > 0.0 && r.abs() <= ROUNDING * load { 0.0 } else { r });
 
     // Nodal stress recovery: evaluate stress at all 10 reference nodes of each Tet10 and average.
     const REF_NODES: [[f64; 3]; 10] = [
@@ -2307,11 +2314,14 @@ fn classify(label: &str, at: [f64; 3], sizes: Vec<f64>, values: Vec<f64>) -> Con
     } else {
         (values[0], values[0], values[1])
     };
-    let d1 = s1 - s0;
-    let d2 = s2 - s1;
+    // A change below a billionth of the value is rounding, not refinement: it is reported as no
+    // change, no ratio is made from it, and a growth exponent that small is no growth.
+    let quiet = |d: f64| if d.abs() <= ROUNDING * s2.abs() { 0.0 } else { d };
+    let d1 = quiet(s1 - s0);
+    let d2 = quiet(s2 - s1);
     let change = if s2.abs() > 0.0 { d2.abs() / s2.abs() } else { 0.0 };
-    let ratio = if d1.abs() > 2.2e-16 * s2.abs().max(1.0) { Some(d2 / d1) } else { None };
-    let slope = growth_slope(&sizes, &values);
+    let ratio = if d1 != 0.0 { Some(d2 / d1) } else { None };
+    let slope = Some(growth_slope(&sizes, &values)).filter(|g| g.abs() > ROUNDING).unwrap_or(0.0);
     let first = values[0];
     let status = if values.len() >= 3 && slope >= SINGULAR_SLOPE && s2 > first && d2 > 0.0 && change > TOLERANCE / 2.0 {
         "singular"

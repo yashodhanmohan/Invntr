@@ -1,6 +1,6 @@
 {
  "name": "torsion_shaft",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Round shaft in torsion, solid or hollow, stepped in segments carrying one torque in series. From torque, or from power and speed ($P = T\\omega$): peak surface shear stress per segment ($\\tau = T (D/2)/J$, $J = \\pi (D^4 - d^4)/32$), twist per segment ($T L/(G J)$) and total, torsional stiffness (series), and the safety factor against shear yield (Tresca $S_y/2$ or von Mises $S_y/\\sqrt{3}$). Elastic, uniform torque; step fillets only through a user-given kt.",
  "command": ["{dir}/bin/bench-torsion-shaft"],
  "hash_files": ["{dir}/bin/bench-torsion-shaft"],

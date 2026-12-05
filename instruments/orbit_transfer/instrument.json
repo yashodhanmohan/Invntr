@@ -1,6 +1,6 @@
 {
  "name": "orbit_transfer",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Impulsive orbital manoeuvres around one body (two-body, coplanar and coaxial orbits): Hohmann and bi-elliptic transfers between circular or elliptic orbits, plane change (pure, separate, or combined with the highest burn), phasing in a circular orbit; $\\Delta v$ per burn from vis-viva, coast time, propellant by the rocket equation.",
  "command": [
   "{dir}/bin/bench-orbit-transfer"

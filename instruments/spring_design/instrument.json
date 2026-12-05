@@ -1,6 +1,6 @@
 {
  "name": "spring_design",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Helical compression spring of round wire from wire and coil diameter, active coils, moduli, free length and load: rate, deflection, shear stress with the Wahl factor (Bergstrasser and direct-shear alongside), solid length and clash allowance by end type, buckling (critical deflection and the never-buckles free length), surge frequency, safety factor against a given allowable shear stress. Material figures are inputs; no strength table is built in.",
  "command": [
   "{dir}/bin/bench-spring-design"

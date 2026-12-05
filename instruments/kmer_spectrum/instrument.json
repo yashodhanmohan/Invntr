@@ -1,6 +1,6 @@
 {
  "name": "kmer_spectrum",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "k-mer counting on DNA reads or one sequence (canonical or not, linear or circular): spectrum histogram, distinct and unique k-mers, Shannon entropy, linguistic complexity, genome-size estimate from the spectrum peak, most over-represented k-mers against a base-composition model. Reads from a list, FASTA/FASTQ text, a staged file, or a seeded shotgun simulator.",
  "command": [
   "{dir}/bin/bench-kmer-spectrum"

@@ -1,6 +1,6 @@
 {
  "name": "truss2d",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Plane pin-jointed truss by the direct stiffness method: joints, members ($E$, $A$), supports and joint loads give member axial forces and stresses, joint displacements, support reactions and the worst utilisation against a yield stress. Linear elastic, small displacements; compression members are checked against yield only, with the Euler second moment each one needs reported.",
  "command": [
   "{dir}/bin/bench-truss2d"

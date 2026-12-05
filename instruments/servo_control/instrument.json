@@ -1,6 +1,6 @@
 {
  "name": "servo_control",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Generic closed-loop PID electromechanical actuator simulator (RK4) with torque saturation, anti-windup, viscous damping, and load torque: computes rise time, 2% settling time, percent overshoot, steady-state error, peak torque, and mechanical energy. Writes response.csv and plot.png.",
  "command": [
   "{dir}/bin/bench-servo-control"

@@ -1,6 +1,6 @@
 {
  "name": "seq_align",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Exact Needleman-Wunsch (global) and Smith-Waterman (local) pairwise sequence alignment for proteins (BLOSUM62) and DNA/RNA: alignment score, percent identity, gaps, CIGAR, and aligned strings.",
  "command": [
   "{dir}/bin/bench-seq-align"

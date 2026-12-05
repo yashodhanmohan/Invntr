@@ -1,6 +1,6 @@
 {
  "name": "ld_stats",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Linkage disequilibrium between two biallelic loci (A/a, B/b) from phased haplotype counts, or from unphased 3x3 genotype counts by EM gene counting: haplotype frequencies, $D$, Lewontin's $D'$, $r$, $r^2$, $\\chi^2$ (1 df) with its tail probability, and the decay $D_t = D_0 (1 - c)^t$ of $D$, $D'$ and $r^2$ under random mating with recombination fraction $c$.",
  "command": [
   "{dir}/bin/bench-ld-stats"

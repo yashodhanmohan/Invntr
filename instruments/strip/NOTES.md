@@ -1,249 +1,254 @@
-# strip 0.3.0: notes for the master (W1)
+# strip: notes
 
-Run ids for HV-1 are in the W1 final report (agent lab `lab/agents/strip`). They are not here
-because this file is part of the admission hash.
+The program is `packs/core/src/bin/bench-strip.rs` (Rust). The manifest runs the compiled binary
+`bin/bench-strip`. That binary is the only file in `hash_files`.
 
-## Read first: one reading changed meaning under the same name
+## What it does
 
-`cases.*.energy_barrier_from_lower`, `energy_barrier_from_upper` and `energy_barrier_mJ` now give
-the **barrier along the pushed path**, equal to the new `path_barrier_*` readings. Up to 0.2.0
-they gave the energy of the S-shaped state found from an antisymmetric guess. The pushed mass
-does not pass that state. Its energy is now `other_state_energy_above_lower` (and `_mJ`).
+A thin strip is clamped at both ends at given angles. Its ends are pushed together by
+$\delta = \Delta l/L$ (the precompression), so it buckles. The strip is then pushed sideways at
+one point (`load_at`) with the deflection $d$ prescribed. The model is the planar elastica: bending
+only, no stretch.
 
-For HV-1 (r0550's inputs) the old name now reads 0.168 mJ where it used to read 1.307 mJ.
-No code in `tests/`, `tools/`, `src/`, `crates/`, `examples/`, `docs/`, `designs/` or another
-instrument reads these names (grep). `instruments/dynamics/NOTES.md` item 3 names
-`energy_barrier_mJ` in prose: the defect it describes is what this fixes.
+For each precompression it gives:
 
-## What changed
+- the resting states it finds (zero push force): deflection, energy, axial force, push stiffness,
+  stability;
+- the force-deflection path on both sides of the stable states, and where and why each end stops;
+- the barrier along that path and the saddle it crosses;
+- with sizes ($EI$ and length, or $E$, thickness, width and length): the same in m, N, J, N/m and
+  mJ, bending stress, and with `mass_kg` a natural frequency.
 
-1. **The force-deflection path runs on both sides of every stable state.** It is one continuous
-   branch from a margin below the lowest stable state, through every stable state, to a margin
-   above the highest.
-   - Input `margin` sets the distance, as a fraction of that state's deflection (default 0.5).
-     `margin_d_over_L` gives it as an absolute d/L instead.
-   - Input `force_cap` sets where a branch stops (F L²/EI). The default is 5 × rest stiffness ×
-     margin.
-   - `cases.*.curve` reports where each end stopped and why:
-     - `margin reached`
-     - `force cap reached`
-     - `nearly taut: tension above the cap`
-     - `fold: the deflection turns back here` (the curve is cut at the fold, so it stays
-       single-valued, which `dynamics` needs). A backward step is first retried with
-       quarter-length steps, down to 1e-5, so a corrector jumping to a nearby branch is not
-       taken for a fold.
-     - `continuation failed`
-   - It also reports how far past each state the data goes (d/L and mm), and whether the path
-     reaches the upper state.
-2. **The outward side is short by nature, not by choice.** An inextensible strip pushed at its
-   middle cannot pass d = ½·√(1−(1−δ)²)·L, where it is pulled straight. For HV-1 that is about
-   3.5 mm against a rest of 2.70 mm. For a flat clamped strip at small δ, the taut limit is only
-   about 11 % beyond rest (π/(2√2) ≈ 1.11 times the rest deflection).
-   - So with the default margin, the outward end is set by the force cap (HV-1: 0.585 mm past
-     rest, at 2.8 N) or by the tension cap. It is not set by the margin.
-   - `dynamics`' wish for ±1.5 mm (its NOTES, item 1) is beyond the taut limit, so no data can
-     give it. HV-1's swing needs 0.23 mm outward, and the curve has 0.585 mm.
-3. **SI.** `curves.csv` gains the columns `case`, `deflection_m`, `force_N` and `energy_J`. They
-   come after the original four columns, which are unchanged; the SI columns are empty without
-   sizes.
-   - New readings: `length_m`, `mass_kg` and `EI_Nm2` (that one already existed).
-   - Per case, in SI: the curve's ends (`from_m`, `to_m`, `end_*.force_N`), the distance past
-     each state in mm, and barriers in mJ.
-   - A chain now needs no inputs from the strip run:
-     `curve=@R/curves.csv curve_EI_Nm2=@R:EI_Nm2 curve_length_m=@R:length_m`, or
-     `curve_x=deflection_m curve_force=force_N` with no scaling.
-4. **Barrier along the pushed path.** The energy of the path peaks where its force crosses zero,
-   because dU/dd = F. That point is itself a resting state of the free strip.
-   - It is refined exactly (Newton with the force held at zero) and reported as
-     `cases.*.path_saddle`: deflection, energy, axial force, slope at the loaded point,
-     inflections, stability eigenvalues, and `same_as_state` (an index into `states`, or null).
-   - `path_barrier_from_lower` and `path_barrier_from_upper` are its energy above each state.
-   - `curve_energy_peak_above_lower` is the same barrier read from the curve's own energy column.
-     The two agree to 1e-4 on HV-1.
-   - These readings, and the snap forces, are given only when the path runs from the lower state
-     to the upper one and the refined top lies strictly between them with at least one unstable
-     direction. Otherwise they are null, and `path_barrier_note` says why. Seen at δ = 1e-5 with
-     imperfection 0.01°, where the continuation fails a step from the lower state, and at
-     imperfection 0 (old admission case 1), where the symmetric path folds before the upper
-     state.
-   - `pushed_path_passes_s_state` says whether the path saddle is the state found from the
-     antisymmetric guess.
-   - `states[*].energy_above_lower` is given for every state.
-5. **What the S-shaped state is.** Both it and the path saddle are S-shaped: three inflections,
-   one unstable direction each. They are the two signs of the first antisymmetric mode.
-   - In a flat strip they are mirror images with equal energy, and the pushed path crosses one of
-     them. Evidence (δ = 1e-4, imperfection 1e-3°): axial loads 80.794 and 80.732, which are
-     80.763 ± 0.031, and middle slopes +1.4291° and −1.4289°.
-   - Tilting both clamps the same way splits the pair. The S with the middle slope opposite to the
-     clamps' tilt goes up in energy; the other goes down. For HV-1 the guess-found S has a middle
-     slope of +14.6°, 3.19 N axial and 1.307 mJ above rest. The path saddle has −13.1°, 1.94 N
-     and 0.168 mJ.
-   - The pushed path does not pass the guess-found state.
-6. **A real stability check.** `states[*].stability_eigenvalue` is the smallest eigenvalue of the
-   second variation of the energy, with the ends clamped, the end shortening held and no load.
-   `unstable_directions` counts the negative eigenvalues; `lowest_eigenvalues` gives three.
-   `stable` is now `stability_eigenvalue > 0`.
-   - The old test (a first-mode guess with positive push stiffness) is kept as
-     `stable_by_old_test`, beside `push_stiffness_positive`.
-   - `stability_tests_disagree_on_states` lists any state where the two tests differ. None
-     differed in the configurations I ran (bidirectional 0°/6°, β 3°, unidirectional 5°/20°,
-     δ 1e-4 to 6.8 %).
-   - `all_states` (top level) lists every state and path saddle for the window's table.
-7. **A pre-existing bug fixed.** `solve_at` refused converged solutions when round-off stalled
-   Newton at about 1e-9, which happened at the lower state of a nearly flat strip with a tiny
-   imperfection. That state's push stiffness used to come out as null. It now accepts a last
-   Newton step below 1e-9 × scale, and logs it.
-8. **Flat copies for the window.** It looks table cells up by plain key, so
-   `curve_from_d_over_L`, `curve_to_d_over_L`, `curve_end_below`, `curve_end_above` and
-   `curve_beyond_*_state_mm` repeat the `curve` fields at case level.
+Files written: `curves.csv` and `scene.glb`.
 
-## The derivations behind the new admission cases
+The dimensionless readings ($d/L$, $F L^2/EI$, $U L/EI$, $k L^3/EI$) are always written. The SI
+readings are added when sizes are given.
 
-Notation: L = 1, θ(s) is the tangent angle, δ = Δl/L, U = ½∫θ'² ds, and P is the axial
-compression (`axial_force`, P L²/EI).
+## Method
 
-**Second variation.** The constraints are θ(0) = θL, θ(1) = θR, ∫cos θ = 1 − δ and ∫sin θ = 0.
-The Lagrangian is ½∫θ'² + μ₁(∫cos θ − 1 + δ) + μ₂∫sin θ. Matching its Euler–Lagrange equation
-with `run.py`'s residual (θ'' − p sin θ + v cos θ = 0) gives μ₁ = −p and μ₂ = −v. Then
+**Unknowns.** With $L = 1$ and $EI = 1$: the tangent angle $\theta$ at $N+1$ nodes, an axial
+multiplier $p$, a transverse multiplier $v$, and the push force $f$. `nodes` sets $N$ (default
+400; an odd number is lowered by one).
 
-  δ²L[η] = ∫η'² + ∫(p cos θ + v sin θ) η²
+**Equations.**
 
-on η(0) = η(1) = 0 with ∫sin θ η = ∫cos θ η = 0. This is Maddocks' constrained second variation
-(J. H. Maddocks, "Stability and folds", Arch. Rational Mech. Anal. 99 (1987); cited from recall,
-not re-read. The derivation above stands on its own and is checked by the admission cases).
+- $\theta'' - p\sin\theta + (v - f\,\sigma)\cos\theta = 0$ at inner nodes, by central differences.
+  $\sigma$ is 0 before the pushed node, $\tfrac12$ at it, 1 after it.
+- $\theta(0) = \theta_L$, $\theta(1) = \theta_R$.
+- $\int \cos\theta\,ds = 1 - \delta$ and $\int \sin\theta\,ds = 0$ (trapezoid rule).
+- $d = \int_0^{s_c} \sin\theta\,ds$ up to the pushed node.
+- Energy $U = \tfrac12 \sum \left((\theta_{i+1} - \theta_i)/h\right)^2 h$.
 
-Discretely, the residual is −1/H times the gradient of the discrete energy, so the Hessian is
-−H × `jac()`'s interior θ–θ block, and the constraint gradients are its rows N+1 and N+2.
-`run.py` projects onto their null space (QR) and reports the eigenvalues of
-Zᵀ K Z / H ≈ δ²L / ∫η².
+The reported `axial_force` is $P = -p$: compression is positive.
 
-**Flat strip, Euler state (small δ).** Here θ ≈ ε sin 2πs and P = 4π². The admissible η satisfy
-∫η = 0 and ∫η sin 2πs = 0. The eigenproblem is −η'' − 4π²η = μη + c₁ + c₂ sin 2πs.
-- Odd-in-s modes sin 2nπs (n ≥ 2) give μ = 4n²π² − 4π² ≥ 12π².
-- Even modes need ∫η = 0. That gives η = cos k(s−½) − cos(k/2) with tan(k/2) = k/2, so
-  k = 8.98682 and μ = k² − 4π² = 80.7629 − 39.4784 = 41.2845.
-- The smallest is 41.2845, so the state is stable.
+**End angles.** `bidirectional`: left $\alpha + \beta$, right $\alpha - \beta$. `unidirectional`:
+left $\alpha + \beta$, right $-(\alpha - \beta)$. `angles`: as given. `imperfection_deg` (default
+0.01°) is added to both end angles in the solve. The reported `theta_left_deg` and
+`theta_right_deg` do not include it.
 
-**Flat strip, S state.** P = k² = 80.7629. Now sin 2πs is admissible and gives
-μ = 4π² − k² = −41.2845. That is the only negative eigenvalue (the next are 16π² − k² and
-15.45² − k², both positive): one unstable direction.
+**Solver.** Newton's method. Each step solves a tridiagonal system with a few extra rows and
+columns, by elimination with row pivoting and a small dense solve. It stops when the largest
+change is below $10^{-11}$ of the largest unknown, within 60 steps. For the push stiffness solve
+only, a 60th step below $10^{-9}$ of the largest unknown is also accepted.
 
-**Barrier in the small-deflection limit.** Linearised, θ'' + Pθ = v with ∫θ = 0, so
-∫θ'² = P∫θ² = 2Pδ and U = Pδ for any buckled mode. The pushed path crosses the S mode, so the
-barrier is (k² − 4π²)δ = 41.2845 δ, to leading order in δ.
-- Measured at δ = 1e-4 it is 40.657 δ at imperfection 0.01°, 41.220 δ at 1e-3° and 41.264 δ at
-  3e-4°: linear in the imperfection. The admission case uses 1e-3° with a 0.5 % tolerance.
-- With imperfection 0 the path can stay mirror-symmetric, and the continuation then takes a route
-  that depends on step size. No admission case relies on that route. Before the fold retry
-  existed, I saw it cross the 6π mode (P = 355). Now it stops at a fold before the upper state,
-  and the barrier readings are null.
-- At 1e-4° one run took the second antisymmetric mode (P = 238.7). Imperfections that small are
-  too close to the bifurcation for pseudo-arclength steps to choose reliably.
+**Resting states.** Newton is started from three guesses with $f = 0$ and $d$ free: the first
+buckling shape with each sign, and one antisymmetric (S-shaped) guess. Duplicates are dropped.
+There is no other search, so a state that none of the three guesses leads to is not found.
+
+**Push stiffness.** A central difference of the force at $d \pm 10^{-7}$.
+
+**Stability.** The second variation of the energy, with the ends clamped, the end shortening held
+and no load (derived below). The matrix is minus the inner block of the Jacobian. The two
+constraint directions are removed with two Householder reflections. The eigenvalues of what is
+left come from a Householder reduction to tridiagonal form and the implicit QL method.
+
+- `stability_eigenvalue` is the smallest. `lowest_eigenvalues` gives three. `unstable_directions`
+  counts those below $-10^{-8}\max(1, |p|)$. `stable` means the smallest is above zero.
+- `stable_by_old_test` is an older test: found from a first-mode guess and positive push
+  stiffness. `stability_tests_disagree_on_states` appears only when the two tests differ.
+
+**Path.** Pseudo-arclength continuation from the lowest stable state, in both directions. It aims
+for a margin below the lowest stable state and a margin above the highest stable state.
+
+- `margin` is a fraction of that state's deflection (default 0.5). `margin_d_over_L` gives it as
+  an absolute $d/L$.
+- The step starts at 0.005 and is at most 0.01. It is halved when the corrector fails.
+- If $d$ moves backwards, the step is retried at a quarter of its length until it is below
+  $10^{-5}$. Then the branch ends there as a fold. So the curve stays single-valued in $d$.
+- `cases.*.curve` gives the reason each end stopped: the margin, the force cap, an axial cap
+  (nearly taut, or compression), a fold, a deflection limit, a failed continuation, or the step
+  limit of 4000.
+- The force cap is `force_cap`, or 5 times the state's push stiffness times the margin. The axial
+  cap is $|p| > 4\,(8.99\pi)^2$. The deflection limit is 1.6 times
+  $(2/\pi)\sqrt{\delta} + |\theta_L| + |\theta_R|$, with the end angles in radians and the
+  imperfection included.
+
+**The outward side is short.** An inextensible strip pushed at its middle cannot pass
+$d = \tfrac12\sqrt{1 - (1-\delta)^2}\,L$, where it is pulled straight. For a flat clamped strip at
+small $\delta$ that is $\pi/(2\sqrt2) \approx 1.11$ times the rest deflection. So with the default
+margin of 0.5 the outward end of such a strip cannot reach the margin.
 
 **Curve checks.**
-- U(d) − U(d₀) = ∫F dd. The end shortening is held, so the axial force does no work. The check
-  integrates a cubic spline through the force column. Measured error is 1e-7 to 5e-6 of the
-  energy range.
-- F(−d) = −F(d) for a strip symmetric about its plane or about its middle point (parallel ends),
-  pushed at the middle. The check interpolates linearly between path points, which puts its
-  floor at about 2e-4.
 
-## Admission cases (4 cases, 35 checks, all pass)
+- `energy_vs_force_integral`: the largest gap between $U(d) - U(d_0)$ and $\int F\,\mathrm{d}d$,
+  over the energy range. The end shortening is held, so the axial force does no work. The integral
+  is of a not-a-knot cubic spline through the force column.
+- `oddness_mismatch`: the largest $|F(d) + F(-d)|$ over the largest $|F|$, at 201 points, with
+  linear interpolation. It means something only for a strip that is symmetric about its middle
+  point and pushed at the middle.
 
-1. Old case 1 (flat, δ 1e-4, imperfection 0) plus the stability checks:
-   - Euler states 41.2847 against 41.2845.
-   - S state −41.278 against −41.2845, with one unstable direction.
-   - `stable` true and false where expected.
-2. Old case 2 (exact elastica, k = sin 15°) plus:
-   - oddness 6e-6;
-   - energy = ∫F to 5e-6 (limit 5e-5: the trapezoid rule would give 3e-5 to 7e-4);
-   - the path reaches the upper state;
-   - every stable state's eigenvalue is above 0.
-3. Old case 3 (rest stress) plus EI = E w t³/12 and `length_m` as readings.
-4. New: flat, δ 1e-4, imperfection 1e-3°.
-   - Path barrier from lower and from upper, and the curve's energy peak: 41.22e-4 against
-     41.2845e-4.
-   - Path saddle axial load 80.732 against 80.763.
-   - Its eigenvalue −41.25 against −41.28, with one unstable direction.
-   - Oddness and energy = ∫F; the path reaches the upper state.
-   - With `margin` 0.05 both ends stop at the margin: 3.206e-4 and 3.191e-4 past the states,
-     against 3.183e-4.
+**Barrier.** These readings exist only when there are at least two stable states.
 
-The old checks still pass with their old tolerances.
+- The snap forces are the largest and smallest force on the path between the lowest and highest
+  stable states.
+- The path's energy peaks where its force crosses zero, because $\mathrm{d}U/\mathrm{d}d = F$.
+  That point is a resting state. It is refined by Newton with the force held at zero and reported
+  as `path_saddle`.
+- The refined point is kept only if it lies strictly between the two states and has at least one
+  unstable direction. Then `path_barrier_from_lower` and `path_barrier_from_upper` are its energy
+  above each state.
+- If it is not kept, `path_saddle` is null and the path barrier is the curve's own energy peak,
+  unrefined. `path_barrier_note` says so when the refined point was rejected.
+- If the curve's range of $d$ does not span from the lowest to the highest stable state, there are
+  no path barrier readings, the snap forces are null, and `path_barrier_note` says why.
+- `curve_energy_peak_above_lower` is the barrier read from the curve's own energy column.
+- `energy_barrier_from_lower`, `energy_barrier_from_upper` and `energy_barrier_mJ` are copies of
+  the path barrier (since 0.3.0).
+- `other_state_energy_above_lower` is the highest energy among the unstable states that are not
+  the path saddle. `pushed_path_passes_s_state` says whether the path saddle is the state found
+  from the antisymmetric guess.
 
-## What it makes stale
+**SI.** With $EI$ and length: deflection times $L$, force times $EI/L^2$, energy times $EI/L$,
+stiffness times $EI/L^3$. $EI$ is given, or $E w t^3/12$. With `mass_kg`, a state with positive push stiffness
+gets $f = \sqrt{k/m}/2\pi$. With $E$ and thickness, the bending stress is $E\,t/2$ times the peak
+curvature, at rest and per mm of deflection.
 
-Every run of `strip` 0.2.0 or older, and anything fed by one. `bench stale` flags them. In the
-main lab that includes r0550 and the HV-1 study's strip runs.
+**Files.**
 
-What changes in those runs:
-- `energy_barrier_*` changes meaning, and its value drops.
-- `curves.csv` gains rows beyond the outermost states, and SI columns.
-- `stable` now comes from the eigenvalue. No state I ran changed its verdict.
+- `curves.csv`: one branch per case, sorted by $d$. Columns `precompression_pct`, `d_over_L`,
+  `force`, `energy`, `case`, `deflection_m`, `force_N`, `energy_J`. The last three are empty
+  without sizes. `dynamics` has the inputs `curve`, `curve_x`, `curve_force`, `curve_EI_Nm2` and
+  `curve_length_m` to read it.
+- `scene.glb`: stable states of the last precompression. With length, thickness and width it
+  draws the highest one, and the lowest as a ghost, inside an assembly (see the limits).
 
-Results that are otherwise the same for r0550's inputs: resting states, stiffness, frequency,
-stresses. Snap forces move by 1e-4 (more path points).
+Some `curve` fields are repeated at case level (`curve_from_d_over_L`, `curve_end_below` and so
+on). `all_states` lists every state and path saddle of every case.
 
-`dynamics` runs on r0550's curve (main lab r0847-r0851) are not flagged by file lineage if they
-used an imported copy. Their answers are what moves most: see the next section.
+## Derivations behind the known answers
 
-## HV-1 on the new curve (my lab; run ids in the final report)
+Notation: $L = 1$, $\theta(s)$ is the tangent angle, $U = \tfrac12\int\theta'^2\,ds$, and $P$ is
+the axial compression.
 
-`strip` with r0550's inputs: states, stiffness and frequency are unchanged (412.50 N/m,
-25.013 Hz). The curve runs 0.585 mm past each resting state (force cap, 2.8 N).
+**Second variation.** The constraints are $\theta(0) = \theta_L$, $\theta(1) = \theta_R$,
+$\int\cos\theta = 1 - \delta$ and $\int\sin\theta = 0$. The Lagrangian is
+$\tfrac12\int\theta'^2 + \mu_1\left(\int\cos\theta - 1 + \delta\right) + \mu_2\int\sin\theta$.
+Matching its Euler-Lagrange equation with the program's equation
+$\theta'' - p\sin\theta + v\cos\theta = 0$ gives $\mu_1 = -p$ and $\mu_2 = -v$. Then
 
-Barriers:
-- along the path, 0.16810 mJ;
-- the curve's energy column, 0.16809 mJ;
-- `dynamics`' own figure, 0.1635 mJ after its tune scale of 0.9725 (that is 0.16810 × 0.9725).
+$$\delta^2 L[\eta] = \int\eta'^2 + \int (p\cos\theta + v\sin\theta)\,\eta^2$$
 
-Stability eigenvalues:
-- Both Euler states: +32.12, stable.
-- The S state from the guess: −60.46, one unstable direction.
-- The path saddle: −21.52, one unstable direction.
+on $\eta(0) = \eta(1) = 0$ with $\int\sin\theta\,\eta = \int\cos\theta\,\eta = 0$.
 
-`dynamics` Q1a and Q1b (2.8 mm/s RMS at 24.667 Hz, tuned to 24.667 Hz, ideal matched transducer):
-- **52.3 µW from both extension rules**, identical, because no time is spent outside the data.
-- Swing −0.229 mm to +0.350 mm about rest; outward data reaches −0.585 mm.
-- On the old curve the same questions gave 28 µW (quadratic) and 18 µW (linear). Both
-  extrapolations under-predicted the outward stiffening: at 0.24 mm outward the strip needs
-  0.19 N, where its rest stiffness alone would give 0.10 N. That hardening offsets part of the
-  inward softening.
-- The same run at 1200 nodes gives 52.34 µW.
-- This is still below the linear estimate (254 µW) and still uses an ideal transducer. The real
-  PVDF-patch figure (about 3 µW, main lab r0851) was also run on the extrapolated curve and
-  should be redone (Q3a).
+In the program, the equation at each node is $-1/h$ times the gradient of the discrete energy. So
+the Hessian is $-h$ times the Jacobian's inner block. The reported eigenvalues are those of minus
+that block on the allowed $\eta$, which approximate $\delta^2 L / \int\eta^2$.
 
-## Limits
+**Flat strip, Euler state (small $\delta$).** Here $\theta \approx \epsilon\sin 2\pi s$ and
+$P = 4\pi^2$. The allowed $\eta$ satisfy $\int\eta = 0$ and $\int\eta\sin 2\pi s = 0$. The
+eigenproblem is $-\eta'' - 4\pi^2\eta = \mu\eta + c_1 + c_2\sin 2\pi s$.
 
-- **Inextensible.** Near the taut limit a real strip stretches. For HV-1 the tension at the cap
-  is about 8 N against EA ≈ 1.5e8 N, so it is still negligible there.
-- **One branch.** The curve follows the branch continuously from the lowest stable state. A
-  stable state on another branch is listed in `states` but not on the curve (see
-  `curve.stable_states_on_path`). A fold ends the curve: what lies past it is not written.
-- **Very shallow strips can fail to continue.** At δ = 1e-5 with the default imperfection,
-  the continuation fails within a step of the lower state, so the curve is a few points long
-  and no barrier is given. The end reasons say so. I did not find the cause.
-- **Near-perfect symmetry is fragile.** With imperfection 0, or below about 3e-4° at δ = 1e-4,
-  the route the continuation takes through the symmetric bifurcation depends on step size. The
-  default of 0.01° is safe. It biases the barrier by about 1.5 % at δ = 1e-4, and less at larger δ
-  relative to the buckled slope.
-- **The force cap is a stopping rule, not physics.** Raise `force_cap` or `margin_d_over_L` for
-  more outward data. Steps get dense near taut (about 1000 points), and runs get slower.
-- **`oddness_mismatch` means nothing for a strip that is not symmetric** (unidirectional
-  configurations, β ≠ 0). Read it only for symmetric ones.
-- **The stability check is for the free strip at rest (no load).** It does not say which states
-  along the curve are stable under force control.
-- **Not done** (`dynamics`' NOTES items 4 and 5, partly):
-  - No curvature profile per unit deflection, so a patch's force factor is still assumed.
-  - No laminated patch.
-  - A `case` column was added; there is still one file for all cases.
+- The modes $\sin 2n\pi s$, $n \ge 2$, give $\mu = 4n^2\pi^2 - 4\pi^2 \ge 12\pi^2$.
+- The modes that are even about the middle need $\int\eta = 0$. That gives
+  $\eta = \cos k(s - \tfrac12) - \cos(k/2)$ with $\tan(k/2) = k/2$, so $k = 8.98682$ and
+  $\mu = k^2 - 4\pi^2 = 80.7629 - 39.4784 = 41.2845$.
+- The smallest is 41.2845, so the state is stable.
 
-## Line for `BENCH.md`'s instrument table
+**Flat strip, S state.** $P = k^2 = 80.7629$. Now $\sin 2\pi s$ is allowed and gives
+$\mu = 4\pi^2 - k^2 = -41.2845$. It is the only negative eigenvalue. The next two are
+$16\pi^2 - k^2$ and $15.4505^2 - k^2$, both positive. So there is one unstable direction.
 
-| `strip` | A precompressed strip clamped at angles (exact elastica), pushed at a point: every resting state, its stability (second variation of the energy), stiffness, the force-deflection path on both sides of every resting state (in SI with sizes), the barrier along that path and the saddle it crosses, symmetry; with real sizes, N/m, Hz, bending stress, and the assembled device in 3D | written for the Bench (design HV-1; W1 fixes) |
+**Barrier in the small-deflection limit.** Linearised, $\theta'' + P\theta = v$ with
+$\int\theta = 0$. So $\int\theta'^2 = P\int\theta^2 = 2P\delta$, and $U = P\,\delta$ for any
+buckled mode. The pushed path crosses the S mode, so the barrier is
+$(k^2 - 4\pi^2)\,\delta = 41.2845\,\delta$ to leading order in $\delta$.
 
-## Provenance
+**The two S states.** In a flat strip the S-shaped state and its mirror image have the same
+energy. The pushed path crosses one of them. Tilting both clamps the same way makes the two
+different, so the state found from the antisymmetric guess need not be the one the path crosses.
 
-No new code or data from outside. SciPy's `CubicSpline` is now also used, for the energy check
-(BSD-3-Clause, 1.16.1, already pinned).
+## Known answers (4 cases, 35 checks in the manifest)
+
+1. **Nearly straight strip, $\delta = 10^{-4}$, imperfection 0.** Rest deflection
+   $(2/\pi)\sqrt{\delta}$ (0.2 %). Axial load $4\pi^2$ at the Euler state and 80.763 at the S
+   state (0.1 %). Stability eigenvalues $+41.2845$ at both Euler states and $-41.2845$ at the S
+   state, with one unstable direction (0.2 %).
+2. **Exact elastica, $k = \sin 15^\circ$.** $\delta = 2 - 2E(k)/K(k)$, rise $k/K(k)$,
+   $P = (4K(k))^2$ (0.1 %). The curve is odd ($10^{-3}$). Its energy is the integral of its force
+   ($5 \times 10^{-5}$ of the energy range). The curve's range reaches the upper state. Both Euler
+   states are stable.
+3. **Nearly straight strip with sizes.** Peak curvature $4\pi\sqrt{\delta}/L$, bending stress
+   $E\,t/2$ times that (0.3 %). $EI = E w t^3/12$ and the length come back as readings
+   ($10^{-12}$).
+4. **Nearly flat strip, $\delta = 10^{-4}$, imperfection $10^{-3}$°, margin 0.05.** Path barrier
+   from each state and the curve's energy peak: $41.2845 \times 10^{-4}$ (0.5 %). Path saddle:
+   axial load 80.763, eigenvalue $-41.2845$ (0.5 %), one unstable direction. The curve is odd, and
+   its energy is the integral of its force. The curve's range reaches the upper state and both ends
+   stop at the margin, $3.1831 \times 10^{-4}$ past each state (5 %).
+
+## Sources
+
+The known answers are classical results for a clamped strip: the Euler load $4\pi^2$, the
+elastica in elliptic integrals, and the derivations above. The manifest names no book or paper
+for them. No number comes from a measurement.
+
+The numerical routines (bordered tridiagonal solve, continuation, Householder reduction, QL
+eigenvalues, cubic spline) are written in the source file. The file records no outside origin for
+them.
+
+## Third-party code
+
+- `serde_json` (MIT OR Apache-2.0): reads the request, writes the result.
+- `bench-protocol` and `bench-scene`: crates of this repository. `bench-protocol` depends on
+  `libm` (MIT) through `bench-portable-math`. `bench-scene` depends on `gltf`
+  (MIT OR Apache-2.0).
+- The pack also lists `image` and `serde`. This program does not call them directly.
+
+## What the model does not cover
+
+- **Stretch.** The strip is inextensible. Near the taut limit a real strip stretches.
+- **Other branches.** The curve follows one branch from the lowest stable state. A stable state
+  on another branch is listed in `states` but is not on the curve. The program does not test
+  this: `curve.stable_states_on_path` and `curve.reaches_upper_state` only compare a state's
+  deflection with the curve's range of $d$. A fold ends the curve. What lies past it is not
+  written.
+- **States the three guesses miss.** See "Resting states" above.
+- **Stability under load.** The stability check is for the free strip at rest. It does not say
+  which points along the curve are stable when the force is prescribed.
+- **Exact symmetry.** With imperfection 0 the pushed path can stay mirror-symmetric. No case
+  relies on that path. Cases 1 and 3 use imperfection 0 but check states only.
+- **The caps are stopping rules, not physics.** Raise `force_cap` or `margin_d_over_L` for more
+  outward data.
+- **`oddness_mismatch` for a strip that is not symmetric** (unidirectional, or $\beta \ne 0$)
+  means nothing.
+- **Curvature along the strip.** Only the peak curvature and its peak change per unit deflection
+  are reported, not a profile.
+- **Patches, mass and frame.** There is no laminated patch and no strip mass in the model.
+  `mass_kg` is a point mass used only for the natural frequency. With length, thickness and width
+  given, `scene.glb` draws an assembly: the strip (thickened so it can be seen), two piezo
+  patches, two clamps, a frame, a trim wedge with a screw, and with `mass_kg` a mass sized for a
+  density of 17000 kg/m³. These parts are drawings only. None of them enters the calculation.
+- **Motion.** The path is quasi-static.
+
+## History
+
+- The first version of this instrument was a Python script, `run.py`, on NumPy and SciPy. That
+  file is deleted. Numbers once written in this file (measured errors, a named design's results,
+  run ids) came from that version and have been removed. They have not been run again with this
+  program.
+- Before 0.3.0, `energy_barrier_*` gave the energy of the S-shaped state found from the
+  antisymmetric guess. Since 0.3.0 it gives the barrier along the pushed path. The S-shaped
+  state's energy is `other_state_energy_above_lower`.
+- With the Python version, the route the continuation took at imperfection 0, or below about
+  $3 \times 10^{-4}$° at $\delta = 10^{-4}$, was seen to depend on step size. This has not been
+  checked again with this program.

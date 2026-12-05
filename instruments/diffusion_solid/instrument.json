@@ -1,6 +1,6 @@
 {
  "name": "diffusion_solid",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Diffusion in solids (Fick's second law, constant $D$): Arrhenius diffusivity from $D_0$ and $Q$ (or from $D$ at two temperatures), constant-surface (erfc) and thin-film (Gaussian) profiles in a half-space, finite slab by Fourier series, depth for a target concentration, equivalent time at another temperature, homogenisation time; profile csv. erf/erfc computed in-house (series + continued fraction).",
  "command": ["{dir}/bin/bench-diffusion-solid"],
  "hash_files": ["{dir}/bin/bench-diffusion-solid"],

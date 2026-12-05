@@ -285,6 +285,13 @@ fn main() {
     let mut parser = Parser { toks: &toks, pos: 0 };
     let ast = parser.parse_add().unwrap_or_else(|e| fail(&e, None));
     let max_evals = req.inputs.get("max_evaluations").and_then(Value::as_u64).unwrap_or(10000) as usize;
+    // One method. Older requests could ask for "auto", "trf" or "dogbox"; a fit by another
+    // method under that name would be a false label, so those are refused.
+    if let Some(m) = req.str("method") {
+        if m != "lm" {
+            fail(&format!("method '{m}' is not available"), Some("this instrument has one method: \"lm\" (damped Levenberg-Marquardt)"));
+        }
+    }
 
     let n = x.len();
     let p = names.len();

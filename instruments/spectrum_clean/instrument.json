@@ -1,6 +1,6 @@
 {
  "name": "spectrum_clean",
- "version": "0.1.0",
+ "version": "0.1.1",
  "summary": "Preprocesses an MS2 fragment peak list: m/z windowing, optional precursor-region removal, centroid merging within tolerance, relative noise cutoff, top-N filtering, and base-peak normalization.",
  "command": [
   "{dir}/bin/bench-spectrum-clean"

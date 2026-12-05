@@ -303,6 +303,31 @@ fn check_connected(nodes: &[Node], pairs: &[(usize, usize)], which: &str, input:
     }
 }
 
+/// The squared amplitude on each node of mode `k`, averaged over every mode that shares its
+/// eigenvalue (to 1e-8). Modes of one eigenvalue (a symmetric structure has them) span a space,
+/// and which vectors of that space a solver returns hangs on rounding; the sum of their squared
+/// amplitudes does not. So a degenerate mode's collectivity is that of its whole group, and it is
+/// the same on every machine.
+fn group_sq(vals: &[f64], k: usize, sq: &dyn Fn(usize) -> Vec<f64>) -> Vec<f64> {
+    let same = |j: usize| (vals[j] - vals[k]).abs() <= 1e-8 * vals[k].abs().max(vals[j].abs());
+    let (mut lo, mut hi) = (k, k);
+    while lo > 0 && same(lo - 1) {
+        lo -= 1;
+    }
+    while hi + 1 < vals.len() && same(hi + 1) {
+        hi += 1;
+    }
+    let mut out = sq(lo);
+    for j in (lo + 1)..=hi {
+        for (o, x) in out.iter_mut().zip(sq(j)) {
+            *o += x;
+        }
+    }
+    let m = (hi - lo + 1) as f64;
+    out.iter_mut().for_each(|o| *o /= m);
+    out
+}
+
 /// Bruschweiler collectivity of a mode given the squared amplitude on each node.
 fn collectivity(sq: &[f64]) -> f64 {
     let total: f64 = sq.iter().sum();
@@ -475,8 +500,8 @@ fn main() {
         let shown = nonzero.len().min(n_modes);
         Spectrum {
             zero,
-            collectivity: (0..shown).map(|k| collectivity(&sq(zero + k))).collect(),
-            fastest_collectivity: if nonzero.is_empty() { f64::NAN } else { collectivity(&sq(vals.len() - 1)) },
+            collectivity: (0..shown).map(|k| collectivity(&group_sq(vals, zero + k, sq))).collect(),
+            fastest_collectivity: if nonzero.is_empty() { f64::NAN } else { collectivity(&group_sq(vals, vals.len() - 1, sq)) },
             variance_fraction: nonzero.iter().take(shown).map(|x| (1.0 / x) / inverse_sum).collect(),
             inverse_sum,
             sum: vals.iter().sum(),
@@ -576,7 +601,7 @@ fn main() {
 
         let mut csv = String::from("mode,eigenvalue,collectivity,variance_fraction\n");
         for (kk, lam) in sp.nonzero.iter().enumerate() {
-            let _ = writeln!(csv, "{},{:.10e},{:.6},{:.6e}", kk + 1, lam, collectivity(&sq(sp.zero + kk)), (1.0 / lam) / sp.inverse_sum);
+            let _ = writeln!(csv, "{},{:.10e},{:.6},{:.6e}", kk + 1, lam, collectivity(&group_sq(&vals, sp.zero + kk, &sq)), (1.0 / lam) / sp.inverse_sum);
         }
         let _ = std::fs::write(out("gnm_modes.csv"), csv);
         let mut csv = String::from("index,residue");
@@ -668,7 +693,7 @@ fn main() {
 
         let mut csv = String::from("mode,eigenvalue_N_per_m,collectivity,variance_fraction\n");
         for (kk, lam) in sp.nonzero.iter().enumerate() {
-            let _ = writeln!(csv, "{},{:.10e},{:.6},{:.6e}", kk + 1, lam * gamma, collectivity(&sq(sp.zero + kk)), (1.0 / lam) / sp.inverse_sum);
+            let _ = writeln!(csv, "{},{:.10e},{:.6},{:.6e}", kk + 1, lam * gamma, collectivity(&group_sq(&vals, sp.zero + kk, &sq)), (1.0 / lam) / sp.inverse_sum);
         }
         let _ = std::fs::write(out("anm_modes.csv"), csv);
         let mut csv = String::from("index,residue");

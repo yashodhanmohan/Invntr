@@ -577,7 +577,7 @@ fn act_endurance(req: &Request) -> Value {
         (
             0.5 * su_v,
             0.0,
-            req.f64("estimate_cycles").unwrap_or(1e6),
+            1e6,
             0.5,
             "high".to_string(),
             "S'e = 0.5 S_ut, rotating-beam estimate for steels (Shigley's MED, 8th ed., eq. 6-8)".to_string(),
@@ -671,7 +671,7 @@ fn act_endurance(req: &Request) -> Value {
         "name": "reliability",
         "value": ke_p / ke_t,
         "formula": format!("(1 - {cov} z_R)/(1 - {cov} z_test), z_R = {z_p:.6}"),
-        "source": "endurance strength normal with an 8 % coefficient of variation (Shigley's MED, 8th ed., Table 6-6)",
+        "source": format!("endurance strength taken as normal with coefficient of variation {cov} (Shigley's MED, 8th ed., Table 6-6 uses 0.08)"),
     }));
 
     let mut total = 1.0;

@@ -1,6 +1,6 @@
 {
  "name": "crystal_lattice",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "Crystallography of one unit cell, any of the seven crystal systems: cell volume and reciprocal cell, the spacing $d$ of any plane $(hkl)$, its Bragg angle at a wavelength, which reflections the centring (P, I, F, A, B, C, R) or the diamond and hcp structures extinguish, the theoretical density from the atoms in the cell, and for sc, bcc, fcc, hcp and diamond the nearest-neighbour distance, coordination number and hard-sphere packing fraction found from the atom positions. Writes the powder line positions and multiplicities as a csv. No intensities: no structure factors or scattering factors.",
  "command": [
   "{dir}/bin/bench-crystal-lattice"

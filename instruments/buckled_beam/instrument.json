@@ -1,6 +1,6 @@
 {
  "name": "buckled_beam",
- "version": "0.1.1",
+ "version": "0.1.2",
  "summary": "A precompressed (buckled) beam turned at its right end: pinned-pinned (output: the left pivot's angle) or fixed-pinned (output: the clamp's reaction moment). Closed-form small-deflection model of Tissot-Daguette et al., Mech. Mach. Theory 174 (2022) 104874 (CC BY 4.0), Section 3. Per precompression: the stable state, the moment limit, the angle limit (snap), the output's extreme, the energy to switch; normalised coefficients; optional gripper stroke and grip force. Files: curves.csv, scene.glb (beam shapes at the critical states, mm).",
  "command": [
   "{dir}/bin/bench-buckled-beam"

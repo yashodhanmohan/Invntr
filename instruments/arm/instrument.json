@@ -1,6 +1,6 @@
 {
  "name": "arm",
- "version": "0.1.1",
+ "version": "0.2.0",
  "summary": "A serial robot arm on a weighted base (yaw, pitch joints, roll wrist, gripper), sized by statics and rigid-body dynamics. Per joint: the torque needed in the worst pose (arm straight out, level, payload at the fingertips, plus inertia at the given angular acceleration) against what its drive gives (motor $\\times$ usable fraction $\\times$ ratio $\\times$ efficiency, capped at the gearbox rating), and the margin. Per tube link: weight, cantilever sag, root stress. Whole arm: reach, mass, tip sag, tip-over margin, joint speeds, fingertip of the shown pose. Motor, gearbox and material figures are inputs (assumptions until replaced by datasheets). Files: parts.csv, joints.csv, shoulder_torque.csv, scene.glb (the arm in its pose, metres, one mesh per part, metal finishes).",
  "command": [
   "{dir}/bin/bench-arm"
@@ -51,12 +51,6 @@
     "unit": "m",
     "default": 0.02,
     "description": "How far the payload's centre sits off the roll axis."
-   },
-   "payload_size_m": {
-    "type": "number",
-    "unit": "m",
-    "default": 0.06,
-    "description": "Edge of the payload cube shown in the gripper."
    },
    "base": {
     "type": "object",

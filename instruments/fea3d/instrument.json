@@ -1,7 +1,7 @@
 {
  "name": "fea3d",
- "version": "0.1.1",
- "summary": "3D linear elastic stress and deflection of a solid part, on proven open-source code: gmsh 4.14 (OpenCASCADE) builds or reads the part and meshes it with quadratic curved tetrahedra; scikit-fem 11 assembles linear elasticity; SciPy (direct) or PyAMG (smoothed aggregation + CG) solves it. Part: box, cylinder, tube (optionally a sector), a 2D outline with holes and corner fillets extruded through a thickness, or a STEP file (mm). Supports and loads act on CAD faces picked by plane, box or hole; loads are pressure, total force, traction, or a pin bearing on a hole (cosine pressure, as fea2d). Readings: peak von Mises and where, the peak away from supports, the governing peak after the mesh convergence check (fea2d's rules: $h/2$ and $h/4$ balls of refinement, converged under 2 %, singular when it keeps growing), safety factor on yield, largest displacement, applied load against the sum of reactions, mesh size and quality, probes at exact points. Files: scene.glb (the part coloured by von Mises, with a legend), results.csv (the readings), nodes.csv (every node: position, displacement, stress), part.step (the part as built). Units: whatever the inputs use consistently (mm, N, MPa).",
+ "version": "0.2.0",
+ "summary": "3D linear elastic stress and deflection of a solid part, in two programs: gmsh 4.14 (OpenCASCADE; a separate program that must sit beside this one, see Needs below) builds or reads the part and meshes it with quadratic curved tetrahedra; this program assembles linear elasticity on those 10-node tetrahedra and solves it by conjugate gradients with a block incomplete Cholesky preconditioner (block SSOR if that breaks down), stopping when the relative residual is $10^{-10}$ or better (12 000 iterations at most; a run that ends above $10^{-6}$ fails, and the residual reached is a reading). Part: box, cylinder, tube (optionally a sector), a 2D outline with holes and corner fillets extruded through a thickness, or a STEP file (mm). Supports and loads act on CAD faces picked by plane, box or hole; loads are pressure, total force, traction, or a pin bearing on a hole (cosine pressure, as fea2d). Readings: peak von Mises and where, the peak away from supports, the governing peak after the mesh convergence check (two finer solves, with balls of $h/2$ and then $h/4$ elements around each peak; converged under 2 %, singular when it keeps growing), safety factor on yield, largest displacement, applied load against the sum of reactions, mesh size and quality, probes at exact points. Files: scene.glb (the part coloured by von Mises, with a legend), results.csv (the readings), nodes.csv (every node: position, displacement, stress), part.step (the part as built). Units: whatever the inputs use consistently (mm, N, MPa). Needs: the gmsh 4.14.0 program in bin/ (GPL-2.0-or-later, a separate program, not part of this instrument); install.sh fetches the official build for macOS arm64 only, so on any other machine this instrument does not run until gmsh 4.14.0 is put there by hand.",
  "command": [
   "{dir}/bin/bench-fea3d"
  ],
@@ -47,7 +47,7 @@
    },
    "probes": {
     "type": "array",
-    "description": "Points [x, y, z]; each returns the displacement, stress [sxx, syy, szz, syz, sxz, sxy] and von Mises there (interpolated in the element holding it)."
+    "description": "Points [x, y, z]; each returns the displacement, stress [sxx, syy, szz, syz, sxz, sxy] and von Mises there (interpolated in the element holding it; a point in no element returns the nearest node's values with inside: false)."
    },
    "convergence": {
     "type": "boolean",
@@ -56,8 +56,11 @@
    },
    "solver": {
     "type": "string",
+    "enum": [
+     "auto"
+    ],
     "default": "auto",
-    "description": "auto (SciPy direct up to 60 000 free dofs, PyAMG smoothed aggregation + CG beyond), direct, or amg."
+    "description": "auto: the one solver this instrument has (conjugate gradients, block incomplete Cholesky). Any other name is refused."
    },
    "curve_elements": {
     "type": "number",
@@ -80,7 +83,7 @@
  },
  "outputs": {
   "summary": {
-   "description": "peak_away_finest, peak_away_status, safety_factor_away (the peak away from supports on the finest mesh of the check, its status, yield over it), peak_von_mises(_at), peak_von_mises_free(_at) (away from supports: farther than 1.5 mesh_size from every held node), governing_peak (the value the part is judged by, on the finest mesh of the check), governing, safety_factor, max_displacement(_at, _vector), applied and reactions [x, y, z], equilibrium_error $\\lvert \\text{applied} + \\text{reactions} \\rvert / \\lvert \\text{applied} \\rvert$, residual, solver, elements, nodes, dofs, quality_min/mean (gmsh minSICN: 1 regular, 0 flat), bbox_min/max"
+   "description": "peak_away_finest, peak_away_status, safety_factor_away (the peak away from supports on the finest mesh of the check, its status, yield over it), peak_von_mises(_at), peak_von_mises_free(_at) (away from supports: farther than 1.5 mesh_size from every held node; nodes held only as a symmetry plane do not count), governing_peak (the value the part is judged by, on the finest mesh of the check), governing, safety_factor, max_displacement(_at, _vector), applied and reactions [x, y, z], equilibrium_error $\\lvert \\text{applied} + \\text{reactions} \\rvert / \\lvert \\text{applied} \\rvert$, residual, solver, elements, nodes, dofs, quality_min/mean (the measure gmsh calls minSICN, worked out by this program: 1 regular, 0 flat), bbox_min/max"
   },
   "convergence": {
    "description": "status converged | notConverged | singular | notChecked, reason, points [{label, at, sizes, values, change, ratio, slope, extrapolated, status}], governing (index into points)"
@@ -315,7 +318,7 @@
    }
   },
   {
-   "name": "Lame thick cylinder, $r_i = 50$, $r_o = 100$, open ends, $p = 10$ inside (quarter model on symmetry planes): hoop stress 16.667 at the bore and 6.667 outside, bore radial displacement 0.0049167 mm, peak von Mises 23.333 at the bore, all within 1%; the peak converges. Solved with the AMG-CG branch (solver amg) that large parts use",
+   "name": "Lame thick cylinder, $r_i = 50$, $r_o = 100$, open ends, $p = 10$ inside (quarter model on symmetry planes): hoop stress 16.667 at the bore and 6.667 outside, bore radial displacement 0.0049167 mm, peak von Mises 23.333 at the bore, all within 1%; the peak converges",
    "inputs": {
     "name": "Lame cylinder",
     "part": {
@@ -362,7 +365,6 @@
       "label": "symmetry z"
      }
     ],
-    "solver": "amg",
     "loads": [
      {
       "kind": "pressure",
@@ -518,7 +520,7 @@
    }
   },
   {
-   "name": "Pin-loaded lug: plate $60 \\times 20 \\times 5$ mm held at $x = 0$, a pin pulls its hole ($r = 4$ at $x = 45$) with 1000 N (cosine bearing pressure): the assembled load is 1000 N, the reactions balance it, and the shank carries $F/A = 10\\,\\mathrm{MPa}$ at $x = 20$ within 2% (St Venant: 16 mm from the hole, 20 from the wall)",
+   "name": "Pin-loaded lug: plate $60 \\times 20 \\times 5$ mm held at $x = 0$, a pin pulls its hole ($r = 4$ at $x = 45$) with 1000 N (cosine bearing pressure): the assembled load is 1000 N, the reactions balance it, and the shank carries $F/A = 10\\,\\mathrm{MPa}$ at $x = 20$ within 2% (St Venant: 21 mm from the hole's edge, 20 from the wall)",
    "inputs": {
     "name": "lug",
     "part": {
@@ -764,7 +766,7 @@
    }
   ],
   "notes": [
-   "Linear elastic, small displacements. Supports are rigid: a peak at one is singular and the part is judged by the peak away from it.",
+   "Linear elastic, small displacements. Supports are rigid, so the stress at one can grow without limit as the mesh gets finer. When the convergence check finds that (status singular), the part is judged by the peak away from supports.",
    "Selectors pick whole CAD faces; the selections reading lists each one's area."
   ]
  }

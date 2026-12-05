@@ -1,123 +1,140 @@
-# solid: notes for the master (package P1)
+# solid: notes
 
 ## First step after a checkout
 
-`sh instruments/solid/install.sh` (needs network, about 2 minutes, 262 MB in `instruments/solid/bin/`,
-git-ignored). Without it the kernel refuses the instrument with a misleading message ("not built:
-... cargo build --release"): the missing file is `bin/solidcraft-cli`, not a Rust build.
-`install.sh` knows macOS arm64 only; JARVIS (Linux x86_64) would need the
-`solidcraft-0.45.0-linux-x86_64.tar.gz` asset and a second branch in the script.
+Run `sh instruments/solid/install.sh` once. It needs the network. It fetches the SolidCraft
+command-line program into `instruments/solid/bin/` (about 262 MB, git-ignored). Without it the
+program stops with "the SolidCraft CLI is not installed".
 
-## Provenance row (for PROVENANCE.md)
+`install.sh` handles macOS on arm64 only. On any other host it stops with an error. The script has
+no branch for another host.
 
-| What | Project | Licence | Where | Version |
-|---|---|---|---|---|
-| `instruments/solid/bin/solidcraft-cli` (fetched by `install.sh`, not committed) | SolidCraft, Tangency Labs | MIT OR Apache-2.0 (brand/UI crates under their own licence, not used here) | https://github.com/tangency-labs/solidcraft | release v0.45.0, asset `solidcraft-cli-0.45.0-macos-universal.zip` sha256 `485db24e83a610d41feb001f40fe40bb05cccf6b7bcc4220bb41f9979be96f02`; arm64 slice (`lipo -thin arm64`) sha256 `b63e8b78100fc6edee787493989cac59c65ed166ad0c9f7ba1c9022e218324cc` |
-| Its geometry kernel | solidcore, a Rust port of SMLib and SM_API from NVIDIA's USD BRep | Apache-2.0 | https://github.com/tangency-labs/solidcore (vendored in SolidCraft); upstream https://github.com/NVIDIA-Omniverse/usd-brep | USD BRep v1.0.1, commit 3fd5b95 (from the release's THIRD-PARTY-LICENSES.txt) |
+## What the program does
 
-The binary's `NOTICE`, `LICENSE-MIT` and `LICENSE-APACHE` are copied into `bin/` next to it.
-`crates/forge-cad` (older SolidCraft kernel crates) was not touched.
+`bin/bench-solid` is a compiled Rust program (`packs/core/src/bin/bench-solid.rs`). It does no solid
+modelling itself. It writes a command script, runs the separate program `bin/solidcraft-cli` on it,
+and reads the results back.
 
-## Line for BENCH.md's table
+1. **Parameters.** The model's `parameters` are worked out first; `parameters` given as an input
+   override them by name. An override of a name the model does not declare is refused. Expressions
+   take numbers, parameter names, `+ - * / **`, brackets, `pi`, `sqrt`, `abs`, `min`, `max`,
+   `sin cos tan` (argument in degrees) and `atan` (result in degrees).
+2. **Build.** Each instance is built from its part's features, in the part's own frame. The first
+   feature makes a new body named as the instance. Every later box, cylinder or extrusion makes a
+   tool body, which `solid.combine` then joins, cuts or intersects. Holes, fillets and chamfers go
+   to SolidCraft's own commands.
+3. **Place.** The instance is moved by one rigid matrix: the listed rotations, in order, about
+   world axes, then the translation.
+4. **Measure.** One `inspect.measure` gives each body's volume, centre of mass, bounding box and
+   area. Then the model is exported to STEP, and each instance to an OBJ mesh.
+5. **Readings.** Mass is computed here: $m = V \rho / 1000$ in grams, with $V$ in
+   $\mathrm{mm^3}$ and $\rho$ in $\mathrm{g/cm^3}$. SolidCraft's own mass is kept as
+   `kernel_mass_g` and is not compared. The assembly's centre of mass is
+   $\sum m_i c_i / \sum m_i$. Its bounding box is the union of the bodies' boxes. Its area is the
+   sum of the bodies' areas.
+6. **STEP check.** A second call (`solidcraft-cli eval --in model.step`) reads the STEP file back.
+   `step_ok` is true when the body count matches and every volume agrees within $10^{-6}$
+   relative. Otherwise the run carries a warning.
+7. **Scene.** `scene.glb` is built from the OBJ meshes, one mesh per instance, turned from Z up to
+   Y up. Colour comes from the part's `color`, or from a word in its material name (steel,
+   aluminium, tungsten, brass, copper), else grey. The default finish is metallic 0.85, roughness
+   0.35.
+8. **Table.** `parts.csv` holds one row per instance and one for the assembly.
 
-| `solid` | One parametric solid model of a part or an assembly from a JSON model script: STEP (read back and checked), a 3D scene (one mesh per part), volume, mass, centre of mass, bounding box and area per part and for the assembly; SolidCraft's headless CLI, pinned | written for the Bench (roadmap P1), wraps SolidCraft 0.45.0 |
+The run fails when a body is left that no instance owns, when an instance has no body, or when a
+body is not a closed solid.
 
-## How it works
+Names are 1 to 40 characters of a-z, 0-9 and `_`, starting with a letter. An instance name may not
+start with `tool_`, and no instance name may begin with another instance's name.
 
-`run.py` (uv, numpy pinned) reads the model script, evaluates parameters and expressions itself
-(numbers, parameter names, + - * / **, pi, sqrt, sin/cos/tan in degrees, atan, abs, min, max),
-and writes a SolidCraft command script with plain numbers: each instance is built from its part's
-features in the part's own frame (first feature: a new body named as the instance; every later
-solid feature: a new tool body, then `solid.combine` join/cut/intersect, so nothing depends on
-SolidCraft's "auto" operation), placed by `solid.move` with a rigid matrix, given a material with
-the part's density. Then one `inspect.measure` (exact B-rep mass properties), STEP export, one OBJ
-per instance for the scene. A second CLI call reads `model.step` back (`eval --in`) and compares
-body count and volumes. One CLI process per run; about 3 s for HV-1.
+### With `drawing_data`
 
-Readings: `parts.<instance>.{volume_mm3, mass_g, mass_kg, com_mm, com_x_mm.., bbox_min_mm,
-bbox_max_mm, size_mm, area_mm2}`, `by_part.<part>.{count, mass_g, mass_kg, volume_mm3}`,
-`assembly.{mass_g, mass_kg, com_mm, size_mm, ...}`, and top-level `total_mass_kg`, `com_mm`,
-`size_mm`, `step_ok`. Mass is computed here as volume x density (the kernel's own `mass_g` is kept
-as `kernel_mass_g`; they agree). Assembly centre of mass is sum(m c)/sum(m) over the bodies.
+The program also writes `drawing.json` for the `drawing` instrument. This takes one or two more
+SolidCraft runs.
 
-## Admission (8 cases, all closed forms)
+- Each part is built once more in its own frame, unplaced, and measured. The other parts are
+  hidden while its views are made. Its volume must equal each of its instances' volumes within
+  $10^{-9}$ relative; if not, the run carries a warning and `drawing.ok` is false.
+- `model.faces` and `model.edges` give each part's faces (plane normals, cylinder axes and radii)
+  and edges.
+- `file.export_view_dxf` gives the projected views: front, top, right and isometric, for each part
+  and for the assembly. The camera is set with a field of view of 0; the `drawing` instrument
+  treats the views as parallel projections. Hidden edges are asked for as dashed, curves as arcs,
+  tolerance 0.001.
+- A part gets one more view along the axis of each cylindrical face whose axis is not along X, Y
+  or Z.
+- Hidden pieces that lie within 0.001 mm of a visible edge are dropped. The test samples the ends
+  and middle of each straight piece, and nine points on a circle or arc.
+- `n_visible` and `n_hidden` count edges. Collinear pieces that touch count as one. Two pieces
+  that meet end to end at less than 20 degrees, with no third piece at that point, count as one.
+  A full circle counts as one.
 
-Box (V, A, centroid, mass, size); cylinder (pi r^2 h, 2 pi r h + 2 pi r^2, h/2); box with an
-off-centre through hole (V, A, the shifted centroid x); a two-part assembly, both parts built at
-the origin and overlapping before placement, unequal densities, one turned 90 deg about Y and
-moved (combined centre of mass, part position, overall size, 2 meshes, 2 STEP bodies); an
-extruded trapezoid (shoelace centroid, area with the slanted side); a parameter override plus a
-fillet (V = whL - (4 - pi) r^2 L / 4); a half cylinder made by a box cut (pi R^2 L / 2, centroid
-4R / 3 pi, area); a box with a cylinder cut along Y, an extruded triangle cut from a sketch at an
-offset origin and a chamfer (V = 6000 - 80 pi - 515). Tolerance rel 1e-9 (abs 1e-9 on zeros): the kernel
-integrates exactly on planes and cylinders and the observed errors are about 1e-15 relative, so
-1e-9 leaves six orders of room and still catches any real error. The fillet case also checks that
-the override (`parameters: {L: 30}`) reaches the geometry.
+## Known answers
 
-## Choices made for HV-1 (the drawing leaves these open)
+The manifest holds nine cases. Eight are closed forms of geometry: volumes, areas, centroids,
+masses and sizes for a box, a cylinder, a box with a hole, a two-part assembly, an extruded
+trapezoid, a filleted bar, a half cylinder, and a block with three cuts. The ninth counts the edges a person
+would count in each view of two simple parts. No book is cited. Tolerance is $10^{-9}$ relative
+($10^{-9}$ absolute where the answer is zero). Counts must be equal.
 
-Model file: `instruments/solid/cases/hv1.json`. Frame corner at the origin, x along 70, y across
-30 (the flex direction), z up 20.
+No case uses: mode `intersect`, box `center`, extrude `direction`, `x_dir` or `y_dir`, hole
+`direction` or `depth`, a `quality` other than standard, `model_file`, or a rotation about an axis
+other than X, Y, Z. These are passed to SolidCraft but no known answer pins them.
 
-1. **Frame:** a solid 6061 block 70 x 30 x 20 with a pocket open at the top: end walls 3 mm, side
-   walls 2 mm, floor 4 mm. Four 3.4 mm (M3 clearance) mounting holes through the floor at
-   x 15 / 55, y 6 / 24, chosen clear of the mass's swing. The drawing's R1.5 circle near the
-   corner (x 67.75, y 3) is not explained; not modelled.
-2. **Clamps:** 6 x 12 (top view, as drawn) x 16 mm high, standing on the floor, hardened ground
-   steel 7.85 g/cm3 (the drawing names no material; "faces flat to 0.005 mm" suggests ground
-   steel). Each is one body with a slot as wide as the strip (0.080 mm) running 5.0 mm in from
-   its inner face at 6.0 deg (so a 1 mm web joins the two jaws) and two 2.2 mm holes perpendicular
-   to the seat, 2.5 mm along the seat from the clamp edge, on the strip's hole lines. The seat
-   line passes through the clamp's inner edge on the frame's centre line (so both clamp edges
-   sit on one line, 49.500 apart, as the strip analysis assumes); the drawing's schematic line
-   passes through the block's centre instead, which would put the edges 0.315 mm to either side. The right
-   clamp is the left one turned 180 deg about z, which keeps the seats parallel: tilted in the
-   same sense, as the drawing says. Inner faces 49.500 mm apart.
-3. **Strip:** the flat pattern exactly as drawn (60 x 10 x 0.080, holes 2.2 at 2.5 / 2.5 and
-   2.5 / 7.5 from each end, 7.9 g/cm3), placed **flat and straight** on the frame's centre line,
-   width vertical, centred 12 mm up. It is not buckled and not bent into the 6 deg seats: it
-   overlaps the clamp slots' walls by up to 0.5 mm near its ends in the picture.
-4. **Tip mass:** two half cylinders R 5.6 x 10 (cylinder minus a box), W90 17.0 g/cm3, flat faces
-   on either face of the (flat) strip at its centre, axis vertical.
-5. **Not modelled:** the 1:10 trim wedge and M3 set screw (the wedge as drawn, x 65.75..68.75,
-   would not fit inside the 3 mm end wall chosen here: the pocket or the wall needs changing when
-   the wedge is designed), the clamp screws, polyurethane end stops, piezo patches, the R0.2
-   clamp-edge radii, adhesive.
+## The model file `cases/hv1.json`
 
-Not trusted: the **assembly's centre of mass along y** (the real strip is buckled about 2.7 mm to
-one side, carrying the 16.7 g mass with it; the model puts it on the centre line) and anything
-else that depends on where the strip and mass sit. Part masses do not depend on it.
+A six-instance assembly of four parts. It is not one of the manifest's cases. The file names a
+design drawing as its source; that drawing is not in this repository. The file also says the
+choices the drawing leaves open are listed here. The drawing was not read for these notes, so this
+list gives the values in the file, not which of them were choices:
 
-## Gaps and things not trusted
+- **Frame**: aluminium block 70 x 30 x 20 mm, 2.70 $\mathrm{g/cm^3}$, with a pocket open at the
+  top. End walls 3 mm, side walls 2 mm, floor 4 mm. Four 3.4 mm holes through the floor at x 15
+  and 55, y 6 and 24.
+- **Clamp** (two, the second turned $180^\circ$ about Z): steel block 6 x 12 x 16 mm, 7.85
+  $\mathrm{g/cm^3}$, standing on the floor. A slot 0.080 mm wide runs 5.0 mm in from the inner
+  face at $6^\circ$. Two 2.2 mm holes cross the slot at right angles, 2.5 mm along the slot from
+  the inner face. The inner faces are 49.5 mm apart.
+- **Strip**: 60 x 10 x 0.080 mm, 7.9 $\mathrm{g/cm^3}$, four 2.2 mm holes, 2.5 mm from each end
+  and 2.5 and 7.5 mm across. It stands on edge on the frame's centre line, centred 12 mm above
+  the frame's base.
+- **Tip mass** (two): a half cylinder of radius 5.6 mm, 10 mm long, 17.0 $\mathrm{g/cm^3}$, one on
+  each face of the strip at mid length.
 
-- **Drawings from the model: done in 0.2.0 (roadmap W5)** with the opt-in input `drawing_data`
-  (writes `drawing.json`: each part rebuilt in its own frame with exact faces, edges and mass, and
-  its projected views; case 9 admits the edge counts) and the new `drawing` instrument; see
-  `instruments/drawing/NOTES.md`. The paragraph below is the P1 plan, kept for the record.
-  Before 0.2.0: not done. What exists: `model.step` (AP242,
-  named bodies) and SolidCraft itself has drawing commands (`drawing.*`, `file.export_view_dxf`:
-  projected views to DXF with hidden lines, `drawing.export` to SVG/PNG). The next step is to add
-  `views: [...]` to the model script and call `file.export_view_dxf` per view in the same CLI run,
-  then hand the DXF to `draft` for dimensions and the title block. Not tried here.
-- **Simulation mesh:** SolidCraft exports `3mf-tagged` (triangles carrying their B-rep face) and
-  STEP; no volume mesh. `fea3d` (P2) will need its own mesher (gmsh) on `model.step`.
-- **Offered but not checked by admission:** mode `intersect`, box `center`, extrude `direction`
-  (negative / symmetric), hole `direction` and `depth` (blind holes), `quality` other than
-  standard. Each runs through SolidCraft as documented, but no known answer pins it here.
-- **STEP read back only by the program that wrote it** (SolidCraft `eval --in`). No second
-  reader (FreeCAD, OpenCascade) has opened `model.step` yet.
-- **Fillet radius too large is not refused:** SolidCraft 0.45.0 built a body when asked for a
-  20 mm fillet on a 10 mm cube's edge (closed, a strange volume). The instrument does not catch
-  this; check a fillet's volume against its formula when it matters.
-- Mirror (a left- and right-handed copy) is not offered: placements are rotations only.
-- Features are limited to box, cylinder, extruded polygon, hole, fillet, chamfer. No arcs in
-  profiles, revolve, shell, pattern, sheet metal; SolidCraft has them all, the script just does not
-  expose them yet.
-- The scene's meshes come from SolidCraft's OBJ export at "standard" quality; the window draws
-  them with flat colours per part, metal finish 0.85 / 0.35. HV-1's scene has about 83k triangles
-  (2.5 MB), most of them on the strip's tiny hole walls.
-- The admission hash reads the 262 MB binary twice per gate check (the folder walk and
-  `hash_files`) on every run: HV-1 takes 1.8 s inside the instrument and about 3 s wall time
-  (not split further). A kernel option to skip a `bin/` already in `hash_files` would cut that.
-- SolidCraft may write crash reports under the user's application-support folder if it crashes
-  (`solidcraft-cli crashes dir`); none were seen.
+The strip is modelled flat and straight. It is not bent into the slanted slots, so it overlaps the
+slot walls near its ends. Nothing else is modelled: no screws, no other parts. Readings that depend
+on where the strip and the tip masses really sit, such as the assembly's centre of mass across the
+frame, should not be trusted.
+
+## Third-party programs and code
+
+| What | Licence | Where | How it is used |
+|---|---|---|---|
+| SolidCraft command-line program, release v0.45.0 | MIT OR Apache-2.0. Its `NOTICE` puts the brand and interface parts under a separate licence. | https://github.com/tangency-labs/solidcraft, asset `solidcraft-cli-0.45.0-macos-universal.zip`, sha256 `485db24e83a610d41feb001f40fe40bb05cccf6b7bcc4220bb41f9979be96f02`; the arm64 slice has sha256 `b63e8b78100fc6edee787493989cac59c65ed166ad0c9f7ba1c9022e218324cc` | Fetched by `install.sh`, not committed. Run as a separate program. `PROVENANCE.md` records it as wrapped, not copied. |
+| Its geometry kernel, solidcore | Apache-2.0. The `NOTICE` describes it as a Rust port of the SMLib and SM_API components of USD BRep (https://github.com/NVIDIA-Omniverse/usd-brep). | Inside the SolidCraft binary | Not called directly. |
+| Rust crates `serde`, `serde_json`, `image` | Not checked here | crates.io, named in `packs/core/Cargo.toml` | Compiled in. |
+
+`install.sh` copies SolidCraft's `NOTICE`, `LICENSE-MIT` and `LICENSE-APACHE` into `bin/`. It cuts
+the universal binary to its arm64 slice and checks both sha256 values.
+
+The program does not ask the binary for its version. The reading `kernel` is the fixed text
+`SolidCraft 0.45.0 (solidcore B-rep)`.
+
+## What it does not cover
+
+- **How exact SolidCraft is.** The program trusts the volumes, areas and centres SolidCraft
+  returns. The cases above hold them to $10^{-9}$ on planes and cylinders only.
+- **Features**: box, cylinder, extruded straight-sided polygon, hole, fillet, chamfer. No arcs in
+  profiles, no revolve, shell, pattern or sheet metal.
+- **Placement**: rotations and a translation. No mirror.
+- **Fillet and chamfer sizes** are passed on without a check against the part.
+- **The STEP file** is read back only by the program that wrote it. No second reader is used.
+- **The scene's meshes** are for looking. No reading comes from them.
+- **No volume mesh** is written.
+- **The views in `drawing.json`** are SolidCraft's projections. This program does not check them
+  against the model. Only the edge counts of the ninth case test them.
+
+## History
+
+An earlier version of this instrument was a Python script (`run.py`, with `drawing_data.py`) using
+NumPy. Both files are deleted.
