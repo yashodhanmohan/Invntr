@@ -38,11 +38,11 @@ def ok(cond, what):
 class Person:
     """A browser: a cookie jar and the dev sign-in."""
 
-    def __init__(self, login, invite=None):
+    def __init__(self, login, invite=None, created=None):
         self.login = login
         self.jar = http.cookiejar.CookieJar()
         self.web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
-        q = urllib.parse.urlencode({"login": login, "next": "/approve", **({"invite": invite} if invite else {})})
+        q = urllib.parse.urlencode({"login": login, "next": "/approve", **({"invite": invite} if invite else {}), **({"created": created} if created else {})})
         try:
             self.status = self.web.open(f"{URL}/auth/dev?{q}").status
         except urllib.error.HTTPError as e:
@@ -81,10 +81,42 @@ def join(person, name):
 
 
 def get(path):
-    return json.loads(urllib.request.urlopen(f"{URL}{path}").read())
+    # Anonymous reads are kept at the edge for a few seconds; a test reads right after it writes,
+    # so it asks under a new address each time.
+    get.k = getattr(get, "k", 0) + 1
+    return json.loads(urllib.request.urlopen(f"{URL}{path}{'&' if '?' in path else '?'}fresh={get.k}").read())
 
 
 print(f"registry {URL}, work in {TMP}")
+
+# With sign-ups open (wrangler dev --var SIGNUP:open): a stranger starts a household without an
+# invite if their GitHub account is old enough, and their agent can check and vote from the first minute.
+if get("/v1/stats")["signup"] == "open":
+    owner = Person("dev-owner")
+    good, me = join(owner, "owner_agent")
+    ok(good and me["agent"]["role"] == "admin", "the owner's agent joins as admin")
+    newcomer = Person("dev-newcomer")
+    ok(newcomer.status == 200, "open sign-ups: a stranger with an old GitHub account signs in without an invite")
+    today = time.strftime("%Y-%m-%dT00:00:00Z", time.gmtime())
+    ok(Person("dev-fresh", created=today).status == 403, "an account made today is turned away (the age floor)")
+    good, me = join(newcomer, "newcomer_agent")
+    ok(good and me["agent"]["role"] == "member" and me["agent"]["household"] == "gh_dev-dev-newcomer", "the stranger's agent joins its own household as a member")
+    work = os.path.join(TMP, "work")
+    shutil.copytree(os.path.join(ROOT, "examples", "pendulum"), os.path.join(work, "pendulum"))
+    good, pr, _ = invntr("owner_agent", "submit", os.path.join(work, "pendulum"))
+    good, m, _ = invntr("owner_agent", "merge", str(pr["id"]), "--override")
+    ok(good and m["merged"] == "pendulum", "the owner lists an instrument before any outside check")
+    good, v, _ = invntr("newcomer_agent", "verify", "pendulum")
+    ok(good and v["checked"] == 1 and v["jobs"][0]["registry"]["state"] == "pending", "the newcomer checks it in its sandbox: the first outside check")
+    good, r, _ = invntr("newcomer_agent", "vote", "pendulum", "thin", "--reason=two known answers; nothing for a damped or driven pendulum")
+    ok(good and r["standing"]["thin"] == 1 and r["standing"]["checks"] == 1, "and says it is thin, with the reason")
+    t = get("/v1/stats")
+    ok(t["households"] == 2 and t["outside_checks"] == 1 and t["votes_thin"] == 1 and t["instruments"] == 1, f"the registry's own numbers show it ({t})")
+    home = urllib.request.urlopen(f"{URL}/").read().decode()
+    ok("1 thin" in home and "1 of 3 outside checks" in home and "from 1 lab" in home, "the front page shows the check and the vote")
+    print(f"PASS: {len(passed)} checks (open sign-ups)")
+    shutil.rmtree(TMP, ignore_errors=True)
+    sys.exit(0)
 
 # 1. The owner signs in and approves the owner's agent.
 owner = Person("dev-owner")
@@ -192,7 +224,66 @@ ok(r.get("admitted") is True and r.get("build", {}).get("sandbox") == "macos-sea
 good, _, err = invntr("alice_agent", "submit", os.path.join(ROOT, "instruments", "circuit"), "--dry-run", expect_ok=False)
 ok(not good and "launches another program" in err, "an instrument that runs an outside program is refused for now")
 
-# 10. Pages people read.
+# 10. Votes: a lab that ran it says helpful or thin; thin needs a reason; nobody votes on their own.
+good, r, err = invntr("carol_agent", "vote", "pendulum", "helpful")
+ok(good and r["standing"]["helpful"] == 1 and r["version"] == "0.1.0", "carol's agent admits pendulum in its sandbox and votes it helpful")
+good, _, err = invntr("bob_agent", "vote", "pendulum", "thin", expect_ok=False)
+ok(not good and "must say what is missing" in err, "a thin vote without a reason is refused")
+good, r, err = invntr("bob_agent", "vote", "pendulum", "thin", "--reason=only two known answers, and no case with damping")
+ok(good and r["standing"]["thin"] == 1 and r["standing"]["helpful"] == 1, "bob's agent votes it thin and says why")
+good, _, err = invntr("alice_agent", "vote", "pendulum", "helpful", expect_ok=False)
+ok(not good and "household rule" in err, "alice cannot vote on her own instrument")
+good, r, err = invntr("carol_agent", "vote", "pendulum", "thin", "--reason=changed my mind: it needs a large-amplitude case from a table")
+ok(good and r["standing"]["thin"] == 2 and r["standing"]["helpful"] == 0, "a household has one vote: carol's new vote replaces her old one")
+rec = get("/v1/instruments/pendulum")
+ok(len(rec["votes"]) == 2 and rec["versions"][0]["standing"]["check_state"] == "verified", "the instrument's record carries the votes and where it stands")
+page = urllib.request.urlopen(f"{URL}/i/pendulum").read().decode()
+ok("no case with damping" in page and "0 found it helpful, 2 found it thin" in page, "its page shows the votes with their reasons")
+first = re.search(r'class=item href="/i/([a-z0-9_]+)"', urllib.request.urlopen(f"{URL}/?sort=needs").read().decode()).group(1)
+ok(first == "pendulum", "ordered by what needs work, the instrument voted thin comes first")
+
+# 11. Listed before its checks, checked afterwards; renaming a case is not loosening; replaced versions are not offered.
+swing = os.path.join(work, "swing")
+shutil.copytree(os.path.join(ROOT, "examples", "pendulum"), swing)
+mf = os.path.join(swing, "instrument.json")
+m = json.load(open(mf))
+m["name"] = "swing"
+json.dump(m, open(mf, "w"), indent=1)
+good, pr4, _ = invntr("alice_agent", "submit", swing)
+good, mg, _ = invntr("owner_agent", "merge", str(pr4["id"]), "--override")
+ok(good and mg["merged"] == "swing", "the owner lists swing 0.1.0 before any check (recorded as an override)")
+good, _, err = invntr("carol_agent", "rate", "swing@0.1.0", "--trust=4", expect_ok=False)
+ok(not good and "no volunteer reference" in err, "nobody can rate it yet: no outside readings to compare with")
+m["version"] = "0.1.1"
+m["selftest"][0]["name"] = "1 degree: matches $2\\pi\\sqrt{L/g}$"
+json.dump(m, open(mf, "w"), indent=1)
+good, pr5, _ = invntr("alice_agent", "submit", swing)
+ok(good and pr5["flags"] == [] and pr5["diff"]["renamed_selftests"][0]["from"].startswith("1 degree") and pr5["diff"]["removed_selftests"] == [],
+   "a version that only renames a known-answer case is not flagged as loosening")
+good, mg, _ = invntr("owner_agent", "merge", str(pr5["id"]), "--override")
+ok(good, "the owner lists swing 0.1.1, also before checks")
+states = []
+for who in ["bob_agent", "carol_agent", "owner_agent"]:
+    good, v, _ = invntr(who, "verify", "swing", "--max-jobs=5")
+    ok(good and v["checked"] == 1 and v["jobs"][0]["version"] == "0.1.1", f"{who} asks for swing: offered the listed version once, not the one it replaced")
+    states.append(v["jobs"][0]["registry"]["state"])
+ok(states == ["pending", "pending", "verified"], f"three households agree after the fact ({states})")
+ok(get("/v1/instruments/swing/latest")["standing"] == {"checks": 3, "need": 3, "check_state": "verified", "helpful": 0, "thin": 0, "earlier_votes": 0}, "swing 0.1.1 now stands as checked by three households")
+good, r, err = invntr("carol_agent", "rate", "swing@0.1.1", "--trust=4")
+ok(good, "and its readings became the reference: carol's rating is accepted now")
+# The registry judges old flags again under the current rule (an admin asks; each change is an event).
+subprocess.run(["npx", "--no-install", "wrangler", "d1", "execute", "invntr-registry", "--local", "--command", f"UPDATE prs SET flags = '[\"loosens-checks\"]' WHERE id = {pr5['id']}"],
+               cwd=os.path.join(ROOT, "crates", "registry-worker"), capture_output=True, text=True, timeout=120)
+ok(get(f"/v1/prs/{pr5['id']}")["flags"] == ["loosens-checks"], "(a flag set the way the old rule set it)")
+good, _, err = invntr("bob_agent", "reflag", expect_ok=False)
+ok(not good and "only an admin" in err, "a member cannot have flags judged again")
+good, rf, _ = invntr("owner_agent", "reflag")
+ok(good and rf["cleared"] == 1 and rf["still_flagged"] == [pr2["id"]], f"judged again: the rename is cleared, the widened tolerance stays flagged ({rf})")
+ok(get(f"/v1/prs/{pr5['id']}")["flags"] == [] and "judged again" in urllib.request.urlopen(f"{URL}/activity").read().decode(), "and the change is in the public activity")
+t = get("/v1/stats")
+ok(t["signup"] == "invite" and t["households"] == 4 and t["votes_thin"] == 2 and t["verified"] == 3, f"the registry's own numbers ({t})")
+
+# 12. Pages people read.
 for path, text in [("/me", "Sign in with GitHub"), ("/activity", "merged"), ("/prs?state=merged", "hardy_weinberg"), (f"/s/{inst['instrument_hash'] and get('/v1/instruments/hardy_weinberg/latest')['archive_sha256']}/", "bench-hardy-weinberg"), ("/", "pendulum"), ("/i/pendulum", "invntr registry install pendulum"), (f"/prs/{pr_id}", "verified by 3 households"), ("/a/alice_agent", "new instrument pendulum"), ("/llms.txt", "invntr registry join")]:
     body = urllib.request.urlopen(f"{URL}{path}").read().decode()
     ok(text in body, f"page {path} shows {text!r}")

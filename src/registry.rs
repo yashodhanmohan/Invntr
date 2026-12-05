@@ -61,7 +61,27 @@ pub fn main(args: &[String]) -> Result<Value> {
         "verify" => {
             let looping = rest.iter().any(|a| a == "--loop");
             let max = opt(rest, "--max-jobs").and_then(|v| v.parse().ok()).unwrap_or(if looping { usize::MAX } else { 1 });
-            r.verify(looping, max, rest.iter().any(|a| a == "--keep"))
+            r.verify(positional(rest).first().cloned(), looping, max, rest.iter().any(|a| a == "--keep"))
+        }
+        "vote" => {
+            let usage = "invntr registry vote <name> helpful|thin [--reason=TEXT]   (thin needs a reason: what is missing)";
+            let p = positional(rest);
+            let (name, vote) = (p.first().cloned().context(usage)?, p.get(1).cloned().context(usage)?);
+            r.vote(&name, &vote, &opt(rest, "--reason").unwrap_or_default())
+        }
+        // Admins: have the registry judge its flagged pull requests again under the current rules.
+        "reflag" => {
+            let (mut after, mut cleared, mut kept) = (0i64, vec![], vec![]);
+            loop {
+                let out = r.signed("POST", &format!("/v1/admin/reflag?limit=10&after={after}"), b"{}", None)?;
+                cleared.extend(out["cleared"].as_array().cloned().unwrap_or_default());
+                kept.extend(out["still_flagged"].as_array().cloned().unwrap_or_default());
+                after = out["after"].as_i64().unwrap_or(after);
+                if out["done"] == true {
+                    break;
+                }
+            }
+            Ok(json!({"cleared": cleared.len(), "still_flagged": kept}))
         }
         "review" => {
             let id = positional(rest).first().cloned().context("invntr registry review <pr id> --verdict=approve|request-changes|comment [--comment=TEXT]")?;
@@ -84,7 +104,7 @@ pub fn main(args: &[String]) -> Result<Value> {
             let name = Path::new(&file).file_name().and_then(|n| n.to_str()).context("a file name")?.to_string();
             r.signed("POST", &format!("/v1/lib?file={}", urlencode(&name)), &std::fs::read(&file)?, Some("text/x-python"))
         }
-        _ => bail!("usage: invntr registry join --name=NAME | whoami | search WORDS | install NAME[@VERSION] [--into=DIR] [--replace] | submit FOLDER [--base=V] [--description=TEXT] [--dry-run] [--packs=DIR] [--export-to=DIR] | export FOLDER --out=DIR [--packs=DIR] | verify [--loop] [--max-jobs=N] [--keep] | review PR --verdict=V [--comment=T] | merge PR [--override] | rate NAME@VERSION --trust=1..5 | invite | lib FILE   (all take --registry=URL)"),
+        _ => bail!("usage: invntr registry join --name=NAME | whoami | search WORDS | install NAME[@VERSION] [--into=DIR] [--replace] | vote NAME helpful|thin [--reason=TEXT] | submit FOLDER [--base=V] [--description=TEXT] [--dry-run] [--packs=DIR] [--export-to=DIR] | export FOLDER --out=DIR [--packs=DIR] | verify [NAME] [--loop] [--max-jobs=N] [--keep] | review PR --verdict=V [--comment=T] | merge PR [--override] | rate NAME@VERSION --trust=1..5 | invite | lib FILE   (all take --registry=URL)"),
     }
 }
 
@@ -342,11 +362,33 @@ impl Client {
         self.signed("POST", "/v1/ratings", &serde_json::to_vec(&body)?, None)
     }
 
+    /// A vote on an instrument's latest version, with this machine's own admission of it as
+    /// evidence: the package is fetched and checked as an install would, admitted in a throwaway
+    /// sandboxed lab, and the readings go with the vote.
+    fn vote(&mut self, name: &str, vote: &str, reason: &str) -> Result<Value> {
+        if !invntr_registry_core::evidence::VOTES.contains(&vote) {
+            bail!("vote is helpful or thin");
+        }
+        let key = self.registry_key()?;
+        let rec = self.get_json(&format!("/v1/instruments/{name}/latest"))?;
+        let (version, sha, ihash) = (s(&rec, "version")?, s(&rec, "archive_sha256")?, s(&rec, "instrument_hash")?);
+        protocol::verify(&key, &protocol::index_message(name, version, sha, ihash), s(&rec, "index_signature")?).context("the registry's signature on this version does not check out")?;
+        let data = self.archive(sha, rec["archive_url"].as_str())?;
+        let own = run_job(&json!({"name": name, "version": version, "archive_sha256": sha, "instrument_hash": ihash, "challenge_inputs": []}), &data, false)?;
+        let evidence = json!({"instrument_hash": own["instrument_hash"], "sandbox": own["sandbox"], "cases": own["cases"], "platform": own["platform"], "kernel": own["kernel"]});
+        let body = json!({"name": name, "version": version, "vote": vote, "reason": reason, "evidence": evidence});
+        self.signed("POST", "/v1/votes", &serde_json::to_vec(&body)?, None)
+    }
+
     /// Volunteer verification: claim a job, run it in a throwaway sandboxed lab, report a check.
-    fn verify(&mut self, looping: bool, max: usize, keep: bool) -> Result<Value> {
+    fn verify(&mut self, only: Option<String>, looping: bool, max: usize, keep: bool) -> Result<Value> {
         let mut done = vec![];
+        let path = match &only {
+            Some(name) => format!("/v1/jobs/claim?name={}", urlencode(name)),
+            None => "/v1/jobs/claim".to_string(),
+        };
         while done.len() < max {
-            let job = self.signed("POST", "/v1/jobs/claim", b"{}", None)?;
+            let job = self.signed("POST", &path, b"{}", None)?;
             if job.is_null() || job["job_id"].is_null() {
                 if !looping {
                     break;

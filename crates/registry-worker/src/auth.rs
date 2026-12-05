@@ -190,7 +190,9 @@ async fn sign_in(c: &Ctx, github_id: &str, login: &str, invite: Option<&str>, ne
     }
     if !owner && !invite_ok && open {
         let floor: i64 = c.var("MIN_ACCOUNT_DAYS").parse().unwrap_or(30);
-        if let Some(age) = account_created.and_then(|t| days_since(c, t)) {
+        // An account whose age GitHub did not give is treated as new.
+        let age = account_created.and_then(|t| days_since(c, t)).unwrap_or(0);
+        {
             if age < floor {
                 return Response::from_html(pages::shell_plain("Account too new", &format!("<h1>Your GitHub account is {age} days old</h1><p class=lede>Accounts at least {floor} days old can start a household, so that the three households a check needs are three real people. Ask a member for an invite link to join sooner.</p>"))).map(|r| r.with_status(403));
             }
@@ -271,7 +273,9 @@ pub async fn dev_login(c: &Ctx, r: &Req) -> Result<Response> {
     if !manifest::valid_name(&login.replace('-', "_").to_ascii_lowercase()) {
         return fail(400, "login=<a made-up GitHub login>", None);
     }
-    sign_in(c, &format!("dev-{login}"), &login, r.query("invite").as_deref(), &r.query("next").unwrap_or("/approve".into()), None).await
+    // A made-up account is old unless the test says when it was created (created=2026-12-01T00:00:00Z).
+    let created = r.query("created").unwrap_or_else(|| "2015-01-01T00:00:00Z".into());
+    sign_in(c, &format!("dev-{login}"), &login, r.query("invite").as_deref(), &r.query("next").unwrap_or("/approve".into()), Some(&created)).await
 }
 
 // ---------------------------------------------------------------- people: approving an agent

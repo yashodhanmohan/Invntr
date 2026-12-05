@@ -1,9 +1,13 @@
 //! What a pull request changes, and whether it loosens the known answers.
 //!
-//! Known answers can be added, never quietly loosened. A PR that removes or renames a case,
-//! changes a case's inputs or expected value, widens a tolerance or drops a checked reading is
-//! flagged `loosens-checks`, and only an admin can merge it (correcting a wrong known answer is
+//! Known answers can be added, never quietly loosened. A PR that removes a case, changes a
+//! case's inputs or expected value, widens a tolerance or drops a checked reading is flagged
+//! `loosens-checks`, and only an admin can merge it (correcting a wrong known answer is
 //! legitimate, and goes through that path with its source).
+//!
+//! Renaming a case is not loosening: a base case whose name is gone but whose inputs and
+//! expectations are found, unchanged, under another name is the same check with a new label. The
+//! diff lists it under `renamed_selftests`.
 
 use crate::Files;
 use serde_json::{json, Value};
@@ -21,12 +25,26 @@ pub fn packages(base_files: &Files, base_manifest: &Value, new_files: &Files, ne
     };
     let (base_cases, new_cases) = (cases(base_manifest), cases(new_manifest));
     let find = |list: &[(String, Value)], n: &str| list.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone());
-    let added_cases = new_cases.iter().filter(|(n, _)| find(&base_cases, n).is_none()).count();
+    // A base case whose name is gone: the same check under a new name (identical inputs and
+    // expectations, a new case not already matched by name or by another rename), or removed.
+    let mut renamed: Vec<(String, String)> = vec![];
     let mut removed_cases = vec![];
+    for (name, bc) in &base_cases {
+        if find(&new_cases, name).is_some() {
+            continue;
+        }
+        let twin = new_cases.iter().find(|(n, nc)| {
+            find(&base_cases, n).is_none() && !renamed.iter().any(|(_, to)| to == n) && nc["inputs"] == bc["inputs"] && nc["expect"] == bc["expect"] && bc["expect"].is_object()
+        });
+        match twin {
+            Some((n, _)) => renamed.push((name.clone(), n.clone())),
+            None => removed_cases.push(name.clone()),
+        }
+    }
+    let added_cases = new_cases.iter().filter(|(n, _)| find(&base_cases, n).is_none() && !renamed.iter().any(|(_, to)| to == n)).count();
     let mut loosened = vec![];
     for (name, bc) in &base_cases {
         let Some(nc) = find(&new_cases, name) else {
-            removed_cases.push(name.clone());
             continue;
         };
         if nc["inputs"] != bc["inputs"] {
@@ -57,7 +75,8 @@ pub fn packages(base_files: &Files, base_manifest: &Value, new_files: &Files, ne
     }
     let flags = if loosened.is_empty() { vec![] } else { vec![LOOSENS.to_string()] };
     (json!({"added_files": added, "removed_files": removed, "changed_files": changed, "added_selftests": added_cases,
-            "removed_selftests": removed_cases, "loosened_reasons": loosened}), flags)
+            "removed_selftests": removed_cases, "loosened_reasons": loosened,
+            "renamed_selftests": renamed.iter().map(|(from, to)| json!({"from": from, "to": to})).collect::<Vec<_>>()}), flags)
 }
 
 #[cfg(test)]
@@ -89,6 +108,28 @@ mod tests {
             assert_eq!(flags, vec![LOOSENS], "{why}");
             assert!(d["loosened_reasons"].to_string().contains(why), "{why}: {d}");
         }
+    }
+
+    #[test]
+    fn a_renamed_case_is_the_same_check() {
+        let base = m(json!([case("old name", 1.0, 1e-6), case("kept", 2.0, 1e-6)]));
+        // The same inputs and expectations under a new name: listed as a rename, not flagged.
+        let (d, flags) = packages(&Files::new(), &base, &Files::new(), &m(json!([case("new $name$", 1.0, 1e-6), case("kept", 2.0, 1e-6)])));
+        assert!(flags.is_empty(), "{d}");
+        assert_eq!(d["renamed_selftests"], json!([{"from": "old name", "to": "new $name$"}]));
+        assert_eq!(d["added_selftests"], 0);
+        assert_eq!(d["removed_selftests"], json!([]));
+        // A new name with a wider tolerance, a changed value or changed inputs is a removal: flagged.
+        for new in [case("new", 1.0, 1e-3), case("new", 1.5, 1e-6), json!({"name": "new", "inputs": {"a": 2}, "expect": {"x": {"value": 1.0, "rel_tol": 1e-6}}})] {
+            let (d, flags) = packages(&Files::new(), &base, &Files::new(), &m(json!([new, case("kept", 2.0, 1e-6)])));
+            assert_eq!(flags, vec![LOOSENS], "{d}");
+            assert_eq!(d["removed_selftests"], json!(["old name"]));
+        }
+        // One new case cannot stand in for two removed ones.
+        let two = m(json!([case("a", 1.0, 1e-6), case("b", 1.0, 1e-6)]));
+        let (d, flags) = packages(&Files::new(), &two, &Files::new(), &m(json!([case("c", 1.0, 1e-6)])));
+        assert_eq!(flags, vec![LOOSENS], "{d}");
+        assert_eq!(d["removed_selftests"].as_array().unwrap().len(), 1);
     }
 
     #[test]

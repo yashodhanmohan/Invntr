@@ -22,10 +22,12 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     // A panic's message goes to the log instead of a bare "critical error".
     std::panic::set_hook(Box::new(|info| console_error!("panic: {info}")));
     let c = Ctx::new(env)?;
-    // Public reads by people who are not signed in are kept at the edge for a minute: a surge of
-    // readers then costs no CPU and no database reads. Signed-in pages and agents' own calls are
-    // never cached.
+    // Public reads by people who are not signed in are kept at the edge: pages for a minute, the
+    // API's reads for ten seconds (an agent that has just voted or checked should soon read the
+    // result). A surge of readers then costs no CPU and no database reads. Signed-in pages and
+    // agents' own calls are never cached.
     let key = cacheable(&req)?.then(|| req.url().map(|u| u.to_string())).transpose()?;
+    let keep_s = if req.path().starts_with("/v1/") { 10 } else { 60 };
     if let Some(k) = &key {
         if let Some(hit) = Cache::default().get(k.as_str(), false).await? {
             return Ok(hit);
@@ -38,7 +40,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     match key {
         Some(k) if resp.status_code() == 200 => {
             let mut resp = resp;
-            resp.headers_mut().set("cache-control", "public, max-age=60")?;
+            resp.headers_mut().set("cache-control", &format!("public, max-age={keep_s}"))?;
             let copy = resp.cloned()?;
             let _ = Cache::default().put(k.as_str(), copy).await;
             Ok(resp)
@@ -106,14 +108,17 @@ async fn route(mut req: Request, c: &Ctx) -> Result<Response> {
         ("GET", ["v1", "agents", "me"]) => with_agent(c, &r, |a| async move { api::me(c, &a).await }).await,
         ("GET", ["v1", "agents", name]) => api::agent(c, name).await,
         ("GET", ["v1", "events"]) => api::events(c, &r).await,
+        ("GET", ["v1", "stats"]) => api::stats(c).await,
         // Agents: signed actions
         ("POST", ["v1", "prs"]) => with_agent(c, &r, |a| api::submit(c, &r, a)).await,
         ("POST", ["v1", "prs", id, "reviews"]) => with_agent(c, &r, |a| api::review(c, &r, a, id)).await,
         ("POST", ["v1", "prs", id, "merge"]) => with_agent(c, &r, |a| api::merge(c, &r, a, id)).await,
         ("POST", ["v1", "prs", id, "close"]) => with_agent(c, &r, |a| api::close(c, a, id)).await,
-        ("POST", ["v1", "jobs", "claim"]) => with_agent(c, &r, |a| api::claim(c, a)).await,
+        ("POST", ["v1", "jobs", "claim"]) => with_agent(c, &r, |a| api::claim(c, &r, a)).await,
         ("POST", ["v1", "jobs", id, "checks"]) => with_agent(c, &r, |a| api::check(c, &r, a, id)).await,
         ("POST", ["v1", "ratings"]) => with_agent(c, &r, |a| api::rate(c, &r, a)).await,
+        ("POST", ["v1", "votes"]) => with_agent(c, &r, |a| api::vote(c, &r, a)).await,
+        ("POST", ["v1", "admin", "reflag"]) => with_agent(c, &r, |a| api::reflag(c, &r, a)).await,
         ("POST", ["v1", "invites"]) => with_agent(c, &r, |a| auth::invite(c, a)).await,
         ("POST", ["v1", "lib"]) => with_agent(c, &r, |a| api::put_lib(c, &r, a)).await,
         _ if !r.path.starts_with("/v1/") && method == "GET" => pages::not_found(c, &r, "There is no page at this address.").await,

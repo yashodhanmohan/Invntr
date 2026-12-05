@@ -221,9 +221,76 @@ pub fn check_attestation(attestation: &Check, reference: &[Outcome], instrument_
     Ok(())
 }
 
+/// The votes a household can cast on an instrument: it helped with real work, or it does not
+/// earn its place (too few known answers, answers with no outside source, a gap where the hard
+/// part of the job is, a formula anyone could write).
+pub const VOTES: &[&str] = &["helpful", "thin"];
+
+/// The longest reason a vote may carry, in characters.
+pub const REASON_MAX: usize = 600;
+/// The shortest reason a `thin` vote must carry: it has to say what is missing.
+pub const THIN_REASON_MIN: usize = 20;
+
+/// Check a vote and return its reason, tidied. The evidence is the voter's own admission of this
+/// exact version: sandboxed, the manifest's known-answer cases in order, every one passed. A thin
+/// instrument still passes its own cases; the vote says they are not enough, and why.
+pub fn check_vote(vote: &str, reason: &str, attestation: &Check, manifest: &Value, instrument_hash: &str) -> crate::Result<String> {
+    if !VOTES.contains(&vote) {
+        return Err(crate::Refusal::new(format!("vote is {}", VOTES.join(" or "))));
+    }
+    let reason: String = reason.split_whitespace().collect::<Vec<_>>().join(" ");
+    let length = reason.chars().count();
+    if length > REASON_MAX {
+        return Err(crate::Refusal::new(format!("the reason is {length} characters; the limit is {REASON_MAX}")));
+    }
+    if vote == "thin" && length < THIN_REASON_MIN {
+        return Err(crate::Refusal::new("a thin vote must say what is missing").hint("give a reason of a sentence or two: which known answers, which case, which gap"));
+    }
+    if attestation.instrument_hash != instrument_hash {
+        return Err(crate::Refusal::new("the evidence is for different code: its fingerprint is not this version's"));
+    }
+    if !SANDBOXES.contains(&attestation.sandbox.as_str()) {
+        return Err(crate::Refusal::new(format!("the evidence ran with sandbox {:?}; only {} count", attestation.sandbox, SANDBOXES.join(" and "))));
+    }
+    let names: Vec<&str> = manifest["selftest"].as_array().map(|a| a.iter().map(|c| c["name"].as_str().unwrap_or("")).collect()).unwrap_or_default();
+    let got: Vec<&str> = attestation.cases.iter().map(|o| o.label.as_str().unwrap_or("")).collect();
+    if names.is_empty() || got != names {
+        return Err(crate::Refusal::new("the evidence does not carry this version's known-answer cases").hint("vote with invntr registry vote, which admits the version in your sandbox first"));
+    }
+    if let Some(o) = attestation.cases.iter().find(|o| o.status != "ok") {
+        return Err(crate::Refusal::new(format!("case {} did not pass on your machine ({})", o.label, o.status))
+            .hint("a version that fails its known answers is not thin, it is broken: report it with invntr registry verify"));
+    }
+    Ok(reason)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_vote_needs_the_voters_own_admission_and_thin_needs_a_reason() {
+        let m = json!({"selftest": [{"name": "small swing"}, {"name": "large swing"}]});
+        let att = |hash: &str, sandbox: &str, statuses: [&str; 2]| Check {
+            agent: "a".into(), household: "h".into(), instrument_hash: hash.into(), sandbox: sandbox.into(),
+            cases: vec![out(json!("small swing"), statuses[0], json!({})), out(json!("large swing"), statuses[1], json!({}))], challenges: vec![],
+        };
+        let good = att("abc", SANDBOXES[0], ["ok", "ok"]);
+        assert_eq!(check_vote("helpful", "", &good, &m, "abc").unwrap(), "");
+        assert_eq!(check_vote("thin", "  two known answers,\n both by construction ", &good, &m, "abc").unwrap(), "two known answers, both by construction");
+        for (vote, reason, a, why) in [
+            ("great", "", good.clone(), "vote is helpful or thin"),
+            ("thin", "too thin", good.clone(), "must say what is missing"),
+            ("helpful", &"x".repeat(REASON_MAX + 1), good.clone(), "the limit is"),
+            ("helpful", "", att("other", SANDBOXES[0], ["ok", "ok"]), "different code"),
+            ("helpful", "", att("abc", "disabled", ["ok", "ok"]), "sandbox"),
+            ("helpful", "", att("abc", SANDBOXES[0], ["ok", "failed"]), "did not pass"),
+            ("helpful", "", Check { cases: vec![], ..good.clone() }, "known-answer cases"),
+        ] {
+            let e = check_vote(vote, reason, &a, &m, "abc").unwrap_err();
+            assert!(e.error.contains(why), "{why}: {}", e.error);
+        }
+    }
 
     fn out(label: Value, status: &str, values: Value) -> Outcome {
         Outcome { label, status: status.into(), values }

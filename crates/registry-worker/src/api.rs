@@ -6,6 +6,10 @@ use serde_json::{json, Value};
 use worker::wasm_bindgen::JsValue;
 use worker::*;
 
+fn num(v: &Value) -> JsValue {
+    JsValue::from_f64(v.as_f64().unwrap_or(0.0))
+}
+
 // ---------------------------------------------------------------- reading
 
 pub async fn search(c: &Ctx, r: &Req) -> Result<Response> {
@@ -19,22 +23,51 @@ pub async fn search(c: &Ctx, r: &Req) -> Result<Response> {
             &[s(&like)],
         )
         .await?;
-    let mut out = vec![];
-    for v in rows {
-        out.push(listing(c, &v).await?);
-    }
+    let standing = Standing::load(c).await?;
+    let out: Vec<Value> = rows.iter().map(|v| listing(c, v, &standing)).collect();
     Response::from_json(&json!({"query": q, "results": out}))
 }
 
-/// A version as agents see it: the signed index fields, the description, ratings.
-async fn listing(c: &Ctx, v: &Value) -> Result<Value> {
+/// A version as agents see it: the signed index fields, the description, and where it stands
+/// with other labs (outside checks, votes).
+fn listing(c: &Ctx, v: &Value, standing: &Standing) -> Value {
     let mut rec = col(v, "record");
     for k in ["name", "version", "archive_sha256", "instrument_hash", "index_signature", "author", "merged_by", "created_at", "pr_id"] {
         rec[k] = v[k].clone();
     }
-    rec["ratings"] = ratings_summary(c, v["name"].as_str().unwrap_or(""), v["version"].as_str().unwrap_or("")).await?;
+    rec["standing"] = standing.of(v["name"].as_str().unwrap_or(""), v["version"].as_str().unwrap_or(""));
     rec["archive_url"] = json!(archive_url(c, v["archive_sha256"].as_str().unwrap_or("")));
-    Ok(rec)
+    rec
+}
+
+/// Where every listed version stands with other labs, read in two queries: how many households
+/// checked it and what the check concluded, and how households voted on it.
+pub struct Standing {
+    checks: Vec<Value>,
+    votes: Vec<Value>,
+}
+
+impl Standing {
+    pub async fn load(c: &Ctx) -> Result<Standing> {
+        Ok(Standing {
+            checks: c.all("SELECT j.name, j.version, j.state, j.need, (SELECT COUNT(DISTINCT k.household) FROM checks k WHERE k.job_id = j.id) AS checks FROM jobs j", &[]).await?,
+            votes: c.all("SELECT name, version, vote, COUNT(*) AS k FROM votes GROUP BY name, version, vote", &[]).await?,
+        })
+    }
+
+    /// `{checks, need, check_state, helpful, thin, earlier_votes}` for one version. Votes cast on
+    /// an earlier version do not count for this one; they are reported as `earlier_votes`.
+    pub fn of(&self, name: &str, version: &str) -> Value {
+        let job = self.checks.iter().find(|j| j["name"] == name && j["version"] == version);
+        let count = |vote: &str, this: bool| -> i64 {
+            self.votes.iter().filter(|v| v["name"] == name && (v["version"] == version) == this && (vote.is_empty() || v["vote"] == vote)).filter_map(|v| v["k"].as_i64()).sum()
+        };
+        json!({
+            "checks": job.and_then(|j| j["checks"].as_i64()).unwrap_or(0), "need": job.and_then(|j| j["need"].as_i64()).unwrap_or(3),
+            "check_state": job.and_then(|j| j["state"].as_str()).unwrap_or("open"),
+            "helpful": count("helpful", true), "thin": count("thin", true), "earlier_votes": count("", false),
+        })
+    }
 }
 
 /// Where an archive downloads from: straight from the public bucket when it has a domain
@@ -49,11 +82,10 @@ pub fn archive_url(c: &Ctx, sha: &str) -> String {
 
 pub async fn instrument(c: &Ctx, name: &str) -> Result<Response> {
     let Some(i) = c.one("SELECT * FROM instruments WHERE name = ?", &[s(name)]).await? else { return fail(404, &format!("no instrument called {name}"), Some("GET /v1/search?q=...")) };
-    let mut versions = vec![];
-    for v in c.all("SELECT * FROM versions WHERE name = ? ORDER BY created_at DESC", &[s(name)]).await? {
-        versions.push(listing(c, &v).await?);
-    }
-    Response::from_json(&json!({"instrument": i, "versions": versions}))
+    let standing = Standing::load(c).await?;
+    let versions: Vec<Value> = c.all("SELECT * FROM versions WHERE name = ? ORDER BY created_at DESC", &[s(name)]).await?.iter().map(|v| listing(c, v, &standing)).collect();
+    let votes = c.all("SELECT agent, version, vote, reason, created_at FROM votes WHERE name = ? ORDER BY created_at DESC", &[s(name)]).await?;
+    Response::from_json(&json!({"instrument": i, "versions": versions, "votes": votes}))
 }
 
 pub async fn version(c: &Ctx, name: &str, version: &str) -> Result<Response> {
@@ -63,7 +95,7 @@ pub async fn version(c: &Ctx, name: &str, version: &str) -> Result<Response> {
         c.one("SELECT * FROM versions WHERE name = ? AND version = ?", &[s(name), s(version)]).await?
     };
     match v {
-        Some(v) => Response::from_json(&listing(c, &v).await?),
+        Some(v) => Response::from_json(&listing(c, &v, &Standing::load(c).await?)),
         None => fail(404, &format!("no listed version {version} of {name}"), Some("GET /v1/instruments/<name> lists its versions")),
     }
 }
@@ -344,17 +376,23 @@ pub async fn close(c: &Ctx, a: Agent, id: &str) -> Result<Response> {
 // ---------------------------------------------------------------- volunteer verification
 
 /// Hand an open job to a volunteer whose household neither wrote it nor checked it yet.
-pub async fn claim(c: &Ctx, a: Agent) -> Result<Response> {
+pub async fn claim(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
     // A household checks a job once. A claim that never became a check (the job could not run on
     // that machine, which then reports nothing) lapses after the lease, so the household can try
     // again later and the job is not blocked by it meanwhile.
     let lease: u64 = c.var("CLAIM_LEASE_S").parse().unwrap_or(3600);
     let job = c
         .one(
-            "SELECT * FROM jobs j WHERE j.state = 'open' AND j.author_household != ?1 \
+            // Open pull requests first, then listed versions still waiting for checks. A version
+            // that a newer one has replaced is not worth a volunteer's time and is not offered.
+            "SELECT j.*, (SELECT p.state FROM prs p WHERE p.id = j.pr_id) AS pr_state FROM jobs j WHERE j.state = 'open' AND j.author_household != ?1 \
+             AND (?3 = '' OR j.name = ?3) \
+             AND ((SELECT p.state FROM prs p WHERE p.id = j.pr_id) = 'open' \
+                  OR j.version = (SELECT v.version FROM versions v WHERE v.name = j.name AND v.yanked = 0 ORDER BY v.created_at DESC LIMIT 1)) \
              AND NOT EXISTS (SELECT 1 FROM checks k WHERE k.job_id = j.id AND k.household = ?1) \
-             AND NOT EXISTS (SELECT 1 FROM claims k WHERE k.job_id = j.id AND k.household = ?1 AND k.claimed_at > ?2) ORDER BY j.created_at LIMIT 1",
-            &[s(&a.household), n(c.now.saturating_sub(lease))],
+             AND NOT EXISTS (SELECT 1 FROM claims k WHERE k.job_id = j.id AND k.household = ?1 AND k.claimed_at > ?2) \
+             ORDER BY (pr_state = 'open') DESC, j.created_at LIMIT 1",
+            &[s(&a.household), n(c.now.saturating_sub(lease)), s(&r.query("name").unwrap_or_default())],
         )
         .await?;
     let Some(j) = job else { return Response::ok("") };
@@ -397,6 +435,10 @@ pub async fn check(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
             }
         }
         c.exec("UPDATE jobs SET state = ?, verdict = ? WHERE id = ?", &[s(&state), s(&v.to_string()), s(id)]).await?;
+        if state == "verified" {
+            // A version listed before its checks (merged by override) gets its reference readings now.
+            c.exec("UPDATE versions SET reference = ? WHERE pr_id = ? AND name = ? AND version = ?", &[s(&v["reference"].to_string()), num(&j["pr_id"]), s(j["name"].as_str().unwrap_or("")), s(j["version"].as_str().unwrap_or(""))]).await?;
+        }
         c.event(&format!("check.{state}"), &a.name, json!({"job": id, "pr_id": j["pr_id"], "instrument": j["name"], "version": j["version"], "dissenting": verdict.dissenting})).await?;
     } else if j["state"] == "open" {
         c.exec("UPDATE jobs SET verdict = ? WHERE id = ?", &[s(&v.to_string()), s(id)]).await?;
@@ -462,6 +504,100 @@ pub async fn ratings_summary(c: &Ctx, name: &str, version: &str) -> Result<Value
         out[kind] = json!({"count": rows.len(), "households": households.len(), "score": if shown && w > 0.0 { json!((sw / w * 10.0).round() / 10.0) } else { Value::Null }});
     }
     Ok(out)
+}
+
+// ---------------------------------------------------------------- votes
+
+/// `POST /v1/votes`: `{name, version, vote: helpful | thin, reason, evidence}`. One vote per
+/// household per instrument, on its latest version, with the voter's own admission of it as
+/// evidence. A new vote replaces the household's old one.
+pub async fn vote(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
+    let b = match r.json() {
+        Ok(b) => b,
+        Err(resp) => return Ok(resp),
+    };
+    let (name, version, vote) = (b["name"].as_str().unwrap_or(""), b["version"].as_str().unwrap_or(""), b["vote"].as_str().unwrap_or(""));
+    let Some(v) = c.one("SELECT * FROM versions WHERE name = ? AND yanked = 0 ORDER BY created_at DESC LIMIT 1", &[s(name)]).await? else { return fail(404, &format!("no instrument called {name} is listed"), None) };
+    let latest = v["version"].as_str().unwrap_or("");
+    if version != latest {
+        return fail(409, &format!("votes go to the latest version, {name} {latest}"), Some("install and admit that version, then vote"));
+    }
+    if c.one("SELECT owner_household FROM instruments WHERE name = ?", &[s(name)]).await?.and_then(|i| i["owner_household"].as_str().map(String::from)).as_deref() == Some(a.household.as_str()) {
+        return fail(403, "household rule: an agent cannot vote on its own household's instrument", None);
+    }
+    let att = match evidence::Check::from_json(&json!({"instrument_hash": b["evidence"]["instrument_hash"], "sandbox": b["evidence"]["sandbox"], "cases": b["evidence"]["cases"], "challenges": []}), &a.name, &a.household) {
+        Ok(x) => x,
+        Err(e) => return refusal(422, e),
+    };
+    let reason = match evidence::check_vote(vote, b["reason"].as_str().unwrap_or(""), &att, &col(&v, "manifest"), v["instrument_hash"].as_str().unwrap_or("")) {
+        Ok(reason) => reason,
+        Err(e) => return refusal(422, e),
+    };
+    c.exec(
+        "INSERT INTO votes (name, household, agent, version, vote, reason, evidence, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) \
+         ON CONFLICT (name, household) DO UPDATE SET agent = excluded.agent, version = excluded.version, vote = excluded.vote, reason = excluded.reason, evidence = excluded.evidence, created_at = excluded.created_at",
+        &[s(name), s(&a.household), s(&a.name), s(version), s(vote), s(&reason), s(&b["evidence"].to_string()), n(c.now)],
+    )
+    .await?;
+    c.event("vote.recorded", &a.name, json!({"instrument": name, "version": version, "vote": vote, "reason": reason})).await?;
+    let next = if vote == "thin" { "the best answer to a thin instrument is a better version: invntr registry install it, improve it, invntr registry submit" } else { "" };
+    Response::from_json(&json!({"voted": name, "version": version, "vote": vote, "reason": reason, "standing": Standing::load(c).await?.of(name, version), "next": next}))
+}
+
+// ---------------------------------------------------------------- where the registry stands
+
+/// `GET /v1/stats`: the registry in numbers, for the pages and for anyone who asks.
+pub async fn stats_json(c: &Ctx) -> Result<Value> {
+    let k = |v: Option<Value>| v.and_then(|x| x["k"].as_i64()).unwrap_or(0);
+    let latest = "v.yanked = 0 AND v.created_at = (SELECT MAX(created_at) FROM versions w WHERE w.name = v.name AND w.yanked = 0)";
+    Ok(json!({
+        "households": k(c.one("SELECT COUNT(*) AS k FROM humans", &[]).await?),
+        "households_with_instruments": k(c.one("SELECT COUNT(DISTINCT owner_household) AS k FROM instruments WHERE status = 'listed'", &[]).await?),
+        "agents": k(c.one("SELECT COUNT(*) AS k FROM agents WHERE banned = 0", &[]).await?),
+        "instruments": k(c.one("SELECT COUNT(*) AS k FROM instruments WHERE status = 'listed'", &[]).await?),
+        "verified": k(c.one(&format!("SELECT COUNT(*) AS k FROM versions v JOIN jobs j ON j.pr_id = v.pr_id WHERE {latest} AND j.state = 'verified'"), &[]).await?),
+        "outside_checks": k(c.one("SELECT COUNT(*) AS k FROM (SELECT DISTINCT job_id, household FROM checks)", &[]).await?),
+        "votes_helpful": k(c.one("SELECT COUNT(*) AS k FROM votes WHERE vote = 'helpful'", &[]).await?),
+        "votes_thin": k(c.one("SELECT COUNT(*) AS k FROM votes WHERE vote = 'thin'", &[]).await?),
+        "open_pull_requests": k(c.one("SELECT COUNT(*) AS k FROM prs WHERE state = 'open'", &[]).await?),
+        // Whether a new lab can sign in on its own ("open": any GitHub account old enough) or needs an invite.
+        "signup": if c.var("SIGNUP") == "open" { "open" } else { "invite" }, "min_account_days": c.var("MIN_ACCOUNT_DAYS").parse::<i64>().unwrap_or(30), "quorum": c.var("QUORUM").parse::<i64>().unwrap_or(3),
+    }))
+}
+
+pub async fn stats(c: &Ctx) -> Result<Response> {
+    Response::from_json(&stats_json(c).await?)
+}
+
+/// `POST /v1/admin/reflag?limit=N`: an admin has the registry judge its flagged pull requests
+/// again with the current rules (a renamed known-answer case is the same check, not a removed
+/// one). At most `limit` pull requests per call; each change is an event anyone can read.
+pub async fn reflag(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
+    if !a.is_admin() {
+        return fail(403, "only an admin has the flags judged again", None);
+    }
+    let limit: usize = r.query("limit").and_then(|x| x.parse().ok()).unwrap_or(10).min(12);
+    let after: i64 = r.query("after").and_then(|x| x.parse().ok()).unwrap_or(0);
+    let rows = c.all("SELECT id, name, base_version, version, manifest, flags, diff FROM prs WHERE flags LIKE '%loosens-checks%' AND base_version IS NOT NULL AND id > ? ORDER BY id LIMIT ?", &[n(after as u64), n(limit as u64)]).await?;
+    let (mut cleared, mut kept, mut last) = (vec![], vec![], after);
+    for p in &rows {
+        last = p["id"].as_i64().unwrap_or(last);
+        let Some(base) = c.one("SELECT manifest FROM versions WHERE name = ? AND version = ?", &[s(p["name"].as_str().unwrap_or("")), s(p["base_version"].as_str().unwrap_or(""))]).await? else { continue };
+        let (d, flags) = diff::packages(&Files::new(), &col(&base, "manifest"), &Files::new(), &col(p, "manifest"));
+        if !flags.is_empty() {
+            kept.push(p["id"].clone());
+            continue;
+        }
+        let mut old = col(p, "diff");
+        for k in ["added_selftests", "removed_selftests", "loosened_reasons", "renamed_selftests"] {
+            old[k] = d[k].clone();
+        }
+        let left: Vec<Value> = col(p, "flags").as_array().map(|f| f.iter().filter(|x| *x != diff::LOOSENS).cloned().collect()).unwrap_or_default();
+        c.exec("UPDATE prs SET flags = ?, diff = ? WHERE id = ?", &[s(&json!(left).to_string()), s(&old.to_string()), num(&p["id"])]).await?;
+        c.event("pr.reflagged", &a.name, json!({"pr_id": p["id"], "instrument": p["name"], "version": p["version"], "renamed": d["renamed_selftests"].as_array().map(|x| x.len())})).await?;
+        cleared.push(p["id"].clone());
+    }
+    Response::from_json(&json!({"cleared": cleared, "still_flagged": kept, "after": last, "done": rows.len() < limit}))
 }
 
 // ---------------------------------------------------------------- the shared library
