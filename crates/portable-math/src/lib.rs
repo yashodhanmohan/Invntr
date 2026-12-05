@@ -48,20 +48,18 @@ two_f32!(powf = libm::powf, atan2f = libm::atan2f, hypotf = libm::hypotf, fmodf 
 // Names a compiler substitutes for combinations of the above. Each is defined as the plain
 // combination, so the substitution changes nothing.
 
-/// Sine and cosine at once, as glibc names it.
+/// Sine and cosine at once, as glibc names it: `void sincos(double, double *, double *)`. The two
+/// results are taken as `&mut f64`, which a C caller's non-null pointers are; the only caller is
+/// code the compiler writes itself when a program asks for both `sin(x)` and `cos(x)`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sincos(x: f64, s: *mut f64, c: *mut f64) {
-    unsafe {
-        *s = libm::sin(x);
-        *c = libm::cos(x);
-    }
+pub extern "C" fn sincos(x: f64, s: &mut f64, c: &mut f64) {
+    *s = libm::sin(x);
+    *c = libm::cos(x);
 }
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sincosf(x: f32, s: *mut f32, c: *mut f32) {
-    unsafe {
-        *s = libm::sinf(x);
-        *c = libm::cosf(x);
-    }
+pub extern "C" fn sincosf(x: f32, s: &mut f32, c: &mut f32) {
+    *s = libm::sinf(x);
+    *c = libm::cosf(x);
 }
 
 #[repr(C)]

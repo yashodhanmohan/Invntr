@@ -1,6 +1,6 @@
 {
  "name": "circuit",
- "version": "0.2.0",
+ "version": "0.1.2",
  "summary": "An electrical circuit simulated by ngspice 47 (the open-source SPICE; built from its pinned source tarball by install.sh): what reaches a load over time. The circuit is a small JSON netlist (named nodes; resistors, capacitors, inductors, diodes from a small library or with stated model parameters, timed switches, voltage and current sources as DC, sine, pulse, piecewise-linear or a sampled waveform from a CSV file of an earlier run; raw SPICE lines as an escape). Analyses: operating point, transient (duration and step), AC sweep. Measures, named by the caller (measures.<name>): a node's voltage, a part's current or power (every part is sensed by a 0 V source in series), as mean, RMS, peak, min, max, final, value at a time, time to reach a level, integral (energy); AC: peak, peak frequency, $-3$ dB bandwidth, $Q$. A criterion on one measure gives the verdict. Transients carry an energy balance (net source energy against dissipated plus stored), unless the circuit has raw spice lines or keep is measured. Files: waveforms.csv (every node voltage and part current; envelope-decimated when long), plot.png, deck.cir (the SPICE deck as run).",
  "command": [
   "{dir}/bin/bench-circuit"
@@ -80,6 +80,13 @@
     "type": "integer",
     "default": 20000,
     "description": "Rows of waveforms.csv before it is envelope-decimated."
+   },
+   "timeout_s": {
+    "type": "number",
+    "default": 3000,
+    "exclusiveMinimum": 0,
+    "unit": "s",
+    "description": "Wall time allowed to ngspice; it is stopped when this runs out and the run fails saying so."
    }
   }
  },
@@ -885,5 +892,11 @@
    "i(part) is the current into the part's first terminal; p(part) is the power it absorbs (a source delivering power reads negative). In an AC sweep it is the product of the voltage and current phasors, not an average power.",
    "Diode leakage in SPICE is the saturation current plus gmin (1e-12 S by default) plus any leak_ohm: measure it with a reverse-biased operating point before trusting a leakage-limited answer."
   ]
+ },
+ "agreement": {
+  "near_zero": {
+   "energy_balance_error": 1e-06,
+   "energy_balance.error": 1e-06
+  }
  }
 }

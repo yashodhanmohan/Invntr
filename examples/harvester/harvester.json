@@ -1,13 +1,13 @@
 {
  "format": "invntr-recipe-1",
  "instruments": {
-  "circuit": "0.1.1",
-  "drawing": "0.1.1",
+  "circuit": "0.1.2",
+  "drawing": "0.1.2",
   "dynamics": "0.1.2",
-  "fatigue": "0.1.1",
-  "material": "0.1.1",
-  "solid": "0.2.1",
-  "transducer": "0.1.1"
+  "fatigue": "0.1.2",
+  "material": "0.1.2",
+  "solid": "0.2.2",
+  "transducer": "0.1.2"
  },
  "made": {
   "date": "2026-12-05",
@@ -61,31 +61,31 @@
     },
     "/dynamics/mass_kg": {
      "rel_tol": 1e-07,
-     "value": 0.01764598848356166
+     "value": 0.017645988483561748
     },
     "/dynamics/stiffness_N_per_m": {
      "rel_tol": 1e-07,
-     "value": 421.0278483757291
+     "value": 421.02784837569993
     },
     "/dynamics/theta_N_per_V": {
      "rel_tol": 1e-07,
-     "value": 0.0002754773006607519
+     "value": 0.0002754773006607649
     },
     "/dynamics/velocity_rms_mmps": {
      "rel_tol": 1e-07,
-     "value": 2.7780744124149974
+     "value": 2.7780744124149823
     },
     "/fatigue/alternating_per_mm_MPa": {
      "rel_tol": 1e-07,
-     "value": 69.46146209717396
+     "value": 69.46146209717955
     },
     "/fatigue/alternating_per_mm_bonded_MPa": {
      "rel_tol": 1e-07,
-     "value": 53.798392396965646
+     "value": 53.7983923970323
     },
     "/other_shape/coupling_k2": {
      "rel_tol": 1e-07,
-     "value": 0.01741358598678287
+     "value": 0.01741358598678078
     },
     "/other_shape/effective_mass_kg": {
      "rel_tol": 1e-07,
@@ -93,23 +93,23 @@
     },
     "/other_shape/frequency_difference_pct": {
      "rel_tol": 1e-07,
-     "value": 0.0014633295858823558
+     "value": 0.0014633295972510396
     },
     "/other_shape/oc_frequency_Hz": {
      "rel_tol": 1e-07,
-     "value": 24.797486853722088
+     "value": 24.79748685372396
     },
     "/other_shape/sc_frequency_Hz": {
      "rel_tol": 1e-07,
-     "value": 24.58435974494877
+     "value": 24.584359744950653
     },
     "/other_shape/stiffness_N_per_m": {
      "rel_tol": 1e-07,
-     "value": 421.0154774762449
+     "value": 421.01547747630934
     },
     "/other_shape/theta_N_per_V": {
      "rel_tol": 1e-07,
-     "value": 0.00027622178227217363
+     "value": 0.00027622178227217824
     },
     "/patches/PZT_top/capacitance_F": {
      "rel_tol": 1e-07,
@@ -145,11 +145,11 @@
     },
     "/patches/PZT_top/strain_per_mm": {
      "rel_tol": 1e-07,
-     "value": 0.00037704556120529226
+     "value": 0.00037704556120532267
     },
     "/patches/PZT_top/theta_N_per_V": {
      "rel_tol": 1e-07,
-     "value": 0.0002754773006607519
+     "value": 0.0002754773006607649
     },
     "/patches/PZT_top/thickness_mm": {
      "rel_tol": 1e-07,
@@ -157,11 +157,11 @@
     },
     "/scene/drawn_swing_mm": {
      "rel_tol": 1e-07,
-     "value": 3.8140877519979655
+     "value": 3.8140877519979317
     },
     "/scene/legend_max_ue": {
      "rel_tol": 1e-07,
-     "value": 1438.0848569383045
+     "value": 1438.0848569384077
     },
     "/scene/triangles": {
      "rel_tol": 1e-07,
@@ -205,15 +205,15 @@
     },
     "/sections/S2/to_mm": {
      "rel_tol": 1e-07,
-     "value": 38.140877519979654
+     "value": 38.14087751997931
     },
     "beam_mass_kg": {
      "rel_tol": 1e-07,
-     "value": 0.0013036767296313572
+     "value": 0.0013036767296313464
     },
     "beam_share_kg": {
      "rel_tol": 1e-07,
-     "value": 0.0001613965298511696
+     "value": 0.00016139652985115385
     },
     "capacitance_F": {
      "rel_tol": 1e-07,
@@ -221,57 +221,57 @@
     },
     "coupling_k2": {
      "rel_tol": 1e-07,
-     "value": 0.017319336295178095
+     "value": 0.01731933629518093
     },
     "effective_mass_kg": {
      "rel_tol": 1e-07,
-     "value": 0.01764598848356166
+     "value": 0.017645988483561748
     },
     "forcing_mass_kg": {
      "rel_tol": 1e-07,
-     "value": 0.01750781038855442
+     "value": 0.01750781038855441
     },
     "forcing_ratio": {
      "rel_tol": 1e-07,
-     "value": 0.9921694330053563
+     "value": 0.9921694330053509
     },
     "frequency_split_pct": {
      "rel_tol": 1e-07,
-     "value": 0.8622494442384498
+     "value": 0.8622494442386053
     },
     "length_m": {
      "rel_tol": 1e-07,
-     "value": 0.03814087751997965
+     "value": 0.03814087751997931
     },
     "oc_frequency_Hz": {
      "rel_tol": 1e-07,
-     "value": 24.79597540337499
+     "value": 24.795975403374104
     },
     "ok": {
      "equals": true
     },
     "patch_strain_per_mm": {
      "rel_tol": 1e-07,
-     "value": 0.00037704556120529226
+     "value": 0.00037704556120532267
     },
     "sc_frequency_Hz": {
      "rel_tol": 1e-07,
-     "value": 24.58400000000338
+     "value": 24.584000000002465
     },
     "second_mode_Hz": {
      "rel_tol": 1e-07,
-     "value": 376.2984386077893
+     "value": 376.2984386077962
     },
     "shape": {
      "equals": "mode"
     },
     "static_stiffness_N_per_m": {
      "rel_tol": 1e-07,
-     "value": 421.01547747626427
+     "value": 421.01547747627455
     },
     "stiffness_N_per_m": {
      "rel_tol": 1e-07,
-     "value": 421.0278483757291
+     "value": 421.02784837569993
     },
     "stress_bare_peak_at_mm": {
      "rel_tol": 1e-07,
@@ -283,15 +283,15 @@
     },
     "stress_per_mm_MPa": {
      "rel_tol": 1e-07,
-     "value": 53.798392396965646
+     "value": 53.7983923970323
     },
     "stress_per_mm_bare_MPa": {
      "rel_tol": 1e-07,
-     "value": 69.46146209717396
+     "value": 69.46146209717955
     },
     "theta_N_per_V": {
      "rel_tol": 1e-07,
-     "value": 0.0002754773006607519
+     "value": 0.0002754773006607649
     },
     "tip_mass_kg": {
      "rel_tol": 1e-07,
@@ -349,7 +349,7 @@
    "instrument": "dynamics",
    "readings": {
     "/integrator/evaluations": {
-     "rel_tol": 0.001,
+     "rel_tol": 1e-09,
      "value": 122469
     },
     "/integrator/max_step_s": {
@@ -366,19 +366,19 @@
     },
     "/integrator/state_scale_m": {
      "rel_tol": 1e-09,
-     "value": 0.0008864481024567877
+     "value": 0.0008864481024569305
     },
     "/linear_estimate/best_load_ohm": {
      "rel_tol": 1e-09,
-     "value": 579026.5374288732
+     "value": 579026.5374303801
     },
     "/linear_estimate/best_power_uW": {
      "rel_tol": 1e-09,
-     "value": 222.3171164931879
+     "value": 222.31711649325754
     },
     "/linear_estimate/phase_lag_deg": {
      "rel_tol": 1e-09,
-     "value": 108.62638652318763
+     "value": 108.62638652337859
     },
     "/linear_estimate/power_ideal_uW": {
      "rel_tol": 1e-09,
@@ -386,23 +386,23 @@
     },
     "/linear_estimate/power_load_uW": {
      "rel_tol": 1e-09,
-     "value": 222.31711649318788
+     "value": 222.31711649325743
     },
     "/linear_estimate/power_uW": {
      "rel_tol": 1e-09,
-     "value": 222.31711649318788
+     "value": 222.31711649325743
     },
     "/linear_estimate/swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.8880836199537958
+     "value": 0.8880836199802737
     },
     "/load_table/R01/load_ohm": {
      "rel_tol": 1e-09,
-     "value": 19605.33321670449
+     "value": 19605.333216704494
     },
     "/load_table/R01/power_uW": {
      "rel_tol": 1e-09,
-     "value": 24.71237246273889
+     "value": 24.712372462641955
     },
     "/load_table/R01/snaps": {
      "rel_tol": 1e-09,
@@ -410,11 +410,11 @@
     },
     "/load_table/R01/swing_mm": {
      "rel_tol": 1e-09,
-     "value": 1.1765763845980157
+     "value": 1.1765763845956758
     },
     "/load_table/R01/voltage_rms_V": {
      "rel_tol": 1e-09,
-     "value": 0.6960562504860978
+     "value": 0.6960562504847475
     },
     "/load_table/R02/load_ohm": {
      "rel_tol": 1e-09,
@@ -422,7 +422,7 @@
     },
     "/load_table/R02/power_uW": {
      "rel_tol": 1e-09,
-     "value": 42.30872887013704
+     "value": 42.308728870037655
     },
     "/load_table/R02/snaps": {
      "rel_tol": 1e-09,
@@ -430,11 +430,11 @@
     },
     "/load_table/R02/swing_mm": {
      "rel_tol": 1e-09,
-     "value": 1.1557035607004353
+     "value": 1.1557035606993997
     },
     "/load_table/R02/voltage_rms_V": {
      "rel_tol": 1e-09,
-     "value": 1.2145128222232477
+     "value": 1.2145128222217814
     },
     "/load_table/R03/load_ohm": {
      "rel_tol": 1e-09,
@@ -442,7 +442,7 @@
     },
     "/load_table/R03/power_uW": {
      "rel_tol": 1e-09,
-     "value": 70.35559748868106
+     "value": 70.35559748855002
     },
     "/load_table/R03/snaps": {
      "rel_tol": 1e-09,
@@ -450,11 +450,11 @@
     },
     "/load_table/R03/swing_mm": {
      "rel_tol": 1e-09,
-     "value": 1.1213879390629258
+     "value": 1.121387939062456
     },
     "/load_table/R03/voltage_rms_V": {
      "rel_tol": 1e-09,
-     "value": 2.088509439415538
+     "value": 2.0885094394135253
     },
     "/load_table/R04/load_ohm": {
      "rel_tol": 1e-09,
@@ -462,7 +462,7 @@
     },
     "/load_table/R04/power_uW": {
      "rel_tol": 1e-09,
-     "value": 111.24316005169804
+     "value": 111.24316005152207
     },
     "/load_table/R04/snaps": {
      "rel_tol": 1e-09,
@@ -470,11 +470,11 @@
     },
     "/load_table/R04/swing_mm": {
      "rel_tol": 1e-09,
-     "value": 1.0686684365441286
+     "value": 1.0686684365433006
     },
     "/load_table/R04/voltage_rms_V": {
      "rel_tol": 1e-09,
-     "value": 3.5020615366765155
+     "value": 3.502061536673759
     },
     "/load_table/R05/load_ohm": {
      "rel_tol": 1e-09,
@@ -482,23 +482,23 @@
     },
     "/load_table/R05/power_uW": {
      "rel_tol": 1e-09,
-     "value": 161.71454374017028
+     "value": 161.71454373992745
     },
     "base_accel_peak_mps2": {
      "rel_tol": 1e-09,
-     "value": 0.608912759227016
+     "value": 0.6089127592270127
     },
     "base_velocity_rms_mmps": {
      "rel_tol": 1e-09,
-     "value": 2.7780744124149974
+     "value": 2.7780744124149823
     },
     "best_load_ohm": {
      "rel_tol": 1e-09,
-     "value": 579026.5579911784
+     "value": 579026.5574869561
     },
     "best_power_uW": {
      "rel_tol": 1e-09,
-     "value": 222.31709234180204
+     "value": 222.3170923418735
     },
     "capacitance_F": {
      "rel_tol": 1e-09,
@@ -506,11 +506,11 @@
     },
     "coupling_k2": {
      "rel_tol": 1e-09,
-     "value": 0.017319336295178095
+     "value": 0.01731933629518093
     },
     "damping_Ns_per_m": {
      "rel_tol": 1e-09,
-     "value": 0.054514044295747716
+     "value": 0.05451404429574596
     },
     "energy_balance_error": {
      "max": 1e-06,
@@ -525,15 +525,15 @@
     },
     "fundamental_mm": {
      "rel_tol": 1e-09,
-     "value": 0.8880835725563573
+     "value": 0.8880835725828261
     },
     "load_ohm": {
      "rel_tol": 1e-09,
-     "value": 579026.5579911784
+     "value": 579026.5574869561
     },
     "mass_kg": {
      "rel_tol": 1e-09,
-     "value": 0.01764598848356166
+     "value": 0.017645988483561748
     },
     "max_outside_data_mm": {
      "rel_tol": 1e-09,
@@ -545,18 +545,18 @@
     },
     "natural_frequency_Hz": {
      "rel_tol": 1e-09,
-     "value": 24.58400000000338
+     "value": 24.584000000002465
     },
     "ok": {
      "equals": true
     },
     "open_circuit_frequency_Hz": {
      "rel_tol": 1e-09,
-     "value": 24.79597540337499
+     "value": 24.795975403374108
     },
     "phase_lag_deg": {
      "rel_tol": 1e-09,
-     "value": 87.3969556221551
+     "value": 87.39695563713941
     },
     "power_ideal_uW": {
      "rel_tol": 1e-09,
@@ -564,15 +564,15 @@
     },
     "power_input_uW": {
      "rel_tol": 1e-09,
-     "value": 738.7079186482225
+     "value": 738.7079186790376
     },
     "power_load_uW": {
      "rel_tol": 1e-09,
-     "value": 222.31709234180204
+     "value": 222.3170923418735
     },
     "power_mech_loss_uW": {
      "rel_tol": 1e-09,
-     "value": 516.3907856992568
+     "value": 516.3907857300077
     },
     "power_stop_loss_uW": {
      "rel_tol": 1e-09,
@@ -580,11 +580,11 @@
     },
     "power_uW": {
      "rel_tol": 1e-09,
-     "value": 222.31709234180204
+     "value": 222.3170923418735
     },
     "power_vs_linear": {
      "rel_tol": 1e-09,
-     "value": 0.9999998913651534
+     "value": 0.999999891365162
     },
     "rest_m": {
      "rel_tol": 1e-09,
@@ -614,31 +614,31 @@
     },
     "stiffness_N_per_m": {
      "rel_tol": 1e-09,
-     "value": 421.0278483757291
+     "value": 421.02784837569993
     },
     "swing_max_mm": {
      "rel_tol": 1e-09,
-     "value": 0.8880835736240024
+     "value": 0.8880835736503848
     },
     "swing_min_mm": {
      "rel_tol": 1e-09,
-     "value": -0.8880835736193229
+     "value": -0.8880835736457144
     },
     "swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.8880835736216626
+     "value": 0.8880835736480497
     },
     "swing_rms_mm": {
      "rel_tol": 1e-09,
-     "value": 0.6279699164149751
+     "value": 0.6279699164336898
     },
     "swing_vs_linear": {
      "rel_tol": 1e-09,
-     "value": 0.9999999478290871
+     "value": 0.9999999478289848
     },
     "theta_N_per_V": {
      "rel_tol": 1e-09,
-     "value": 0.0002754773006607519
+     "value": 0.0002754773006607649
     },
     "time_outside_data_fraction": {
      "rel_tol": 1e-09,
@@ -646,15 +646,15 @@
     },
     "velocity_peak_mps": {
      "rel_tol": 1e-09,
-     "value": 0.13764078406162764
+     "value": 0.1376407840655829
     },
     "voltage_peak_V": {
      "rel_tol": 1e-09,
-     "value": 16.045121396278518
+     "value": 16.04512138927647
     },
     "voltage_rms_V": {
      "rel_tol": 1e-09,
-     "value": 11.345814245776873
+     "value": 11.34581424083834
     },
     "zeta_elec": {
      "rel_tol": 1e-09,
@@ -709,7 +709,7 @@
    "instrument": "dynamics",
    "readings": {
     "/integrator/evaluations": {
-     "rel_tol": 0.001,
+     "rel_tol": 1e-09,
      "value": 124083
     },
     "/integrator/max_step_s": {
@@ -726,19 +726,19 @@
     },
     "/integrator/state_scale_m": {
      "rel_tol": 1e-09,
-     "value": 0.0006547617571452537
+     "value": 0.0006547617571460898
     },
     "/linear_estimate/best_load_ohm": {
      "rel_tol": 1e-09,
-     "value": 413818.8093037604
+     "value": 413818.8093036429
     },
     "/linear_estimate/best_power_uW": {
      "rel_tol": 1e-09,
-     "value": 127.59881499292746
+     "value": 127.59881499326944
     },
     "/linear_estimate/phase_lag_deg": {
      "rel_tol": 1e-09,
-     "value": 48.97009904733075
+     "value": 48.9700990474515
     },
     "/linear_estimate/power_ideal_uW": {
      "rel_tol": 1e-09,
@@ -746,23 +746,23 @@
     },
     "/linear_estimate/power_load_uW": {
      "rel_tol": 1e-09,
-     "value": 122.35087186670472
+     "value": 122.35087189336289
     },
     "/linear_estimate/power_uW": {
      "rel_tol": 1e-09,
-     "value": 122.35087186670472
+     "value": 122.35087189336289
     },
     "/linear_estimate/swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.6631122144561883
+     "value": 0.6631122145515618
     },
     "base_accel_peak_mps2": {
      "rel_tol": 1e-09,
-     "value": 0.601605904857567
+     "value": 0.6016059048575638
     },
     "base_velocity_rms_mmps": {
      "rel_tol": 1e-09,
-     "value": 2.7780744124149974
+     "value": 2.7780744124149823
     },
     "capacitance_F": {
      "rel_tol": 1e-09,
@@ -770,11 +770,11 @@
     },
     "coupling_k2": {
      "rel_tol": 1e-09,
-     "value": 0.017319336295178095
+     "value": 0.01731933629518093
     },
     "damping_Ns_per_m": {
      "rel_tol": 1e-09,
-     "value": 0.054514044295747716
+     "value": 0.05451404429574596
     },
     "energy_balance_error": {
      "max": 1e-06,
@@ -789,15 +789,15 @@
     },
     "fundamental_mm": {
      "rel_tol": 1e-09,
-     "value": 0.6631121949324
+     "value": 0.6631121950275388
     },
     "load_ohm": {
      "rel_tol": 1e-09,
-     "value": 579026.5579911784
+     "value": 579026.5574869561
     },
     "mass_kg": {
      "rel_tol": 1e-09,
-     "value": 0.01764598848356166
+     "value": 0.017645988483561748
     },
     "max_outside_data_mm": {
      "rel_tol": 1e-09,
@@ -809,18 +809,18 @@
     },
     "natural_frequency_Hz": {
      "rel_tol": 1e-09,
-     "value": 24.58400000000338
+     "value": 24.584000000002465
     },
     "ok": {
      "equals": true
     },
     "open_circuit_frequency_Hz": {
      "rel_tol": 1e-09,
-     "value": 24.79597540337499
+     "value": 24.795975403374108
     },
     "phase_lag_deg": {
      "rel_tol": 1e-09,
-     "value": 48.454579781437786
+     "value": 48.45457978936031
     },
     "power_ideal_uW": {
      "rel_tol": 1e-09,
@@ -828,15 +828,15 @@
     },
     "power_input_uW": {
      "rel_tol": 1e-09,
-     "value": 403.3848890295227
+     "value": 403.3848891368258
     },
     "power_load_uW": {
      "rel_tol": 1e-09,
-     "value": 122.3508644505087
+     "value": 122.35086447708187
     },
     "power_mech_loss_uW": {
      "rel_tol": 1e-09,
-     "value": 281.03400484772635
+     "value": 281.0340049283527
     },
     "power_stop_loss_uW": {
      "rel_tol": 1e-09,
@@ -844,11 +844,11 @@
     },
     "power_uW": {
      "rel_tol": 1e-09,
-     "value": 122.3508644505087
+     "value": 122.35086447708187
     },
     "power_vs_linear": {
      "rel_tol": 1e-09,
-     "value": 0.9999999393858342
+     "value": 0.9999999393851395
     },
     "rest_m": {
      "rel_tol": 1e-09,
@@ -878,31 +878,31 @@
     },
     "stiffness_N_per_m": {
      "rel_tol": 1e-09,
-     "value": 421.0278483757291
+     "value": 421.02784837569993
     },
     "swing_max_mm": {
      "rel_tol": 1e-09,
-     "value": 0.6631121961672884
+     "value": 0.6631121962620001
     },
     "swing_min_mm": {
      "rel_tol": 1e-09,
-     "value": -0.6631121966352528
+     "value": -0.6631121967299439
     },
     "swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.6631121964012707
+     "value": 0.6631121964959721
     },
     "swing_rms_mm": {
      "rel_tol": 1e-09,
-     "value": 0.46889112972419533
+     "value": 0.46889112979146835
     },
     "swing_vs_linear": {
      "rel_tol": 1e-09,
-     "value": 0.9999999727724551
+     "value": 0.9999999727714416
     },
     "theta_N_per_V": {
      "rel_tol": 1e-09,
-     "value": 0.0002754773006607519
+     "value": 0.0002754773006607649
     },
     "time_outside_data_fraction": {
      "rel_tol": 1e-09,
@@ -910,15 +910,15 @@
     },
     "velocity_peak_mps": {
      "rel_tol": 1e-09,
-     "value": 0.10153434388813326
+     "value": 0.10153434390247167
     },
     "voltage_peak_V": {
      "rel_tol": 1e-09,
-     "value": 11.903194925424826
+     "value": 11.903194921510792
     },
     "voltage_rms_V": {
      "rel_tol": 1e-09,
-     "value": 8.41691154637311
+     "value": 8.416911543622431
     },
     "zeta_elec": {
      "rel_tol": 1e-09,
@@ -973,7 +973,7 @@
    "instrument": "dynamics",
    "readings": {
     "/integrator/evaluations": {
-     "rel_tol": 0.001,
+     "rel_tol": 1e-09,
      "value": 126964
     },
     "/integrator/max_step_s": {
@@ -990,19 +990,19 @@
     },
     "/integrator/state_scale_m": {
      "rel_tol": 1e-09,
-     "value": 0.0007051660887547609
+     "value": 0.0007051660887538912
     },
     "/linear_estimate/best_load_ohm": {
      "rel_tol": 1e-09,
-     "value": 927174.4830701179
+     "value": 927174.4830701427
     },
     "/linear_estimate/best_power_uW": {
      "rel_tol": 1e-09,
-     "value": 151.1133322819097
+     "value": 151.11333228156047
     },
     "/linear_estimate/phase_lag_deg": {
      "rel_tol": 1e-09,
-     "value": 146.83072264009388
+     "value": 146.83072264015755
     },
     "/linear_estimate/power_ideal_uW": {
      "rel_tol": 1e-09,
@@ -1010,23 +1010,23 @@
     },
     "/linear_estimate/power_load_uW": {
      "rel_tol": 1e-09,
-     "value": 139.7352102313911
+     "value": 139.7352101914191
     },
     "/linear_estimate/power_uW": {
      "rel_tol": 1e-09,
-     "value": 139.7352102313911
+     "value": 139.7352101914191
     },
     "/linear_estimate/swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.6996305768120515
+     "value": 0.6996305767291152
     },
     "base_accel_peak_mps2": {
      "rel_tol": 1e-09,
-     "value": 0.6162196135964649
+     "value": 0.6162196135964616
     },
     "base_velocity_rms_mmps": {
      "rel_tol": 1e-09,
-     "value": 2.7780744124149974
+     "value": 2.7780744124149823
     },
     "capacitance_F": {
      "rel_tol": 1e-09,
@@ -1034,11 +1034,11 @@
     },
     "coupling_k2": {
      "rel_tol": 1e-09,
-     "value": 0.017319336295178095
+     "value": 0.01731933629518093
     },
     "damping_Ns_per_m": {
      "rel_tol": 1e-09,
-     "value": 0.054514044295747716
+     "value": 0.05451404429574596
     },
     "energy_balance_error": {
      "max": 1e-06,
@@ -1053,15 +1053,15 @@
     },
     "fundamental_mm": {
      "rel_tol": 1e-09,
-     "value": 0.6996305572604214
+     "value": 0.6996305571775445
     },
     "load_ohm": {
      "rel_tol": 1e-09,
-     "value": 579026.5579911784
+     "value": 579026.5574869561
     },
     "mass_kg": {
      "rel_tol": 1e-09,
-     "value": 0.01764598848356166
+     "value": 0.017645988483561748
     },
     "max_outside_data_mm": {
      "rel_tol": 1e-09,
@@ -1073,18 +1073,18 @@
     },
     "natural_frequency_Hz": {
      "rel_tol": 1e-09,
-     "value": 24.58400000000338
+     "value": 24.584000000002465
     },
     "ok": {
      "equals": true
     },
     "open_circuit_frequency_Hz": {
      "rel_tol": 1e-09,
-     "value": 24.79597540337499
+     "value": 24.795975403374108
     },
     "phase_lag_deg": {
      "rel_tol": 1e-09,
-     "value": 128.3393295670682
+     "value": 128.33932957665243
     },
     "power_ideal_uW": {
      "rel_tol": 1e-09,
@@ -1092,15 +1092,15 @@
     },
     "power_input_uW": {
      "rel_tol": 1e-09,
-     "value": 467.95839674707895
+     "value": 467.958396629728
     },
     "power_load_uW": {
      "rel_tol": 1e-09,
-     "value": 139.73520213954015
+     "value": 139.73520209959412
     },
     "power_mech_loss_uW": {
      "rel_tol": 1e-09,
-     "value": 328.22317015143557
+     "value": 328.2231700736674
     },
     "power_stop_loss_uW": {
      "rel_tol": 1e-09,
@@ -1108,11 +1108,11 @@
     },
     "power_uW": {
      "rel_tol": 1e-09,
-     "value": 139.73520213954015
+     "value": 139.73520209959412
     },
     "power_vs_linear": {
      "rel_tol": 1e-09,
-     "value": 0.9999999420915391
+     "value": 0.9999999420917249
     },
     "rest_m": {
      "rel_tol": 1e-09,
@@ -1142,31 +1142,31 @@
     },
     "stiffness_N_per_m": {
      "rel_tol": 1e-09,
-     "value": 421.0278483757291
+     "value": 421.02784837569993
     },
     "swing_max_mm": {
      "rel_tol": 1e-09,
-     "value": 0.6996305578814277
+     "value": 0.6996305577972266
     },
     "swing_min_mm": {
      "rel_tol": 1e-09,
-     "value": -0.6996305578471518
+     "value": -0.699630557762908
     },
     "swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.6996305578642897
+     "value": 0.6996305577800672
     },
     "swing_rms_mm": {
      "rel_tol": 1e-09,
-     "value": 0.49471351136416103
+     "value": 0.4947135113055563
     },
     "swing_vs_linear": {
      "rel_tol": 1e-09,
-     "value": 0.9999999729174761
+     "value": 0.9999999729156377
     },
     "theta_N_per_V": {
      "rel_tol": 1e-09,
-     "value": 0.0002754773006607519
+     "value": 0.0002754773006607649
     },
     "time_outside_data_fraction": {
      "rel_tol": 1e-09,
@@ -1174,15 +1174,15 @@
     },
     "velocity_peak_mps": {
      "rel_tol": 1e-09,
-     "value": 0.10973276748672285
+     "value": 0.10973276747339879
     },
     "voltage_peak_V": {
      "rel_tol": 1e-09,
-     "value": 12.720829222056762
+     "value": 12.72082921468507
     },
     "voltage_rms_V": {
      "rel_tol": 1e-09,
-     "value": 8.995020468008123
+     "value": 8.995020462805748
     },
     "zeta_elec": {
      "rel_tol": 1e-09,
@@ -1237,7 +1237,7 @@
    "instrument": "dynamics",
    "readings": {
     "/integrator/evaluations": {
-     "rel_tol": 0.001,
+     "rel_tol": 1e-09,
      "value": 88460
     },
     "/integrator/max_step_s": {
@@ -1254,19 +1254,19 @@
     },
     "/integrator/state_scale_m": {
      "rel_tol": 1e-09,
-     "value": 0.000522624632332161
+     "value": 0.000522624632332196
     },
     "/linear_estimate/best_load_ohm": {
      "rel_tol": 1e-09,
-     "value": 608039.8755354941
+     "value": 608039.8755359475
     },
     "/linear_estimate/best_power_uW": {
      "rel_tol": 1e-09,
-     "value": 77.18202289956035
+     "value": 77.18202289957725
     },
     "/linear_estimate/phase_lag_deg": {
      "rel_tol": 1e-09,
-     "value": 99.56588648836711
+     "value": 99.5658864884705
     },
     "/linear_estimate/power_ideal_uW": {
      "rel_tol": 1e-09,
@@ -1274,23 +1274,23 @@
     },
     "/linear_estimate/power_load_uW": {
      "rel_tol": 1e-09,
-     "value": 77.18202289955734
+     "value": 77.1820228995742
     },
     "/linear_estimate/power_uW": {
      "rel_tol": 1e-09,
-     "value": 77.18202289955734
+     "value": 77.1820228995742
     },
     "/linear_estimate/swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.5227089804600048
+     "value": 0.5227089804602657
     },
     "/load_table/R01/load_ohm": {
      "rel_tol": 1e-09,
-     "value": 19605.33321670449
+     "value": 19605.333216704494
     },
     "/load_table/R01/power_uW": {
      "rel_tol": 1e-09,
-     "value": 6.8369754034210555
+     "value": 6.83697540341775
     },
     "/load_table/R01/snaps": {
      "rel_tol": 1e-09,
@@ -1298,11 +1298,11 @@
     },
     "/load_table/R01/swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.6188635591734633
+     "value": 0.6188635591731285
     },
     "/load_table/R01/voltage_rms_V": {
      "rel_tol": 1e-09,
-     "value": 0.3661163522572299
+     "value": 0.3661163522571358
     },
     "/load_table/R02/load_ohm": {
      "rel_tol": 1e-09,
@@ -1310,7 +1310,7 @@
     },
     "/load_table/R02/power_uW": {
      "rel_tol": 1e-09,
-     "value": 11.892985580592129
+     "value": 11.892985580588464
     },
     "/load_table/R02/snaps": {
      "rel_tol": 1e-09,
@@ -1318,11 +1318,11 @@
     },
     "/load_table/R02/swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.612740948469432
+     "value": 0.6127409484692574
     },
     "/load_table/R02/voltage_rms_V": {
      "rel_tol": 1e-09,
-     "value": 0.6439209605387806
+     "value": 0.6439209605386708
     },
     "/load_table/R03/load_ohm": {
      "rel_tol": 1e-09,
@@ -1330,7 +1330,7 @@
     },
     "/load_table/R03/power_uW": {
      "rel_tol": 1e-09,
-     "value": 20.301829122706756
+     "value": 20.301829122693196
     },
     "/load_table/R03/snaps": {
      "rel_tol": 1e-09,
@@ -1338,11 +1338,11 @@
     },
     "/load_table/R03/swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.6023849777795354
+     "value": 0.6023849777793463
     },
     "/load_table/R03/voltage_rms_V": {
      "rel_tol": 1e-09,
-     "value": 1.121901423406466
+     "value": 1.1219014234061067
     },
     "/load_table/R04/load_ohm": {
      "rel_tol": 1e-09,
@@ -1350,7 +1350,7 @@
     },
     "/load_table/R04/power_uW": {
      "rel_tol": 1e-09,
-     "value": 33.42103229409628
+     "value": 33.42103229408918
     },
     "/load_table/R04/snaps": {
      "rel_tol": 1e-09,
@@ -1358,11 +1358,11 @@
     },
     "/load_table/R04/swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.5857553395439599
+     "value": 0.5857553395439109
     },
     "/load_table/R04/voltage_rms_V": {
      "rel_tol": 1e-09,
-     "value": 1.9195394610493761
+     "value": 1.919539461049194
     },
     "/load_table/R05/load_ohm": {
      "rel_tol": 1e-09,
@@ -1370,23 +1370,23 @@
     },
     "/load_table/R05/power_uW": {
      "rel_tol": 1e-09,
-     "value": 51.30560568704821
+     "value": 51.30560568703575
     },
     "base_accel_peak_mps2": {
      "rel_tol": 1e-09,
-     "value": 0.608912759227016
+     "value": 0.6089127592270127
     },
     "base_velocity_rms_mmps": {
      "rel_tol": 1e-09,
-     "value": 2.7780744124149974
+     "value": 2.7780744124149823
     },
     "best_load_ohm": {
      "rel_tol": 1e-09,
-     "value": 608040.0775328132
+     "value": 608040.0775054648
     },
     "best_power_uW": {
      "rel_tol": 1e-09,
-     "value": 77.18201809432735
+     "value": 77.18201809434419
     },
     "capacitance_F": {
      "rel_tol": 1e-09,
@@ -1394,11 +1394,11 @@
     },
     "coupling_k2": {
      "rel_tol": 1e-09,
-     "value": 0.017319336295178095
+     "value": 0.01731933629518093
     },
     "damping_Ns_per_m": {
      "rel_tol": 1e-09,
-     "value": 0.10902808859149543
+     "value": 0.10902808859149192
     },
     "energy_balance_error": {
      "max": 1e-06,
@@ -1413,15 +1413,15 @@
     },
     "fundamental_mm": {
      "rel_tol": 1e-09,
-     "value": 0.5227089646902593
+     "value": 0.5227089646905247
     },
     "load_ohm": {
      "rel_tol": 1e-09,
-     "value": 608040.0775328132
+     "value": 608040.0775054648
     },
     "mass_kg": {
      "rel_tol": 1e-09,
-     "value": 0.01764598848356166
+     "value": 0.017645988483561748
     },
     "max_outside_data_mm": {
      "rel_tol": 1e-09,
@@ -1433,18 +1433,18 @@
     },
     "natural_frequency_Hz": {
      "rel_tol": 1e-09,
-     "value": 24.58400000000338
+     "value": 24.584000000002465
     },
     "ok": {
      "equals": true
     },
     "open_circuit_frequency_Hz": {
      "rel_tol": 1e-09,
-     "value": 24.79597540337499
+     "value": 24.795975403374108
     },
     "phase_lag_deg": {
      "rel_tol": 1e-09,
-     "value": 87.97219394363505
+     "value": 87.97219394417449
     },
     "power_ideal_uW": {
      "rel_tol": 1e-09,
@@ -1452,15 +1452,15 @@
     },
     "power_input_uW": {
      "rel_tol": 1e-09,
-     "value": 434.9658575190166
+     "value": 434.96585751938227
     },
     "power_load_uW": {
      "rel_tol": 1e-09,
-     "value": 77.18201809432735
+     "value": 77.18201809434419
     },
     "power_mech_loss_uW": {
      "rel_tol": 1e-09,
-     "value": 357.78382564514766
+     "value": 357.7838256454986
     },
     "power_stop_loss_uW": {
      "rel_tol": 1e-09,
@@ -1468,11 +1468,11 @@
     },
     "power_uW": {
      "rel_tol": 1e-09,
-     "value": 77.18201809432735
+     "value": 77.18201809434419
     },
     "power_vs_linear": {
      "rel_tol": 1e-09,
-     "value": 0.9999999377415905
+     "value": 0.9999999377415901
     },
     "rest_m": {
      "rel_tol": 1e-09,
@@ -1502,31 +1502,31 @@
     },
     "stiffness_N_per_m": {
      "rel_tol": 1e-09,
-     "value": 421.0278483757291
+     "value": 421.02784837569993
     },
     "swing_max_mm": {
      "rel_tol": 1e-09,
-     "value": 0.522708961067433
+     "value": 0.5227089610676903
     },
     "swing_min_mm": {
      "rel_tol": 1e-09,
-     "value": -0.5227089610629536
+     "value": -0.5227089610632076
     },
     "swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.5227089610651934
+     "value": 0.522708961065449
     },
     "swing_rms_mm": {
      "rel_tol": 1e-09,
-     "value": 0.3696110535194808
+     "value": 0.36961105351966866
     },
     "swing_vs_linear": {
      "rel_tol": 1e-09,
-     "value": 0.999999962895584
+     "value": 0.9999999628955739
     },
     "theta_N_per_V": {
      "rel_tol": 1e-09,
-     "value": 0.0002754773006607519
+     "value": 0.0002754773006607649
     },
     "time_outside_data_fraction": {
      "rel_tol": 1e-09,
@@ -1534,15 +1534,15 @@
     },
     "velocity_peak_mps": {
      "rel_tol": 1e-09,
-     "value": 0.08100850094386652
+     "value": 0.08100850094391358
     },
     "voltage_peak_V": {
      "rel_tol": 1e-09,
-     "value": 9.688035728328293
+     "value": 9.688035728111899
     },
     "voltage_rms_V": {
      "rel_tol": 1e-09,
-     "value": 6.850529929777202
+     "value": 6.850529929623871
     },
     "zeta_elec": {
      "rel_tol": 1e-09,
@@ -1597,7 +1597,7 @@
    "instrument": "dynamics",
    "readings": {
     "/integrator/evaluations": {
-     "rel_tol": 0.001,
+     "rel_tol": 1e-09,
      "value": 84223
     },
     "/integrator/max_step_s": {
@@ -1614,19 +1614,19 @@
     },
     "/integrator/state_scale_m": {
      "rel_tol": 1e-09,
-     "value": 0.0004599165491089536
+     "value": 0.00045991654910924743
     },
     "/linear_estimate/best_load_ohm": {
      "rel_tol": 1e-09,
-     "value": 515810.0355975325
+     "value": 515810.03559764236
     },
     "/linear_estimate/best_power_uW": {
      "rel_tol": 1e-09,
-     "value": 59.92047934838496
+     "value": 59.92047934846494
     },
     "/linear_estimate/phase_lag_deg": {
      "rel_tol": 1e-09,
-     "value": 66.4860606297629
+     "value": 66.48606062985212
     },
     "/linear_estimate/power_ideal_uW": {
      "rel_tol": 1e-09,
@@ -1634,23 +1634,23 @@
     },
     "/linear_estimate/power_load_uW": {
      "rel_tol": 1e-09,
-     "value": 59.30274966047427
+     "value": 59.302749660890306
     },
     "/linear_estimate/power_uW": {
      "rel_tol": 1e-09,
-     "value": 59.30274966047427
+     "value": 59.302749660890306
     },
     "/linear_estimate/swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.46102826995876584
+     "value": 0.46102826996068785
     },
     "base_accel_peak_mps2": {
      "rel_tol": 1e-09,
-     "value": 0.601605904857567
+     "value": 0.6016059048575638
     },
     "base_velocity_rms_mmps": {
      "rel_tol": 1e-09,
-     "value": 2.7780744124149974
+     "value": 2.7780744124149823
     },
     "capacitance_F": {
      "rel_tol": 1e-09,
@@ -1658,11 +1658,11 @@
     },
     "coupling_k2": {
      "rel_tol": 1e-09,
-     "value": 0.017319336295178095
+     "value": 0.01731933629518093
     },
     "damping_Ns_per_m": {
      "rel_tol": 1e-09,
-     "value": 0.10902808859149543
+     "value": 0.10902808859149192
     },
     "energy_balance_error": {
      "max": 1e-06,
@@ -1677,15 +1677,15 @@
     },
     "fundamental_mm": {
      "rel_tol": 1e-09,
-     "value": 0.4610282592226929
+     "value": 0.46102825922461566
     },
     "load_ohm": {
      "rel_tol": 1e-09,
-     "value": 608040.0775328132
+     "value": 608040.0775054648
     },
     "mass_kg": {
      "rel_tol": 1e-09,
-     "value": 0.01764598848356166
+     "value": 0.017645988483561748
     },
     "max_outside_data_mm": {
      "rel_tol": 1e-09,
@@ -1697,18 +1697,18 @@
     },
     "natural_frequency_Hz": {
      "rel_tol": 1e-09,
-     "value": 24.58400000000338
+     "value": 24.584000000002465
     },
     "ok": {
      "equals": true
     },
     "open_circuit_frequency_Hz": {
      "rel_tol": 1e-09,
-     "value": 24.79597540337499
+     "value": 24.795975403374108
     },
     "phase_lag_deg": {
      "rel_tol": 1e-09,
-     "value": 62.04263002099485
+     "value": 62.04263002140796
     },
     "power_ideal_uW": {
      "rel_tol": 1e-09,
@@ -1716,15 +1716,15 @@
     },
     "power_input_uW": {
      "rel_tol": 1e-09,
-     "value": 330.9904282559388
+     "value": 330.99042825858567
     },
     "power_load_uW": {
      "rel_tol": 1e-09,
-     "value": 59.30274679110299
+     "value": 59.30274679151905
     },
     "power_mech_loss_uW": {
      "rel_tol": 1e-09,
-     "value": 271.687671540766
+     "value": 271.6876715430216
     },
     "power_stop_loss_uW": {
      "rel_tol": 1e-09,
@@ -1732,11 +1732,11 @@
     },
     "power_uW": {
      "rel_tol": 1e-09,
-     "value": 59.30274679110299
+     "value": 59.30274679151905
     },
     "power_vs_linear": {
      "rel_tol": 1e-09,
-     "value": 0.9999999516148695
+     "value": 0.9999999516148699
     },
     "rest_m": {
      "rel_tol": 1e-09,
@@ -1766,31 +1766,31 @@
     },
     "stiffness_N_per_m": {
      "rel_tol": 1e-09,
-     "value": 421.0278483757291
+     "value": 421.02784837569993
     },
     "swing_max_mm": {
      "rel_tol": 1e-09,
-     "value": 0.4610282618013339
+     "value": 0.4610282618034193
     },
     "swing_min_mm": {
      "rel_tol": 1e-09,
-     "value": -0.46102826213473685
+     "value": -0.46102826213682185
     },
     "swing_mm": {
      "rel_tol": 1e-09,
-     "value": 0.46102826196803537
+     "value": 0.46102826197012053
     },
     "swing_rms_mm": {
      "rel_tol": 1e-09,
-     "value": 0.3259962084149956
+     "value": 0.32599620841635635
     },
     "swing_vs_linear": {
      "rel_tol": 1e-09,
-     "value": 0.9999999826675912
+     "value": 0.999999982667945
     },
     "theta_N_per_V": {
      "rel_tol": 1e-09,
-     "value": 0.0002754773006607519
+     "value": 0.0002754773006607649
     },
     "time_outside_data_fraction": {
      "rel_tol": 1e-09,
@@ -1798,15 +1798,15 @@
     },
     "velocity_peak_mps": {
      "rel_tol": 1e-09,
-     "value": 0.07059580735039435
+     "value": 0.07059580735071318
     },
     "voltage_peak_V": {
      "rel_tol": 1e-09,
-     "value": 8.491583778573562
+     "value": 8.491583778416834
     },
     "voltage_rms_V": {
      "rel_tol": 1e-09,
-     "value": 6.004868590913179
+     "value": 6.004868590799153
     },
     "zeta_elec": {
      "rel_tol": 1e-09,
@@ -1856,27 +1856,27 @@
     },
     "/dynamics/mass_kg": {
      "rel_tol": 1e-07,
-     "value": 0.01764598848356166
+     "value": 0.017645988483561748
     },
     "/dynamics/stiffness_N_per_m": {
      "rel_tol": 1e-07,
-     "value": 421.0278483757291
+     "value": 421.02784837569993
     },
     "/dynamics/theta_N_per_V": {
      "rel_tol": 1e-07,
-     "value": 0.0002754773006607519
+     "value": 0.0002754773006607649
     },
     "/fatigue/alternating_per_mm_MPa": {
      "rel_tol": 1e-07,
-     "value": 69.46146209717396
+     "value": 69.46146209717955
     },
     "/fatigue/alternating_per_mm_bonded_MPa": {
      "rel_tol": 1e-07,
-     "value": 53.798392396965646
+     "value": 53.7983923970323
     },
     "/other_shape/coupling_k2": {
      "rel_tol": 1e-07,
-     "value": 0.01741358598678287
+     "value": 0.01741358598678078
     },
     "/other_shape/effective_mass_kg": {
      "rel_tol": 1e-07,
@@ -1884,23 +1884,23 @@
     },
     "/other_shape/frequency_difference_pct": {
      "rel_tol": 1e-07,
-     "value": 0.0014633295858823558
+     "value": 0.0014633295972510396
     },
     "/other_shape/oc_frequency_Hz": {
      "rel_tol": 1e-07,
-     "value": 24.797486853722088
+     "value": 24.79748685372396
     },
     "/other_shape/sc_frequency_Hz": {
      "rel_tol": 1e-07,
-     "value": 24.58435974494877
+     "value": 24.584359744950653
     },
     "/other_shape/stiffness_N_per_m": {
      "rel_tol": 1e-07,
-     "value": 421.0154774762449
+     "value": 421.01547747630934
     },
     "/other_shape/theta_N_per_V": {
      "rel_tol": 1e-07,
-     "value": 0.00027622178227217363
+     "value": 0.00027622178227217824
     },
     "/patches/PZT_top/capacitance_F": {
      "rel_tol": 1e-07,
@@ -1936,11 +1936,11 @@
     },
     "/patches/PZT_top/strain_per_mm": {
      "rel_tol": 1e-07,
-     "value": 0.00037704556120529226
+     "value": 0.00037704556120532267
     },
     "/patches/PZT_top/theta_N_per_V": {
      "rel_tol": 1e-07,
-     "value": 0.0002754773006607519
+     "value": 0.0002754773006607649
     },
     "/patches/PZT_top/thickness_mm": {
      "rel_tol": 1e-07,
@@ -1948,11 +1948,11 @@
     },
     "/scene/drawn_swing_mm": {
      "rel_tol": 1e-07,
-     "value": 3.8140877519979655
+     "value": 3.8140877519979317
     },
     "/scene/legend_max_ue": {
      "rel_tol": 1e-07,
-     "value": 1438.0848569383045
+     "value": 1438.0848569384077
     },
     "/scene/triangles": {
      "rel_tol": 1e-07,
@@ -1996,15 +1996,15 @@
     },
     "/sections/S2/to_mm": {
      "rel_tol": 1e-07,
-     "value": 38.140877519979654
+     "value": 38.14087751997931
     },
     "beam_mass_kg": {
      "rel_tol": 1e-07,
-     "value": 0.0013036767296313572
+     "value": 0.0013036767296313464
     },
     "beam_share_kg": {
      "rel_tol": 1e-07,
-     "value": 0.0001613965298511696
+     "value": 0.00016139652985115385
     },
     "capacitance_F": {
      "rel_tol": 1e-07,
@@ -2012,57 +2012,57 @@
     },
     "coupling_k2": {
      "rel_tol": 1e-07,
-     "value": 0.017319336295178095
+     "value": 0.01731933629518093
     },
     "effective_mass_kg": {
      "rel_tol": 1e-07,
-     "value": 0.01764598848356166
+     "value": 0.017645988483561748
     },
     "forcing_mass_kg": {
      "rel_tol": 1e-07,
-     "value": 0.01750781038855442
+     "value": 0.01750781038855441
     },
     "forcing_ratio": {
      "rel_tol": 1e-07,
-     "value": 0.9921694330053563
+     "value": 0.9921694330053509
     },
     "frequency_split_pct": {
      "rel_tol": 1e-07,
-     "value": 0.8622494442384498
+     "value": 0.8622494442386053
     },
     "length_m": {
      "rel_tol": 1e-07,
-     "value": 0.03814087751997965
+     "value": 0.03814087751997931
     },
     "oc_frequency_Hz": {
      "rel_tol": 1e-07,
-     "value": 24.79597540337499
+     "value": 24.795975403374104
     },
     "ok": {
      "equals": true
     },
     "patch_strain_per_mm": {
      "rel_tol": 1e-07,
-     "value": 0.00037704556120529226
+     "value": 0.00037704556120532267
     },
     "sc_frequency_Hz": {
      "rel_tol": 1e-07,
-     "value": 24.58400000000338
+     "value": 24.584000000002465
     },
     "second_mode_Hz": {
      "rel_tol": 1e-07,
-     "value": 376.2984386077893
+     "value": 376.2984386077962
     },
     "shape": {
      "equals": "mode"
     },
     "static_stiffness_N_per_m": {
      "rel_tol": 1e-07,
-     "value": 421.01547747626427
+     "value": 421.01547747627455
     },
     "stiffness_N_per_m": {
      "rel_tol": 1e-07,
-     "value": 421.0278483757291
+     "value": 421.02784837569993
     },
     "stress_bare_peak_at_mm": {
      "rel_tol": 1e-07,
@@ -2074,15 +2074,15 @@
     },
     "stress_per_mm_MPa": {
      "rel_tol": 1e-07,
-     "value": 53.798392396965646
+     "value": 53.7983923970323
     },
     "stress_per_mm_bare_MPa": {
      "rel_tol": 1e-07,
-     "value": 69.46146209717396
+     "value": 69.46146209717955
     },
     "theta_N_per_V": {
      "rel_tol": 1e-07,
-     "value": 0.0002754773006607519
+     "value": 0.0002754773006607649
     },
     "tip_mass_kg": {
      "rel_tol": 1e-07,
@@ -2247,15 +2247,15 @@
     },
     "/stats/coupling_k2/max": {
      "rel_tol": 1e-07,
-     "value": 0.017814877761719285
+     "value": 0.017814877761722286
     },
     "/stats/coupling_k2/mean": {
      "rel_tol": 1e-07,
-     "value": 0.017161596363723053
+     "value": 0.017161596363722248
     },
     "/stats/coupling_k2/min": {
      "rel_tol": 1e-07,
-     "value": 0.016538578625032028
+     "value": 0.016538578625032867
     },
     "/stats/coupling_k2/missing": {
      "rel_tol": 1e-07,
@@ -2263,19 +2263,19 @@
     },
     "/stats/coupling_k2/p5": {
      "rel_tol": 1e-07,
-     "value": 0.016764230922078054
+     "value": 0.01676423092207527
     },
     "/stats/coupling_k2/p50": {
      "rel_tol": 1e-07,
-     "value": 0.01713671490717808
+     "value": 0.01713671490717608
     },
     "/stats/coupling_k2/p95": {
      "rel_tol": 1e-07,
-     "value": 0.01759690514203286
+     "value": 0.01759690514204314
     },
     "/stats/coupling_k2/sd": {
      "rel_tol": 1e-07,
-     "value": 0.0002613104747217285
+     "value": 0.0002613104747213733
     },
     "/stats/sc_frequency_Hz/count": {
      "rel_tol": 1e-07,
@@ -2283,15 +2283,15 @@
     },
     "/stats/sc_frequency_Hz/max": {
      "rel_tol": 1e-07,
-     "value": 26.95622159026957
+     "value": 26.956221590267464
     },
     "/stats/sc_frequency_Hz/mean": {
      "rel_tol": 1e-07,
-     "value": 24.498088701751385
+     "value": 24.49808870175191
     },
     "/stats/sc_frequency_Hz/min": {
      "rel_tol": 1e-07,
-     "value": 22.142607638708455
+     "value": 22.142607638708064
     },
     "/stats/sc_frequency_Hz/missing": {
      "rel_tol": 1e-07,
@@ -2299,19 +2299,19 @@
     },
     "/stats/sc_frequency_Hz/p5": {
      "rel_tol": 1e-07,
-     "value": 23.12536972576315
+     "value": 23.12536972576171
     },
     "/stats/sc_frequency_Hz/p50": {
      "rel_tol": 1e-07,
-     "value": 24.52595551399077
+     "value": 24.5259555139884
     },
     "/stats/sc_frequency_Hz/p95": {
      "rel_tol": 1e-07,
-     "value": 25.966972467428224
+     "value": 25.96697246743003
     },
     "/stats/sc_frequency_Hz/sd": {
      "rel_tol": 1e-07,
-     "value": 0.8726570218592058
+     "value": 0.8726570218590497
     },
     "/stats/stress_per_mm_bare_MPa/count": {
      "rel_tol": 1e-07,
@@ -2319,15 +2319,15 @@
     },
     "/stats/stress_per_mm_bare_MPa/max": {
      "rel_tol": 1e-07,
-     "value": 73.50502533359246
+     "value": 73.50502533359243
     },
     "/stats/stress_per_mm_bare_MPa/mean": {
      "rel_tol": 1e-07,
-     "value": 69.14023704233632
+     "value": 69.14023704233593
     },
     "/stats/stress_per_mm_bare_MPa/min": {
      "rel_tol": 1e-07,
-     "value": 65.00030738696063
+     "value": 65.00030738696094
     },
     "/stats/stress_per_mm_bare_MPa/missing": {
      "rel_tol": 1e-07,
@@ -2335,19 +2335,19 @@
     },
     "/stats/stress_per_mm_bare_MPa/p5": {
      "rel_tol": 1e-07,
-     "value": 66.54295689108343
+     "value": 66.54295689107978
     },
     "/stats/stress_per_mm_bare_MPa/p50": {
      "rel_tol": 1e-07,
-     "value": 69.13741200056862
+     "value": 69.13741200056826
     },
     "/stats/stress_per_mm_bare_MPa/p95": {
      "rel_tol": 1e-07,
-     "value": 72.03060625916326
+     "value": 72.03060625915865
     },
     "/stats/stress_per_mm_bare_MPa/sd": {
      "rel_tol": 1e-07,
-     "value": 1.6420524728288022
+     "value": 1.642052472829152
     },
     "completed": {
      "rel_tol": 1e-07,
@@ -2372,7 +2372,7 @@
      "bond_density_kg_per_m3": 1200,
      "bond_thickness_m": 0,
      "elements": 240,
-     "length_m": 0.03814087751997965,
+     "length_m": 0.03814087751997931,
      "patches": [
       {
        "face": "top",
@@ -2594,19 +2594,19 @@
    "readings": {
     "alternating_MPa": {
      "rel_tol": 1e-09,
-     "value": 83.35375451660876
+     "value": 83.35375451661545
     },
     "gerber_factor": {
      "rel_tol": 1e-09,
-     "value": 4.587274367177547
+     "value": 4.587274367177179
     },
     "goodman_factor": {
      "rel_tol": 1e-09,
-     "value": 4.587274367177547
+     "value": 4.587274367177179
     },
     "governing_factor": {
      "rel_tol": 1e-09,
-     "value": 4.587274367177547
+     "value": 4.587274367177179
     },
     "governing_rule": {
      "equals": "goodman"
@@ -2620,7 +2620,7 @@
     },
     "peak_stress_MPa": {
      "rel_tol": 1e-09,
-     "value": 83.35375451660876
+     "value": 83.35375451661545
     },
     "required_factor": {
      "rel_tol": 1e-09,
@@ -2628,11 +2628,11 @@
     },
     "soderberg_factor": {
      "rel_tol": 1e-09,
-     "value": 4.587274367177547
+     "value": 4.587274367177179
     },
     "yield_factor": {
      "rel_tol": 1e-09,
-     "value": 19.19529611208083
+     "value": 19.195296112079287
     }
    }
   },
@@ -2750,43 +2750,43 @@
    "readings": {
     "/energy_balance/dissipated_J": {
      "rel_tol": 1e-09,
-     "value": 1.4789482404510733e-05
+     "value": 1.4789482405124524e-05
     },
     "/energy_balance/error": {
-     "rel_tol": 1e-09,
-     "value": 6.401049218956015e-10
+     "max": 1e-06,
+     "min": -1e-06
     },
     "/energy_balance/source_J": {
      "rel_tol": 1e-09,
-     "value": 1.4936815974744323e-05
+     "value": 1.493681597535706e-05
     },
     "/energy_balance/stored_change_J": {
      "rel_tol": 1e-09,
-     "value": 1.473335606724601e-07
+     "value": 1.473335606725021e-07
     },
     "/figures/p_source/value": {
      "rel_tol": 1e-09,
-     "value": -0.00010260182287181464
+     "value": -0.0001026018228757901
     },
     "/figures/p_store/value": {
      "rel_tol": 1e-09,
-     "value": 9.34977140106565e-05
+     "value": 9.349771401425587e-05
     },
     "/figures/v_patch_peak/value": {
      "rel_tol": 1e-09,
-     "value": 5.4952105568551195
+     "value": 5.495210556856728
     },
     "/measures/p_source": {
      "rel_tol": 1e-09,
-     "value": -0.00010260182287181464
+     "value": -0.0001026018228757901
     },
     "/measures/p_store": {
      "rel_tol": 1e-09,
-     "value": 9.34977140106565e-05
+     "value": 9.349771401425587e-05
     },
     "/measures/v_patch_peak": {
      "rel_tol": 1e-09,
-     "value": 5.4952105568551195
+     "value": 5.495210556856728
     },
     "/parts/Cp/value": {
      "rel_tol": 1e-09,
@@ -2819,8 +2819,8 @@
      "value": 1.6215997081120523
     },
     "energy_balance_error": {
-     "rel_tol": 1e-09,
-     "value": 6.401049218956015e-10
+     "max": 1e-06,
+     "min": -1e-06
     },
     "points": {
      "rel_tol": 1e-09,
@@ -2876,15 +2876,15 @@
     },
     "/stats/measures.p_source/max": {
      "rel_tol": 1e-09,
-     "value": -8.849244231058709e-05
+     "value": -8.849244231384548e-05
     },
     "/stats/measures.p_source/mean": {
      "rel_tol": 1e-09,
-     "value": -0.00012658771470521566
+     "value": -0.00012658771471364618
     },
     "/stats/measures.p_source/min": {
      "rel_tol": 1e-09,
-     "value": -0.00014409295050913946
+     "value": -0.00014409295051742696
     },
     "/stats/measures.p_source/missing": {
      "rel_tol": 1e-09,
@@ -2892,19 +2892,19 @@
     },
     "/stats/measures.p_source/p5": {
      "rel_tol": 1e-09,
-     "value": -0.00014397002548909645
+     "value": -0.00014397002549770786
     },
     "/stats/measures.p_source/p50": {
      "rel_tol": 1e-09,
-     "value": -0.00013485451212218378
+     "value": -0.00013485451213047383
     },
     "/stats/measures.p_source/p95": {
      "rel_tol": 1e-09,
-     "value": -9.326354154672367e-05
+     "value": -9.326354155450497e-05
     },
     "/stats/measures.p_source/sd": {
      "rel_tol": 1e-09,
-     "value": 1.9967982381208564e-05
+     "value": 1.996798238183689e-05
     },
     "/stats/measures.p_store/count": {
      "rel_tol": 1e-09,
@@ -2912,15 +2912,15 @@
     },
     "/stats/measures.p_store/max": {
      "rel_tol": 1e-09,
-     "value": 0.00013806587598101544
+     "value": 0.00013806587598965407
     },
     "/stats/measures.p_store/mean": {
      "rel_tol": 1e-09,
-     "value": 0.00012043865284482539
+     "value": 0.00012043865285288485
     },
     "/stats/measures.p_store/min": {
      "rel_tol": 1e-09,
-     "value": 7.89097801131909e-05
+     "value": 7.890978011607127e-05
     },
     "/stats/measures.p_store/missing": {
      "rel_tol": 1e-09,
@@ -2928,19 +2928,19 @@
     },
     "/stats/measures.p_store/p5": {
      "rel_tol": 1e-09,
-     "value": 8.666051416009445e-05
+     "value": 8.666051416750581e-05
     },
     "/stats/measures.p_store/p50": {
      "rel_tol": 1e-09,
-     "value": 0.00012861738626287073
+     "value": 0.00012861738627078517
     },
     "/stats/measures.p_store/p95": {
      "rel_tol": 1e-09,
-     "value": 0.00013797501510661445
+     "value": 0.0001379750151149285
     },
     "/stats/measures.p_store/sd": {
      "rel_tol": 1e-09,
-     "value": 2.0498546438344212e-05
+     "value": 2.0498546439273488e-05
     },
     "/stats/measures.v_patch_peak/count": {
      "rel_tol": 1e-09,
@@ -2948,15 +2948,15 @@
     },
     "/stats/measures.v_patch_peak/max": {
      "rel_tol": 1e-09,
-     "value": 18.484222188168502
+     "value": 18.484222188173582
     },
     "/stats/measures.v_patch_peak/mean": {
      "rel_tol": 1e-09,
-     "value": 11.693371820573319
+     "value": 11.69337182057563
     },
     "/stats/measures.v_patch_peak/min": {
      "rel_tol": 1e-09,
-     "value": 4.495211572317671
+     "value": 4.495211572319294
     },
     "/stats/measures.v_patch_peak/missing": {
      "rel_tol": 1e-09,
@@ -2964,19 +2964,19 @@
     },
     "/stats/measures.v_patch_peak/p5": {
      "rel_tol": 1e-09,
-     "value": 5.395210658394984
+     "value": 5.395210658396605
     },
     "/stats/measures.v_patch_peak/p50": {
      "rel_tol": 1e-09,
-     "value": 11.995134144803353
+     "value": 11.995134144805075
     },
     "/stats/measures.v_patch_peak/p95": {
      "rel_tol": 1e-09,
-     "value": 17.586936521290564
+     "value": 17.586936521294927
     },
     "/stats/measures.v_patch_peak/sd": {
      "rel_tol": 1e-09,
-     "value": 4.363885169300316
+     "value": 4.363885169301234
     },
     "completed": {
      "rel_tol": 1e-09,
@@ -3092,9 +3092,9 @@
       "Cp": 1.0407096216631457e-08,
       "Ip": "theta * 2 * pi * f * X",
       "Vs": 5,
-      "X": 0.0008880835725563573,
+      "X": 0.0008880835725828261,
       "f": 24.667,
-      "theta": 0.0002754773006607519
+      "theta": 0.0002754773006607649
      },
      "timeout_s": 3000,
      "title": "HV-2 patch, BAS70 bridge, store held at Vs (nom_BAS70)"
@@ -3242,43 +3242,43 @@
    "readings": {
     "/energy_balance/dissipated_J": {
      "rel_tol": 1e-09,
-     "value": 9.656940578742497e-06
+     "value": 9.656940580864287e-06
     },
     "/energy_balance/error": {
-     "rel_tol": 1e-09,
-     "value": 7.405870205095854e-10
+     "max": 1e-06,
+     "min": -1e-06
     },
     "/energy_balance/source_J": {
      "rel_tol": 1e-09,
-     "value": 9.803811431029018e-06
+     "value": 9.803811433151073e-06
     },
     "/energy_balance/stored_change_J": {
      "rel_tol": 1e-09,
-     "value": 1.4687084502594606e-07
+     "value": 1.4687084502615972e-07
     },
     "/figures/p_source/value": {
      "rel_tol": 1e-09,
-     "value": -6.807920736066118e-05
+     "value": -6.807920737471245e-05
     },
     "/figures/p_store/value": {
      "rel_tol": 1e-09,
-     "value": 6.221110053364051e-05
+     "value": 6.221110054639916e-05
     },
     "/figures/v_patch_peak/value": {
      "rel_tol": 1e-09,
-     "value": 5.478773852294462
+     "value": 5.478773852302197
     },
     "/measures/p_source": {
      "rel_tol": 1e-09,
-     "value": -6.807920736066118e-05
+     "value": -6.807920737471245e-05
     },
     "/measures/p_store": {
      "rel_tol": 1e-09,
-     "value": 6.221110053364051e-05
+     "value": 6.221110054639916e-05
     },
     "/measures/v_patch_peak": {
      "rel_tol": 1e-09,
-     "value": 5.478773852294462
+     "value": 5.478773852302197
     },
     "/parts/Cp/value": {
      "rel_tol": 1e-09,
@@ -3311,8 +3311,8 @@
      "value": 1.6412949817405935
     },
     "energy_balance_error": {
-     "rel_tol": 1e-09,
-     "value": 7.405870205095854e-10
+     "max": 1e-06,
+     "min": -1e-06
     },
     "points": {
      "rel_tol": 1e-09,
@@ -3368,15 +3368,15 @@
     },
     "/stats/measures.p_source/max": {
      "rel_tol": 1e-09,
-     "value": -5.020936840596226e-05
+     "value": -5.020936841492036e-05
     },
     "/stats/measures.p_source/mean": {
      "rel_tol": 1e-09,
-     "value": -7.036094359754306e-05
+     "value": -7.036094361696508e-05
     },
     "/stats/measures.p_source/min": {
      "rel_tol": 1e-09,
-     "value": -7.965129654855755e-05
+     "value": -7.965129657024507e-05
     },
     "/stats/measures.p_source/missing": {
      "rel_tol": 1e-09,
@@ -3384,19 +3384,19 @@
     },
     "/stats/measures.p_source/p5": {
      "rel_tol": 1e-09,
-     "value": -7.957100411045038e-05
+     "value": -7.957100413315508e-05
     },
     "/stats/measures.p_source/p50": {
      "rel_tol": 1e-09,
-     "value": -7.396646785483872e-05
+     "value": -7.396646787143554e-05
     },
     "/stats/measures.p_source/p95": {
      "rel_tol": 1e-09,
-     "value": -5.4189884553056994e-05
+     "value": -5.418988456303387e-05
     },
     "/stats/measures.p_source/sd": {
      "rel_tol": 1e-09,
-     "value": 1.0084307338244718e-05
+     "value": 1.0084307342720701e-05
     },
     "/stats/measures.p_store/count": {
      "rel_tol": 1e-09,
@@ -3404,15 +3404,15 @@
     },
     "/stats/measures.p_store/max": {
      "rel_tol": 1e-09,
-     "value": 7.542694151049533e-05
+     "value": 7.542694153345865e-05
     },
     "/stats/measures.p_store/mean": {
      "rel_tol": 1e-09,
-     "value": 6.546400995883094e-05
+     "value": 6.546400997697538e-05
     },
     "/stats/measures.p_store/min": {
      "rel_tol": 1e-09,
-     "value": 4.341988910855522e-05
+     "value": 4.3419889116210593e-05
     },
     "/stats/measures.p_store/missing": {
      "rel_tol": 1e-09,
@@ -3420,19 +3420,19 @@
     },
     "/stats/measures.p_store/p5": {
      "rel_tol": 1e-09,
-     "value": 4.758429462860388e-05
+     "value": 4.758429463728001e-05
     },
     "/stats/measures.p_store/p50": {
      "rel_tol": 1e-09,
-     "value": 6.856064679984695e-05
+     "value": 6.856064681515818e-05
     },
     "/stats/measures.p_store/p95": {
      "rel_tol": 1e-09,
-     "value": 7.532352990205157e-05
+     "value": 7.532352992399407e-05
     },
     "/stats/measures.p_store/sd": {
      "rel_tol": 1e-09,
-     "value": 1.0949011786728779e-05
+     "value": 1.0949011791781859e-05
     },
     "/stats/measures.v_patch_peak/count": {
      "rel_tol": 1e-09,
@@ -3440,15 +3440,15 @@
     },
     "/stats/measures.v_patch_peak/max": {
      "rel_tol": 1e-09,
-     "value": 12.47329697670233
+     "value": 12.473296976713494
     },
     "/stats/measures.v_patch_peak/mean": {
      "rel_tol": 1e-09,
-     "value": 7.589122831503896
+     "value": 7.589122831512224
     },
     "/stats/measures.v_patch_peak/min": {
      "rel_tol": 1e-09,
-     "value": 3.4787765843345295
+     "value": 3.4787765843422536
     },
     "/stats/measures.v_patch_peak/missing": {
      "rel_tol": 1e-09,
@@ -3456,19 +3456,19 @@
     },
     "/stats/measures.v_patch_peak/p5": {
      "rel_tol": 1e-09,
-     "value": 3.8787760379283713
+     "value": 3.878776037936099
     },
     "/stats/measures.v_patch_peak/p50": {
      "rel_tol": 1e-09,
-     "value": 7.478771120175129
+     "value": 7.478771120182867
     },
     "/stats/measures.v_patch_peak/p95": {
      "rel_tol": 1e-09,
-     "value": 11.675029777836974
+     "value": 11.675029777847316
     },
     "/stats/measures.v_patch_peak/sd": {
      "rel_tol": 1e-09,
-     "value": 2.9331687732870537
+     "value": 2.933168773287985
     },
     "completed": {
      "rel_tol": 1e-09,
@@ -3584,9 +3584,9 @@
       "Cp": 1.0407096216631457e-08,
       "Ip": "theta * 2 * pi * f * X",
       "Vs": 5,
-      "X": 0.0006631121949324001,
+      "X": 0.0006631121950275388,
       "f": 24.371,
-      "theta": 0.0002754773006607519
+      "theta": 0.0002754773006607649
      },
      "timeout_s": 3000,
      "title": "HV-2 patch, BAS70 bridge, store held at Vs (slow_BAS70)"
@@ -3733,43 +3733,43 @@
    "readings": {
     "/energy_balance/dissipated_J": {
      "rel_tol": 1e-09,
-     "value": 5.255553641534523e-06
+     "value": 5.255553641575667e-06
     },
     "/energy_balance/error": {
-     "rel_tol": 1e-09,
-     "value": 9.521696265567613e-10
+     "max": 1e-06,
+     "min": -1e-06
     },
     "/energy_balance/source_J": {
      "rel_tol": 1e-09,
-     "value": 5.401893397535419e-06
+     "value": 5.401893397576802e-06
     },
     "/energy_balance/stored_change_J": {
      "rel_tol": 1e-09,
-     "value": 1.4633975085737775e-07
+     "value": 1.4633975085738612e-07
     },
     "/figures/p_source/value": {
      "rel_tol": 1e-09,
-     "value": -3.831430326319973e-05
+     "value": -3.831430326348526e-05
     },
     "/figures/p_store/value": {
      "rel_tol": 1e-09,
-     "value": 3.512737258738823e-05
+     "value": 3.512737258764837e-05
     },
     "/figures/v_patch_peak/value": {
      "rel_tol": 1e-09,
-     "value": 5.459272831436332
+     "value": 5.459272831436553
     },
     "/measures/p_source": {
      "rel_tol": 1e-09,
-     "value": -3.831430326319973e-05
+     "value": -3.831430326348526e-05
     },
     "/measures/p_store": {
      "rel_tol": 1e-09,
-     "value": 3.512737258738823e-05
+     "value": 3.512737258764837e-05
     },
     "/measures/v_patch_peak": {
      "rel_tol": 1e-09,
-     "value": 5.459272831436332
+     "value": 5.459272831436553
     },
     "/parts/Cp/value": {
      "rel_tol": 1e-09,
@@ -3802,8 +3802,8 @@
      "value": 1.6412949817405935
     },
     "energy_balance_error": {
-     "rel_tol": 1e-09,
-     "value": 9.521696265567613e-10
+     "max": 1e-06,
+     "min": -1e-06
     },
     "points": {
      "rel_tol": 1e-09,
@@ -3859,15 +3859,15 @@
     },
     "/stats/measures.p_source/max": {
      "rel_tol": 1e-09,
-     "value": -2.4668022298713198e-05
+     "value": -2.4668022298843116e-05
     },
     "/stats/measures.p_source/mean": {
      "rel_tol": 1e-09,
-     "value": -3.348631073320862e-05
+     "value": -3.348631073351991e-05
     },
     "/stats/measures.p_source/min": {
      "rel_tol": 1e-09,
-     "value": -3.880164895221792e-05
+     "value": -3.880164895255554e-05
     },
     "/stats/measures.p_source/missing": {
      "rel_tol": 1e-09,
@@ -3875,19 +3875,19 @@
     },
     "/stats/measures.p_source/p5": {
      "rel_tol": 1e-09,
-     "value": -3.863107796106155e-05
+     "value": -3.8631077961380946e-05
     },
     "/stats/measures.p_source/p50": {
      "rel_tol": 1e-09,
-     "value": -3.474604040192346e-05
+     "value": -3.474604040226105e-05
     },
     "/stats/measures.p_source/p95": {
      "rel_tol": 1e-09,
-     "value": -2.5870484435342455e-05
+     "value": -2.587048443559899e-05
     },
     "/stats/measures.p_source/sd": {
      "rel_tol": 1e-09,
-     "value": 5.112106922216219e-06
+     "value": 5.112106922246352e-06
     },
     "/stats/measures.p_store/count": {
      "rel_tol": 1e-09,
@@ -3895,15 +3895,15 @@
     },
     "/stats/measures.p_store/max": {
      "rel_tol": 1e-09,
-     "value": 3.606098048073814e-05
+     "value": 3.606098048105045e-05
     },
     "/stats/measures.p_store/mean": {
      "rel_tol": 1e-09,
-     "value": 3.0518704500744954e-05
+     "value": 3.051870450103156e-05
     },
     "/stats/measures.p_store/min": {
      "rel_tol": 1e-09,
-     "value": 2.0143801380833146e-05
+     "value": 2.014380138093721e-05
     },
     "/stats/measures.p_store/missing": {
      "rel_tol": 1e-09,
@@ -3911,19 +3911,19 @@
     },
     "/stats/measures.p_store/p5": {
      "rel_tol": 1e-09,
-     "value": 2.243227931924105e-05
+     "value": 2.243227931947316e-05
     },
     "/stats/measures.p_store/p50": {
      "rel_tol": 1e-09,
-     "value": 3.200082630330364e-05
+     "value": 3.2000826303616525e-05
     },
     "/stats/measures.p_store/p95": {
      "rel_tol": 1e-09,
-     "value": 3.573421771806567e-05
+     "value": 3.573421771835972e-05
     },
     "/stats/measures.p_store/sd": {
      "rel_tol": 1e-09,
-     "value": 5.473899959629286e-06
+     "value": 5.473899959682399e-06
     },
     "/stats/measures.v_patch_peak/count": {
      "rel_tol": 1e-09,
@@ -3931,15 +3931,15 @@
     },
     "/stats/measures.v_patch_peak/max": {
      "rel_tol": 1e-09,
-     "value": 9.449307806283695
+     "value": 9.449307806284168
     },
     "/stats/measures.v_patch_peak/mean": {
      "rel_tol": 1e-09,
-     "value": 5.957244775333518
+     "value": 5.957244775333804
     },
     "/stats/measures.v_patch_peak/min": {
      "rel_tol": 1e-09,
-     "value": 2.4592786867194296
+     "value": 2.459278686719652
     },
     "/stats/measures.v_patch_peak/missing": {
      "rel_tol": 1e-09,
@@ -3947,19 +3947,19 @@
     },
     "/stats/measures.v_patch_peak/p5": {
      "rel_tol": 1e-09,
-     "value": 2.809278003633213
+     "value": 2.809278003633437
     },
     "/stats/measures.v_patch_peak/p50": {
      "rel_tol": 1e-09,
-     "value": 5.95919293701486
+     "value": 5.9591929370150885
     },
     "/stats/measures.v_patch_peak/p95": {
      "rel_tol": 1e-09,
-     "value": 9.10119222971647
+     "value": 9.101192229716919
     },
     "/stats/measures.v_patch_peak/sd": {
      "rel_tol": 1e-09,
-     "value": 2.4466482166403756
+     "value": 2.4466482166404595
     },
     "completed": {
      "rel_tol": 1e-09,
@@ -4075,9 +4075,9 @@
       "Cp": 1.0407096216631457e-08,
       "Ip": "theta * 2 * pi * f * X",
       "Vs": 5,
-      "X": 0.0004610282592226929,
+      "X": 0.00046102825922461567,
       "f": 24.371,
-      "theta": 0.0002754773006607519
+      "theta": 0.0002754773006607649
      },
      "timeout_s": 3000,
      "title": "HV-2 patch, BAS70 bridge, store held at Vs (worst_BAS70)"

@@ -1,7 +1,10 @@
 #!/bin/sh
-# Checks that no compiled instrument still asks the operating system for a maths function.
+# Checks that no pack instrument (a program built by packs/install.sh, bin/bench-*) still asks the
+# operating system for a maths function.
 #   sh tools/check_maths.sh [instruments folder]
-# Every instrument links crates/portable-math, which answers sin, exp, pow and the rest with the
+# It does not look at instruments built from their own source package (steam_if97, heat_exchanger):
+# those do not link crates/portable-math and use the system's maths library.
+# Every pack instrument links crates/portable-math, which answers sin, exp, pow and the rest with the
 # same code on every machine. A program that still has one of those names undefined would take it
 # from this machine's own maths library, and its readings would differ from another machine's in
 # the last digit. Exit 1 names each such program.
@@ -18,5 +21,5 @@ for b in "$DIR"/*/bin/bench-*; do
   u=$($LIST "$b" 2>/dev/null | awk '{print $NF}' | sed -e 's/@.*//' -e 's/^_//' | grep -E "^($NAMES)f?$" | tr '\n' ' ' || true)
   if [ -n "$u" ]; then echo "$b still takes from the system maths library: $u"; bad=1; fi
 done
-[ "$bad" = 0 ] && echo "check_maths: $n programs, none takes maths from the operating system"
+[ "$bad" = 0 ] && echo "check_maths: $n pack programs, none takes maths from the operating system"
 exit $bad

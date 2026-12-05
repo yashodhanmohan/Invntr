@@ -84,8 +84,8 @@ The program does not ask the binary for its version. The reading `simulator` is 
 
 ## What it does not cover
 
-- **No time limit.** The program waits for ngspice to finish and sets no limit of its own. The
-  manifest sets a run timeout of 3600 s.
+- **Time limit.** ngspice gets `timeout_s` of wall time (default 3000 s) and is stopped when it
+  runs out; the run then fails and says so. The manifest's own run timeout is 3600 s.
 - **AC power.** In an AC sweep `p(part)` is the product of the voltage and current phasors. It is
   not average power.
 - **Energy balance** needs every vector saved. It is skipped when `keep: measured` saves only some
@@ -109,4 +109,5 @@ The program does not ask the binary for its version. The reading `simulator` is 
 ## History
 
 An earlier version of this instrument was a Python script using NumPy and matplotlib. It is
-deleted. That version had a `timeout_s` input; this program has none.
+deleted. Its `timeout_s` input was ignored by the first Rust version (0.1.1); since 0.1.2 the
+program enforces it.

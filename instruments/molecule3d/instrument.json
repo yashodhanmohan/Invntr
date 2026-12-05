@@ -99,7 +99,7 @@
    }
   },
   {
-   "name": "ethene: C=C 1.339 \u00c5, within 0.02 \u00c5 (experimental gas-phase value, NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov)); 6 atoms with hydrogens",
+   "name": "ethene: C=C 1.339 \u00c5, within 0.02 \u00c5 (NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov), experimental geometry; its source: Herzberg 1966); 6 atoms with hydrogens",
    "inputs": {
     "smiles": "C=C ethene"
    },
@@ -118,7 +118,7 @@
    }
   },
   {
-   "name": "ethyne: C\u2261C 1.203 \u00c5, within 0.02 \u00c5 (experimental gas-phase value, NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov)); 4 atoms with hydrogens",
+   "name": "ethyne: C\u2261C 1.203 \u00c5, within 0.02 \u00c5 (NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov), experimental geometry; its source: Kuchitsu 1998); 4 atoms with hydrogens",
    "inputs": {
     "smiles": "C#C ethyne"
    },
@@ -137,7 +137,7 @@
    }
   },
   {
-   "name": "methanol: C-O 1.427 \u00c5, within 0.02 \u00c5 (experimental gas-phase value, NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov)); 6 atoms with hydrogens",
+   "name": "methanol: C-O 1.427 \u00c5, within 0.02 \u00c5 (NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov), experimental geometry; its source: Venkateswarlu and Gordy, J. Chem. Phys. 23 (1955) 1200); 6 atoms with hydrogens",
    "inputs": {
     "smiles": "CO methanol"
    },
@@ -156,7 +156,7 @@
    }
   },
   {
-   "name": "cyclohexane is a chair, not flat: with C-C $r = 1.536$ \u00c5 (experimental gas-phase value, NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov)) and C-C-C angles $\\theta$ between 109.5\u00b0 and 112\u00b0, the carbons sit $h = r\\sqrt{(1/2 + \\cos\\theta)/6}$ = 0.23 to 0.26 \u00c5 above and below their mean plane, so the RMS distance from it is the same",
+   "name": "cyclohexane is a chair, not flat: with the published C-C $r = 1.530$ \u00c5 and C-C-C angle $\\theta = 111.28$\u00b0 (NIST Computational Chemistry Comparison and Benchmark Database (cccbdb.nist.gov), experimental geometry; its source: Kuchitsu 1998), the carbons sit $h = r\\sqrt{(1/2 + \\cos\\theta)/6} = 0.231$ \u00c5 above and below their mean plane, and that is also their RMS distance from it. Both lengths within 0.02 \u00c5",
    "inputs": {
     "smiles": "C1CCCCC1 cyclohexane"
    },
@@ -165,16 +165,16 @@
      "equals": 18
     },
     "planarity_rms": {
-     "min": 0.22,
-     "max": 0.27
+     "min": 0.211,
+     "max": 0.251
     },
     "heavy_bond_min": {
-     "min": 1.516,
-     "max": 1.556
+     "min": 1.51,
+     "max": 1.55
     },
     "heavy_bond_max": {
-     "min": 1.516,
-     "max": 1.556
+     "min": 1.51,
+     "max": 1.55
     }
    }
   }

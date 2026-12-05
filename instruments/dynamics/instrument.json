@@ -403,13 +403,6 @@
   }
  },
  "replay_rel_tol": 1e-09,
- "agreement": {
-  "near_zero": {
-   "energy_balance_error": 1e-06,
-   "mean_offset_mm": 1e-06,
-   "log_decrement": 1e-09
-  }
- },
  "present": {
   "title": "Shaken mass",
   "verdict": {

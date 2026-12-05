@@ -117,8 +117,10 @@ in (a fit, an integrator, a search) can turn that last digit into the sixth. Two
    `libm` crate, pinned to one version. In an instrument of your own, depend on `libm = "=0.2.15"` and
    call `libm::sin(x)`, `libm::pow(x, y)` in place of `x.sin()`, `x.powf(y)`.
 
-`sh tools/check_maths.sh` checks that no compiled instrument here still takes a maths function from the
-operating system.
+`sh tools/check_maths.sh` checks that no pack instrument here (the 105 built by `packs/install.sh`) still
+takes a maths function from the operating system. Two instruments are built from their own source package
+and still use the system's library: `steam_if97` and `heat_exchanger`. They have no loop that feeds a
+result back in, and agreed on 180 nudged runs between the two machines.
 
 Packages carry source only: Rust with its `Cargo.lock` (libraries from crates.io, checked by
 checksum, built with no network) or Python. Math in descriptions is written as `$…$` TeX.

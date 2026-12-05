@@ -1323,12 +1323,39 @@ fn main() {
     if !ngspice.exists() {
         fail("ngspice is not installed", Some("run sh instruments/circuit/install.sh once"));
     }
-    let proc = Command::new(&ngspice)
+    // ngspice gets `timeout_s` of wall time and is stopped when that runs out. What it prints goes
+    // to two files, not to pipes: a long run prints more than a pipe holds.
+    let limit_s = req.f64("timeout_s").unwrap_or(3000.0);
+    if !(limit_s > 0.0) {
+        fail("timeout_s must be above 0", None);
+    }
+    let said = |name: &str| std::fs::File::create(name).unwrap_or_else(|e| fail(&format!("cannot write {name}: {e}"), None));
+    let mut child = Command::new(&ngspice)
         .args(["-n", "-b", "out/deck.cir"])
         .env("SPICE_ASCIIRAWFILE", "0")
-        .output()
+        .stdout(said("ngspice.stdout"))
+        .stderr(said("ngspice.stderr"))
+        .spawn()
         .unwrap_or_else(|e| fail(&format!("failed to run ngspice: {e}"), None));
-    let log = format!("{}{}", String::from_utf8_lossy(&proc.stdout), String::from_utf8_lossy(&proc.stderr));
+    let started = std::time::Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) => {}
+            Err(e) => fail(&format!("failed to wait for ngspice: {e}"), None),
+        }
+        if started.elapsed().as_secs_f64() > limit_s {
+            let _ = child.kill();
+            let _ = child.wait();
+            fail(
+                &format!("ngspice was stopped: it ran longer than timeout_s = {limit_s} s"),
+                Some("raise timeout_s, shorten analysis.duration_s, or give a larger step"),
+            );
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let read = |name: &str| std::fs::read(name).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+    let log = format!("{}{}", read("ngspice.stdout"), read("ngspice.stderr"));
     let _ = std::fs::write("ngspice.log", &log);
     let aborted = log.contains("simulation(s) aborted") || log.contains("Timestep too small");
     if !Path::new("sim.raw").exists() || aborted {
