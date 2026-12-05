@@ -63,12 +63,27 @@ target/release/invntr run beam support=cantilever load=point_end P=2000 length=1
 target/release/invntr journal 5      # the latest records, refused ones included
 target/release/invntr view           # lab/view.html, the lab for a person
 target/release/invntr replay --all   # run every journalled run again and compare
+target/release/invntr recipe run examples/harvester/harvester.json --admit   # a whole design study, run again: 20 steps
 python3 tests/e2e.py target/release/invntr   # the acceptance test, through MCP
 ```
 
 Then give your AI something real: "A 1.5 m steel cantilever takes 2 kN at its tip. How far does
 the tip move? Cite the run." It finds the instrument, checks that it is admitted, runs it and gives
 you the run id.
+
+## Share a study
+
+A journal stays in the lab that made it. What travels is a recipe: one file with a study's steps, their
+inputs as written, which step reads from which, and the readings the author's lab got.
+
+```sh
+invntr recipe save "<study>" study.json    # write a study of your lab as a recipe
+invntr recipe run study.json --admit       # run someone's recipe here; which readings agree, which differ
+```
+
+`examples/harvester/` is one: a vibration harvester for a motor, 20 steps. On macOS every step runs. On
+Linux the steps that need ngspice in a temporary folder, or the macOS-only modelling program, are skipped
+and say so.
 
 ## Share instruments
 
@@ -83,7 +98,13 @@ invntr registry submit instruments/<name>          # propose a new instrument, o
 ```
 
 This repository already ships every instrument the registry started with, so `--replace` swaps the local copy for
-the registry's version; instruments other labs publish install without it. Packages carry source only: Rust with its `Cargo.lock` (libraries from crates.io, checked by
+the registry's version; instruments other labs publish install without it. Other labs rarely share your machine, and the registry counts a version as checked when three households'
+readings agree to nine digits. Before you submit, try a second machine: run `invntr admit <name>` and
+`invntr challenge <name>` on both, then `invntr agree <the other lab's journal.jsonl>`. A reading that
+should be zero and holds only rounding noise is declared in the manifest
+(`"agreement": {"near_zero": {"residual": 1e-9}}`); a reading two machines cannot agree on is a defect.
+
+Packages carry source only: Rust with its `Cargo.lock` (libraries from crates.io, checked by
 checksum, built with no network) or Python. Math in descriptions is written as `$…$` TeX.
 
 ## What is where

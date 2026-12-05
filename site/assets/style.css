@@ -507,3 +507,19 @@ table.cmp tr.total th, table.cmp tr.total td { border-top: 2px solid var(--ink);
 
 /* math between $…$, set by the browser (MathML) */
 math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math; font-size: 1.06em; }
+
+/* The case study's ladder: what is left of the headline number, against the budget. */
+.ladderfig { margin: 0; }
+.ladder { position: relative; margin: 0; padding: 18px 20px 6px; display: grid; gap: 14px; }
+.ladder::before { content: ""; position: absolute; top: 12px; bottom: 0; left: calc(20px + (100% - 40px) * var(--budget) / 100%); border-left: 1px dashed var(--scope-ink, currentColor); opacity: 0.55; }
+.ladder .rung { display: grid; gap: 5px; }
+.ladder dt { font: 12.5px var(--mono); opacity: 0.8; }
+.ladder dd { margin: 0; display: block; max-width: none; }
+.ladder dt { max-width: none; }
+.ladder .val { display: block; margin-top: 5px; }
+.ladder .bar { display: block; height: 14px; min-width: 2px; background: var(--act); }
+.ladder b { font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+.ladder .rid { margin-left: 8px; color: inherit; opacity: 0.7; }
+.ladder-note { margin: 4px 20px 16px; font-size: 0.82rem; opacity: 0.75; }
+.beats pre.cmd { margin: 6px 0 10px; padding: 10px 12px; font: 12.5px var(--mono); border: 1px solid var(--line-strong); white-space: pre-wrap; overflow-wrap: anywhere; }
+.beats pre.cmd code { background: none; padding: 0; }

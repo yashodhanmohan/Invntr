@@ -334,70 +334,66 @@ FLOW = """<svg class="flow" viewBox="0 0 1180 380" role="img" aria-label="You gi
 
 # ------------------------------------------------------------------ the real project
 
-# The lab's study names, as a visitor should read them.
-STUDY_LABELS = {
-    "Patent claim test": "Testing the idea it starts from",
-    "HV-1 motor vibration harvester": "First design",
-    "HV-1-repairs-materials": "Re-check: material and fatigue",
-    "HV-1-repairs-tolerance": "Re-check: manufacturing spread",
-    "HV-1-repairs-dynamics": "Re-check: the full swing",
-    "HV-1-redesign-R0": "Comparing springs",
-    "HV-1 drawings from the solid model": "Drawings of the first design",
-    "HV-2 motor vibration harvester": "Second design",
-}
-
-
 def case_data():
+    """The real project, as `site/record_case.py` recorded it by running its recipe."""
     p = SITE / "data" / "case.json"
     return json.loads(p.read_text()) if p.exists() else None
 
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+PATENT = ('<a href="https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2026149899">WO 2026/149899 A1</a>')
+RECIPE_CMD = "target/release/invntr recipe run examples/harvester/harvester.json --admit"
 
 
-def days(c):
-    """The project's calendar days, e.g. "21 to 23 November 2026"."""
-    a, b = c["totals"]["first_date"], c["totals"]["last_date"]
-    (ya, ma, da), (yb, mb, db) = (int(x) for x in a.split("-")), (int(x) for x in b.split("-"))
+def day(iso):
+    y, m, d = (int(x) for x in iso.split("-"))
+    return f"{d} {MONTHS[m - 1]} {y}"
+
+
+def days(h):
+    """The calendar days the project was first done on, e.g. "21 to 23 November 2026"."""
+    (ya, ma, da), (yb, mb, db) = (tuple(int(x) for x in h[k].split("-")) for k in ("first_date", "last_date"))
     if (ya, ma) == (yb, mb):
         return f"{da} to {db} {MONTHS[mb - 1]} {yb}" if da != db else f"{da} {MONTHS[mb - 1]} {yb}"
     return f"{da} {MONTHS[ma - 1]} {ya} to {db} {MONTHS[mb - 1]} {yb}"
 
 
-def written_during(c):
-    """The instruments the project used that first entered the repository on its own days."""
-    a, b = c["totals"]["first_date"], c["totals"]["last_date"]
-    return [n for n, i in c["instruments"].items() if a <= (i["first_commit"] or "") <= b]
-
-
-def goal(note):
-    """The study's own note, quoted. A patent's number is replaced by what it is, in brackets as an editor would:
-    the number names a third party, and whether to print it is the owner's decision."""
-    return E(re.sub(r"WO\s?\d{4}/?\d{5,6}\s?A\d", "[a published patent application]", note))
-
-
-def cv(c, key, digits=0, unit=" µW"):
-    """One reading of the project, with the run it came from beside it."""
-    r = c["readings"][key]
-    v = r["value"]
-    txt = f"{v:.{digits}f}" if isinstance(v, float) else str(v)
-    return f'<strong>{txt}{unit}</strong> <span class="rid">{E(r["run"])}</span>'
-
-
 def cn(c, key, digits=0):
-    v = c["readings"][key]["value"]
+    v = c["readings"][key]["value"] if key in c["readings"] else c["requirement"][key]
     return f"{v:.{digits}f}" if isinstance(v, float) else str(v)
 
 
+def cv(c, key, digits=0, unit=" µW"):
+    """One reading of the project, with the recipe step it comes from beside it."""
+    return f'<strong>{cn(c, key, digits)}{unit}</strong> <span class="rid">{E(c["readings"][key]["step"])}</span>'
+
+
+def ladder(c):
+    """What is left of the headline number, rung by rung, against the budget."""
+    rungs = [("Into a test resistor, healthy motor", "resistor_uW"), ("Into storage, through a diode bridge", "store_uW"),
+             ("Into storage, motor 1.2 % slow", "store_slow_uW"), ("Into storage, twice the damping and motor slow", "store_worst_uW")]
+    top = c["readings"]["resistor_uW"]["value"]
+    budget = c["requirement"]["budget_uW"]
+    rows = "".join(
+        f'<div class="rung"><dt>{E(label)}</dt><dd><span class="bar" style="width:{100 * c["readings"][k]["value"] / top:.1f}%"></span>'
+        f'<span class="val"><b>{cn(c, k)} µW</b><span class="rid">step {E(c["readings"][k]["step"])}</span></span></dd></div>' for label, k in rungs)
+    return f"""<figure class="hud ladderfig">
+<div class="hud-bar"><span>What is left of the headline number</span><span class="hud-r">budget: {budget} microwatts</span></div>
+<dl class="ladder" style="--budget:{100 * budget / top:.1f}%" aria-label="Power at each stage against the {budget} microwatt budget">{rows}</dl>
+<p class="ladder-note">The line is the {budget} µW the sensor needs. Each bar is one step of the recipe; the name beside it is the step.</p>
+</figure>"""
+
+
 def cliff_plot(c):
-    """Power against the motor's frequency: the strip in its best state, and a plain spring (two recorded sweeps)."""
+    """The first design's history: power against the motor's frequency for the strip and for a plain spring."""
+    h = c["history"]
     W, H = 600, 280
-    up = lambda k: [(q[1], q[2]) for q in c["curves"][k]["points"] if q[0] == "up"]
+    up = lambda k: [(q[1], q[2]) for q in h["curves"][k] if q[0] == "up"]
     lin, strip = up("linear"), up("strip")
     box, st = nice_box(min(x for x, _ in lin + strip), max(x for x, _ in lin + strip), 0.0, max(y for _, y in lin + strip))
     p_strip, sx, sy = polyline([x for x, _ in strip], [y for _, y in strip], box, W, H)
     p_lin, _, _ = polyline([x for x, _ in lin], [y for _, y in lin], box, W, H)
-    f0, d = c["readings"]["motor_Hz"]["value"], c["readings"]["speed_drift_pct"]["value"] / 100
+    f0, d = c["readings"]["motor_Hz"]["value"], c["requirement"]["speed_drift_pct"] / 100
     peak = max(strip, key=lambda q: q[1])
     after = next(q for q in strip if q[0] > peak[0])
     extra = (f'<rect class="bandr" x="{sx(f0 * (1 - d)):.1f}" y="14" width="{sx(f0 * (1 + d)) - sx(f0 * (1 - d)):.1f}" height="{H - 44}"/>'
@@ -405,47 +401,50 @@ def cliff_plot(c):
              + axes(box, sx, sy, "motor frequency (Hz)", "power (µW), ideal transducer", W, H, steps=st))
     marks = (f'<circle class="pip" cx="{sx(peak[0]):.1f}" cy="{sy(peak[1]):.1f}" r="4"/><circle class="pip" cx="{sx(after[0]):.1f}" cy="{sy(after[1]):.1f}" r="4"/>'
              f'<text class="tick hi" x="{sx(after[0]) + 9:.1f}" y="{sy(after[1]) + 4:.1f}">{after[1]:.0f} µW, {after[0] - peak[0]:.1f} Hz later</text>')
-    svg = (f'<svg class="plot" viewBox="0 0 {W} {H}" role="img" aria-label="Power against motor frequency. The strip peaks at {peak[1]:.0f} microwatts at {peak[0]:g} hertz and falls to {after[1]:.0f} at {after[0]:g}; a plain spring peaks at {max(y for _, y in lin):.0f} with no drop.">'
+    svg = (f'<svg class="plot" viewBox="0 0 {W} {H}" role="img" aria-label="Power against motor frequency, from the November reports. The strip peaks at {peak[1]:.0f} microwatts at {peak[0]:g} hertz and falls to {after[1]:.0f} at {after[0]:g}; a plain spring peaks at {max(y for _, y in lin):.0f} with no drop.">'
            f'{extra}<polyline class="draw ghost" points="{p_lin}"/><polyline class="glow" points="{p_strip}"/><polyline class="draw main" points="{p_strip}"/>{marks}</svg>')
     ro = [("the strip, at its best", f"{peak[1]:.0f} µW at {peak[0]:g} Hz"), (f"the strip, {after[0] - peak[0]:.1f} Hz higher", f"{after[1]:.0f} µW"),
-          ("a plain spring (dashed)", f"{max(y for _, y in lin):.0f} µW, no drop"), ("the motor's speed drifts", f"± {c['readings']['speed_drift_pct']['value']:g} %")]
+          ("a plain spring (dashed)", f"{max(y for _, y in lin):.0f} µW, no drop"), ("the motor's speed drifts", f"± {c['requirement']['speed_drift_pct']:g} %")]
     return f"""<figure class="hud plotfig" data-anim="draw">
-<div class="hud-bar"><span>Power against the motor's speed</span><span class="hud-r">{E(c['curves']['strip']['run'])} · {E(c['curves']['linear']['run'])}</span></div>
+<div class="hud-bar"><span>Power against the motor's speed</span><span class="hud-r">from the November reports · cannot be run again</span></div>
 <div class="plot-wrap">{svg}<dl class="ro">{readouts(ro)}</dl></div>
 </figure>"""
 
 
-def case_pics(c):
-    pic = lambda k, cap: (f'<figure class="cpic"><img src="{E(c["pictures"][k]["image"])}" alt="{E(cap)}, drawn from run {E(c["pictures"][k]["run"])}" loading="lazy" width="1200" height="800">'
-                          f'<figcaption>{E(cap)} <span class="rid">{E(c["pictures"][k]["run"])}</span></figcaption></figure>')
-    return f'<div class="cpics">{pic("hv1", "First design: a buckled strip")}{pic("hv2", "Second design: a plain cantilever")}</div>'
+def case_pic(c, k, cap):
+    return (f'<figure class="cpic"><img src="{E(c["pictures"][k])}" alt="{E(cap)}" loading="lazy" width="1200" height="800">'
+            f'<figcaption>{E(cap)}</figcaption></figure>')
 
 
 def case_numbers(c):
-    t = c["totals"]
+    r = c["replay"]
     return f"""<dl class="case-nums">
-<div><dt>journal records</dt><dd>{t['records']}</dd></div>
-<div><dt>runs, in {len(c['instruments'])} instruments</dt><dd>{t['runs']}</dd></div>
-<div><dt>minutes of run time, summed</dt><dd>{t['run_seconds_summed'] / 60:.0f}</dd></div>
-<div><dt>hours from the first run to the last</dt><dd>{t['hours_first_to_last']:.0f}</dd></div>
+<div><dt>steps in the recipe</dt><dd>{r['steps']}</dd></div>
+<div><dt>readings compared</dt><dd>{r['readings_checked']}</dd></div>
+<div><dt>agree, on the machine this page was built on</dt><dd>{r['agree']} of {r['steps']}</dd></div>
+<div><dt>seconds to run it again</dt><dd>{r['seconds']:.0f}</dd></div>
 </dl>"""
 
 
+def elsewhere(c):
+    return "".join(
+        f"<li><strong>{E(e['machine'])}, {day(e['date'])}:</strong> {e['agree']} of {e['steps']} steps ran and agree, {e['differ']} differ, {e['skipped']} did not run. {E(e['why'])}</li>"
+        for e in c["elsewhere"])
+
+
 def case_open(c, full=False):
-    r = c["readings"]
+    r, q = c["readings"], c["requirement"]
     items = [
         "<strong>Nothing has been built.</strong> Every number here is a simulation.",
-        f"<strong>The damping is assumed</strong> ({r['damping_assumed']['value']:g}), and it decides the margin. With twice that, the worst case the AI tried "
-        f"leaves {cn(c, 'hv2_store_worst_uW')} µW at the store against a budget of {cn(c, 'budget_uW')} µW.",
-        f"<strong>Invntr now marks all {c['stale']['checked']} cited runs stale</strong>: their instruments have changed since. They show what was found then, "
-        "and would have to be run again to count as current.",
-        "<strong>You cannot open these runs.</strong> Their ids point into the lab where the work was done, and that lab was not kept. What remains is the reports it wrote, which these numbers are taken from.",
+        f"<strong>The damping is assumed</strong> ({r['damping']['value']:g}), and it decides the margin. With twice that and the motor slow, "
+        f"{cn(c, 'store_worst_uW')} µW reaches storage against a budget of {q['budget_uW']} µW.",
+        f"<strong>{cn(c, 'tolerance_in_band')} of {cn(c, 'tolerance_units')} builds</strong> drawn from the tolerances land close enough to the motor without trimming. Every unit has to be trimmed.",
     ]
     if full:
-        items[3:3] = [
-            "<strong>Some inputs were worked out by hand</strong> and typed in, the moving mass for one. Invntr checks units between runs; it cannot check a number someone typed.",
-            "<strong>The voltage regulator and the sensor's own draw</strong> were not simulated.",
-            f"<strong>{c['totals']['not_ok']} of the {c['totals']['runs']} runs failed or were refused.</strong> They are in the journal with the rest.",
+        items += [
+            "<strong>Some inputs were worked out by hand</strong> and typed in, the tip mass and its inertia among them. Invntr checks units between steps; it cannot check a number someone typed.",
+            "<strong>The voltage regulator and the sensor's own draw</strong> were not simulated. Storage is held at a fixed voltage.",
+            "<strong>The worst case is the worst one tried</strong>, not a bound: twice the assumed damping, with the motor at the slow end of its drift.",
         ]
     return '<ul class="plain open">' + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
 
@@ -453,29 +452,34 @@ def case_open(c, full=False):
 def case_home(c):
     if not c:
         return ""
-    first = next(s_ for s_ in c["studies"] if s_["name"].startswith("HV-1 motor"))
+    r, q, h = c["readings"], c["requirement"], c["history"]
+    margin = r["resistor_uW"]["value"] / q["budget_uW"]
+    worst = r["store_worst_uW"]["value"] / q["budget_uW"]
     return f"""<section class="case-sec" id="project"><div class="wrap">
 <div class="sec-head"><h2>A real project: power for a sensor, from a motor's own shaking</h2>
-<p class="lede">Taken from the reports of the lab where it was done, {days(c)}. It is all simulation. Nothing has been built.</p></div>
+<p class="lede">A design study you can run again yourself: {c['replay']['steps']} steps, about {c['replay']['seconds']:.0f} seconds. It is all simulation. Nothing has been built.</p></div>
 <div class="case-grid">
 <ol class="beats">
-<li><h3>The goal</h3><p class="q">“{goal(first['note'])}”</p>
-<p>The budget: {cn(c, 'budget_uW')} µW from a motor shaking at {cn(c, 'vibration_mmps', 1)} mm/s.</p></li>
-<li><h3>A first design</h3><p class="fig"><b>{cn(c, 'hv1_first_uW')} µW</b><span>first estimate, ideal transducer · {E(c['readings']['hv1_first_uW']['run'])}</span></p>
-<p>The AI built on a buckled steel strip invented by Thijs Blad, Hari Mohanachandran and Dion Hogervorst of Memsys (patent application <a href="https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2026149899">WO 2026/149899 A1</a>, July 2026). {first['runs']} runs in {len(first['instruments'])} instruments
-said it would beat the budget {c['readings']['hv1_first_margin']['value']:.1f} times over.</p></li>
-<li class="turn"><h3>The lab overturns it</h3><p class="fig"><b>{cn(c, 'hv1_full_uW')} µW</b><span>the same design and transducer, the swing simulated in full · {E(c['readings']['hv1_full_uW']['run'])}</span></p>
-<p>The next day a new instrument could follow the weight's whole swing. The strip does not behave like the plain spring the first
-estimate took it for. With a real piezo patch it gave {cv(c, 'hv1_patch_uW')}: under budget.</p></li>
-<li><h3>A second design</h3><p class="fig"><b>{cn(c, 'hv2_resistor_uW')} µW</b><span>a plain cantilever with a real piezo patch, into a test resistor · {E(c['readings']['hv2_resistor_uW']['run'])}</span></p>
-<p>The AI compared springs across the motor's speed range, dropped the strip and drew a new device. Through a rectifier,
-{cv(c, 'hv2_store_uW')} reaches storage, and {cv(c, 'hv2_store_worst_uW')} in the worst case it tried.</p></li>
+<li><h3>The goal</h3><p class="q">“{E(c['note'])}”</p></li>
+<li><h3>The headline number</h3><p class="fig"><b>{cn(c, 'resistor_uW')} µW</b><span>into a test resistor, healthy motor · step {E(r['resistor_uW']['step'])}</span></p>
+<p>A steel cantilever {cn(c, 'beam_length_mm', 1)} mm long with a piezo patch and a {cn(c, 'tip_mass_g', 1)} g weight, tuned just under the motor's {r['motor_Hz']['value']:g} Hz.
+That is {margin:.1f} times the {q['budget_uW']} µW the sensor needs.</p></li>
+<li class="turn"><h3>What is left of it</h3><p class="fig"><b>{cn(c, 'store_worst_uW')} µW</b><span>into storage, twice the damping, motor slow · step {E(r['store_worst_uW']['step'])}</span></p>
+<p>A resistor is not a battery. Through a diode bridge {cv(c, 'store_uW')} reaches storage. With the motor {q['speed_drift_pct']:g} % slow it is {cv(c, 'store_slow_uW')}.
+With twice the assumed damping as well, {cn(c, 'store_worst_uW')} µW: {worst:.1f} times the budget, not {margin:.1f}.</p></li>
+<li><h3>Can it be built?</h3><p>{cn(c, 'tolerance_units')} builds drawn from the tolerances resonate between {cn(c, 'tolerance_p5_Hz', 1)} and {cn(c, 'tolerance_p95_Hz', 1)} Hz, nine in ten of them;
+{cn(c, 'tolerance_in_band')} land close enough to the motor untouched, so every unit is trimmed. Fatigue at the stops has a factor of {cn(c, 'fatigue_factor', 1)} against the {cn(c, 'fatigue_required', 1)} required.
+The solid model gives {cn(c, 'drawing_sheets')} drawing sheets with {cn(c, 'drawing_dimensions')} dimensions.</p></li>
+<li><h3>Run it again</h3><pre class="cmd"><code>{E(RECIPE_CMD)}</code></pre>
+<p>The study is a <a href="project.html#recipe">recipe</a>: one file with every step, its inputs and the readings this lab got. Your lab runs the steps with its own
+instruments and is told which readings agree.</p></li>
 </ol>
-<div class="case-vis">{cliff_plot(c)}{case_pics(c)}</div>
+<div class="case-vis">{ladder(c)}{case_pic(c, 'hv2', 'The design: a plain cantilever. The picture is from the lab where it was first done, in November.')}</div>
 </div>
 {case_numbers(c)}
 <div class="two case-foot">
-<div><h3>What this does not show</h3><p class="small-note">Summed run time adds up each run's own clock. A sweep runs several at once, and the hours between runs are not in it.</p></div>
+<div><h3>What this does not show</h3><p class="small-note">This design was the second attempt. The first, a buckled steel strip, looked {h['hv1_first_margin']:.1f} times over budget on a first
+estimate and fell to {h['hv1_patch_uW']:.0f} µW when its swing was simulated in full. That part <a href="project.html#first">cannot be run again</a>, and the page says why.</p></div>
 {case_open(c)}
 </div>
 <p><a class="btn quiet" href="project.html">Read the whole project</a></p>
@@ -483,97 +487,104 @@ estimate took it for. With a real piezo patch it gave {cv(c, 'hv1_patch_uW')}: u
 
 
 def project_page(c):
-    r = c["readings"]
-    by = {s_["name"]: s_ for s_ in c["studies"]}
-    claims, first, second = by["Patent claim test"], by["HV-1 motor vibration harvester"], by["HV-2 motor vibration harvester"]
-    span_s = claims["last"] - claims["first"]
-    strip = [(q[1], q[2]) for q in c["curves"]["strip"]["points"] if q[0] == "up"]
-    peak = max(strip, key=lambda q: q[1])
-    after = next(q for q in strip if q[0] > peak[0])
+    r, q, h = c["readings"], c["requirement"], c["history"]
+    margin = r["resistor_uW"]["value"] / q["budget_uW"]
+    strip = [(x[1], x[2]) for x in h["curves"]["strip"] if x[0] == "up"]
+    peak = max(strip, key=lambda x: x[1])
+    after = next(x for x in strip if x[0] > peak[0])
+    status = {"agrees": "agrees", "skipped": "did not run here", "differs": "differs", "failed": "failed"}
     rows = "".join(
-        f'<tr><th scope=row>{E(STUDY_LABELS.get(s_["name"], s_["name"]))}</th><td class="n">{s_["records"]}</td>'
-        f'<td>{E(", ".join(s_["instruments"]))}</td><td class="n">{secs(s_["run_seconds_summed"])}</td></tr>' for s_ in c["studies"])
-    t = c["totals"]
-    during = written_during(c)
-    irows = "".join(f'<tr><th scope=row><a href="instruments/{E(n)}.html"><code>{E(n)}</code></a></th><td class="n">{i["runs"]}</td><td>{E(i["first_commit"] or "")}</td></tr>'
-                    for n, i in sorted(c["instruments"].items(), key=lambda kv: (kv[1]["first_commit"] or "", kv[0])))
+        f'<tr><th scope=row><code>{E(s_["id"])}</code></th><td>{E(s_["title"])}</td><td>{E(s_["instrument"])}</td>'
+        f'<td class="n">{s_["readings"]}</td><td>{status.get(s_["status"], E(s_["status"]))}</td></tr>' for s_ in c["steps"])
+    nov = h["november"]
+    drift = max(abs(r[a]["value"] - nov[b]) / abs(nov[b]) for a, b in [("resistor_uW", "hv2_resistor_uW"), ("store_uW", "hv2_store_uW"), ("store_worst_uW", "hv2_store_worst_uW")])
     cmp_rows = [
-        ("Ideal transducer, at the motor's speed", cv(c, "hv1_full_uW"), f'{cv(c, "linear_peak_uW")}<br><span class="small-note">a plain spring, the peak of its sweep</span>'),
-        ("A real piezo patch, into a test resistor", cv(c, "hv1_patch_uW"), cv(c, "hv2_resistor_uW")),
-        (f"The same, motor {r['speed_drift_pct']['value']:g} % slow, and fast", "not run", f'{cv(c, "hv2_resistor_slow_uW")}, {cv(c, "hv2_resistor_fast_uW")}'),
-        ("What reaches storage, through a rectifier", "not run", cv(c, "hv2_store_uW")),
-        (f"Storage, motor {r['speed_drift_pct']['value']:g} % slow", "not run", cv(c, "hv2_store_slow_uW")),
-        ("Storage, the worst case tried: damping doubled, motor slow", "not run", cv(c, "hv2_store_worst_uW")),
+        ("Into a test resistor, healthy motor, at the best load", cv(c, "resistor_uW")),
+        (f"The same, motor {q['speed_drift_pct']:g} % slow, and fast", f'{cv(c, "resistor_slow_uW")}, {cv(c, "resistor_fast_uW")}'),
+        ("Twice the damping, healthy motor", cv(c, "resistor_damped_uW")),
+        ("Twice the damping, motor slow", cv(c, "resistor_damped_slow_uW")),
+        ("Into storage through a diode bridge, healthy motor", cv(c, "store_uW")),
+        (f"Into storage, motor {q['speed_drift_pct']:g} % slow", cv(c, "store_slow_uW")),
+        ("Into storage, twice the damping and motor slow", cv(c, "store_worst_uW")),
     ]
-    cmp_html = "".join(f"<tr><th scope=row>{a_}</th><td>{b_}</td><td>{c_}</td></tr>" for a_, b_, c_ in cmp_rows)
+    cmp_html = "".join(f"<tr><th scope=row>{a_}</th><td>{b_}</td></tr>" for a_, b_ in cmp_rows)
     body = head("A real project: power for a sensor, from a motor's own shaking",
-                f"What an AI did with a design goal and this lab, taken from the lab's journal of {days(c)}. "
+                f"A design study an AI did in this lab, kept as a recipe you can run again: {c['replay']['steps']} steps, about {c['replay']['seconds']:.0f} seconds. "
                 "It is all simulation. Nothing has been built.") + f"""
 <section class="doc"><div class="wrap narrow">
 {case_numbers(c)}
 <h2>The goal</h2>
-<p class="q">“{goal(first['note'])}”</p>
-<p>That is the study's own note in the lab (the words in brackets replace a patent number). In numbers, as the first power estimate was asked ({E(r['budget_uW']['run'])}): a motor turning at
-{r['motor_Hz']['value']:g} Hz, shaking at {cn(c, 'vibration_mmps', 1)} mm/s, its speed drifting by {r['speed_drift_pct']['value']:g} %, and a sensor
-that needs {cn(c, 'budget_uW')} µW.</p>
+<p class="q">“{E(c['note'])}”</p>
+<p>In numbers: a motor turning at {r['motor_Hz']['value']:g} Hz, shaking at {q['vibration_mmps']:g} mm/s, its speed drifting by {q['speed_drift_pct']:g} %, and a sensor
+that needs {q['budget_uW']} µW.</p>
 
-<h2>1. Test the idea it starts from</h2>
-<p>The starting point was not ours. The buckled steel strip is the invention of Thijs Willem Albert Blad, Hari Mohanachandran and
-Dion Cornelis Wilhelmus Hogervorst, filed by Memsys Holding BV as the patent application <i>A compliant structure, comprising a frame and a
-flexure supported by the frame</i> (<a href="https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2026149899">WO 2026/149899 A1</a>), published 16 July 2026. The idea and the credit for it are theirs; what follows is the AI testing it and
-designing with it. It is still a pending application: anyone who wants to build this should talk to Memsys first. Before designing with it, the AI
-checked what the application says the strip does: {claims['runs']} runs of <code>strip</code>, {span_s:.0f} seconds apart in the journal from first to last.</p>
+<h2 id="recipe">Run it again</h2>
+<p>The whole study is one file, <a href="{CONFIG['repo_url']}/blob/main/{E(c['recipe'])}"><code>{E(c['recipe'])}</code></a>: a recipe. It lists every step, the
+inputs as they were written, which step reads from which, and the readings the lab that made it got. After
+<a href="start.html">installing Invntr</a>:</p>
+{code(RECIPE_CMD, "Terminal")}
+<p>Your lab runs each step with its own admitted instruments, as ordinary journalled runs, and is told step by step which readings agree with the
+recipe's and which differ. A step whose instrument your lab does not have is skipped, with the reason. Two labs agree on a reading when the numbers
+match to the instrument's own tolerance, nine digits unless it says otherwise.</p>
+<p>On the machine this page was built on ({E(c['replay']['platform'])}, {day(c['recorded_at'])}): {c['replay']['agree']} of {c['replay']['steps']} steps agree,
+{c['replay']['readings_checked']} readings compared, in {c['replay']['seconds']:.0f} seconds once the instruments are admitted.</p>
+<ul class="plain open">{elsewhere(c)}</ul>
 
-<h2>2. A first design</h2>
-<p>{first['runs']} runs in {len(first['instruments'])} instruments ({E(", ".join(first['instruments']))}) sized the strip and its weight, checked stress and
-fatigue, and drew it. The power estimate was {cv(c, 'hv1_first_uW')}: {r['hv1_first_margin']['value']:.1f} times the budget, with an ideal transducer
-(one that takes as much energy as the strip loses to friction, the most there is).</p>
+<h2>The design</h2>
+{case_pic(c, 'hv2', 'A plain cantilever. The picture is from the lab where it was first done, in November; the run it names is not one of this recipe.')}
+<p>A spring-steel cantilever {cn(c, 'beam_length_mm', 2)} mm long, a piezo patch by the clamp and a {cn(c, 'tip_mass_g', 1)} g tungsten weight at the tip, {cn(c, 'mass_g', 1)} g in all
+{f'<span class="rid">{E(r["mass_g"]["step"])}</span>'}. Its length is tuned so that it resonates at {cv(c, 'resonance_Hz', 3, ' Hz')}, just under the motor's speed.</p>
 
-<h2>3. The lab overturns it</h2>
-<p>The next day the lab had an instrument it did not have before. <code>dynamics</code> follows the weight's motion through time, where the first
-estimate treated the strip as a plain spring. For the same design, the same motor and the same ideal transducer it found {cv(c, 'hv1_full_uW')}:
-a fifth of the first estimate. With a model of a real piezo patch in place of the ideal one it found {cv(c, 'hv1_patch_uW')}, under half the budget.</p>
-<p>The lab's notes give the reason. Within a millimetre of rest, the strip's spring gets softer one way and stiffer the other. A plain-spring
-estimate cannot see that.</p>
-<p class="note">Both instruments had passed their known answers. The first estimate was a right answer to a simpler question than the one
-that mattered. Passing known answers shows an instrument computes what it says it computes. It does not show the AI asked the right thing.</p>
-
-<h2>4. Is the strip the right spring at all?</h2>
-{cliff_plot(c)}
-<p>The strip has a second resting shape, which the patent application also describes. In that shape it peaks at {cv(c, 'strip_peak_uW')}, a little above
-a plain spring's {cv(c, 'linear_peak_uW')} (ideal transducer in both). But {after[0] - peak[0]:.1f} Hz above its best point it falls to {after[1]:.0f} µW,
-and the motor's speed drifts by more than that. The plain spring has no such drop.</p>
-<p>The AI's decision, as the lab's notes record it: for a motor that runs at one speed, use a spring that stays linear. The notes also say what the
-strip may be good for, slow, large, irregular motion. That is reasoning with one run pointing that way. It was not designed or checked here.</p>
-
-<h2>5. The second design</h2>
-{case_pics(c)}
-<p>A plain steel cantilever with a weight at its tip and a piezo patch by the clamp. The two designs, compared like for like
-(the budget is {cn(c, 'budget_uW')} µW):</p>
-<div class="tablewrap"><table class="cmp"><thead><tr><th scope=col>What is measured</th><th scope=col>First design (strip)</th><th scope=col>Second design (cantilever)</th></tr></thead>
+<h2>The headline number, and what is left of it</h2>
+{ladder(c)}
+<p>Into a test resistor at its best value ({cn(c, 'best_load_kohm')} kΩ), a healthy motor gives {cv(c, 'resistor_uW')}: {margin:.1f} times the budget. The weight swings
+{cn(c, 'swing_mm', 2)} mm each way.</p>
+<div class="tablewrap"><table class="cmp"><thead><tr><th scope=col>What is measured</th><th scope=col>Power, and the step it comes from</th></tr></thead>
 <tbody>{cmp_html}</tbody></table></div>
-<p>Then the AI drew {cn(c, 'tolerance_units')} units with random manufacturing errors ({E(r['tolerance_units']['run'])}): nine in ten resonate between
-{cn(c, 'tolerance_p5_Hz', 1)} and {cn(c, 'tolerance_p95_Hz', 1)} Hz, so every unit has to be trimmed to the motor. It finished with
-{cn(c, 'drawing_sheets')} drawing sheets carrying {cn(c, 'drawing_dimensions')} dimensions, generated from the 3D model ({E(r['drawing_sheets']['run'])}).</p>
+<p class="note">The first number is a right answer to an easy question. A resistor takes whatever the patch gives; a store behind a diode bridge takes only what
+arrives above its own voltage. And a motor does not hold one speed. The margin that matters is the last row's.</p>
 
-<h2>What it took</h2>
-<div class="tablewrap"><table class="cmp"><thead><tr><th scope=col>Stage</th><th scope=col class="n">Records</th><th scope=col>Instruments</th><th scope=col class="n">Run time, summed</th></tr></thead>
-<tbody>{rows}<tr class="total"><th scope=row>All of it</th><td class="n">{t['records']}</td><td>{len(c['instruments'])} instruments</td><td class="n">{t['run_seconds_summed'] / 60:.1f} min</td></tr></tbody></table></div>
-<p>From the first run to the last: {t['hours_first_to_last']:g} hours. The runs add up to {t['run_seconds_summed'] / 60:.1f} minutes. That sum is each run's
-own clock, and a sweep runs several at once. The other hours are everything between runs, a night among them. The journal does not say how
-they were spent.</p>
-<h3>The instruments it used</h3>
-<div class="tablewrap"><table class="cmp"><thead><tr><th scope=col>Instrument</th><th scope=col class="n">Runs here</th><th scope=col>First committed</th></tr></thead><tbody>{irows}</tbody></table></div>
-<p>{len(during)} of the {len(c['instruments'])} were first committed on the days of this project, {days(c)}. They are in
-<a href="instruments/index.html">the catalogue</a> now, each admitted on its own known answers, for the next project to start from.</p>
+<h2>Can it be built?</h2>
+<p>The AI drew {cn(c, 'tolerance_units')} units with random errors in the steel's stiffness and thickness, the beam's length and where the patch sits
+<span class="rid">{E(r['tolerance_units']['step'])}</span>. Nine in ten resonate between {cn(c, 'tolerance_p5_Hz', 1)} and {cn(c, 'tolerance_p95_Hz', 1)} Hz. Only
+{cn(c, 'tolerance_in_band')} land close enough to the motor without trimming, so every unit has to be trimmed to its motor.</p>
+<p>At the stops the steel's fatigue factor is {cv(c, 'fatigue_factor', 2, '')} against {cn(c, 'fatigue_required', 1)} required, with the steel's strength taken from its
+supplier's datasheet. The solid model gives {cn(c, 'drawing_sheets')} drawing sheets carrying {cn(c, 'drawing_dimensions')} dimensions
+<span class="rid">{E(r['drawing_sheets']['step'])}</span>, each read from the model.</p>
+
+<h2>Every step</h2>
+<div class="tablewrap"><table class="cmp"><thead><tr><th scope=col>Step</th><th scope=col>What it is</th><th scope=col>Instrument</th><th scope=col class="n">Readings compared</th><th scope=col>Here</th></tr></thead>
+<tbody>{rows}</tbody></table></div>
+<p>The instruments, at the versions the recipe was made with: {E(", ".join(f"{k} {v}" for k, v in sorted(c["instruments"].items())))}. Each is in
+<a href="instruments/index.html">the catalogue</a> with the known answers it had to reproduce.</p>
 
 <h2>What is assumed, and what is open</h2>
 {case_open(c, full=True)}
-<p>The pictures on <a href="index.html">the home page</a> are different: anyone with the source can record those runs again with
-<code>site/record_renders.py</code>.</p>
+
+<h2 id="first">Before it: a first design, which cannot be run again</h2>
+<p>This project was first done on {days(h)}, and the cantilever was its second design. What follows is told from the reports of the lab it was
+done in. That lab was not kept. Its report on the second design was, with the inputs of every run, and the recipe above was made from those inputs:
+its readings match that report's to within {drift:.0e}. The first design's inputs were not saved in full, so nobody can run this part again, and its
+numbers carry no step to check them by.</p>
+{case_pic(c, 'hv1', 'The first design: a buckled strip (a picture from the November lab)')}
+<p>The starting point was not ours. The buckled steel strip is the invention of Thijs Willem Albert Blad, Hari Mohanachandran and
+Dion Cornelis Wilhelmus Hogervorst, filed by Memsys Holding BV as the patent application <i>A compliant structure, comprising a frame and a
+flexure supported by the frame</i> ({PATENT}), published 16 July 2026. The idea and the credit for it are theirs. It is still a pending
+application: anyone who wants to build with it should talk to Memsys first.</p>
+<p>The reports say the AI first checked what the application says the strip does, then sized a harvester on it. A first estimate gave
+{h['hv1_first_uW']:.0f} µW, {h['hv1_first_margin']:.1f} times the budget, treating the strip as a plain spring with an ideal transducer. The next day an instrument that
+follows the weight's motion through time gave {h['hv1_full_uW']:.0f} µW for the same design, and {h['hv1_patch_uW']:.0f} µW with a model of a real piezo patch: under half
+the budget. Within a millimetre of rest the strip's spring gets softer one way and stiffer the other, which a plain-spring estimate cannot see.</p>
+{cliff_plot(c)}
+<p>In its second resting shape the strip peaked at {h['strip_peak_uW']:.0f} µW, a little above a plain spring's {h['linear_peak_uW']:.0f} µW. But {after[0] - peak[0]:.1f} Hz above its
+best point it fell to {after[1]:.0f} µW, and the motor's speed drifts by more than that. So the strip was dropped for a spring that stays linear.</p>
+<p class="note">Both instruments had passed their known answers. The first estimate was a right answer to a simpler question than the one that mattered.
+Passing known answers shows an instrument computes what it says it computes. It does not show the AI asked the right thing.</p>
+<p>What that first pass took, by the same reports: {h['records']} journal records, {h['runs']} of them runs, in {h['instruments_used']} instruments, over {h['hours_first_to_last']:.0f} hours from the first
+run to the last. The runs themselves add up to {h['run_seconds_summed'] / 60:.0f} minutes.</p>
 </div></section>"""
     return page("project.html", "A real project · Invntr", body,
-                "A design job an AI did in the Invntr lab, from its journal: a first design the lab itself overturned, the redesign, what it took and what is still open.")
+                "A design study an AI did in the Invntr lab, kept as a recipe anyone can run again: the headline number, what is left of it, and what is still open.")
 
 
 def index_page(insts, tools, s, renders, adms, shows, case=None):
@@ -589,11 +600,13 @@ def index_page(insts, tools, s, renders, adms, shows, case=None):
     adm_ok = sum(1 for a_ in adms.values() if a_.get("cases") and all(c_.get("status") == "ok" for c_ in a_["cases"]))
     adm_s = sum(float(c_.get("duration_s") or 0) for a_ in adms.values() for c_ in a_.get("cases") or [])
     durs = sorted(r_["duration_s"] for n_, r_ in renders.items() if r_.get("duration_s") is not None and any(g[0] == n_ for g in GALLERY))
-    case_line = (f" Of the {len(case['instruments'])} instruments the project above used, {len(written_during(case))} were first committed during its days, {days(case)}."
-                 if case else "")
-    invent_line = (f"<li><strong>Inventing something new is not minutes yet.</strong> The project above took {case['totals']['hours_first_to_last']:.0f} hours from its first run "
-                   f"to its last. Its {case['totals']['runs']} runs add up to {case['totals']['run_seconds_summed'] / 60:.0f} minutes; the rest was everything between runs.</li>"
-                   if case else "")
+    hist = case["history"] if case else None
+    case_line = (f" Of the {hist['instruments_used']} instruments the project above first used, {hist['instruments_first_committed_then']} were first committed during its days, {days(hist)}."
+                 if hist else "")
+    invent_line = (f"<li><strong>Inventing something new is not minutes yet.</strong> Running the project above again takes {case['replay']['seconds']:.0f} seconds. Doing it the first time took "
+                   f"{hist['hours_first_to_last']:.0f} hours from the first run to the last, by the reports of the lab it was done in; its {hist['runs']} runs add up to "
+                   f"{hist['run_seconds_summed'] / 60:.0f} minutes, and the rest was everything between runs.</li>"
+                   if hist else "")
     body = f"""
 <section class="hero"><div class="wrap hero-grid">
 <div class="hero-copy">
@@ -1273,6 +1286,8 @@ Invntr refuses to run an instrument.
 7. Passing known answers shows an instrument computes what it says. It does not show you asked the right question. Try
    alternatives, re-check a result with a second instrument where you can, and tell your user what you assumed.
 8. If the lab lacks the instrument you need, write one (below) and admit it before you use it.
+9. To hand a study to another lab, or to run one you were given: `invntr_recipe_save` and `invntr_recipe_run`. A recipe is one
+   file with the steps, their inputs and the readings; the other lab runs it with its own instruments and is told what agrees.
 
 ## Tools
 
@@ -1293,7 +1308,11 @@ A folder with `instrument.json` and a program in any language. The kernel starts
 (`{{"values": {{...}}}}` or `{{"error", "hint"}}`) and files under `out/`. Manifest: name, version, summary, command
 (`{{dir}}` = the folder), timeout_s, inputs (JSON schema with `unit`), outputs, selftest (cases with `expect`: value with
 rel_tol/abs_tol, min/max, or equals), replay_rel_tol, and hash_files for a compiled program. Known answers must come from
-outside your own work: closed forms, exact solutions, published values.
+outside your own work: closed forms, exact solutions, published values. Two labs must agree on every reading to nine digits
+(`replay_rel_tol` widens that, to 1e-3 at most). A reading that should be zero and holds only rounding noise is declared:
+`"agreement": {{"near_zero": {{"energy_balance_error": 1e-6}}}}`; one that is only so sharp by nature gets its own tolerance:
+`"agreement": {{"rel_tol": {{"peak_position_mm": 1e-6}}}}`. Nothing can be left out of the comparison. Try two machines before you
+submit: `invntr challenge <name>` on both, then `invntr agree <the other journal.jsonl>`.
 
 ## Registry
 
