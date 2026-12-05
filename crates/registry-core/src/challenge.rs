@@ -8,7 +8,9 @@
 //!
 //! A challenge is one of the instrument's own known-answer cases with its numbers nudged: each
 //! top-level number moved by up to 8 %, kept inside the schema's `minimum`/`maximum`, and rounded
-//! to six figures so it prints the same everywhere. Whole numbers, words, switches and nested
+//! to six figures so it prints the same everywhere. Numbers that are equal in the case move by the
+//! same factor (a crystal's a = b stays true), and an angle in degrees that is a whole multiple of
+//! 30 stays as it is (90 and 120 are set by symmetry). Whole numbers, words, switches and nested
 //! inputs stay as the case has them. So a challenge asks a question the instrument is known to be
 //! able to answer, a little to one side of where the answer is published.
 //!
@@ -53,12 +55,20 @@ pub fn inputs(manifest: &Value, seed: u64, count: usize) -> Vec<Value> {
 fn nudge(case: &Map<String, Value>, props: &Map<String, Value>, rng: &mut SplitMix) -> Option<Map<String, Value>> {
     let mut out = case.clone();
     let mut moved = false;
+    // Numbers that are equal in the case move by the same factor, so a constraint between them
+    // (a crystal cell's a = b, two equal spans) still holds after the nudge.
+    let mut factor_of: std::collections::BTreeMap<u64, f64> = std::collections::BTreeMap::new();
     for (k, v) in case {
         let schema = props.get(k).unwrap_or(&Value::Null);
         // Counts and choices stay; so does a whole number the schema does not call a real number.
         let real = schema["type"] == "number" && schema["enum"].is_null();
         let Some(x) = v.as_f64().filter(|x| real && x.is_finite() && *x != 0.0 && !v.is_boolean()) else { continue };
-        let mut y = round_sig(x * (0.92 + 0.16 * rng.unit()), 6);
+        // An angle that is a whole multiple of 30 degrees is set by symmetry (90, 120), not measured: it stays.
+        if schema["unit"].as_str().is_some_and(|u| u == "deg" || u == "degree" || u == "degrees") && (x / 30.0).fract() == 0.0 {
+            continue;
+        }
+        let f = *factor_of.entry(x.to_bits()).or_insert_with(|| 0.92 + 0.16 * rng.unit());
+        let mut y = round_sig(x * f, 6);
         if let Some(lo) = schema["minimum"].as_f64() {
             y = y.max(lo);
         }
@@ -172,6 +182,20 @@ mod tests {
             }
         }
         assert!(from_a > 50 && from_b > 50 && as_it_stands > 50, "{from_a} {from_b} {as_it_stands}");
+    }
+
+    #[test]
+    fn equal_numbers_move_together_and_symmetry_angles_stay() {
+        let m = json!({"inputs": {"properties": {
+            "a": {"type": "number", "unit": "angstrom"}, "b": {"type": "number", "unit": "angstrom"}, "c": {"type": "number", "unit": "angstrom"},
+            "alpha": {"type": "number", "unit": "deg"}, "gamma": {"type": "number", "unit": "deg"}, "tilt": {"type": "number", "unit": "deg"}
+        }}, "selftest": [{"name": "hexagonal", "inputs": {"a": 4.759355, "b": 4.759355, "c": 12.99231, "alpha": 90.0, "gamma": 120.0, "tilt": 37.5}}]});
+        for seed in 0..100 {
+            let set = &inputs(&m, seed, 1)[0];
+            assert_eq!(set["a"], set["b"], "a = b still holds");
+            assert_eq!((set["alpha"].as_f64(), set["gamma"].as_f64()), (Some(90.0), Some(120.0)), "symmetry angles stay");
+            assert_ne!(set["tilt"].as_f64(), Some(37.5), "an angle that is not a multiple of 30 moves");
+        }
     }
 
     #[test]
