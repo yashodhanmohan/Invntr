@@ -167,7 +167,7 @@ def page(path, title, body, desc):
 </main>
 <footer class="foot"><div class="wrap">
 <p>{E(CONFIG['name'])} is free software under the {E(CONFIG['license'])} licence. It runs on your machine, with your AI.</p>
-<p><a href="{up}llms.txt">llms.txt</a> <a href="{up}agents.md">agents.md</a> <a href="{up}instruments.json">instruments.json</a> <a href="{E(CONFIG['repo_url'])}">Source code</a></p>
+<p><a href="{up}llms.txt">llms.txt</a> <a href="{up}llms-full.txt">llms-full.txt</a> <a href="{up}agents.md">agents.md</a> <a href="{up}instruments.json">instruments.json</a> <a href="{E(CONFIG['repo_url'])}">Source code</a></p>
 </div></footer>
 <script src="{up}assets/site.js"></script>
 </body>
@@ -856,6 +856,7 @@ def agents_page():
 <section class="doc"><div class="wrap narrow">
 <dl class="rules">
 <dt><a href="llms.txt">llms.txt</a></dt><dd>What Invntr is and where to read more, in the llms.txt format.</dd>
+<dt><a href="llms-full.txt">llms-full.txt</a></dt><dd>Every instrument with its inputs (type, unit, default, which are required) and readings, in one text file.</dd>
 <dt><a href="agents.md">agents.md</a></dt><dd>The operating guide: install from source, connect over MCP, the rules, every tool, writing and publishing instruments.</dd>
 <dt><a href="instruments.json">instruments.json</a></dt><dd>Every instrument as a record with inputs, units, readings and known-answer cases, in the same shape as registry search results.</dd>
 </dl>
@@ -1234,13 +1235,41 @@ def llms_txt(insts):
              "by hash; runs replay; units are checked when runs chain.", "",
              "## Guides", "",
              "- [agents.md](agents.md): install from source, connect over MCP, the rules, every tool, writing and publishing instruments",
-             f"- [instruments.json](instruments.json): all {len(insts)} instruments with inputs, units, readings and known-answer cases",
+             f"- [llms-full.txt](llms-full.txt): all {len(insts)} instruments with every input (type, unit, default, which are required) and every reading, in one text file",
+             f"- [instruments.json](instruments.json): the same as data, with every known-answer case (large)",
              "- [A real project](project.html): one design job, with the first design the lab itself overturned",
              "- [Install](start.html): the same install, for people",
              "- [Registry](registry.html): publish and find instruments", "",
              "## Instruments", ""]
     lines += [f"- [{i['name']}](instruments/{i['name']}.html): {first_sentence(i['summary'])}" for i in insts]
     return "\n".join(lines) + "\n"
+
+
+def llms_full_txt(insts):
+    """Every instrument with its inputs and readings, in one plain-text file an agent can read whole
+    (instruments.json holds the same and the known-answer cases, and is many times larger)."""
+    out = [f"# {CONFIG['name']}: every instrument, its inputs and its readings", "",
+           "> One block per instrument. Over MCP an instrument is the tool `run_<name>`; on the command line, "
+           "`invntr run <name> key=value ...`. A star marks a required input. Units are in square brackets, defaults in "
+           "round brackets. An instrument runs only after its known answers passed here (`invntr admit <name>`). "
+           "The full record, with every known-answer case, is instruments.json and each instrument's page.", ""]
+    for i in insts:
+        m = json.loads((REPO / "instruments" / i["name"] / "instrument.json").read_text())
+        required = set((m.get("inputs") or {}).get("required") or [])
+        out += [f"## {i['name']} {i['version']}", "", first_sentence(i["summary"]), "",
+                f"Known answers: {len(i['selftests'])}. Page: instruments/{i['name']}.html", "", "Inputs:"]
+        for q in i["inputs"]:
+            kind = " | ".join(json.dumps(e) for e in q["enum"]) if q["enum"] else (q["type"] or "")
+            unit = f" [{q['unit']}]" if q["unit"] else ""
+            d = q["default"]
+            default = f" (default {json.dumps(d)})" if d is not None and not isinstance(d, (dict, list)) else ""
+            desc = " ".join((q["description"] or "").split())
+            desc = (desc[:177].rsplit(" ", 1)[0] + " ...") if len(desc) > 180 else desc
+            out.append(f"- {q['name']}{'*' if q['name'] in required else ''}: {kind}{unit}{default}" + (f". {desc}" if desc else ""))
+        if not i["inputs"]:
+            out.append("- none")
+        out += ["", "Readings: " + (", ".join(o["name"] + (f" [{o['unit']}]" if o["unit"] else "") for o in i["outputs"]) or "see the page"), ""]
+    return "\n".join(out) + "\n"
 
 
 def agents_md(insts, tools):
@@ -1367,6 +1396,7 @@ def build():
     for p, html_ in pages.items():
         (DIST / p).write_text(html_)
     (DIST / "llms.txt").write_text(llms_txt(insts))
+    (DIST / "llms-full.txt").write_text(llms_full_txt(insts))
     (DIST / "agents.md").write_text(agents_md(insts, tools))
     public = [{k: v for k, v in i.items() if k != "selftest_detail"} for i in insts]
     (DIST / "instruments.json").write_text(json.dumps({"site": CONFIG["name"], "count": len(public), "results": public}, indent=1) + "\n")
