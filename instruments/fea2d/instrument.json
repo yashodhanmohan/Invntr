@@ -1,6 +1,6 @@
 {
  "name": "fea2d",
- "version": "0.2.2",
+ "version": "0.2.3",
  "summary": "2D finite elements (quadratic triangles) from ForgeCraft: plane stress, plane strain or axisymmetric; linear, or elastic-plastic with stages and contact when the study has \"nonlinear\" (plane strain and axisymmetric only: nonlinear plane stress is refused). Units are whatever the study uses consistently (mm, N, MPa). Readings: solver summary (peak von Mises, displacement, reactions, equilibrium error) and fields at probe points. File nodes.csv. Curves: a run of loop points that lie on one circle (a fillet, a hole drawn as facets) is meshed as the true arc with curved elements, re-drawn with points half an element size apart (15° of arc at most), so the answer does not depend on how finely it was drawn (summary.arcs lists them; study.curves = \"asDrawn\" turns this off). Linear studies run the mesh convergence check by default: summary.convergence says whether the governing peak converged, is singular, is not converged, or is limited by the drawing (it sits on a faceted curve that is not a circle, so a finer drawing could move it); summary.peaks gives each peak's finest value and status.",
  "command": [
   "{dir}/bin/bench-fea2d"
@@ -33,7 +33,7 @@
  },
  "outputs": {
   "summary": {
-   "note": "summary.peaks.{overall,away_from_supports}: value on the finest mesh, first_mesh, status (converged | notConverged | singular | limitedByDrawing | notChecked), at, change, facet; summary.arcs: the circle arcs meshed as true arcs"
+   "note": "summary.peaks.{overall,away_from_supports}: value on the finest mesh, first_mesh, status (converged | notConverged | singular | limitedByDrawing | notChecked), at, change, facet; summary.arcs: the circle arcs meshed as true arcs. Rounding is reported as zero: a change between two meshes below a billionth of the value, a growth exponent that small, and a reaction below a billionth of the load are written as 0 (and no ratio is made from such a change), because two machines differ in them."
   },
   "probes": {},
   "nodes.csv": {},

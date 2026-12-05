@@ -167,42 +167,68 @@ pub fn executable_kind(rel: &str, body: &[u8]) -> Option<&'static str> {
     None
 }
 
-/// Things in the code a reviewer should look at. Each flag: `{file, line, what}`.
+/// Things in the code a reviewer should look at. Each flag: `{file, line, what, text}`.
+///
+/// Each pattern belongs to the languages it means something in: `eval(` runs a string in Python and
+/// is an ordinary method name in Rust. Comments are left out (`#` in Python and shell, `//` in Rust).
+/// A Rust file that defines symbols by their C names (`no_mangle`, `export_name`) gets one flag for
+/// all of them, with `times`: such a symbol can stand in for a C library function, which is how this
+/// repository's `portable-math` gives every machine the same `sin` and `pow`, and is also how a
+/// package could change what another library's call does inside its own program.
 pub fn safety_flags(files: &Files) -> Vec<Value> {
-    const PATTERNS: &[(&str, &str)] = &[
-        ("import socket", "network access"),
-        ("urllib", "network access"),
-        ("import requests", "network access"),
-        ("http.client", "network access"),
-        ("httpx", "network access"),
-        ("std::net", "network access"),
-        ("reqwest", "network access"),
-        ("subprocess", "launches other programs"),
-        ("os.system", "launches other programs"),
-        ("os.popen", "launches other programs"),
-        ("Command::new", "launches other programs"),
-        ("eval(", "runs code from a string"),
-        ("exec(", "runs code from a string"),
-        ("__import__", "imports code by name at run time"),
-        ("ctypes", "loads native code"),
-        ("unsafe ", "uses unsafe Rust"),
+    const SCRIPT: &[&str] = &["py", "sh"];
+    const RUST: &[&str] = &["rs"];
+    const C_NAME: &str = "defines a symbol by its C name (it can stand in for a C library function)";
+    const PATTERNS: &[(&str, &str, &[&str])] = &[
+        ("import socket", "network access", SCRIPT),
+        ("urllib", "network access", SCRIPT),
+        ("import requests", "network access", SCRIPT),
+        ("http.client", "network access", SCRIPT),
+        ("httpx", "network access", SCRIPT),
+        ("std::net", "network access", RUST),
+        ("reqwest", "network access", RUST),
+        ("subprocess", "launches other programs", SCRIPT),
+        ("os.system", "launches other programs", SCRIPT),
+        ("os.popen", "launches other programs", SCRIPT),
+        ("Command::new", "launches other programs", RUST),
+        ("eval(", "runs code from a string", SCRIPT),
+        ("exec(", "runs code from a string", SCRIPT),
+        ("__import__", "imports code by name at run time", SCRIPT),
+        ("ctypes", "loads native code", SCRIPT),
+        ("unsafe ", "uses unsafe Rust", RUST),
+        ("no_mangle", C_NAME, RUST),
+        ("export_name", C_NAME, RUST),
     ];
-    let mut out = vec![];
+    let mut out: Vec<Value> = vec![];
     for (rel, body) in files {
-        if !(rel.ends_with(".py") || rel.ends_with(".rs") || rel.ends_with(".sh")) {
-            continue;
-        }
+        let Some(lang) = ["py", "rs", "sh"].into_iter().find(|x| rel.ends_with(&format!(".{x}"))) else { continue };
         let text = String::from_utf8_lossy(body);
         // Most files match nothing: one pass per pattern over the whole file before any line work.
-        if !PATTERNS.iter().any(|(pat, _)| text.contains(pat)) {
+        if !PATTERNS.iter().any(|(pat, _, langs)| langs.contains(&lang) && text.contains(pat)) {
             continue;
         }
+        let comment = if lang == "rs" { "//" } else { "#" };
+        let mut c_names: Option<usize> = None;
         for (n, line) in text.lines().enumerate() {
-            let code = line.split('#').next().unwrap_or("");
-            for (pat, what) in PATTERNS {
-                if code.contains(pat) {
-                    out.push(json!({"file": rel, "line": n + 1, "what": what, "text": line.trim().chars().take(120).collect::<String>()}));
+            let code = line.split(comment).next().unwrap_or("");
+            for (pat, what, langs) in PATTERNS {
+                if !langs.contains(&lang) || !code.contains(pat) {
+                    continue;
                 }
+                if *what == C_NAME {
+                    match c_names {
+                        Some(at) => {
+                            let times = out[at]["times"].as_u64().unwrap_or(1) + 1;
+                            out[at]["times"] = json!(times);
+                        }
+                        None => {
+                            c_names = Some(out.len());
+                            out.push(json!({"file": rel, "line": n + 1, "what": what, "times": 1, "text": line.trim().chars().take(120).collect::<String>()}));
+                        }
+                    }
+                    break;
+                }
+                out.push(json!({"file": rel, "line": n + 1, "what": what, "text": line.trim().chars().take(120).collect::<String>()}));
             }
         }
     }
@@ -362,6 +388,22 @@ mod tests {
         assert_eq!(flags.len(), 1);
         assert_eq!(flags[0]["line"], 2);
         assert_eq!(flags[0]["what"], "network access");
+    }
+
+    #[test]
+    fn safety_flags_know_the_language() {
+        let f = pkg(good(), &[
+            ("src/main.rs", b"fn eval(x: f64) -> f64 { x } // unsafe in a comment, Command::new too\nfn main() { let y = eval(1.0); unsafe { std::hint::unreachable_unchecked() } }\n"),
+            ("deps/m/src/lib.rs", b"#[unsafe(no_mangle)]\npub extern \"C\" fn sin(x: f64) -> f64 { x }\n#[unsafe(no_mangle)]\npub extern \"C\" fn cos(x: f64) -> f64 { x }\n#[export_name = \"tan\"]\npub extern \"C\" fn t(x: f64) -> f64 { x }\n"),
+        ]);
+        let flags = safety_flags(&f);
+        // A Rust method called eval is not Python's eval; the comment is not code.
+        assert!(flags.iter().all(|x| x["what"] != "runs code from a string" && x["what"] != "launches other programs"), "{flags:?}");
+        let unsafe_rust: Vec<_> = flags.iter().filter(|x| x["what"] == "uses unsafe Rust").collect();
+        assert_eq!((unsafe_rust.len(), unsafe_rust[0]["file"].as_str(), unsafe_rust[0]["line"].as_u64()), (1, Some("src/main.rs"), Some(2)));
+        // Three symbols defined by their C names: one flag for the file, counted.
+        let c: Vec<_> = flags.iter().filter(|x| x["what"].as_str().is_some_and(|w| w.starts_with("defines a symbol"))).collect();
+        assert_eq!((c.len(), c[0]["file"].as_str(), c[0]["line"].as_u64(), c[0]["times"].as_u64()), (1, Some("deps/m/src/lib.rs"), Some(1), Some(3)));
     }
 
     #[test]

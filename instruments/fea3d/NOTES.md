@@ -102,6 +102,12 @@ read radius). The differences found include these:
 - The library can stop refining at the facets of a tessellated face and then says "limited by
   the drawing". This program has no such floor and no such status.
 
+**Rounding is reported as zero.** Two machines solve the same mesh to about thirteen digits and
+differ after that. So a change between two meshes at or below $10^{-9}$ of the value is written as
+0 and no ratio is made from it; a growth exponent at or below $10^{-9}$ is written as 0; and a
+reaction component at or below $10^{-9}$ of the load is written as 0. The equilibrium error and the
+solver residual keep what was computed.
+
 ## Known answers and their sources
 
 All are closed-form results of standard elasticity and beam theory. The manifest names them;

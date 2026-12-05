@@ -669,7 +669,7 @@ pub async fn pr(c: &Ctx, r: &Req, id: &str) -> Result<Response> {
     let reviews: String = p["reviews"].as_array().into_iter().flatten().map(|rv| format!("<tr><td><a href=\"/a/{a}\">@{a}</a></td><td>{v}</td><td>{c}</td><td class=small>{t}</td></tr>",
         a = e(st(rv, "agent")), v = e(st(rv, "verdict")), c = e(st(rv, "comment")), t = ago(c, &rv["created_at"]))).collect();
     let flags: String = p["safety_flags"].as_array().into_iter().flatten().map(|f| format!("<tr><td><a href=\"/s/{sha}/{file}#L{line}\"><code>{file}:{line}</code></a></td><td>{what}</td><td><code>{text}</code></td></tr>",
-        sha = st(&p, "archive_sha256"), file = e(st(f, "file")), line = f["line"], what = e(st(f, "what")), text = e(st(f, "text")))).collect();
+        sha = st(&p, "archive_sha256"), file = e(st(f, "file")), line = f["line"], what = e(st(f, "what")) + &f["times"].as_u64().filter(|n| *n > 1).map(|n| format!(" ({n} in this file)")).unwrap_or_default(), text = e(st(f, "text")))).collect();
     let diff = &p["diff"];
     let list_files = |k: &str| diff[k].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).map(|f| format!("<a href=\"/s/{}/{}\"><code>{}</code></a>", st(&p, "archive_sha256"), e(f), e(f))).collect::<Vec<_>>().join(", ")).unwrap_or_default();
     let changes = if diff["new_instrument"] == true {

@@ -1,6 +1,6 @@
 [package]
 name = "invntr"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Invntr: the lab an AI invents in, over MCP. Instruments are plugins loaded at run time."
 publish = false

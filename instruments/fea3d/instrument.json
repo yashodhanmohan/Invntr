@@ -86,7 +86,7 @@
    "description": "peak_away_finest, peak_away_status, safety_factor_away (the peak away from supports on the finest mesh of the check, its status, yield over it), peak_von_mises(_at), peak_von_mises_free(_at) (away from supports: farther than 1.5 mesh_size from every held node; nodes held only as a symmetry plane do not count), governing_peak (the value the part is judged by, on the finest mesh of the check), governing, safety_factor, max_displacement(_at, _vector), applied and reactions [x, y, z], equilibrium_error $\\lvert \\text{applied} + \\text{reactions} \\rvert / \\lvert \\text{applied} \\rvert$, residual, solver, elements, nodes, dofs, quality_min/mean (the measure gmsh calls minSICN, worked out by this program: 1 regular, 0 flat), bbox_min/max"
   },
   "convergence": {
-   "description": "status converged | notConverged | singular | notChecked, reason, points [{label, at, sizes, values, change, ratio, slope, extrapolated, status}], governing (index into points)"
+   "description": "status converged | notConverged | singular | notChecked, reason, points [{label, at, sizes, values, change, ratio, slope, extrapolated, status}], governing (index into points). Rounding is reported as zero: a change between two meshes below a billionth of the value, a growth exponent that small, and a reaction below a billionth of the load are written as 0 (and no ratio is made from such a change), because two machines differ in them."
   },
   "warnings": {},
   "probes": {},
