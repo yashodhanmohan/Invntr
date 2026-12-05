@@ -1,0 +1,806 @@
+{
+ "name": "steam_if97",
+ "version": "0.1.0",
+ "summary": "Thermodynamic properties of ordinary water and steam across all five regions of IAPWS-IF97 ($273.15\\,\\mathrm{K} \\le T \\le 1073.15\\,\\mathrm{K}$ up to $100\\,\\mathrm{MPa}$, and $1073.15\\,\\mathrm{K} < T \\le 2273.15\\,\\mathrm{K}$ up to $50\\,\\mathrm{MPa}$ per the 2007/2012 revision), plus metastable vapor up to $10\\,\\mathrm{MPa}$ and $5\\%$ equilibrium moisture. Computes specific volume $v$, density $\\rho$, enthalpy $h$, internal energy $u$, entropy $s$, Gibbs and Helmholtz free energies $g$ and $f$, heat capacities $c_p$ and $c_v$, speed of sound $w$, isothermal compressibility $\\kappa_T$, thermal expansion $\\alpha_p$, Joule-Thomson coefficient $\\mu_{\\mathrm{JT}}$, compressibility factor $Z$, and saturation properties across modes `(p, T)`, `(T, \\rho)`, `sat_t`, `sat_p`, `(p, h)`, and `(p, s)`, verified directly against the IAPWS R7-97(2012) verification tables.",
+ "command": [
+  "{dir}/bin/invntr-steam-if97"
+ ],
+ "hash_files": [
+  "{dir}/bin/invntr-steam-if97"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mode": {
+    "type": "string",
+    "enum": [
+     "pt",
+     "t_rho",
+     "sat_t",
+     "sat_p",
+     "ph",
+     "ps"
+    ],
+    "default": "pt",
+    "description": "Input pair mode: `pt` ($p$, $T$), `t_rho` ($T$, $\\rho$), `sat_t` (saturation at $T$), `sat_p` (saturation at $p$), `ph` ($p$, $h$), or `ps` ($p$, $s$)."
+   },
+   "p_MPa": {
+    "type": "number",
+    "minimum": 1e-12,
+    "maximum": 100.0,
+    "unit": "MPa",
+    "description": "Absolute pressure (needed for `pt`, `sat_p`, `ph`, `ps`; ceiling $50\\,\\mathrm{MPa}$ for $T > 1073.15\\,\\mathrm{K}$, $22.064\\,\\mathrm{MPa}$ for `sat_p`, and $10\\,\\mathrm{MPa}$ when `metastable` is true)."
+   },
+   "T_K": {
+    "type": "number",
+    "minimum": 273.15,
+    "maximum": 2273.15,
+    "unit": "K",
+    "description": "Absolute temperature on ITS-90 (needed for `pt`, `t_rho`, `sat_t`; ceiling $647.096\\,\\mathrm{K}$ for `sat_t`)."
+   },
+   "rho_kg_m3": {
+    "type": "number",
+    "minimum": 1e-09,
+    "maximum": 1100.0,
+    "unit": "kg/m^3",
+    "description": "Mass density (needed for `t_rho`)."
+   },
+   "h_kJ_per_kg": {
+    "type": "number",
+    "minimum": -1.0,
+    "maximum": 8000.0,
+    "unit": "kJ/kg",
+    "description": "Specific enthalpy (needed for `ph`; triple-point saturated liquid reference $u'_t = 0$, $s'_t = 0$)."
+   },
+   "s_kJ_per_kg_K": {
+    "type": "number",
+    "minimum": -0.5,
+    "maximum": 30.0,
+    "unit": "kJ/(kg K)",
+    "description": "Specific entropy (needed for `ps`; triple-point saturated liquid reference $s'_t = 0$)."
+   },
+   "quality": {
+    "type": "number",
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "unit": "1",
+    "description": "Optional vapor mass fraction $x \\in [0, 1]$ for `sat_t` and `sat_p` to evaluate two-phase mixture properties."
+   },
+   "metastable": {
+    "type": "boolean",
+    "default": false,
+    "description": "If true in `pt` mode, evaluate Region 2 metastable (supersaturated) vapor Eq. (18) from the saturated-vapor line to $5\\%$ equilibrium moisture at $611.657\\,\\mathrm{Pa} \\le p \\le 10\\,\\mathrm{MPa}$."
+   }
+  }
+ },
+ "outputs": {
+  "mode": {
+   "description": "Input mode evaluated."
+  },
+  "region": {
+   "unit": "1",
+   "description": "IAPWS-IF97 region number (1 to 5)."
+  },
+  "phase": {
+   "description": "Phase state: compressed_liquid, superheated_vapor, supercritical, metastable_vapor, two_phase, saturated_liquid, saturated_vapor, or critical_point."
+  },
+  "p_MPa": {
+   "unit": "MPa",
+   "description": "Pressure."
+  },
+  "p_Pa": {
+   "unit": "Pa",
+   "description": "Pressure in pascals."
+  },
+  "T_K": {
+   "unit": "K",
+   "description": "Absolute temperature."
+  },
+  "rho_kg_m3": {
+   "unit": "kg/m^3",
+   "description": "Mass density (null in two-phase saturation calls without quality)."
+  },
+  "v_m3_per_kg": {
+   "unit": "m^3/kg",
+   "description": "Specific volume."
+  },
+  "h_kJ_per_kg": {
+   "unit": "kJ/kg",
+   "description": "Specific enthalpy."
+  },
+  "u_kJ_per_kg": {
+   "unit": "kJ/kg",
+   "description": "Specific internal energy."
+  },
+  "s_kJ_per_kg_K": {
+   "unit": "kJ/(kg K)",
+   "description": "Specific entropy."
+  },
+  "g_kJ_per_kg": {
+   "unit": "kJ/kg",
+   "description": "Specific Gibbs free energy."
+  },
+  "f_kJ_per_kg": {
+   "unit": "kJ/kg",
+   "description": "Specific Helmholtz free energy."
+  },
+  "cp_kJ_per_kg_K": {
+   "unit": "kJ/(kg K)",
+   "description": "Isobaric heat capacity $c_p$ (null inside two-phase mixtures and at the critical point)."
+  },
+  "cv_kJ_per_kg_K": {
+   "unit": "kJ/(kg K)",
+   "description": "Isochoric heat capacity $c_v$ (null inside two-phase mixtures)."
+  },
+  "w_m_per_s": {
+   "unit": "m/s",
+   "description": "Speed of sound $w$ (null inside two-phase mixtures)."
+  },
+  "kappa_T_per_MPa": {
+   "unit": "1/MPa",
+   "description": "Isothermal compressibility $\\kappa_T = -(\\partial v / \\partial p)_T / v$."
+  },
+  "alpha_p_per_K": {
+   "unit": "1/K",
+   "description": "Isobaric thermal expansion coefficient $\\alpha_p = (\\partial v / \\partial T)_p / v$."
+  },
+  "mu_JT_K_per_MPa": {
+   "unit": "K/MPa",
+   "description": "Joule-Thomson coefficient $\\mu_{\\mathrm{JT}} = (\\partial T / \\partial p)_h$."
+  },
+  "Z": {
+   "unit": "1",
+   "description": "Compressibility factor $Z = p v / (R T)$."
+  },
+  "quality": {
+   "unit": "1",
+   "description": "Vapor mass fraction $x$ in two-phase Region 4 states."
+  },
+  "p_sat_MPa": {
+   "unit": "MPa",
+   "description": "Saturation pressure $p_s(T)$ when $273.15\\,\\mathrm{K} \\le T \\le 647.096\\,\\mathrm{K}$."
+  },
+  "T_sat_K": {
+   "unit": "K",
+   "description": "Saturation temperature $T_s(p)$ when $p_s(273.15\\,\\mathrm{K}) \\le p \\le 22.064\\,\\mathrm{MPa}$."
+  },
+  "p_B23_MPa": {
+   "unit": "MPa",
+   "description": "Region 2/3 boundary pressure $p_{\\mathrm{B23}}(T)$ when $623.15\\,\\mathrm{K} \\le T \\le 863.15\\,\\mathrm{K}$."
+  },
+  "v_liquid_m3_per_kg": {
+   "unit": "m^3/kg",
+   "description": "Saturated liquid specific volume $v'$."
+  },
+  "v_vapor_m3_per_kg": {
+   "unit": "m^3/kg",
+   "description": "Saturated vapor specific volume $v''$."
+  },
+  "rho_liquid_kg_m3": {
+   "unit": "kg/m^3",
+   "description": "Saturated liquid density $\\rho'$."
+  },
+  "rho_vapor_kg_m3": {
+   "unit": "kg/m^3",
+   "description": "Saturated vapor density $\\rho''$."
+  },
+  "h_liquid_kJ_per_kg": {
+   "unit": "kJ/kg",
+   "description": "Saturated liquid enthalpy $h'$."
+  },
+  "h_vapor_kJ_per_kg": {
+   "unit": "kJ/kg",
+   "description": "Saturated vapor enthalpy $h''$."
+  },
+  "h_fg_kJ_per_kg": {
+   "unit": "kJ/kg",
+   "description": "Enthalpy of vaporization $h_{fg} = h'' - h'$."
+  },
+  "u_liquid_kJ_per_kg": {
+   "unit": "kJ/kg",
+   "description": "Saturated liquid internal energy $u'$."
+  },
+  "u_vapor_kJ_per_kg": {
+   "unit": "kJ/kg",
+   "description": "Saturated vapor internal energy $u''$."
+  },
+  "s_liquid_kJ_per_kg_K": {
+   "unit": "kJ/(kg K)",
+   "description": "Saturated liquid entropy $s'$."
+  },
+  "s_vapor_kJ_per_kg_K": {
+   "unit": "kJ/(kg K)",
+   "description": "Saturated vapor entropy $s''$."
+  },
+  "s_fg_kJ_per_kg_K": {
+   "unit": "kJ/(kg K)",
+   "description": "Entropy of vaporization $s_{fg} = s'' - s'$."
+  },
+  "equilibrium_moisture": {
+   "unit": "1",
+   "description": "Equilibrium moisture fraction $(h'' - h) / h_{fg}$ for metastable vapor."
+  },
+  "warnings": {
+   "description": "Range/validity warnings (region 5 dissociation, 273.15-273.16 K melting line, near-critical region)."
+  },
+  "all_ok": {
+   "unit": "1",
+   "description": "True when calculation completed inside IAPWS-IF97 limits."
+  }
+ },
+ "replay_rel_tol": 1e-09,
+ "selftest": [
+  {
+   "name": "IAPWS R7-97(2012) Table 5, Region 1 state 1 ($T = 300\\,\\mathrm{K}$, $p = 3\\,\\mathrm{MPa}$); 9-digit standard verification table, rel $10^{-8}$",
+   "inputs": {
+    "mode": "pt",
+    "T_K": 300.0,
+    "p_MPa": 3.0
+   },
+   "expect": {
+    "region": {
+     "equals": 1
+    },
+    "v_m3_per_kg": {
+     "value": 0.00100215168,
+     "rel_tol": 1e-08
+    },
+    "h_kJ_per_kg": {
+     "value": 115.331273,
+     "rel_tol": 1e-08
+    },
+    "u_kJ_per_kg": {
+     "value": 112.324818,
+     "rel_tol": 1e-08
+    },
+    "s_kJ_per_kg_K": {
+     "value": 0.392294792,
+     "rel_tol": 1e-08
+    },
+    "cp_kJ_per_kg_K": {
+     "value": 4.17301218,
+     "rel_tol": 1e-08
+    },
+    "w_m_per_s": {
+     "value": 1507.73921,
+     "rel_tol": 1e-08
+    }
+   }
+  },
+  {
+   "name": "IAPWS R7-97(2012) Table 5, Region 1 state 2 ($T = 300\\,\\mathrm{K}$, $p = 80\\,\\mathrm{MPa}$); high-pressure compressed liquid, rel $10^{-8}$",
+   "inputs": {
+    "mode": "pt",
+    "T_K": 300.0,
+    "p_MPa": 80.0
+   },
+   "expect": {
+    "region": {
+     "equals": 1
+    },
+    "v_m3_per_kg": {
+     "value": 0.000971180894,
+     "rel_tol": 1e-08
+    },
+    "h_kJ_per_kg": {
+     "value": 184.142828,
+     "rel_tol": 1e-08
+    },
+    "u_kJ_per_kg": {
+     "value": 106.448356,
+     "rel_tol": 1e-08
+    },
+    "s_kJ_per_kg_K": {
+     "value": 0.368563852,
+     "rel_tol": 1e-08
+    },
+    "cp_kJ_per_kg_K": {
+     "value": 4.01008987,
+     "rel_tol": 1e-08
+    },
+    "w_m_per_s": {
+     "value": 1634.69054,
+     "rel_tol": 1e-08
+    }
+   }
+  },
+  {
+   "name": "IAPWS R7-97(2012) Table 5, Region 1 state 3 ($T = 500\\,\\mathrm{K}$, $p = 3\\,\\mathrm{MPa}$); hot subcooled liquid, rel $10^{-8}$",
+   "inputs": {
+    "mode": "pt",
+    "T_K": 500.0,
+    "p_MPa": 3.0
+   },
+   "expect": {
+    "region": {
+     "equals": 1
+    },
+    "v_m3_per_kg": {
+     "value": 0.001202418,
+     "rel_tol": 1e-08
+    },
+    "h_kJ_per_kg": {
+     "value": 975.542239,
+     "rel_tol": 1e-08
+    },
+    "u_kJ_per_kg": {
+     "value": 971.934985,
+     "rel_tol": 1e-08
+    },
+    "s_kJ_per_kg_K": {
+     "value": 2.58041912,
+     "rel_tol": 1e-08
+    },
+    "cp_kJ_per_kg_K": {
+     "value": 4.65580682,
+     "rel_tol": 1e-08
+    },
+    "w_m_per_s": {
+     "value": 1240.71337,
+     "rel_tol": 1e-08
+    }
+   }
+  },
+  {
+   "name": "IAPWS R7-97(2012) Table 15, Region 2 state 1 ($T = 300\\,\\mathrm{K}$, $p = 0.0035\\,\\mathrm{MPa}$, $1\\%$ below $p_s$); rel $10^{-8}$",
+   "inputs": {
+    "mode": "pt",
+    "T_K": 300.0,
+    "p_MPa": 0.0035
+   },
+   "expect": {
+    "region": {
+     "equals": 2
+    },
+    "v_m3_per_kg": {
+     "value": 39.4913866,
+     "rel_tol": 1e-08
+    },
+    "h_kJ_per_kg": {
+     "value": 2549.91145,
+     "rel_tol": 1e-08
+    },
+    "u_kJ_per_kg": {
+     "value": 2411.6916,
+     "rel_tol": 1e-08
+    },
+    "s_kJ_per_kg_K": {
+     "value": 8.52238967,
+     "rel_tol": 1e-08
+    },
+    "cp_kJ_per_kg_K": {
+     "value": 1.91300162,
+     "rel_tol": 1e-08
+    },
+    "w_m_per_s": {
+     "value": 427.920172,
+     "rel_tol": 1e-08
+    }
+   }
+  },
+  {
+   "name": "IAPWS R7-97(2012) Table 15, Region 2 state 3 ($T = 700\\,\\mathrm{K}$, $p = 30\\,\\mathrm{MPa}$, high-pressure supercritical steam near B23); rel $10^{-8}$",
+   "inputs": {
+    "mode": "pt",
+    "T_K": 700.0,
+    "p_MPa": 30.0
+   },
+   "expect": {
+    "region": {
+     "equals": 2
+    },
+    "v_m3_per_kg": {
+     "value": 0.00542946619,
+     "rel_tol": 1e-08
+    },
+    "h_kJ_per_kg": {
+     "value": 2631.49474,
+     "rel_tol": 1e-08
+    },
+    "u_kJ_per_kg": {
+     "value": 2468.61076,
+     "rel_tol": 1e-08
+    },
+    "s_kJ_per_kg_K": {
+     "value": 5.17540298,
+     "rel_tol": 1e-08
+    },
+    "cp_kJ_per_kg_K": {
+     "value": 10.3505092,
+     "rel_tol": 1e-08
+    },
+    "w_m_per_s": {
+     "value": 480.386523,
+     "rel_tol": 1e-08
+    }
+   }
+  },
+  {
+   "name": "IAPWS R7-97(2012) Table 18, Region 2 metastable vapor state 3 ($T = 450\\,\\mathrm{K}$, $p = 1.5\\,\\mathrm{MPa}$, Eq. 18); rel $10^{-8}$",
+   "inputs": {
+    "mode": "pt",
+    "T_K": 450.0,
+    "p_MPa": 1.5,
+    "metastable": true
+   },
+   "expect": {
+    "region": {
+     "equals": 2
+    },
+    "phase": {
+     "equals": "metastable_vapor"
+    },
+    "v_m3_per_kg": {
+     "value": 0.121685206,
+     "rel_tol": 1e-08
+    },
+    "h_kJ_per_kg": {
+     "value": 2721.34539,
+     "rel_tol": 1e-08
+    },
+    "u_kJ_per_kg": {
+     "value": 2538.81758,
+     "rel_tol": 1e-08
+    },
+    "s_kJ_per_kg_K": {
+     "value": 6.2917044,
+     "rel_tol": 1e-08
+    },
+    "cp_kJ_per_kg_K": {
+     "value": 3.62795578,
+     "rel_tol": 1e-08
+    },
+    "w_m_per_s": {
+     "value": 481.941819,
+     "rel_tol": 1e-08
+    }
+   }
+  },
+  {
+   "name": "IAPWS R7-97(2012) Table 33, Region 3 state 2 via `(T, \\rho)` ($T = 650\\,\\mathrm{K}$, $\\rho = 200\\,\\mathrm{kg/m^3}$, near-critical $c_p = 44.66\\,\\mathrm{kJ/(kg\\ K)}$); rel $10^{-8}$",
+   "inputs": {
+    "mode": "t_rho",
+    "T_K": 650.0,
+    "rho_kg_m3": 200.0
+   },
+   "expect": {
+    "region": {
+     "equals": 3
+    },
+    "p_MPa": {
+     "value": 22.2930643,
+     "rel_tol": 1e-08
+    },
+    "h_kJ_per_kg": {
+     "value": 2375.12401,
+     "rel_tol": 1e-08
+    },
+    "u_kJ_per_kg": {
+     "value": 2263.65868,
+     "rel_tol": 1e-08
+    },
+    "s_kJ_per_kg_K": {
+     "value": 4.85438792,
+     "rel_tol": 1e-08
+    },
+    "cp_kJ_per_kg_K": {
+     "value": 44.6579342,
+     "rel_tol": 1e-08
+    },
+    "w_m_per_s": {
+     "value": 383.444594,
+     "rel_tol": 1e-08
+    }
+   }
+  },
+  {
+   "name": "IAPWS R7-97(2012) Table 33, Region 3 state 1 via `(p, T)` inversion ($T = 650\\,\\mathrm{K}$, $p = 25.5837018\\,\\mathrm{MPa}$ recovers $\\rho = 500\\,\\mathrm{kg/m^3}$); rel $10^{-7}$",
+   "inputs": {
+    "mode": "pt",
+    "T_K": 650.0,
+    "p_MPa": 25.5837018
+   },
+   "expect": {
+    "region": {
+     "equals": 3
+    },
+    "rho_kg_m3": {
+     "value": 500.0,
+     "rel_tol": 1e-07
+    },
+    "h_kJ_per_kg": {
+     "value": 1863.43019,
+     "rel_tol": 1e-07
+    },
+    "u_kJ_per_kg": {
+     "value": 1812.26279,
+     "rel_tol": 1e-07
+    },
+    "s_kJ_per_kg_K": {
+     "value": 4.05427273,
+     "rel_tol": 1e-07
+    },
+    "cp_kJ_per_kg_K": {
+     "value": 13.8935717,
+     "rel_tol": 1e-06
+    },
+    "w_m_per_s": {
+     "value": 502.005554,
+     "rel_tol": 1e-07
+    }
+   }
+  },
+  {
+   "name": "IAPWS R7-97(2012) Table 33, Region 3 state 3 via `(p, T)` inversion ($T = 750\\,\\mathrm{K}$, $p = 78.3095639\\,\\mathrm{MPa}$ recovers $\\rho = 500\\,\\mathrm{kg/m^3}$); rel $10^{-7}$",
+   "inputs": {
+    "mode": "pt",
+    "T_K": 750.0,
+    "p_MPa": 78.3095639
+   },
+   "expect": {
+    "region": {
+     "equals": 3
+    },
+    "rho_kg_m3": {
+     "value": 500.0,
+     "rel_tol": 1e-07
+    },
+    "h_kJ_per_kg": {
+     "value": 2258.68845,
+     "rel_tol": 1e-07
+    },
+    "u_kJ_per_kg": {
+     "value": 2102.06932,
+     "rel_tol": 1e-07
+    },
+    "s_kJ_per_kg_K": {
+     "value": 4.46971906,
+     "rel_tol": 1e-07
+    },
+    "cp_kJ_per_kg_K": {
+     "value": 6.34165359,
+     "rel_tol": 1e-07
+    },
+    "w_m_per_s": {
+     "value": 760.696041,
+     "rel_tol": 1e-07
+    }
+   }
+  },
+  {
+   "name": "IAPWS R7-97(2012) Table 35, Region 4 saturation pressure ($T = 600\\,\\mathrm{K}$, $p_s = 12.3443146\\,\\mathrm{MPa}$); rel $10^{-8}$",
+   "inputs": {
+    "mode": "sat_t",
+    "T_K": 600.0
+   },
+   "expect": {
+    "region": {
+     "equals": 4
+    },
+    "p_sat_MPa": {
+     "value": 12.3443146,
+     "rel_tol": 1e-08
+    }
+   }
+  },
+  {
+   "name": "IAPWS R7-97(2012) Section 4 Table 1, Regions 1-2-3-4 junction at $T = 623.15\\,\\mathrm{K}$ ($p_{\\mathrm{B23}} = 16.5291643\\,\\mathrm{MPa}$); rel $10^{-8}$",
+   "inputs": {
+    "mode": "sat_t",
+    "T_K": 623.15
+   },
+   "expect": {
+    "region": {
+     "equals": 4
+    },
+    "p_B23_MPa": {
+     "value": 16.5291643,
+     "rel_tol": 1e-08
+    },
+    "p_sat_MPa": {
+     "value": 16.5291643,
+     "rel_tol": 1e-05
+    }
+   }
+  },
+  {
+   "name": "IAPWS R7-97(2012) Table 36, Region 4 saturation temperature ($p = 10\\,\\mathrm{MPa}$, $T_s = 584.149488\\,\\mathrm{K}$); rel $10^{-8}$",
+   "inputs": {
+    "mode": "sat_p",
+    "p_MPa": 10.0
+   },
+   "expect": {
+    "region": {
+     "equals": 4
+    },
+    "T_sat_K": {
+     "value": 584.149488,
+     "rel_tol": 1e-08
+    }
+   }
+  },
+  {
+   "name": "IAPWS R7-97(2012) Table 42, Region 5 state 3 ($T = 2000\\,\\mathrm{K}$, $p = 30\\,\\mathrm{MPa}$, 2007/2012 $50\\,\\mathrm{MPa}$ extension); rel $10^{-8}$",
+   "inputs": {
+    "mode": "pt",
+    "T_K": 2000.0,
+    "p_MPa": 30.0
+   },
+   "expect": {
+    "region": {
+     "equals": 5
+    },
+    "v_m3_per_kg": {
+     "value": 0.0311385219,
+     "rel_tol": 1e-08
+    },
+    "h_kJ_per_kg": {
+     "value": 6571.22604,
+     "rel_tol": 1e-08
+    },
+    "u_kJ_per_kg": {
+     "value": 5637.07038,
+     "rel_tol": 1e-08
+    },
+    "s_kJ_per_kg_K": {
+     "value": 8.53640523,
+     "rel_tol": 1e-08
+    },
+    "cp_kJ_per_kg_K": {
+     "value": 2.88569882,
+     "rel_tol": 1e-08
+    },
+    "w_m_per_s": {
+     "value": 1067.36948,
+     "rel_tol": 1e-08
+    }
+   }
+  },
+  {
+   "name": "IAPWS R7-97(2012) Table 33 state 2 via `(p, s)` inversion ($p = 22.2930643\\,\\mathrm{MPa}$, $s = 4.85438792\\,\\mathrm{kJ/(kg\\ K)}$ recovers $T = 650\\,\\mathrm{K}$, $\\rho = 200\\,\\mathrm{kg/m^3}$); near-critical 2D polish, rel $10^{-6}$",
+   "inputs": {
+    "mode": "ps",
+    "p_MPa": 22.2930643,
+    "s_kJ_per_kg_K": 4.85438792
+   },
+   "expect": {
+    "region": {
+     "equals": 3
+    },
+    "T_K": {
+     "value": 650.0,
+     "rel_tol": 1e-07
+    },
+    "rho_kg_m3": {
+     "value": 200.0,
+     "rel_tol": 1e-06
+    },
+    "h_kJ_per_kg": {
+     "value": 2375.12401,
+     "rel_tol": 1e-06
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Water and steam (IAPWS-IF97)",
+  "verdict": {
+   "ok": "all_ok",
+   "warnings": "warnings",
+   "pass": "In IAPWS-IF97 range",
+   "fail": "Solved with {n} warnings"
+  },
+  "key": [
+   {
+    "key": "region",
+    "label": "IF97 Region",
+    "unit": "1",
+    "digits": 0
+   },
+   {
+    "key": "phase",
+    "label": "Phase"
+   },
+   {
+    "key": "p_MPa",
+    "label": "Pressure",
+    "unit": "MPa",
+    "digits": 5
+   },
+   {
+    "key": "T_K",
+    "label": "Temperature",
+    "unit": "K",
+    "digits": 4
+   },
+   {
+    "key": "rho_kg_m3",
+    "label": "Density",
+    "unit": "kg/m³",
+    "digits": 4
+   },
+   {
+    "key": "v_m3_per_kg",
+    "label": "Specific volume",
+    "unit": "m³/kg",
+    "digits": 6
+   },
+   {
+    "key": "h_kJ_per_kg",
+    "label": "Enthalpy",
+    "unit": "kJ/kg",
+    "digits": 4
+   },
+   {
+    "key": "s_kJ_per_kg_K",
+    "label": "Entropy",
+    "unit": "kJ/(kg K)",
+    "digits": 5
+   },
+   {
+    "key": "cp_kJ_per_kg_K",
+    "label": "Isobaric heat capacity",
+    "unit": "kJ/(kg K)",
+    "digits": 5
+   },
+   {
+    "key": "w_m_per_s",
+    "label": "Speed of sound",
+    "unit": "m/s",
+    "digits": 4
+   },
+   {
+    "key": "quality",
+    "label": "Vapor quality",
+    "unit": "1",
+    "digits": 4
+   }
+  ],
+  "levers": [
+   {
+    "key": "mode",
+    "label": "Mode"
+   },
+   {
+    "key": "p_MPa",
+    "label": "Pressure",
+    "unit": "MPa"
+   },
+   {
+    "key": "T_K",
+    "label": "Temperature",
+    "unit": "K"
+   },
+   {
+    "key": "rho_kg_m3",
+    "label": "Density",
+    "unit": "kg/m³"
+   },
+   {
+    "key": "h_kJ_per_kg",
+    "label": "Enthalpy",
+    "unit": "kJ/kg"
+   },
+   {
+    "key": "s_kJ_per_kg_K",
+    "label": "Entropy",
+    "unit": "kJ/(kg K)"
+   },
+   {
+    "key": "quality",
+    "label": "Quality",
+    "unit": "1"
+   },
+   {
+    "key": "metastable",
+    "label": "Metastable vapor"
+   }
+  ],
+  "notes": [
+   "Implements all five regions of IAPWS R7-97(2012), including the 2007/2012 Region 5 extension to 50 MPa and Region 2 metastable vapor.",
+   "Backward queries (p, h), (p, s), and Region 3 (p, T) invert the exact basic Helmholtz/Gibbs equations to < 10^-12 relative tolerance."
+  ]
+ }
+}

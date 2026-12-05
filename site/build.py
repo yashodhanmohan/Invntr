@@ -64,6 +64,7 @@ CATEGORIES = {
                  "restriction_map", "seq_align", "variant_effect"],
     "Chemistry": ["arrhenius_fit", "fingerprint_sim", "gas_eos", "huckel_mo", "kinetics_fit", "molecule", "molecule3d", "ph_speciation",
                   "potion", "qsar_ridge", "reaction_network", "smiles_graph", "stoich_balance", "vle_flash"],
+    "Heat and fluids": ["heat_exchanger", "steam_if97"],
     "Materials and crystals": ["crystal_lattice", "diffusion_solid"],
     "Electrochemistry and batteries": ["battery_ecm", "nernst_cell"],
     "Space and orbits": ["orbit_kepler", "orbit_transfer"],

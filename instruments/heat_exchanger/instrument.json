@@ -1,0 +1,1320 @@
+{
+ "name": "heat_exchanger",
+ "version": "0.1.0",
+ "summary": "Thermal-hydraulic rating and sizing of heat exchangers via the $\\varepsilon\\text{-NTU}$ and $\\mathrm{LMTD}\\text{-}F$ methods, coupled with internal forced convection and Darcy-Weisbach pressure drop. Supports eight flow arrangements (`counterflow`, `parallel_flow`, `shell_and_tube_1_2n`, `shell_and_tube_n_2n`, and all four single-pass crossflow mixing configurations including the exact Mason 1954 / Baclic 1978 Bessel-Poisson series for both streams unmixed and the non-monotonic turning-point branch for both streams mixed), using singularity-free limiting forms as $C_r \\to 0$, $C_r \\to 1$, and $\\Delta T_1 \\to \\Delta T_2$. Evaluates side convection coefficients for circular tubes, concentric annuli (Shah-London 1978), rectangular ducts, and general hydraulic passages using Gnielinski (1976), Dittus-Boelter (McAdams 1942), Bhatti-Shah (1987) rough-wall, or laminar correlations with Petukhov (1970) variable-viscosity corrections, Filonenko/Colebrook-White/Haaland friction factors, planar or cylindrical wall and fouling resistances, and explicit range warnings whenever an input leaves a correlation's validated bounds or TEMA $F < 0.75$.",
+ "command": [
+  "{dir}/bin/invntr-heat-exchanger"
+ ],
+ "hash_files": [
+  "{dir}/bin/invntr-heat-exchanger"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mode": {
+    "type": "string",
+    "enum": [
+     "rating",
+     "sizing"
+    ],
+    "default": "rating",
+    "description": "Calculation mode: `rating` (given `area_m2`, `UA_W_per_K`, or tube length; computes $\\varepsilon$, $Q$, and outlets) or `sizing` (given `target_Q_W`, `target_T_h_out_K`, `target_T_c_out_K`, or `target_effectiveness`; computes required $\\mathrm{NTU}$, $UA$, $A$, and tube length)."
+   },
+   "arrangement": {
+    "type": "string",
+    "enum": [
+     "counterflow",
+     "parallel_flow",
+     "shell_and_tube_1_2n",
+     "shell_and_tube_n_2n",
+     "crossflow_both_unmixed",
+     "crossflow_cmax_mixed",
+     "crossflow_cmin_mixed",
+     "crossflow_both_mixed"
+    ],
+    "default": "counterflow",
+    "description": "Heat exchanger flow arrangement."
+   },
+   "shell_passes": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 20,
+    "default": 1,
+    "unit": "1",
+    "description": "Number of shell passes $N_s$ for `shell_and_tube_n_2n` (with $2N_s$ or even multiples of $2$ tube passes)."
+   },
+   "hot_T_in_K": {
+    "type": "number",
+    "minimum": 1.0,
+    "maximum": 4000.0,
+    "unit": "K",
+    "description": "Hot stream inlet temperature $T_{h,\\mathrm{in}}$ (must exceed `cold_T_in_K`)."
+   },
+   "hot_m_dot_kg_per_s": {
+    "type": "number",
+    "minimum": 1e-09,
+    "maximum": 1000000.0,
+    "unit": "kg/s",
+    "description": "Hot stream total mass flow rate $\\dot{m}_h$."
+   },
+   "hot_cp_J_per_kg_K": {
+    "type": "number",
+    "minimum": 10.0,
+    "maximum": 50000.0,
+    "unit": "J/(kg K)",
+    "description": "Hot stream bulk specific heat $c_{p,h}$."
+   },
+   "hot_C_W_per_K": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 1000000000000.0,
+    "unit": "W/K",
+    "description": "Direct hot stream heat capacity rate $C_h = \\dot{m}_h c_{p,h}$ (when flow rate and $c_p$ are not supplied separately)."
+   },
+   "hot_isothermal": {
+    "type": "boolean",
+    "default": false,
+    "description": "Set true for isothermal hot-side phase change ($C_h \\to \\infty$, $C_r = 0$, e.g. condensing steam)."
+   },
+   "hot_h_W_per_m2_K": {
+    "type": "number",
+    "minimum": 0.001,
+    "maximum": 10000000.0,
+    "unit": "W/(m^2 K)",
+    "description": "Direct hot-side convective heat transfer coefficient $h_h$ (bypasses or overrides correlation)."
+   },
+   "hot_correlation": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "gnielinski",
+     "dittus_boelter",
+     "laminar",
+     "bhatti_shah"
+    ],
+    "default": "auto",
+    "description": "Hot-side convection correlation (`auto` uses laminar for $\\mathrm{Re} < 2300$ and Gnielinski for $\\mathrm{Re} \\ge 2300$)."
+   },
+   "hot_geometry": {
+    "type": "string",
+    "enum": [
+     "circular",
+     "annulus",
+     "rectangular",
+     "general"
+    ],
+    "description": "Hot-side passage cross-sectional geometry (inferred from supplied dimension keys when omitted)."
+   },
+   "hot_diameter_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Hot-side circular tube internal diameter $D$."
+   },
+   "hot_annulus_d_inner_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Hot-side concentric annulus inner diameter $D_i$."
+   },
+   "hot_annulus_d_outer_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Hot-side concentric annulus outer diameter $D_o > D_i$."
+   },
+   "hot_annulus_heated_wall": {
+    "type": "string",
+    "enum": [
+     "inner",
+     "outer"
+    ],
+    "default": "inner",
+    "description": "Active heat transfer wall in hot-side concentric annulus (other wall insulated)."
+   },
+   "hot_width_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Hot-side rectangular duct width $a$."
+   },
+   "hot_height_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Hot-side rectangular duct height $b$."
+   },
+   "hot_D_h_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Hot-side hydraulic diameter $D_h$ for `general` duct geometry."
+   },
+   "hot_flow_area_m2": {
+    "type": "number",
+    "minimum": 1e-12,
+    "maximum": 100.0,
+    "unit": "m^2",
+    "description": "Hot-side single-channel flow cross-sectional area $A_c$ for `general` duct geometry."
+   },
+   "hot_length_m": {
+    "type": "number",
+    "minimum": 0.0001,
+    "maximum": 1000.0,
+    "unit": "m",
+    "description": "Hot-side single-pass channel length $L$."
+   },
+   "hot_channels": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 100000,
+    "default": 1,
+    "unit": "1",
+    "description": "Number of parallel hot-side flow channels per pass."
+   },
+   "hot_passes": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 50,
+    "default": 1,
+    "unit": "1",
+    "description": "Number of hot-side passes in series."
+   },
+   "hot_rho_kg_m3": {
+    "type": "number",
+    "minimum": 0.001,
+    "maximum": 30000.0,
+    "unit": "kg/m^3",
+    "description": "Hot fluid bulk density $\\rho_h$ (required for velocity and $\\Delta p$)."
+   },
+   "hot_mu_Pa_s": {
+    "type": "number",
+    "minimum": 1e-07,
+    "maximum": 100.0,
+    "unit": "Pa s",
+    "description": "Hot fluid bulk dynamic viscosity $\\mu_h$."
+   },
+   "hot_mu_wall_Pa_s": {
+    "type": "number",
+    "minimum": 1e-07,
+    "maximum": 100.0,
+    "unit": "Pa s",
+    "description": "Hot fluid dynamic viscosity at wall temperature $\\mu_{w,h}$ (Petukhov variable-viscosity correction on smooth walls)."
+   },
+   "hot_k_W_per_m_K": {
+    "type": "number",
+    "minimum": 0.0001,
+    "maximum": 1000.0,
+    "unit": "W/(m K)",
+    "description": "Hot fluid bulk thermal conductivity $k_h$."
+   },
+   "hot_roughness_m": {
+    "type": "number",
+    "minimum": 0.0,
+    "maximum": 0.1,
+    "default": 0.0,
+    "unit": "m",
+    "description": "Hot-side wall surface roughness height $\\varepsilon_h$."
+   },
+   "hot_K_minor": {
+    "type": "number",
+    "minimum": 0.0,
+    "maximum": 1000.0,
+    "default": 0.0,
+    "unit": "1",
+    "description": "Hot-side total minor/header/return-bend loss coefficient $\\sum K$."
+   },
+   "hot_fouling_m2_K_per_W": {
+    "type": "number",
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "default": 0.0,
+    "unit": "m^2 K/W",
+    "description": "Hot-side fouling resistance $R_{f,h}''$."
+   },
+   "hot_boundary_condition": {
+    "type": "string",
+    "enum": [
+     "const_T",
+     "const_q"
+    ],
+    "default": "const_T",
+    "description": "Wall thermal boundary condition for hot-side laminar correlations."
+   },
+   "hot_entry_correction": {
+    "type": "boolean",
+    "default": false,
+    "description": "Apply thermal entry-length enhancement on hot side when length is given."
+   },
+   "cold_T_in_K": {
+    "type": "number",
+    "minimum": 1.0,
+    "maximum": 4000.0,
+    "unit": "K",
+    "description": "Cold stream inlet temperature $T_{c,\\mathrm{in}}$ (must be less than `hot_T_in_K`)."
+   },
+   "cold_m_dot_kg_per_s": {
+    "type": "number",
+    "minimum": 1e-09,
+    "maximum": 1000000.0,
+    "unit": "kg/s",
+    "description": "Cold stream total mass flow rate $\\dot{m}_c$."
+   },
+   "cold_cp_J_per_kg_K": {
+    "type": "number",
+    "minimum": 10.0,
+    "maximum": 50000.0,
+    "unit": "J/(kg K)",
+    "description": "Cold stream bulk specific heat $c_{p,c}$."
+   },
+   "cold_C_W_per_K": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 1000000000000.0,
+    "unit": "W/K",
+    "description": "Direct cold stream heat capacity rate $C_c = \\dot{m}_c c_{p,c}$."
+   },
+   "cold_isothermal": {
+    "type": "boolean",
+    "default": false,
+    "description": "Set true for isothermal cold-side phase change ($C_c \\to \\infty$, $C_r = 0$, e.g. boiling)."
+   },
+   "cold_h_W_per_m2_K": {
+    "type": "number",
+    "minimum": 0.001,
+    "maximum": 10000000.0,
+    "unit": "W/(m^2 K)",
+    "description": "Direct cold-side convective heat transfer coefficient $h_c$."
+   },
+   "cold_correlation": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "gnielinski",
+     "dittus_boelter",
+     "laminar",
+     "bhatti_shah"
+    ],
+    "default": "auto",
+    "description": "Cold-side convection correlation (`auto` uses laminar for $\\mathrm{Re} < 2300$ and Gnielinski for $\\mathrm{Re} \\ge 2300$)."
+   },
+   "cold_geometry": {
+    "type": "string",
+    "enum": [
+     "circular",
+     "annulus",
+     "rectangular",
+     "general"
+    ],
+    "description": "Cold-side passage cross-sectional geometry (inferred from supplied dimension keys when omitted)."
+   },
+   "cold_diameter_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Cold-side circular tube internal diameter $D$."
+   },
+   "cold_annulus_d_inner_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Cold-side concentric annulus inner diameter $D_i$."
+   },
+   "cold_annulus_d_outer_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Cold-side concentric annulus outer diameter $D_o > D_i$."
+   },
+   "cold_annulus_heated_wall": {
+    "type": "string",
+    "enum": [
+     "inner",
+     "outer"
+    ],
+    "default": "inner",
+    "description": "Active heat transfer wall in cold-side concentric annulus."
+   },
+   "cold_width_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Cold-side rectangular duct width $a$."
+   },
+   "cold_height_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Cold-side rectangular duct height $b$."
+   },
+   "cold_D_h_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Cold-side hydraulic diameter $D_h$ for `general` duct geometry."
+   },
+   "cold_flow_area_m2": {
+    "type": "number",
+    "minimum": 1e-12,
+    "maximum": 100.0,
+    "unit": "m^2",
+    "description": "Cold-side single-channel flow cross-sectional area $A_c$ for `general` duct geometry."
+   },
+   "cold_length_m": {
+    "type": "number",
+    "minimum": 0.0001,
+    "maximum": 1000.0,
+    "unit": "m",
+    "description": "Cold-side single-pass channel length $L$."
+   },
+   "cold_channels": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 100000,
+    "default": 1,
+    "unit": "1",
+    "description": "Number of parallel cold-side flow channels per pass."
+   },
+   "cold_passes": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 50,
+    "default": 1,
+    "unit": "1",
+    "description": "Number of cold-side passes in series."
+   },
+   "cold_rho_kg_m3": {
+    "type": "number",
+    "minimum": 0.001,
+    "maximum": 30000.0,
+    "unit": "kg/m^3",
+    "description": "Cold fluid bulk density $\\rho_c$."
+   },
+   "cold_mu_Pa_s": {
+    "type": "number",
+    "minimum": 1e-07,
+    "maximum": 100.0,
+    "unit": "Pa s",
+    "description": "Cold fluid bulk dynamic viscosity $\\mu_c$."
+   },
+   "cold_mu_wall_Pa_s": {
+    "type": "number",
+    "minimum": 1e-07,
+    "maximum": 100.0,
+    "unit": "Pa s",
+    "description": "Cold fluid dynamic viscosity at wall temperature $\\mu_{w,c}$ (Petukhov variable-viscosity correction on smooth walls)."
+   },
+   "cold_k_W_per_m_K": {
+    "type": "number",
+    "minimum": 0.0001,
+    "maximum": 1000.0,
+    "unit": "W/(m K)",
+    "description": "Cold fluid bulk thermal conductivity $k_c$."
+   },
+   "cold_roughness_m": {
+    "type": "number",
+    "minimum": 0.0,
+    "maximum": 0.1,
+    "default": 0.0,
+    "unit": "m",
+    "description": "Cold-side wall surface roughness height $\\varepsilon_c$."
+   },
+   "cold_K_minor": {
+    "type": "number",
+    "minimum": 0.0,
+    "maximum": 1000.0,
+    "default": 0.0,
+    "unit": "1",
+    "description": "Cold-side total minor/header/return-bend loss coefficient $\\sum K$."
+   },
+   "cold_fouling_m2_K_per_W": {
+    "type": "number",
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "default": 0.0,
+    "unit": "m^2 K/W",
+    "description": "Cold-side fouling resistance $R_{f,c}''$."
+   },
+   "cold_boundary_condition": {
+    "type": "string",
+    "enum": [
+     "const_T",
+     "const_q"
+    ],
+    "default": "const_T",
+    "description": "Wall thermal boundary condition for cold-side laminar correlations."
+   },
+   "cold_entry_correction": {
+    "type": "boolean",
+    "default": false,
+    "description": "Apply thermal entry-length enhancement on cold side when length is given."
+   },
+   "friction_model": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "filonenko",
+     "colebrook",
+     "haaland"
+    ],
+    "default": "auto",
+    "description": "Turbulent Darcy friction factor model (`auto` uses Filonenko for smooth walls and Colebrook-White for rough walls)."
+   },
+   "U_W_per_m2_K": {
+    "type": "number",
+    "minimum": 0.001,
+    "maximum": 10000000.0,
+    "unit": "W/(m^2 K)",
+    "description": "Direct clean/design overall heat transfer coefficient $U$ before applying any extra `R_total_fouling_m2_K_per_W` or stream fouling."
+   },
+   "UA_W_per_K": {
+    "type": "number",
+    "minimum": 0.001,
+    "maximum": 1000000000000.0,
+    "unit": "W/K",
+    "description": "Direct overall thermal conductance $UA$ (for pure $\\varepsilon\\text{-NTU}$ evaluation)."
+   },
+   "area_m2": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 10000000.0,
+    "unit": "m^2",
+    "description": "Heat transfer surface area $A$ (in `rating` mode when `UA_W_per_K` and passage length are not supplied)."
+   },
+   "area_basis": {
+    "type": "string",
+    "enum": [
+     "planar",
+     "tube_inner",
+     "tube_outer"
+    ],
+    "default": "planar",
+    "description": "Reference area basis for $U$, wall conduction, and length sizing (`planar`, `tube_inner`, or `tube_outer`)."
+   },
+   "tube_side": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "hot",
+     "cold"
+    ],
+    "default": "auto",
+    "description": "Which stream flows inside the tubes (`auto` selects the non-annular stream or defaults to `cold`)."
+   },
+   "wall_thickness_m": {
+    "type": "number",
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "default": 0.0,
+    "unit": "m",
+    "description": "Separating wall thickness $t_w$ for `planar` conduction resistance $t_w/k_w$ (or to infer $D_o - D_i = 2t_w$)."
+   },
+   "wall_d_inner_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Cylindrical separating wall inner diameter $D_{w,i}$."
+   },
+   "wall_d_outer_m": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 20.0,
+    "unit": "m",
+    "description": "Cylindrical separating wall outer diameter $D_{w,o}$."
+   },
+   "wall_k_W_per_m_K": {
+    "type": "number",
+    "minimum": 0.001,
+    "maximum": 5000.0,
+    "unit": "W/(m K)",
+    "description": "Wall solid thermal conductivity $k_w$ (required when wall thickness is nonzero)."
+   },
+   "R_total_fouling_m2_K_per_W": {
+    "type": "number",
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "default": 0.0,
+    "unit": "m^2 K/W",
+    "description": "Lumped total fouling resistance $R_{f,\\mathrm{tot}}''$ added to $1/U_{\\mathrm{clean}}$."
+   },
+   "target_Q_W": {
+    "type": "number",
+    "minimum": 1e-06,
+    "maximum": 10000000000000.0,
+    "unit": "W",
+    "description": "Required heat transfer duty $Q$ in `sizing` mode."
+   },
+   "target_T_h_out_K": {
+    "type": "number",
+    "minimum": 1.0,
+    "maximum": 4000.0,
+    "unit": "K",
+    "description": "Required hot stream outlet temperature $T_{h,\\mathrm{out}}$ in `sizing` mode."
+   },
+   "target_T_c_out_K": {
+    "type": "number",
+    "minimum": 1.0,
+    "maximum": 4000.0,
+    "unit": "K",
+    "description": "Required cold stream outlet temperature $T_{c,\\mathrm{out}}$ in `sizing` mode."
+   },
+   "target_effectiveness": {
+    "type": "number",
+    "minimum": 1e-09,
+    "maximum": 0.999999999,
+    "unit": "1",
+    "description": "Direct target effectiveness $\\varepsilon$ in `sizing` mode."
+   }
+  },
+  "required": [
+   "hot_T_in_K",
+   "cold_T_in_K"
+  ]
+ },
+ "outputs": {
+  "mode": {
+   "description": "Executed mode (`rating` or `sizing`)."
+  },
+  "arrangement": {
+   "description": "Evaluated flow arrangement."
+  },
+  "shell_passes": {
+   "unit": "1",
+   "description": "Number of shell passes $N_s$."
+  },
+  "Q_W": {
+   "unit": "W",
+   "description": "Heat transfer rate $Q$."
+  },
+  "Q_max_W": {
+   "unit": "W",
+   "description": "Thermodynamic maximum possible heat transfer rate $Q_{\\max} = C_{\\min}(T_{h,\\mathrm{in}} - T_{c,\\mathrm{in}})$."
+  },
+  "effectiveness": {
+   "unit": "1",
+   "description": "Thermal effectiveness $\\varepsilon = Q / Q_{\\max}$."
+  },
+  "effectiveness_max": {
+   "unit": "1",
+   "description": "Upper effectiveness limit $\\varepsilon_{\\max}$ for the arrangement and $C_r$."
+  },
+  "NTU": {
+   "unit": "1",
+   "description": "Number of transfer units $\\mathrm{NTU} = UA / C_{\\min}$."
+  },
+  "C_r": {
+   "unit": "1",
+   "description": "Heat capacity rate ratio $C_r = C_{\\min} / C_{\\max}$."
+  },
+  "C_h_W_per_K": {
+   "unit": "W/K",
+   "description": "Hot stream heat capacity rate $C_h$ (null when `hot_isothermal`)."
+  },
+  "C_c_W_per_K": {
+   "unit": "W/K",
+   "description": "Cold stream heat capacity rate $C_c$ (null when `cold_isothermal`)."
+  },
+  "C_min_W_per_K": {
+   "unit": "W/K",
+   "description": "Minimum heat capacity rate $C_{\\min}$."
+  },
+  "C_max_W_per_K": {
+   "unit": "W/K",
+   "description": "Maximum heat capacity rate $C_{\\max}$ (null when one stream is isothermal)."
+  },
+  "C_min_side": {
+   "description": "Which stream has $C_{\\min}$ (`hot` or `cold`)."
+  },
+  "T_h_in_K": {
+   "unit": "K",
+   "description": "Hot inlet temperature."
+  },
+  "T_h_out_K": {
+   "unit": "K",
+   "description": "Hot outlet temperature."
+  },
+  "T_c_in_K": {
+   "unit": "K",
+   "description": "Cold inlet temperature."
+  },
+  "T_c_out_K": {
+   "unit": "K",
+   "description": "Cold outlet temperature."
+  },
+  "delta_T_1_K": {
+   "unit": "K",
+   "description": "First terminal temperature difference $\\Delta T_1$."
+  },
+  "delta_T_2_K": {
+   "unit": "K",
+   "description": "Second terminal temperature difference $\\Delta T_2$."
+  },
+  "LMTD_K": {
+   "unit": "K",
+   "description": "Log-mean temperature difference (counterflow reference except for `parallel_flow`)."
+  },
+  "F_factor": {
+   "unit": "1",
+   "description": "LMTD correction factor $F$."
+  },
+  "delta_T_mean_K": {
+   "unit": "K",
+   "description": "Effective mean temperature difference $F\\cdot\\mathrm{LMTD}$."
+  },
+  "P_ratio": {
+   "unit": "1",
+   "description": "Bowman-Mueller-Nagle tube-side temperature effectiveness $P$."
+  },
+  "R_ratio": {
+   "unit": "1",
+   "description": "Bowman-Mueller-Nagle heat capacity ratio $R = C_{\\mathrm{tube}} / C_{\\mathrm{shell}}$."
+  },
+  "U_W_per_m2_K": {
+   "unit": "W/(m^2 K)",
+   "description": "Overall fouled heat transfer coefficient $U$ (null in pure `UA_W_per_K` calls without area)."
+  },
+  "U_clean_W_per_m2_K": {
+   "unit": "W/(m^2 K)",
+   "description": "Clean overall heat transfer coefficient $U_{\\mathrm{clean}}$ before fouling."
+  },
+  "area_m2": {
+   "unit": "m^2",
+   "description": "Total heat transfer surface area $A$."
+  },
+  "UA_W_per_K": {
+   "unit": "W/K",
+   "description": "Overall thermal conductance $UA$."
+  },
+  "required_length_m": {
+   "unit": "m",
+   "description": "Required tube/channel length $L$ in `sizing` mode when heated perimeter is defined."
+  },
+  "LMTD_residual_rel": {
+   "unit": "1",
+   "description": "Relative closure $|Q - UA F\\cdot\\mathrm{LMTD}| / Q$ verifying $\\varepsilon\\text{-NTU}$ and $\\mathrm{LMTD}\\text{-}F$ agreement."
+  },
+  "S_gen_W_per_K": {
+   "unit": "W/K",
+   "description": "Total entropy generation rate $\\dot{S}_{\\mathrm{gen}}$ across the heat transfer boundary."
+  },
+  "hot_D_h_m": {
+   "unit": "m",
+   "description": "Hot-side hydraulic diameter $D_h$."
+  },
+  "hot_flow_area_m2": {
+   "unit": "m^2",
+   "description": "Hot-side single-channel flow area $A_c$."
+  },
+  "hot_velocity_m_per_s": {
+   "unit": "m/s",
+   "description": "Hot fluid bulk velocity."
+  },
+  "hot_Re": {
+   "unit": "1",
+   "description": "Hot-side Reynolds number $\\mathrm{Re}$."
+  },
+  "hot_Pr": {
+   "unit": "1",
+   "description": "Hot-side Prandtl number $\\mathrm{Pr}$."
+  },
+  "hot_f_darcy": {
+   "unit": "1",
+   "description": "Hot-side Darcy-Weisbach friction factor $f$."
+  },
+  "hot_Nu": {
+   "unit": "1",
+   "description": "Hot-side Nusselt number $\\mathrm{Nu}$."
+  },
+  "hot_h_W_per_m2_K": {
+   "unit": "W/(m^2 K)",
+   "description": "Hot-side convective heat transfer coefficient $h_h$."
+  },
+  "hot_dp_Pa": {
+   "unit": "Pa",
+   "description": "Hot-side total pressure drop $\\Delta p_h$."
+  },
+  "hot_pump_power_W": {
+   "unit": "W",
+   "description": "Hot-side ideal pumping power $\\dot{V}_h\\Delta p_h$."
+  },
+  "hot_correlation_used": {
+   "description": "Convection model evaluated on hot side."
+  },
+  "cold_D_h_m": {
+   "unit": "m",
+   "description": "Cold-side hydraulic diameter $D_h$."
+  },
+  "cold_flow_area_m2": {
+   "unit": "m^2",
+   "description": "Cold-side single-channel flow area $A_c$."
+  },
+  "cold_velocity_m_per_s": {
+   "unit": "m/s",
+   "description": "Cold fluid bulk velocity."
+  },
+  "cold_Re": {
+   "unit": "1",
+   "description": "Cold-side Reynolds number $\\mathrm{Re}$."
+  },
+  "cold_Pr": {
+   "unit": "1",
+   "description": "Cold-side Prandtl number $\\mathrm{Pr}$."
+  },
+  "cold_f_darcy": {
+   "unit": "1",
+   "description": "Cold-side Darcy-Weisbach friction factor $f$."
+  },
+  "cold_Nu": {
+   "unit": "1",
+   "description": "Cold-side Nusselt number $\\mathrm{Nu}$."
+  },
+  "cold_h_W_per_m2_K": {
+   "unit": "W/(m^2 K)",
+   "description": "Cold-side convective heat transfer coefficient $h_c$."
+  },
+  "cold_dp_Pa": {
+   "unit": "Pa",
+   "description": "Cold-side total pressure drop $\\Delta p_c$."
+  },
+  "cold_pump_power_W": {
+   "unit": "W",
+   "description": "Cold-side ideal pumping power $\\dot{V}_c\\Delta p_c$."
+  },
+  "cold_correlation_used": {
+   "description": "Convection model evaluated on cold side."
+  },
+  "warnings": {
+   "description": "Range and design warnings (out-of-range Re, Pr, L/D, roughness, or TEMA F < 0.75)."
+  },
+  "within_correlation_limits": {
+   "unit": "1",
+   "description": "True when zero correlation-range or TEMA design warnings were triggered."
+  },
+  "all_ok": {
+   "unit": "1",
+   "description": "True when the calculation completed cleanly."
+  }
+ },
+ "replay_rel_tol": 1e-09,
+ "agreement": {
+  "near_zero": {
+   "LMTD_residual_rel": 1e-09
+  }
+ },
+ "selftest": [
+  {
+   "name": "Lienhard & Lienhard (2024) 6th ed. Example 3.5 (pp. 122-123): parallel-flow rating at NTU = 1.5, C_r = 0.5",
+   "inputs": {
+    "mode": "rating",
+    "arrangement": "parallel_flow",
+    "hot_T_in_K": 423.15,
+    "cold_T_in_K": 313.15,
+    "hot_C_W_per_K": 10000.0,
+    "cold_C_W_per_K": 20000.0,
+    "U_W_per_m2_K": 500.0,
+    "area_m2": 30.0
+   },
+   "expect": {
+    "NTU": {
+     "value": 1.5,
+     "rel_tol": 1e-12
+    },
+    "C_r": {
+     "value": 0.5,
+     "rel_tol": 1e-12
+    },
+    "effectiveness": {
+     "value": 0.596,
+     "abs_tol": 0.0005
+    },
+    "T_h_out_K": {
+     "value": 357.59,
+     "abs_tol": 0.05
+    },
+    "T_c_out_K": {
+     "value": 345.93,
+     "abs_tol": 0.05
+    },
+    "F_factor": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "Lienhard & Lienhard (2024) 6th ed. Example 3.6 (pp. 125-126): parallel-flow sizing to T_h_out = 90 C (363.15 K)",
+   "inputs": {
+    "mode": "sizing",
+    "arrangement": "parallel_flow",
+    "hot_T_in_K": 423.15,
+    "cold_T_in_K": 313.15,
+    "hot_C_W_per_K": 10000.0,
+    "cold_C_W_per_K": 20000.0,
+    "U_W_per_m2_K": 500.0,
+    "target_T_h_out_K": 363.15
+   },
+   "expect": {
+    "T_c_out_K": {
+     "value": 343.15,
+     "abs_tol": 1e-06
+    },
+    "effectiveness": {
+     "value": 0.5455,
+     "abs_tol": 0.0001
+    },
+    "LMTD_K": {
+     "value": 52.79,
+     "abs_tol": 0.01
+    },
+    "area_m2": {
+     "value": 22.73,
+     "abs_tol": 0.01
+    }
+   }
+  },
+  {
+   "name": "Lienhard & Lienhard (2024) 6th ed. Example 3.2, Eq. (3.23) and Problem 3.4 (pp. 112, 127, 130): exact balanced counterflow C_r = 1.0, dT_1 = dT_2 = 300 K",
+   "inputs": {
+    "mode": "sizing",
+    "arrangement": "counterflow",
+    "hot_T_in_K": 973.15,
+    "hot_m_dot_kg_per_s": 2.0,
+    "hot_cp_J_per_kg_K": 960.0,
+    "cold_T_in_K": 273.15,
+    "cold_m_dot_kg_per_s": 2.4,
+    "cold_cp_J_per_kg_K": 800.0,
+    "target_T_c_out_K": 673.15,
+    "U_W_per_m2_K": 1000.0
+   },
+   "expect": {
+    "C_r": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "T_h_out_K": {
+     "value": 573.15,
+     "abs_tol": 1e-09
+    },
+    "LMTD_K": {
+     "value": 300.0,
+     "abs_tol": 1e-09
+    },
+    "effectiveness": {
+     "value": 0.571428571429,
+     "rel_tol": 1e-09
+    },
+    "NTU": {
+     "value": 1.333333333333,
+     "rel_tol": 1e-09
+    },
+    "F_factor": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "Lienhard & Lienhard (2024) 6th ed. Example 3.3 and Eq. (3.22) (pp. 113, 126): condensing steam single-stream C_r = 0",
+   "inputs": {
+    "mode": "sizing",
+    "arrangement": "shell_and_tube_1_2n",
+    "hot_T_in_K": 333.15,
+    "hot_isothermal": true,
+    "cold_T_in_K": 293.15,
+    "cold_C_W_per_K": 49139.583333,
+    "U_W_per_m2_K": 2838.4,
+    "target_T_c_out_K": 313.15
+   },
+   "expect": {
+    "C_r": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "LMTD_K": {
+     "value": 28.85,
+     "abs_tol": 0.01
+    },
+    "F_factor": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "effectiveness": {
+     "value": 0.5,
+     "abs_tol": 1e-09
+    },
+    "area_m2": {
+     "value": 12.0,
+     "abs_tol": 0.02
+    }
+   }
+  },
+  {
+   "name": "Lienhard & Lienhard (2024) 6th ed. Example 3.4 & Problem 3.29 (pp. 120, 134); Bowman-Mueller-Nagle (1940): 2-4 shell-and-tube oil cooler",
+   "inputs": {
+    "mode": "sizing",
+    "arrangement": "shell_and_tube_n_2n",
+    "shell_passes": 2,
+    "hot_T_in_K": 454.15,
+    "hot_m_dot_kg_per_s": 5.795,
+    "hot_cp_J_per_kg_K": 2282.0,
+    "cold_T_in_K": 305.15,
+    "cold_C_W_per_K": 111238.77451,
+    "U_W_per_m2_K": 416.0,
+    "target_T_h_out_K": 311.15,
+    "tube_side": "cold"
+   },
+   "expect": {
+    "LMTD_K": {
+     "value": 40.76,
+     "abs_tol": 0.01
+    },
+    "R_ratio": {
+     "value": 8.412,
+     "rel_tol": 0.001
+    },
+    "P_ratio": {
+     "value": 0.114,
+     "abs_tol": 0.001
+    },
+    "T_c_out_K": {
+     "value": 322.15,
+     "abs_tol": 0.01
+    },
+    "F_factor": {
+     "value": 0.9266,
+     "rel_tol": 0.001
+    },
+    "S_gen_W_per_K": {
+     "value": 1029.92,
+     "rel_tol": 0.002
+    }
+   }
+  },
+  {
+   "name": "Shah & Sekulic (2003) Table 3.3 / Kays & London (1984): 1-2 shell-and-tube asymptotic limit 2 - sqrt(2) = 0.585786 at C_r = 1",
+   "inputs": {
+    "mode": "rating",
+    "arrangement": "shell_and_tube_1_2n",
+    "hot_T_in_K": 400.0,
+    "cold_T_in_K": 300.0,
+    "hot_C_W_per_K": 1000.0,
+    "cold_C_W_per_K": 1000.0,
+    "UA_W_per_K": 50000.0
+   },
+   "expect": {
+    "effectiveness": {
+     "value": 0.5857864,
+     "rel_tol": 1e-06
+    },
+    "effectiveness_max": {
+     "value": 0.5857864,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Baclic (1978) Eq. (8) / Abramowitz & Stegun (1964) Table 9.8 (p. 416): crossflow both-unmixed rating at NTU = 1, C_r = 1 via 1 - e^-2(I_0(2)+I_1(2))",
+   "inputs": {
+    "mode": "rating",
+    "arrangement": "crossflow_both_unmixed",
+    "hot_T_in_K": 400.0,
+    "cold_T_in_K": 300.0,
+    "hot_C_W_per_K": 1000.0,
+    "cold_C_W_per_K": 1000.0,
+    "UA_W_per_K": 1000.0
+   },
+   "expect": {
+    "NTU": {
+     "value": 1.0,
+     "rel_tol": 1e-12
+    },
+    "effectiveness": {
+     "value": 0.4762223882,
+     "rel_tol": 1e-08
+    }
+   }
+  },
+  {
+   "name": "Baclic (1978) Eq. (8) / Abramowitz & Stegun (1964) Table 9.8 (p. 416): crossflow both-unmixed sizing inverse to NTU = 2 at C_r = 1 via 1 - e^-4(I_0(4)+I_1(4))",
+   "inputs": {
+    "mode": "sizing",
+    "arrangement": "crossflow_both_unmixed",
+    "hot_T_in_K": 400.0,
+    "cold_T_in_K": 300.0,
+    "hot_C_W_per_K": 1000.0,
+    "cold_C_W_per_K": 1000.0,
+    "U_W_per_m2_K": 500.0,
+    "target_effectiveness": 0.6142472393
+   },
+   "expect": {
+    "NTU": {
+     "value": 2.0,
+     "rel_tol": 1e-07
+    },
+    "area_m2": {
+     "value": 4.0,
+     "rel_tol": 1e-07
+    }
+   }
+  },
+  {
+   "name": "Lienhard & Lienhard (2024) 6th ed. Example 7.3 (pp. 371-372): Gnielinski + Filonenko + Petukhov variable viscosity in smooth pipe",
+   "inputs": {
+    "mode": "rating",
+    "arrangement": "counterflow",
+    "hot_T_in_K": 363.15,
+    "hot_isothermal": true,
+    "hot_h_W_per_m2_K": 10000000.0,
+    "cold_T_in_K": 323.15,
+    "cold_geometry": "circular",
+    "cold_diameter_m": 0.12,
+    "cold_length_m": 10.0,
+    "cold_m_dot_kg_per_s": 21.5,
+    "cold_rho_kg_m3": 988.0,
+    "cold_mu_Pa_s": 0.000554,
+    "cold_mu_wall_Pa_s": 0.000316,
+    "cold_k_W_per_m_K": 0.642,
+    "cold_cp_J_per_kg_K": 4182.0,
+    "cold_correlation": "gnielinski",
+    "friction_model": "filonenko"
+   },
+   "expect": {
+    "cold_velocity_m_per_s": {
+     "value": 1.924,
+     "rel_tol": 0.001
+    },
+    "cold_Re": {
+     "value": 412300.0,
+     "rel_tol": 0.002
+    },
+    "cold_Nu": {
+     "value": 1570.0,
+     "rel_tol": 0.002
+    },
+    "cold_h_W_per_m2_K": {
+     "value": 8400.0,
+     "rel_tol": 0.002
+    },
+    "cold_f_darcy": {
+     "value": 0.0119,
+     "rel_tol": 0.003
+    }
+   }
+  },
+  {
+   "name": "Incropera & DeWitt Example 11.1 & Table 8.2 / Shah & London (1978) Table 100: concentric-tube counterflow oil-water sizing",
+   "inputs": {
+    "mode": "sizing",
+    "arrangement": "counterflow",
+    "hot_T_in_K": 373.15,
+    "hot_m_dot_kg_per_s": 0.1,
+    "hot_cp_J_per_kg_K": 2131.0,
+    "hot_geometry": "annulus",
+    "hot_annulus_d_inner_m": 0.025,
+    "hot_annulus_d_outer_m": 0.045,
+    "hot_annulus_heated_wall": "inner",
+    "hot_mu_Pa_s": 0.0325,
+    "hot_k_W_per_m_K": 0.138,
+    "cold_T_in_K": 303.15,
+    "cold_m_dot_kg_per_s": 0.2,
+    "cold_cp_J_per_kg_K": 4178.0,
+    "cold_geometry": "circular",
+    "cold_diameter_m": 0.025,
+    "cold_mu_Pa_s": 0.000725,
+    "cold_k_W_per_m_K": 0.625,
+    "cold_correlation": "dittus_boelter",
+    "area_basis": "tube_inner",
+    "target_T_h_out_K": 333.15
+   },
+   "expect": {
+    "Q_W": {
+     "value": 8524.0,
+     "abs_tol": 1.0
+    },
+    "T_c_out_K": {
+     "value": 313.35,
+     "abs_tol": 0.05
+    },
+    "LMTD_K": {
+     "value": 43.2,
+     "abs_tol": 0.1
+    },
+    "cold_Re": {
+     "value": 14050.0,
+     "rel_tol": 0.001
+    },
+    "cold_Nu": {
+     "value": 90.0,
+     "rel_tol": 0.002
+    },
+    "cold_h_W_per_m2_K": {
+     "value": 2250.0,
+     "rel_tol": 0.002
+    },
+    "hot_D_h_m": {
+     "value": 0.02,
+     "abs_tol": 1e-09
+    },
+    "hot_h_W_per_m2_K": {
+     "value": 38.4,
+     "rel_tol": 0.005
+    },
+    "required_length_m": {
+     "value": 66.5,
+     "rel_tol": 0.005
+    }
+   }
+  },
+  {
+   "name": "Lienhard & Lienhard (2024) 6th ed. Example 7.4 (p. 374); Colebrook (1939); Bhatti & Shah (1987): rough 12 cm pipe (eps = 360 um)",
+   "inputs": {
+    "mode": "rating",
+    "arrangement": "counterflow",
+    "hot_T_in_K": 363.15,
+    "hot_isothermal": true,
+    "hot_h_W_per_m2_K": 10000000.0,
+    "cold_T_in_K": 323.15,
+    "cold_geometry": "circular",
+    "cold_diameter_m": 0.12,
+    "cold_length_m": 10.0,
+    "cold_m_dot_kg_per_s": 21.5,
+    "cold_rho_kg_m3": 988.0,
+    "cold_mu_Pa_s": 0.00055328,
+    "cold_k_W_per_m_K": 0.642,
+    "cold_cp_J_per_kg_K": 4189.0,
+    "cold_roughness_m": 0.00036,
+    "cold_correlation": "bhatti_shah",
+    "friction_model": "colebrook"
+   },
+   "expect": {
+    "cold_f_darcy": {
+     "value": 0.02651,
+     "rel_tol": 0.001
+    },
+    "cold_Nu": {
+     "value": 2959.0,
+     "rel_tol": 0.001
+    },
+    "cold_h_W_per_m2_K": {
+     "value": 15800.0,
+     "rel_tol": 0.003
+    }
+   }
+  },
+  {
+   "name": "Lienhard & Lienhard (2024) 6th ed. Example 2.10 (pp. 79-80): composite planar wall overall heat transfer coefficient U",
+   "inputs": {
+    "mode": "rating",
+    "arrangement": "counterflow",
+    "hot_T_in_K": 400.0,
+    "hot_isothermal": true,
+    "hot_h_W_per_m2_K": 200.0,
+    "cold_T_in_K": 373.15,
+    "cold_C_W_per_K": 1000.0,
+    "cold_h_W_per_m2_K": 5000.0,
+    "area_basis": "planar",
+    "wall_thickness_m": 0.001,
+    "wall_k_W_per_m_K": 160.0,
+    "area_m2": 1.0
+   },
+   "expect": {
+    "U_W_per_m2_K": {
+     "value": 192.1,
+     "rel_tol": 0.0005
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Heat exchanger",
+  "verdict": {
+   "ok": "all_ok",
+   "warnings": "warnings",
+   "pass": "Solved within every correlation's range",
+   "fail": "Solved with {n} warnings"
+  },
+  "key": [
+   {
+    "key": "Q_W",
+    "label": "Heat duty",
+    "unit": "W",
+    "digits": 1
+   },
+   {
+    "key": "effectiveness",
+    "label": "Effectiveness",
+    "unit": "1",
+    "digits": 4
+   },
+   {
+    "key": "NTU",
+    "label": "NTU",
+    "unit": "1",
+    "digits": 4
+   },
+   {
+    "key": "C_r",
+    "label": "Capacity ratio",
+    "unit": "1",
+    "digits": 4
+   },
+   {
+    "key": "T_h_out_K",
+    "label": "Hot outlet",
+    "unit": "K",
+    "digits": 2
+   },
+   {
+    "key": "T_c_out_K",
+    "label": "Cold outlet",
+    "unit": "K",
+    "digits": 2
+   },
+   {
+    "key": "LMTD_K",
+    "label": "Log mean temperature difference",
+    "unit": "K",
+    "digits": 2
+   },
+   {
+    "key": "F_factor",
+    "label": "Correction factor F",
+    "unit": "1",
+    "digits": 4
+   },
+   {
+    "key": "U_W_per_m2_K",
+    "label": "Overall coefficient",
+    "unit": "W/(m² K)",
+    "digits": 1
+   },
+   {
+    "key": "area_m2",
+    "label": "Area",
+    "unit": "m²",
+    "digits": 3
+   },
+   {
+    "key": "UA_W_per_K",
+    "label": "UA",
+    "unit": "W/K",
+    "digits": 1
+   }
+  ]
+ }
+}

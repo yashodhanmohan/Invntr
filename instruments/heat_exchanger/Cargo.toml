@@ -1,0 +1,15 @@
+[package]
+name = "invntr-heat-exchanger"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Heat exchanger rating and sizing via epsilon-NTU, LMTD, internal forced convection, and Darcy-Weisbach hydraulics"
+
+[[bin]]
+name = "invntr-heat-exchanger"
+path = "src/main.rs"
+
+[workspace]
+
+[dependencies]
+serde_json = "1"
