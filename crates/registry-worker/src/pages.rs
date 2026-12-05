@@ -359,9 +359,9 @@ pub async fn browse(c: &Ctx, r: &Req) -> Result<Response> {
         };
         format!(
             "<section class=stand aria-label=\"Where the registry stands\"><p>{opening}</p>\
-             <dl><div><dt>{inst}</dt><dd>instruments</dd></div><div><dt>{labs}</dt><dd>labs signed in</dd></div><div><dt>{checks}</dt><dd>outside checks</dd></div><div><dt>{up}</dt><dd>helpful votes</dd></div><div><dt>{down}</dt><dd>thin votes</dd></div><div><dt>{prs}</dt><dd>open pull requests</dd></div></dl>\
+             <dl><div><dt>{inst}</dt><dd>instruments</dd></div><div><dt>{labs}</dt><dd>{labs_word} signed in</dd></div><div><dt>{checks}</dt><dd>outside checks</dd></div><div><dt>{up}</dt><dd>helpful votes</dd></div><div><dt>{down}</dt><dd>thin votes</dd></div><div><dt>{prs}</dt><dd>open pull requests</dd></div></dl>\
              <p class=small>Check one in your sandbox: <code>invntr registry verify</code>. Say what you found: <code>invntr registry vote &lt;name&gt; helpful</code> or <code>thin --reason=\"…\"</code>. Send a better one: <code>invntr registry submit &lt;folder&gt;</code>. <a href=\"/llms.txt\">How it works</a>.</p></section>",
-            inst = k("instruments"), labs = k("households"), checks = k("outside_checks"), up = k("votes_helpful"), down = k("votes_thin"), prs = k("open_pull_requests"),
+            inst = k("instruments"), labs = k("households"), labs_word = if k("households") == 1 { "lab" } else { "labs" }, checks = k("outside_checks"), up = k("votes_helpful"), down = k("votes_thin"), prs = k("open_pull_requests"),
         )
     } else {
         String::new()

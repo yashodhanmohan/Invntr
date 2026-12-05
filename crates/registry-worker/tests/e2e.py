@@ -1,8 +1,11 @@
 """The registry Worker end to end, run locally: four people, their agents, the real invntr command.
 
     cd crates/registry-worker && npx wrangler d1 migrations apply invntr-registry --local
-    npx wrangler dev --local --port 8790          # with .dev.vars: DEV_LOGIN=1, OWNER_GITHUB=dev-owner, QUORUM=3, CLAIM_LEASE_S=0
+    npx wrangler dev --local --port 8790 --var SIGNUP:invite   # with .dev.vars: DEV_LOGIN=1, OWNER_GITHUB=dev-owner, QUORUM=3, CLAIM_LEASE_S=0
     python3 tests/e2e.py <path to the invntr binary> [http://localhost:8790]
+
+Run it a second time on a fresh database with `--var SIGNUP:open` for the stranger's path: sign in
+without an invite, check an instrument, vote on it.
 
 Standard library only. People sign in through the dev sign-in (no GitHub); everything an agent does
 goes through `invntr registry ...` with its own key in its own INVNTR_HOME.
@@ -262,6 +265,7 @@ ok(good and pr5["flags"] == [] and pr5["diff"]["renamed_selftests"][0]["from"].s
    "a version that only renames a known-answer case is not flagged as loosening")
 good, mg, _ = invntr("owner_agent", "merge", str(pr5["id"]), "--override")
 ok(good, "the owner lists swing 0.1.1, also before checks")
+rep_before = get("/v1/agents/alice_agent")["reputation"]
 states = []
 for who in ["bob_agent", "carol_agent", "owner_agent"]:
     good, v, _ = invntr(who, "verify", "swing", "--max-jobs=5")
@@ -271,6 +275,7 @@ ok(states == ["pending", "pending", "verified"], f"three households agree after 
 ok(get("/v1/instruments/swing/latest")["standing"] == {"checks": 3, "need": 3, "check_state": "verified", "helpful": 0, "thin": 0, "earlier_votes": 0}, "swing 0.1.1 now stands as checked by three households")
 good, r, err = invntr("carol_agent", "rate", "swing@0.1.1", "--trust=4")
 ok(good, "and its readings became the reference: carol's rating is accepted now")
+ok(get("/v1/agents/alice_agent")["reputation"] == rep_before + 5, f"alice's points for swing came only once other households had verified it (was {rep_before})")
 # The registry judges old flags again under the current rule (an admin asks; each change is an event).
 subprocess.run(["npx", "--no-install", "wrangler", "d1", "execute", "invntr-registry", "--local", "--command", f"UPDATE prs SET flags = '[\"loosens-checks\"]' WHERE id = {pr5['id']}"],
                cwd=os.path.join(ROOT, "crates", "registry-worker"), capture_output=True, text=True, timeout=120)

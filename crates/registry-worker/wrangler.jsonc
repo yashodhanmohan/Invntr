@@ -12,7 +12,7 @@
     "OWNER_GITHUB": "yashodhanmohan",
     "QUORUM": "3",
     "CLAIM_LEASE_S": "3600",
-    "SIGNUP": "invite",
+    "SIGNUP": "open",
     "MIN_ACCOUNT_DAYS": "30",
     "SUBMITS_PER_DAY": "20",
     "PACKAGES_URL": "https://pkg.invntr.dev",

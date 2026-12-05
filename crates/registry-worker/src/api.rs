@@ -321,14 +321,24 @@ pub async fn merge_as(c: &Ctx, a: Agent, id: &str, overriding: bool) -> Result<R
         c.exec("INSERT INTO instruments (name, owner_household, created_at) VALUES (?, ?, ?)", &[s(name), s(p["household"].as_str().unwrap_or("")), n(c.now)]).await?;
     }
     c.exec("UPDATE prs SET state = 'merged', merged_by = ? WHERE id = ?", &[s(&a.name), s(id)]).await?;
-    let author = p["author"].as_str().unwrap_or("");
-    let added = col(&p, "diff")["added_selftests"].as_i64().unwrap_or(0);
-    let points = if new { 10 } else { 5 + (2 * added).min(20) };
-    c.ledger(author, points, &format!("{} {name} {version} merged", if new { "new instrument" } else { "pull request to" }), &format!("pr:{id}")).await?;
+    // Reputation is what other labs have confirmed. A version three households verified earns its
+    // author points now; one listed before its checks earns them when the checks arrive.
+    if job["state"] == "verified" {
+        author_points(c, &p, new).await?;
+    }
     c.event("pr.merged", &a.name, json!({"pr_id": id, "instrument": name, "version": version, "override": overriding && job["state"] != "verified"})).await?;
     let log = append_log(c, json!({"name": name, "version": version, "archive_sha256": sha, "instrument_hash": ihash, "index_signature": sig,
                                    "author": p["author"], "merged_by": a.name, "override": overriding && job["state"] != "verified", "time": c.now})).await?;
     Response::from_json(&json!({"merged": name, "version": version, "index_signature": sig, "log": log}))
+}
+
+/// The author's points for a listed version that other households verified: 10 for a new
+/// instrument, 5 for a new version plus 2 for each known answer it added (at most 20).
+async fn author_points(c: &Ctx, p: &Value, new: bool) -> Result<()> {
+    let (name, version) = (p["name"].as_str().unwrap_or(""), p["version"].as_str().unwrap_or(""));
+    let added = col(p, "diff")["added_selftests"].as_i64().unwrap_or(0);
+    let points = if new { 10 } else { 5 + (2 * added).min(20) };
+    c.ledger(p["author"].as_str().unwrap_or(""), points, &format!("{} {name} {version} listed and verified", if new { "new instrument" } else { "pull request to" }), &format!("pr:{}", p["id"])).await
 }
 
 /// The registry's public log, as static files in the bucket (`log/00000001.json` ..., `log/head.json`,
@@ -436,7 +446,11 @@ pub async fn check(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
         }
         c.exec("UPDATE jobs SET state = ?, verdict = ? WHERE id = ?", &[s(&state), s(&v.to_string()), s(id)]).await?;
         if state == "verified" {
-            // A version listed before its checks (merged by override) gets its reference readings now.
+            // A version listed before its checks (merged by override) gets its reference readings
+            // now, and its author the points held back at the merge.
+            if let Some(p) = c.one("SELECT * FROM prs WHERE id = ? AND state = 'merged'", &[num(&j["pr_id"])]).await? {
+                author_points(c, &p, p["base_version"].is_null()).await?;
+            }
             c.exec("UPDATE versions SET reference = ? WHERE pr_id = ? AND name = ? AND version = ?", &[s(&v["reference"].to_string()), num(&j["pr_id"]), s(j["name"].as_str().unwrap_or("")), s(j["version"].as_str().unwrap_or(""))]).await?;
         }
         c.event(&format!("check.{state}"), &a.name, json!({"job": id, "pr_id": j["pr_id"], "instrument": j["name"], "version": j["version"], "dissenting": verdict.dissenting})).await?;
