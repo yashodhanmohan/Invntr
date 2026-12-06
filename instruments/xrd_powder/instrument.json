@@ -1,0 +1,832 @@
+{
+ "name": "xrd_powder",
+ "version": "0.1.0",
+ "summary": "Kinematical X-ray powder diffraction (XRD) structure-factor and 1D profile synthesizer for general triclinic-to-cubic crystals. Builds the direct metric tensor $G$, reciprocal metric tensor $G^{-1}$, and exact cell volume $V = \\sqrt{\\det G}$; expands asymmetric-unit sites under 19 built-in International Tables Vol. A space groups or arbitrary unimodular fractional affine operations $(R, t)$ with periodic Wyckoff cluster deduplication and centroid snapping for CIF-rounded special positions; evaluates complex structure factors $F_{hkl} = \\sum_j o_j (f_0(s) + f'_j + i f''_j) e^{-B_j s^2} e^{2\\pi i (h x_j + k y_j + l z_j)}$ over the full Ewald sphere with Debye-Waller-weighted systematic-absence filtering using 213 Cromer-Mann atomic/ionic form factors (IT Vol. C 1992 Table 6.1.1.4, plus $\\mathrm{O}^{2-}$ from Hovestreydt 1983 and isolated `Hiso`) and 24 characteristic anode wavelength presets with Brennan-Cowan anomalous dispersion tabulated at 8 standard lines (`CuKa1`, `CuKa2`, `CuKb`, `MoKa1`, `CoKa1`, `FeKa1`, `CrKa1`, `AgKa1`; non-Cu $K\\alpha_2$/$K\\alpha_{\\mathrm{avg}}$ reuse $K\\alpha_1$, while non-Cu $K\\beta$ lines fall back to $(0, 0)$ with a warning); merges reflections sharing the same $d$-spacing within `d_merge_rel_tol` (both symmetry-equivalent and accidental degeneracies such as cubic `333` + `511` $\\to$ single merged peak labeled `5 1 1`, $m = 32$) into one peak with summed $m|F|^2$; applies Bragg-Brentano unpolarized or monochromated Lorentz-polarization factors; and optionally synthesizes normalized unit-area pseudo-Voigt 1D patterns with Caglioti instrumental FWHM and Scherrer crystallite-size broadening. Verified against NIST SRM 640g (Si), NIST SRM 676a (corundum $\\alpha\\text{-}\\mathrm{Al}_2\\mathrm{O}_3$), closed-form kinematical structure-factor and multiplicity identities, and exact analytical metric, form-factor, and profile-area identities.",
+ "command": [
+  "{dir}/bin/invntr-xrd-powder"
+ ],
+ "hash_files": [
+  "{dir}/bin/invntr-xrd-powder"
+ ],
+ "timeout_s": 30,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "a_angstrom": {
+    "type": "number",
+    "minimum": 0.5,
+    "maximum": 200.0,
+    "unit": "Angstrom",
+    "description": "Direct unit-cell edge length $a$ (also used for $b$ and $c$ when omitted)."
+   },
+   "b_angstrom": {
+    "type": "number",
+    "minimum": 0.5,
+    "maximum": 200.0,
+    "unit": "Angstrom",
+    "description": "Direct unit-cell edge length $b$ (inferred as $a$ when omitted)."
+   },
+   "c_angstrom": {
+    "type": "number",
+    "minimum": 0.5,
+    "maximum": 200.0,
+    "unit": "Angstrom",
+    "description": "Direct unit-cell edge length $c$ (inferred as $a$ when omitted)."
+   },
+   "alpha_deg": {
+    "type": "number",
+    "minimum": 1.0,
+    "maximum": 179.0,
+    "default": 90.0,
+    "unit": "deg",
+    "description": "Interaxial angle $\\alpha$ between $\\mathbf{b}$ and $\\mathbf{c}$."
+   },
+   "beta_deg": {
+    "type": "number",
+    "minimum": 1.0,
+    "maximum": 179.0,
+    "default": 90.0,
+    "unit": "deg",
+    "description": "Interaxial angle $\\beta$ between $\\mathbf{a}$ and $\\mathbf{c}$."
+   },
+   "gamma_deg": {
+    "type": "number",
+    "minimum": 1.0,
+    "maximum": 179.0,
+    "default": 90.0,
+    "unit": "deg",
+    "description": "Interaxial angle $\\gamma$ between $\\mathbf{a}$ and $\\mathbf{b}$."
+   },
+   "space_group": {
+    "type": "string",
+    "enum": [
+     "P1",
+     "P-1",
+     "P2_1/c",
+     "C2/m",
+     "Pnma",
+     "Cmcm",
+     "P4/mmm",
+     "I4/mmm",
+     "I4_1/amd:2",
+     "P-3m1",
+     "R-3c",
+     "P6/mmm",
+     "P6_3/mmc",
+     "Pm-3m",
+     "Im-3m",
+     "Fm-3m",
+     "F-43m",
+     "Fd-3m:1",
+     "Fd-3m:2"
+    ],
+    "description": "Built-in International Tables Vol. A space-group preset (mutually exclusive with `symmetry_ops`; defaults to `P1` when both are omitted)."
+   },
+   "symmetry_ops": {
+    "type": "array",
+    "description": "Explicit fractional affine symmetry operations $x' = R x + t\\ (\\mathrm{mod}\\ 1)$ with unimodular integer $3 \\times 3$ matrix $R$ ($|\\det R| = 1$) and translation vector $t$ (mutually exclusive with `space_group`).",
+    "items": {
+     "type": "object",
+     "properties": {
+      "r": {
+       "type": "array",
+       "unit": "1",
+       "description": "Unimodular $3 \\times 3$ integer rotation/improper-rotation matrix $R$.",
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": -2,
+         "maximum": 2,
+         "unit": "1"
+        }
+       }
+      },
+      "t": {
+       "type": "array",
+       "unit": "1",
+       "description": "Fractional translation vector $[t_x, t_y, t_z]$.",
+       "items": {
+        "type": "number",
+        "minimum": -10.0,
+        "maximum": 10.0,
+        "unit": "1"
+       }
+      }
+     },
+     "required": ["r", "t"]
+    }
+   },
+   "site_merge_tol": {
+    "type": "number",
+    "minimum": 1e-7,
+    "maximum": 1e-2,
+    "default": 1e-4,
+    "unit": "1",
+    "description": "Periodic fractional-coordinate Chebyshev tolerance ($\\mathrm{mod}\\ 1$) for silent Wyckoff deduplication; tight orbit clusters in `(site_merge_tol, 0.005)` snap to their periodic centroid with a warning, while distinct images in `[0.005, 0.01)` emit a close-contact warning."
+   },
+   "radiation": {
+    "type": "string",
+    "enum": [
+     "CuKa1", "CuKa2", "CuKa_avg", "CuKb",
+     "MoKa1", "MoKa2", "MoKa_avg", "MoKb",
+     "CoKa1", "CoKa2", "CoKa_avg", "CoKb",
+     "FeKa1", "FeKa2", "FeKa_avg", "FeKb",
+     "CrKa1", "CrKa2", "CrKa_avg", "CrKb",
+     "AgKa1", "AgKa2", "AgKa_avg", "AgKb"
+    ],
+    "description": "Characteristic X-ray anode emission line preset (mutually exclusive with `wavelength_angstrom`; defaults to `CuKa1`, $\\lambda = 1.5405929\\,\\AA$, when both are omitted)."
+   },
+   "wavelength_angstrom": {
+    "type": "number",
+    "minimum": 0.05,
+    "maximum": 10.0,
+    "unit": "Angstrom",
+    "description": "Custom monochromatic X-ray wavelength $\\lambda$ (mutually exclusive with `radiation`)."
+   },
+   "anomalous_dispersion": {
+    "type": "string",
+    "enum": ["brennan_cowan", "none"],
+    "default": "brennan_cowan",
+    "description": "Default anomalous dispersion model $(f', f'')$ for sites without explicit `f_prime`/`f_double_prime`: `brennan_cowan` (tabulated at 8 standard lines `CuKa1`, `CuKa2`, `CuKb`, `MoKa1`, `CoKa1`, `FeKa1`, `CrKa1`, `AgKa1` for $3 \\le Z \\le 92$; `CuKa_avg` and non-Cu $K\\alpha_2$/$K\\alpha_{\\mathrm{avg}}$ reuse $K\\alpha_1$, while non-Cu $K\\beta$, unmatched custom wavelengths, and $Z > 92$ fall back to $(0, 0)$ with a warning) or `none` (zeros, emits warning)."
+   },
+   "monochromator_two_theta_deg": {
+    "type": "number",
+    "minimum": 0.0,
+    "maximum": 175.0,
+    "unit": "deg",
+    "description": "Optional monochromator Bragg angle $2\\theta_m$ for polarization $P(\\theta) = (1 + \\cos^2 2\\theta_m \\cos^2 2\\theta)/(1 + \\cos^2 2\\theta_m)$; omitted selects unpolarized Bragg-Brentano $(1 + \\cos^2 2\\theta)/2$."
+   },
+   "sites": {
+    "type": "array",
+    "description": "Non-empty list of asymmetric-unit atomic/ionic sites expanded under the crystal symmetry.",
+    "items": {
+     "type": "object",
+     "properties": {
+      "species": {
+       "type": "string",
+       "description": "Neutral element symbol (`Si`, `Cu`, `Fe`, ...) or IT1992 ion label (`Al3+`, `O2-`, `Na+`/`Na1+`, `Cl-`/`Cl1-`)."
+      },
+      "x": {
+       "type": "number",
+       "minimum": -10.0,
+       "maximum": 10.0,
+       "unit": "1",
+       "description": "Fractional coordinate $x$."
+      },
+      "y": {
+       "type": "number",
+       "minimum": -10.0,
+       "maximum": 10.0,
+       "unit": "1",
+       "description": "Fractional coordinate $y$."
+      },
+      "z": {
+       "type": "number",
+       "minimum": -10.0,
+       "maximum": 10.0,
+       "unit": "1",
+       "description": "Fractional coordinate $z$."
+      },
+      "occupancy": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "unit": "1",
+       "description": "Site fractional occupancy $o_j \\in [0, 1]$ (defaults to $1.0$)."
+      },
+      "b_iso_angstrom2": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 50.0,
+       "unit": "Angstrom^2",
+       "description": "Isotropic Debye-Waller displacement parameter $B_{\\mathrm{iso}} = 8\\pi^2 \\langle u^2 \\rangle$ in $\\exp(-B_{\\mathrm{iso}} s^2)$ (defaults to $0$)."
+      },
+      "f_prime": {
+       "type": "number",
+       "minimum": -50.0,
+       "maximum": 50.0,
+       "unit": "1",
+       "description": "Optional explicit real anomalous dispersion correction $f'$ in electron units."
+      },
+      "f_double_prime": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 50.0,
+       "unit": "1",
+       "description": "Optional explicit imaginary anomalous dispersion correction $f'' \\ge 0$ in electron units."
+      }
+     },
+     "required": ["species", "x", "y", "z"]
+    }
+   },
+   "two_theta_min_deg": {
+    "type": "number",
+    "minimum": 0.5,
+    "maximum": 175.0,
+    "default": 10.0,
+    "unit": "deg",
+    "description": "Minimum diffraction angle $2\\theta_{\\min}$."
+   },
+   "two_theta_max_deg": {
+    "type": "number",
+    "minimum": 1.0,
+    "maximum": 179.0,
+    "default": 140.0,
+    "unit": "deg",
+    "description": "Maximum diffraction angle $2\\theta_{\\max}$ (must exceed `two_theta_min_deg`)."
+   },
+   "d_merge_rel_tol": {
+    "type": "number",
+    "minimum": 1e-9,
+    "maximum": 1e-2,
+    "default": 1e-5,
+    "unit": "1",
+    "description": "Relative $d$-spacing tolerance for merging symmetry-equivalent and accidentally overlapping reflections."
+   },
+   "min_rel_intensity": {
+    "type": "number",
+    "minimum": 0.0,
+    "maximum": 50.0,
+    "default": 1e-4,
+    "unit": "1",
+    "description": "Minimum relative integrated intensity $I_{\\mathrm{rel}}$ (scale $0$–$100$) retained in the peak list."
+   },
+   "synthesize_profile": {
+    "type": "boolean",
+    "default": false,
+    "description": "When true, synthesize a 1D pseudo-Voigt powder diffraction pattern on a uniform $2\\theta$ grid."
+   },
+   "two_theta_step_deg": {
+    "type": "number",
+    "minimum": 0.002,
+    "maximum": 1.0,
+    "default": 0.05,
+    "unit": "deg",
+    "description": "Uniform angular grid spacing $\\Delta(2\\theta)$ for 1D profile synthesis."
+   },
+   "caglioti_u_deg2": {
+    "type": "number",
+    "minimum": -10.0,
+    "maximum": 10.0,
+    "default": 0.004,
+    "unit": "deg^2",
+    "description": "Caglioti instrumental broadening parameter $U$ in $H_{\\mathrm{inst}}^2 = U\\tan^2\\theta + V\\tan\\theta + W$."
+   },
+   "caglioti_v_deg2": {
+    "type": "number",
+    "minimum": -10.0,
+    "maximum": 10.0,
+    "default": -0.002,
+    "unit": "deg^2",
+    "description": "Caglioti instrumental broadening parameter $V$ in $H_{\\mathrm{inst}}^2 = U\\tan^2\\theta + V\\tan\\theta + W$."
+   },
+   "caglioti_w_deg2": {
+    "type": "number",
+    "minimum": -10.0,
+    "maximum": 10.0,
+    "default": 0.008,
+    "unit": "deg^2",
+    "description": "Caglioti instrumental broadening parameter $W$ in $H_{\\mathrm{inst}}^2 = U\\tan^2\\theta + V\\tan\\theta + W$."
+   },
+   "mixing_eta": {
+    "type": "number",
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "default": 0.5,
+    "unit": "1",
+    "description": "Pseudo-Voigt Lorentzian mixing fraction $\\eta \\in [0, 1]$ ($0$ = pure Gaussian, $1$ = pure Lorentzian)."
+   },
+   "crystallite_size_nm": {
+    "type": "number",
+    "minimum": 1.0,
+    "maximum": 100000.0,
+    "unit": "nm",
+    "description": "Optional mean coherent crystallite size $D$ for Scherrer broadening $\\beta = K\\lambda / (D\\cos\\theta)$ added in quadrature to Caglioti FWHM (omitted disables size broadening)."
+   },
+   "scherrer_k": {
+    "type": "number",
+    "minimum": 0.5,
+    "maximum": 1.5,
+    "default": 0.9,
+    "unit": "1",
+    "description": "Scherrer shape factor $K$ (typically $0.89$–$0.94$)."
+   },
+   "background": {
+    "type": "number",
+    "minimum": 0.0,
+    "maximum": 1000.0,
+    "default": 0.0,
+    "unit": "1",
+    "description": "Constant baseline intensity added to the synthesized 1D profile."
+   }
+  },
+  "required": ["a_angstrom", "sites"]
+ },
+ "outputs": {
+  "space_group_used": { "description": "Evaluated space-group preset name or `custom`." },
+  "space_group_order": { "unit": "1", "description": "Number of symmetry operations $|G|$ in the group." },
+  "radiation_used": { "description": "Evaluated characteristic radiation preset name or `custom`." },
+  "wavelength_angstrom": { "unit": "Angstrom", "description": "Monochromatic X-ray wavelength $\\lambda$." },
+  "cell_volume_angstrom3": { "unit": "Angstrom^3", "description": "Direct unit-cell volume $V = \\sqrt{\\det G}$." },
+  "a_star_inv_angstrom": { "unit": "1/Angstrom", "description": "Reciprocal lattice parameter $a^* = \\sqrt{G^{-1}_{11}}$." },
+  "b_star_inv_angstrom": { "unit": "1/Angstrom", "description": "Reciprocal lattice parameter $b^* = \\sqrt{G^{-1}_{22}}$." },
+  "c_star_inv_angstrom": { "unit": "1/Angstrom", "description": "Reciprocal lattice parameter $c^* = \\sqrt{G^{-1}_{33}}$." },
+  "alpha_star_deg": { "unit": "deg", "description": "Reciprocal interaxial angle $\\alpha^*$." },
+  "beta_star_deg": { "unit": "deg", "description": "Reciprocal interaxial angle $\\beta^*$." },
+  "gamma_star_deg": { "unit": "deg", "description": "Reciprocal interaxial angle $\\gamma^*$." },
+  "metric_tensor_angstrom2": { "unit": "Angstrom^2", "description": "Direct $3 \\times 3$ metric tensor $G$." },
+  "reciprocal_metric_tensor_inv_angstrom2": { "unit": "1/Angstrom^2", "description": "Reciprocal $3 \\times 3$ metric tensor $G^{-1}$." },
+  "expanded_atom_count": { "unit": "1", "description": "Total deduplicated atomic sites in the full unit cell after Wyckoff orbit expansion." },
+  "d_min_angstrom": { "unit": "Angstrom", "description": "Minimum accessible interplanar spacing $d_{\\min} = \\lambda / (2\\sin\\theta_{\\max})$." },
+  "s_max_inv_angstrom": { "unit": "1/Angstrom", "description": "Maximum reciprocal momentum transfer $s_{\\max} = \\sin\\theta_{\\max} / \\lambda$." },
+  "n_raw_reflections": { "unit": "1", "description": "Number of non-extinct $(h, k, l)$ reflections inside the scan range before merging." },
+  "n_systematic_absences": { "unit": "1", "description": "Number of $(h, k, l)$ reciprocal lattice nodes inside the scan range with $|F_{hkl}|^2 < 10^{-12} f_{\\max}(s)^2$ relative to the Debye-Waller-weighted amplitude envelope $f_{\\max}(s)$." },
+  "n_peaks": { "unit": "1", "description": "Number of merged powder diffraction peaks retained above `min_rel_intensity`." },
+  "strongest_two_theta_deg": { "unit": "deg", "description": "Diffraction angle $2\\theta$ of the highest-intensity peak ($I_{\\mathrm{rel}} = 100$)." },
+  "strongest_d_angstrom": { "unit": "Angstrom", "description": "Interplanar spacing $d$ of the strongest peak." },
+  "strongest_hkl": { "description": "Canonical Miller index `h k l` of the strongest peak." },
+  "first_peak_two_theta_deg": { "unit": "deg", "description": "Diffraction angle $2\\theta$ of the lowest-angle peak in range." },
+  "first_peak_d_angstrom": { "unit": "Angstrom", "description": "Interplanar spacing $d$ of the lowest-angle peak in range." },
+  "first_peak_multiplicity": { "unit": "1", "description": "Exact multiplicity $m$ of the lowest-angle peak in range." },
+  "site0_f0_at_zero": { "unit": "1", "description": "Cromer-Mann form factor $f_0(0)$ for the first site species." },
+  "first_peak_site0_f0": { "unit": "1", "description": "Cromer-Mann form factor $f_0(s)$ of the first site species at the lowest-angle peak." },
+  "peaks": {
+   "description": "Merged powder diffraction peak table sorted by ascending $2\\theta$; reflections sharing the same $d$-spacing within `d_merge_rel_tol` (both symmetry-equivalent and accidental degeneracies such as cubic `333` + `511` $\\to$ single peak labeled `5 1 1`, $m = 32$) are merged into one peak with summed `f_hkl_sq_sum` ($\\sum m|F|^2$) and RMS `f_hkl_mag`.",
+   "units": {
+    "*.h": "1",
+    "*.k": "1",
+    "*.l": "1",
+    "*.d_angstrom": "Angstrom",
+    "*.q_inv_angstrom2": "1/Angstrom^2",
+    "*.s_inv_angstrom": "1/Angstrom",
+    "*.two_theta_deg": "deg",
+    "*.multiplicity": "1",
+    "*.f_hkl_mag": "1",
+    "*.f_hkl_sq_sum": "1",
+    "*.lp_factor": "1",
+    "*.intensity_raw": "1",
+    "*.intensity_rel": "1",
+    "*.fwhm_deg": "deg"
+   }
+  },
+  "profile_n_points": { "unit": "1", "description": "Number of angular grid points in the synthesized 1D profile (present when `synthesize_profile` is true)." },
+  "profile_integrated_area_deg": { "unit": "deg", "description": "Trapezoidal integrated intensity above flat background across the synthesized profile." },
+  "profile_area_to_sum_I_ratio": { "unit": "1", "description": "Ratio of trapezoidal integrated profile area to $\\sum I_{\\mathrm{rel}}$ (approaches $1$ for isolated peaks)." },
+  "profile_max_intensity": { "unit": "1", "description": "Maximum intensity value in the synthesized 1D profile." },
+  "profile_two_theta_deg": { "unit": "deg", "description": "Uniform $2\\theta$ grid of the synthesized 1D profile." },
+  "profile_intensity": { "unit": "1", "description": "Synthesized 1D powder intensity values corresponding to `profile_two_theta_deg`." },
+  "n_warnings": { "unit": "1", "description": "Count of validity/extrapolation/geometry warnings emitted." },
+  "warnings": { "description": "Range, symmetry, and model warnings (e.g., $s_{\\max} > 2.0\\,\\AA^{-1}$ Cromer-Mann extrapolation, zero-defaulted anomalous dispersion, snapped CIF-rounded Wyckoff clusters, close contacts $< 0.5\\,\\AA$, `Fd-3m` `16c` origin-choice trap, or crystal-system cell-parameter deviations $> 10^{-6}$)." },
+  "all_ok": { "unit": "1", "description": "True when the diffraction calculation completed cleanly with zero warnings." }
+ },
+ "replay_rel_tol": 1e-12,
+ "agreement": {
+  "near_zero": {
+   "metric_tensor_angstrom2.*.*": 1e-12,
+   "reciprocal_metric_tensor_inv_angstrom2.*.*": 1e-12
+  }
+ },
+ "selftest": [
+  {
+   "name": "NIST SRM 640g Silicon ($Fd\\bar{3}m:1$, $a = 5.431109\\,\\AA$, $\\mathrm{Cu}\\,K\\alpha_1$): certified cell volume, all 11 Table A1 $2\\theta$ positions, and diamond-glide absences (200)/(222)",
+   "inputs": {
+    "a_angstrom": 5.431109,
+    "space_group": "Fd-3m:1",
+    "radiation": "CuKa1",
+    "two_theta_min_deg": 10.0,
+    "two_theta_max_deg": 140.0,
+    "sites": [
+     { "species": "Si", "x": 0.0, "y": 0.0, "z": 0.0, "b_iso_angstrom2": 0.46 }
+    ]
+   },
+   "expect": {
+    "expanded_atom_count": { "equals": 8 },
+    "space_group_order": { "equals": 192 },
+    "n_peaks": { "equals": 11 },
+    "n_warnings": { "equals": 0 },
+    "cell_volume_angstrom3": { "value": 160.2011233, "rel_tol": 1e-8 },
+    "strongest_hkl": { "equals": "1 1 1" },
+    "peaks.0.two_theta_deg": { "value": 28.441, "abs_tol": 0.0015 },
+    "peaks.1.two_theta_deg": { "value": 47.301, "abs_tol": 0.0015 },
+    "peaks.2.two_theta_deg": { "value": 56.120, "abs_tol": 0.0015 },
+    "peaks.3.two_theta_deg": { "value": 69.127, "abs_tol": 0.0015 },
+    "peaks.6.two_theta_deg": { "value": 94.948, "abs_tol": 0.0015 },
+    "peaks.10.two_theta_deg": { "value": 136.883, "abs_tol": 0.0015 }
+   }
+  },
+  {
+   "name": "NIST SRM 640g Silicon origin choice 2 ($Fd\\bar{3}m:2$, Si at $8a$ $(1/8, 1/8, 1/8)$): exact origin-shift invariance against Table A1",
+   "inputs": {
+    "a_angstrom": 5.431109,
+    "space_group": "Fd-3m:2",
+    "radiation": "CuKa1",
+    "two_theta_min_deg": 10.0,
+    "two_theta_max_deg": 140.0,
+    "sites": [
+     { "species": "Si", "x": 0.125, "y": 0.125, "z": 0.125, "b_iso_angstrom2": 0.46 }
+    ]
+   },
+   "expect": {
+    "expanded_atom_count": { "equals": 8 },
+    "n_peaks": { "equals": 11 },
+    "strongest_hkl": { "equals": "1 1 1" },
+    "peaks.0.two_theta_deg": { "value": 28.441, "abs_tol": 0.0015 },
+    "peaks.3.two_theta_deg": { "value": 69.127, "abs_tol": 0.0015 },
+    "peaks.10.two_theta_deg": { "value": 136.883, "abs_tol": 0.0015 }
+   }
+  },
+  {
+   "name": "NIST SRM 676a Corundum $\\alpha\\text{-}\\mathrm{Al}_2\\mathrm{O}_3$ ($R\\bar{3}c$ hexagonal axes, $a = 4.759355\\,\\AA$, $c = 12.99231\\,\\AA$, ionic $\\mathrm{Al}^{3+}/\\mathrm{O}^{2-}$): tight Table 2 $2\\theta$ positions ($\\pm 0.002\\degree$) and qualitative relative-intensity range against Table 3 (`1 1 3` strongest depends on ionic $\\mathrm{Al}^{3+}/\\mathrm{O}^{2-}$ form factors)",
+   "inputs": {
+    "a_angstrom": 4.759355,
+    "b_angstrom": 4.759355,
+    "c_angstrom": 12.99231,
+    "alpha_deg": 90.0,
+    "beta_deg": 90.0,
+    "gamma_deg": 120.0,
+    "space_group": "R-3c",
+    "radiation": "CuKa1",
+    "two_theta_min_deg": 20.0,
+    "two_theta_max_deg": 70.0,
+    "min_rel_intensity": 10.0,
+    "sites": [
+     { "species": "Al3+", "x": 0.0, "y": 0.0, "z": 0.35216, "b_iso_angstrom2": 0.25 },
+     { "species": "O2-", "x": 0.30624, "y": 0.0, "z": 0.25, "b_iso_angstrom2": 0.30 }
+    ]
+   },
+   "expect": {
+    "expanded_atom_count": { "equals": 30 },
+    "space_group_order": { "equals": 36 },
+    "n_peaks": { "equals": 8 },
+    "strongest_hkl": { "equals": "1 1 3" },
+    "peaks.0.two_theta_deg": { "value": 25.574, "abs_tol": 0.002 },
+    "peaks.1.two_theta_deg": { "value": 35.149, "abs_tol": 0.002 },
+    "peaks.2.two_theta_deg": { "value": 37.773, "abs_tol": 0.002 },
+    "peaks.3.two_theta_deg": { "value": 43.351, "abs_tol": 0.002 },
+    "peaks.4.two_theta_deg": { "value": 52.548, "abs_tol": 0.002 },
+    "peaks.5.two_theta_deg": { "value": 57.497, "abs_tol": 0.002 },
+    "peaks.6.two_theta_deg": { "value": 66.513, "abs_tol": 0.002 },
+    "peaks.7.two_theta_deg": { "value": 68.203, "abs_tol": 0.002 },
+    "peaks.0.intensity_rel": { "min": 51.0, "max": 63.0 },
+    "peaks.1.intensity_rel": { "min": 82.0, "max": 94.5 },
+    "peaks.2.intensity_rel": { "min": 32.0, "max": 44.0 },
+    "peaks.3.intensity_rel": { "value": 100.0, "abs_tol": 1e-9 },
+    "peaks.4.intensity_rel": { "min": 41.0, "max": 53.5 },
+    "peaks.5.intensity_rel": { "min": 90.0, "max": 100.0 },
+    "peaks.6.intensity_rel": { "min": 32.0, "max": 44.0 },
+    "peaks.7.intensity_rel": { "min": 51.5, "max": 63.5 }
+   }
+  },
+  {
+   "name": "Closed-form FCC kinematical structure-factor and multiplicity identity (Cu, $Fm\\bar{3}m$, $a = 3.6149\\,\\AA$, $\\mathrm{Cu}\\,K\\alpha_1$): unmixed parity selection rule and exact multiplicities $m = 8, 6, 12, 24, 8$",
+   "inputs": {
+    "a_angstrom": 3.6149,
+    "space_group": "Fm-3m",
+    "radiation": "CuKa1",
+    "two_theta_min_deg": 20.0,
+    "two_theta_max_deg": 100.0,
+    "sites": [
+     { "species": "Cu", "x": 0.0, "y": 0.0, "z": 0.0 }
+    ]
+   },
+   "expect": {
+    "expanded_atom_count": { "equals": 4 },
+    "space_group_order": { "equals": 192 },
+    "n_peaks": { "equals": 5 },
+    "strongest_hkl": { "equals": "1 1 1" },
+    "peaks.0.hkl_label": { "equals": "1 1 1" },
+    "peaks.0.multiplicity": { "equals": 8 },
+    "peaks.0.d_angstrom": { "value": 2.0870634881, "rel_tol": 1e-9 },
+    "peaks.1.hkl_label": { "equals": "2 0 0" },
+    "peaks.1.multiplicity": { "equals": 6 },
+    "peaks.2.hkl_label": { "equals": "2 2 0" },
+    "peaks.2.multiplicity": { "equals": 12 },
+    "peaks.3.hkl_label": { "equals": "3 1 1" },
+    "peaks.3.multiplicity": { "equals": 24 },
+    "peaks.4.hkl_label": { "equals": "2 2 2" },
+    "peaks.4.multiplicity": { "equals": 8 }
+   }
+  },
+  {
+   "name": "Closed-form BCC kinematical structure-factor and multiplicity identity ($\\alpha$-Fe, $Im\\bar{3}m$, $a = 2.8665\\,\\AA$, $\\mathrm{Cu}\\,K\\alpha_1$): $h+k+l$ even selection rule and exact multiplicities $m = 12, 6, 24, 12$",
+   "inputs": {
+    "a_angstrom": 2.8665,
+    "space_group": "Im-3m",
+    "radiation": "CuKa1",
+    "two_theta_min_deg": 20.0,
+    "two_theta_max_deg": 105.0,
+    "sites": [
+     { "species": "Fe", "x": 0.0, "y": 0.0, "z": 0.0 }
+    ]
+   },
+   "expect": {
+    "expanded_atom_count": { "equals": 2 },
+    "space_group_order": { "equals": 96 },
+    "n_peaks": { "equals": 4 },
+    "strongest_hkl": { "equals": "1 1 0" },
+    "peaks.0.hkl_label": { "equals": "1 1 0" },
+    "peaks.0.multiplicity": { "equals": 12 },
+    "peaks.0.d_angstrom": { "value": 2.0269215883, "rel_tol": 1e-9 },
+    "peaks.1.hkl_label": { "equals": "2 0 0" },
+    "peaks.1.multiplicity": { "equals": 6 },
+    "peaks.1.d_angstrom": { "value": 1.43325, "rel_tol": 1e-9 },
+    "peaks.2.hkl_label": { "equals": "2 1 1" },
+    "peaks.2.multiplicity": { "equals": 24 },
+    "peaks.2.d_angstrom": { "value": 1.1702437246, "rel_tol": 1e-9 },
+    "peaks.3.hkl_label": { "equals": "2 2 0" },
+    "peaks.3.multiplicity": { "equals": 12 }
+   }
+  },
+  {
+   "name": "Closed-form rocksalt kinematical structure-factor identity (NaCl, $Fm\\bar{3}m$, $a = 5.6402\\,\\AA$): odd/even contrast $|F_{111}| = 4|f_{\\mathrm{Na}^+} - f_{\\mathrm{Cl}^-}|$ vs. $|F_{200}| = 4(f_{\\mathrm{Na}^+} + f_{\\mathrm{Cl}^-})$",
+   "inputs": {
+    "a_angstrom": 5.6402,
+    "space_group": "Fm-3m",
+    "radiation": "CuKa1",
+    "anomalous_dispersion": "none",
+    "two_theta_min_deg": 20.0,
+    "two_theta_max_deg": 40.0,
+    "sites": [
+     { "species": "Na+", "x": 0.0, "y": 0.0, "z": 0.0 },
+     { "species": "Cl-", "x": 0.5, "y": 0.5, "z": 0.5 }
+    ]
+   },
+   "expect": {
+    "expanded_atom_count": { "equals": 8 },
+    "n_peaks": { "equals": 2 },
+    "strongest_hkl": { "equals": "2 0 0" },
+    "peaks.0.hkl_label": { "equals": "1 1 1" },
+    "peaks.0.multiplicity": { "equals": 8 },
+    "peaks.0.d_angstrom": { "value": 3.2563709883, "rel_tol": 1e-9 },
+    "peaks.0.intensity_rel": { "min": 5.0, "max": 20.0 },
+    "peaks.1.hkl_label": { "equals": "2 0 0" },
+    "peaks.1.multiplicity": { "equals": 6 },
+    "peaks.1.d_angstrom": { "value": 2.8201, "rel_tol": 1e-9 },
+    "peaks.1.intensity_rel": { "value": 100.0, "abs_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "Closed-form HCP kinematical structure-factor and multiplicity identity (Zn, $P6_3/mmc$, $a = 2.6649\\,\\AA$, $c = 4.9468\\,\\AA$, Zn at $2c$): $(001)$ extinct, exact hexagonal $V$ and $(002), (100), (101)$ spacings and multiplicities",
+   "inputs": {
+    "a_angstrom": 2.6649,
+    "b_angstrom": 2.6649,
+    "c_angstrom": 4.9468,
+    "alpha_deg": 90.0,
+    "beta_deg": 90.0,
+    "gamma_deg": 120.0,
+    "space_group": "P6_3/mmc",
+    "radiation": "CuKa1",
+    "anomalous_dispersion": "none",
+    "two_theta_min_deg": 15.0,
+    "two_theta_max_deg": 50.0,
+    "sites": [
+     { "species": "Zn", "x": 0.3333333333333333, "y": 0.6666666666666666, "z": 0.25 }
+    ]
+   },
+   "expect": {
+    "expanded_atom_count": { "equals": 2 },
+    "n_peaks": { "equals": 3 },
+    "cell_volume_angstrom3": { "value": 30.4240353818, "rel_tol": 1e-9 },
+    "peaks.0.hkl_label": { "equals": "0 0 2" },
+    "peaks.0.multiplicity": { "equals": 2 },
+    "peaks.0.d_angstrom": { "value": 2.4734, "rel_tol": 1e-9 },
+    "peaks.1.hkl_label": { "equals": "1 0 0" },
+    "peaks.1.multiplicity": { "equals": 6 },
+    "peaks.1.d_angstrom": { "value": 2.3078710985, "rel_tol": 1e-9 },
+    "peaks.2.hkl_label": { "equals": "1 0 1" },
+    "peaks.2.multiplicity": { "equals": 12 },
+    "peaks.2.d_angstrom": { "value": 2.0914568406, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "General triclinic metric-tensor identity ($a = 6.12$, $b = 10.70$, $c = 5.97\\,\\AA$, $\\alpha = 82.27\\degree$, $\\beta = 107.43\\degree$, $\\gamma = 102.67\\degree$, $P1$): exact $V = \\sqrt{\\det G}$ and reciprocal parameters $a^*, b^*, c^*$",
+   "inputs": {
+    "a_angstrom": 6.12,
+    "b_angstrom": 10.70,
+    "c_angstrom": 5.97,
+    "alpha_deg": 82.27,
+    "beta_deg": 107.43,
+    "gamma_deg": 102.67,
+    "space_group": "P1",
+    "radiation": "CuKa1",
+    "anomalous_dispersion": "none",
+    "two_theta_min_deg": 8.0,
+    "two_theta_max_deg": 25.0,
+    "sites": [
+     { "species": "Cu", "x": 0.0, "y": 0.0, "z": 0.0 }
+    ]
+   },
+   "expect": {
+    "expanded_atom_count": { "equals": 1 },
+    "cell_volume_angstrom3": { "value": 362.9110053600, "rel_tol": 1e-10 },
+    "a_star_inv_angstrom": { "value": 0.1744188652, "rel_tol": 1e-9 },
+    "b_star_inv_angstrom": { "value": 0.0960532480, "rel_tol": 1e-9 },
+    "c_star_inv_angstrom": { "value": 0.1760471088, "rel_tol": 1e-9 },
+    "first_peak_multiplicity": { "equals": 2 }
+   }
+  },
+  {
+   "name": "IT Vol. C (1992) Table 6.1.1.4 Cromer-Mann Si form factor: $f_0(0) = 13.9976$ and exact diamond-cubic $|F_{111}| = 4\\sqrt{2} f_0(s_{111}) = 59.6011$",
+   "inputs": {
+    "a_angstrom": 5.431109,
+    "space_group": "Fd-3m:1",
+    "radiation": "CuKa1",
+    "anomalous_dispersion": "none",
+    "two_theta_min_deg": 20.0,
+    "two_theta_max_deg": 35.0,
+    "sites": [
+     { "species": "Si", "x": 0.0, "y": 0.0, "z": 0.0 }
+    ]
+   },
+   "expect": {
+    "site0_f0_at_zero": { "value": 13.9976, "abs_tol": 1e-10 },
+    "first_peak_site0_f0": { "value": 10.5360863182, "rel_tol": 1e-9 },
+    "peaks.0.f_hkl_mag": { "value": 59.6011046619, "rel_tol": 1e-9 }
+   }
+  },
+  {
+   "name": "IT Vol. C Table 4.2.2.1 / CCTBX `MoKa1` preset ($\\lambda = 0.7093172\\,\\AA$) on NIST SRM 640g Si: exact Bragg position $2\\theta_{111} = 12.9887\\degree$ and invariant $d_{111}$",
+   "inputs": {
+    "a_angstrom": 5.431109,
+    "space_group": "Fd-3m:1",
+    "radiation": "MoKa1",
+    "two_theta_min_deg": 10.0,
+    "two_theta_max_deg": 30.0,
+    "sites": [
+     { "species": "Si", "x": 0.0, "y": 0.0, "z": 0.0 }
+    ]
+   },
+   "expect": {
+    "radiation_used": { "equals": "MoKa1" },
+    "wavelength_angstrom": { "value": 0.7093172, "abs_tol": 1e-12 },
+    "first_peak_d_angstrom": { "value": 3.1356522431, "rel_tol": 1e-9 },
+    "first_peak_two_theta_deg": { "value": 12.988697, "abs_tol": 1e-5 }
+   }
+  },
+  {
+   "name": "Pseudo-Voigt unit-area integral ($\\eta = 0$ Gaussian) and Caglioti + Scherrer ($D = 25\\,\\mathrm{nm}$, $K = 0.9$) quadrature FWHM on NIST SRM 640g Si",
+   "inputs": {
+    "a_angstrom": 5.431109,
+    "space_group": "Fd-3m:1",
+    "radiation": "CuKa1",
+    "two_theta_min_deg": 20.0,
+    "two_theta_max_deg": 65.0,
+    "synthesize_profile": true,
+    "two_theta_step_deg": 0.01,
+    "mixing_eta": 0.0,
+    "crystallite_size_nm": 25.0,
+    "scherrer_k": 0.9,
+    "background": 2.5,
+    "sites": [
+     { "species": "Si", "x": 0.0, "y": 0.0, "z": 0.0 }
+    ]
+   },
+   "expect": {
+    "profile_n_points": { "equals": 4501 },
+    "profile_area_to_sum_I_ratio": { "value": 1.0, "abs_tol": 1e-3 },
+    "peaks.0.fwhm_deg": { "value": 0.3394304244, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "Explicit affine `symmetry_ops` for centrosymmetric $P\\bar{1}$ (IT Vol. A No. 2): exact orbit expansion ($Z = 2$) and direct volume $V = 27\\,\\AA^3$",
+   "inputs": {
+    "a_angstrom": 3.0,
+    "b_angstrom": 3.0,
+    "c_angstrom": 3.0,
+    "symmetry_ops": [
+     { "r": [[1, 0, 0], [0, 1, 0], [0, 0, 1]], "t": [0.0, 0.0, 0.0] },
+     { "r": [[-1, 0, 0], [0, -1, 0], [0, 0, -1]], "t": [0.0, 0.0, 0.0] }
+    ],
+    "radiation": "CuKa1",
+    "two_theta_min_deg": 20.0,
+    "two_theta_max_deg": 40.0,
+    "sites": [
+     { "species": "Fe", "x": 0.15, "y": 0.25, "z": 0.35 }
+    ]
+   },
+   "expect": {
+    "space_group_used": { "equals": "custom" },
+    "space_group_order": { "equals": 2 },
+    "expanded_atom_count": { "equals": 2 },
+    "cell_volume_angstrom3": { "value": 27.0, "abs_tol": 1e-12 },
+    "first_peak_d_angstrom": { "value": 3.0, "rel_tol": 1e-10 }
+   }
+  },
+  {
+   "name": "Bragg-Brentano graphite $(002)$ monochromator ($2\\theta_m = 26.57\\degree$) Lorentz-polarization factor on Cu $(111)$: exact closed-form $LP = 6.246493$",
+   "inputs": {
+    "a_angstrom": 3.6149,
+    "space_group": "Fm-3m",
+    "radiation": "CuKa1",
+    "monochromator_two_theta_deg": 26.57,
+    "two_theta_min_deg": 35.0,
+    "two_theta_max_deg": 55.0,
+    "sites": [
+     { "species": "Cu", "x": 0.0, "y": 0.0, "z": 0.0 }
+    ]
+   },
+   "expect": {
+    "peaks.0.hkl_label": { "equals": "1 1 1" },
+    "peaks.0.two_theta_deg": { "value": 43.317960, "abs_tol": 1e-5 },
+    "peaks.0.lp_factor": { "value": 6.2464927820, "rel_tol": 1e-8 }
+   }
+  },
+  {
+   "name": "Closed-form high-angle Debye-Waller identity (Cu $Fm\\bar{3}m$, $\\mathrm{Mo}\\,K\\alpha_1$, $2\\theta \\in [135\\degree, 170\\degree]$, $B_{\\mathrm{iso}} = 6\\,\\AA^2$): all 4 peaks retained with exact Bragg $d$, $2\\theta$, merged multiplicities, and relative intensities",
+   "inputs": {
+    "a_angstrom": 3.6149,
+    "space_group": "Fm-3m",
+    "radiation": "MoKa1",
+    "two_theta_min_deg": 135.0,
+    "two_theta_max_deg": 170.0,
+    "sites": [
+     { "species": "Cu", "x": 0.0, "y": 0.0, "z": 0.0, "b_iso_angstrom2": 6.0 }
+    ]
+   },
+   "expect": {
+    "n_peaks": { "equals": 4 },
+    "peaks.0.hkl_label": { "equals": "9 3 1" },
+    "peaks.0.multiplicity": { "equals": 48 },
+    "peaks.0.d_angstrom": { "value": 0.3789444856, "rel_tol": 1e-9 },
+    "peaks.0.two_theta_deg": { "value": 138.75189726, "abs_tol": 1e-6 },
+    "peaks.0.intensity_rel": { "value": 100.0, "abs_tol": 1e-9 },
+    "peaks.1.hkl_label": { "equals": "8 4 4" },
+    "peaks.1.multiplicity": { "equals": 24 },
+    "peaks.1.d_angstrom": { "value": 0.3689441863, "rel_tol": 1e-9 },
+    "peaks.1.two_theta_deg": { "value": 148.00753451, "abs_tol": 1e-6 },
+    "peaks.1.intensity_rel": { "value": 20.36072846, "rel_tol": 1e-6 },
+    "peaks.2.hkl_label": { "equals": "9 3 3" },
+    "peaks.2.multiplicity": { "equals": 72 },
+    "peaks.2.d_angstrom": { "value": 0.3633111198, "rel_tol": 1e-9 },
+    "peaks.2.two_theta_deg": { "value": 154.94091030, "abs_tol": 1e-6 },
+    "peaks.2.intensity_rel": { "value": 39.16658590, "rel_tol": 1e-6 },
+    "peaks.3.hkl_label": { "equals": "10 0 0" },
+    "peaks.3.multiplicity": { "equals": 30 },
+    "peaks.3.d_angstrom": { "value": 0.36149, "rel_tol": 1e-9 },
+    "peaks.3.two_theta_deg": { "value": 157.68686159, "abs_tol": 1e-6 },
+    "peaks.3.intensity_rel": { "value": 14.57416673, "rel_tol": 1e-6 }
+   }
+  },
+  {
+   "name": "CIF-rounded Wyckoff special-position snapping (Zn $P6_3/mmc$ at $(0.333, 0.667, 0.25)$): snaps to exact $2c$ ($Z = 2$), closed-form $|F_{002}| = 2 f_0(1/c) = 48.3850$, and emits warning",
+   "inputs": {
+    "a_angstrom": 2.6649,
+    "b_angstrom": 2.6649,
+    "c_angstrom": 4.9468,
+    "alpha_deg": 90.0,
+    "beta_deg": 90.0,
+    "gamma_deg": 120.0,
+    "space_group": "P6_3/mmc",
+    "radiation": "CuKa1",
+    "anomalous_dispersion": "none",
+    "two_theta_min_deg": 15.0,
+    "two_theta_max_deg": 50.0,
+    "sites": [
+     { "species": "Zn", "x": 0.333, "y": 0.667, "z": 0.25 }
+    ]
+   },
+   "expect": {
+    "expanded_atom_count": { "equals": 2 },
+    "n_peaks": { "equals": 3 },
+    "peaks.0.hkl_label": { "equals": "0 0 2" },
+    "peaks.0.f_hkl_mag": { "value": 48.3850155884, "rel_tol": 1e-8 },
+    "n_warnings": { "equals": 2 },
+    "all_ok": { "equals": false }
+   }
+  }
+ ],
+ "present": {
+  "title": "X-ray powder diffraction (kinematical XRD)",
+  "verdict": { "ok": "all_ok", "warnings": "warnings", "pass": "Diffraction pattern synthesized", "fail": "Synthesized with {n} warnings" },
+  "key": [
+   { "key": "space_group_used", "label": "Space group" },
+   { "key": "radiation_used", "label": "Radiation" },
+   { "key": "wavelength_angstrom", "label": "Wavelength", "unit": "Å", "digits": 6 },
+   { "key": "cell_volume_angstrom3", "label": "Cell volume", "unit": "Å³", "digits": 4 },
+   { "key": "expanded_atom_count", "label": "Atoms / cell", "unit": "1", "digits": 0 },
+   { "key": "n_peaks", "label": "Merged peaks", "unit": "1", "digits": 0 },
+   { "key": "n_systematic_absences", "label": "Systematic absences", "unit": "1", "digits": 0 },
+   { "key": "strongest_hkl", "label": "Strongest (h k l)" },
+   { "key": "strongest_two_theta_deg", "label": "Strongest 2θ", "unit": "deg", "digits": 4 },
+   { "key": "strongest_d_angstrom", "label": "Strongest d", "unit": "Å", "digits": 5 },
+   { "key": "first_peak_two_theta_deg", "label": "First peak 2θ", "unit": "deg", "digits": 4 }
+  ],
+  "levers": [
+   { "key": "a_angstrom", "label": "Lattice a", "unit": "Å" },
+   { "key": "space_group", "label": "Space group" },
+   { "key": "radiation", "label": "Radiation" },
+   { "key": "wavelength_angstrom", "label": "Wavelength", "unit": "Å" },
+   { "key": "two_theta_min_deg", "label": "2θ min", "unit": "deg" },
+   { "key": "two_theta_max_deg", "label": "2θ max", "unit": "deg" },
+   { "key": "monochromator_two_theta_deg", "label": "Monochromator 2θm", "unit": "deg" },
+   { "key": "synthesize_profile", "label": "1D profile" },
+   { "key": "crystallite_size_nm", "label": "Crystallite size", "unit": "nm" }
+  ],
+  "notes": [
+   "Uses IT Vol. C (1992) Table 6.1.1.4 Cromer-Mann form factors (plus O2- from Hovestreydt 1983 and isolated Hiso, valid for sin(theta)/lambda <= 2.0 A^-1) and Brennan-Cowan anomalous dispersion tabulated at 8 standard anode lines.",
+   "Computes kinematical Bragg-Brentano integrated intensities over the full Ewald sphere with Debye-Waller-weighted absence filtering, Wyckoff cluster deduplication, and d-spacing merging (including accidental degeneracies)."
+  ]
+ }
+}

@@ -3138,6 +3138,587 @@
    }
   ]
  },
+ "chem_equil_gibbs": {
+  "instrument_hash": "b02c4a6a8ab8b4d11475091cde1a1720a78205efc544486b915c24a6dd84a4ed",
+  "version": "0.1.0",
+  "cases": [
+   {
+    "name": "NASA CEA2 example1.out: $\\mathrm{H_2}$/Air `tp` at $\\phi = 1.0$, $p = 1\\,\\mathrm{atm}$, $T = 3000\\,\\mathrm{K}$ (rel $10^{-5}$)",
+    "expect": {
+     "molar_mass": {
+      "value": 22.5941146347,
+      "rel_tol": 1e-05
+     },
+     "density": {
+      "value": 0.09178126213,
+      "rel_tol": 1e-05
+     },
+     "h": {
+      "value": 2776.980144093,
+      "rel_tol": 1e-05
+     },
+     "cp_eq": {
+      "value": 7.03598994033,
+      "rel_tol": 1e-05
+     },
+     "dlnv_dlnt_p": {
+      "value": 1.6957400222,
+      "rel_tol": 1e-05
+     },
+     "dlnv_dlnp_t": {
+      "value": -1.0344181562,
+      "rel_tol": 1e-05
+     },
+     "gamma_isentropic": {
+      "value": 1.1311926486,
+      "rel_tol": 1e-05
+     },
+     "sonic_velocity": {
+      "value": 1117.5052714,
+      "rel_tol": 1e-05
+     },
+     "gas_mole_fractions.H2O": {
+      "value": 0.2072957342,
+      "rel_tol": 1e-05
+     },
+     "gas_mole_fractions.OH": {
+      "value": 0.0451741772,
+      "rel_tol": 1e-05
+     }
+    },
+    "status": "ok",
+    "run": "r0001",
+    "values": {
+     "molar_mass": 22.59411462271268,
+     "density": 0.09178126208064225,
+     "h": 2776.9802957049624,
+     "cp_eq": 7.035989916142591,
+     "dlnv_dlnt_p": 1.6957400129101414,
+     "dlnv_dlnp_t": -1.0344181837761974,
+     "gamma_isentropic": 1.131192611976945,
+     "sonic_velocity": 1117.5052536486553,
+     "gas_mole_fractions.H2O": 0.20729573694804873,
+     "gas_mole_fractions.OH": 0.0451741767792012
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 1.274,
+    "error": null
+   },
+   {
+    "name": "NASA CEA2 example1.out: $\\mathrm{H_2}$/Air `tp` at $\\phi = 1.0$, $p = 1\\,\\mathrm{atm}$, $T = 2000\\,\\mathrm{K}$ (rel $10^{-5}$)",
+    "expect": {
+     "molar_mass": {
+      "value": 24.6000515271,
+      "rel_tol": 1e-05
+     },
+     "density": {
+      "value": 0.14989459517,
+      "rel_tol": 1e-05
+     },
+     "h": {
+      "value": -851.731379453,
+      "rel_tol": 1e-05
+     },
+     "gamma_isentropic": {
+      "value": 1.225764087,
+      "rel_tol": 1e-05
+     },
+     "sonic_velocity": {
+      "value": 910.2669318,
+      "rel_tol": 1e-05
+     }
+    },
+    "status": "ok",
+    "run": "r0002",
+    "values": {
+     "molar_mass": 24.600051594118057,
+     "density": 0.14989459557893442,
+     "h": -851.7312230208838,
+     "gamma_isentropic": 1.2257638794281223,
+     "sonic_velocity": 910.2668534877116
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "NASA CEA2 example1.out: fuel-rich $\\mathrm{H_2}$/Air `tp` at $\\phi = 1.5$, $p = 0.01\\,\\mathrm{atm}$, $T = 3000\\,\\mathrm{K}$ (rel $10^{-5}$)",
+    "expect": {
+     "molar_mass": {
+      "value": 13.96194773,
+      "rel_tol": 1e-05
+     },
+     "sonic_velocity": {
+      "value": 1420.583063,
+      "rel_tol": 1e-05
+     },
+     "gas_mole_fractions.H": {
+      "value": 0.393120652,
+      "rel_tol": 1e-05
+     }
+    },
+    "status": "ok",
+    "run": "r0003",
+    "values": {
+     "molar_mass": 13.961947732094071,
+     "sonic_velocity": 1420.5830622676312,
+     "gas_mole_fractions.H": 0.39312065167244353
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.024,
+    "error": null
+   },
+   {
+    "name": "NASA CEA2 example3.out: Air ($700\\,\\mathrm{K}$) + toluene/n-octane `hp` at $p = 100\\,\\mathrm{bar}$ (rel $2\\times 10^{-4}$)",
+    "expect": {
+     "temperature": {
+      "value": 2418.6601555,
+      "rel_tol": 5e-05
+     },
+     "density": {
+      "value": 14.43105819,
+      "rel_tol": 5e-05
+     },
+     "h": {
+      "value": 317.8375961,
+      "rel_tol": 0.0002
+     },
+     "u": {
+      "value": -375.1122812,
+      "rel_tol": 0.0002
+     },
+     "s": {
+      "value": 8.16809091,
+      "rel_tol": 5e-05
+     },
+     "molar_mass": {
+      "value": 29.02082056,
+      "rel_tol": 5e-05
+     },
+     "cp_eq": {
+      "value": 1.60940975,
+      "rel_tol": 0.0001
+     },
+     "gamma_isentropic": {
+      "value": 1.22569934,
+      "rel_tol": 5e-05
+     },
+     "sonic_velocity": {
+      "value": 921.600893,
+      "rel_tol": 5e-05
+     },
+     "gas_mole_fractions.CO2": {
+      "value": 0.115368981,
+      "rel_tol": 0.0001
+     }
+    },
+    "status": "ok",
+    "run": "r0004",
+    "values": {
+     "temperature": 2418.6600226254886,
+     "density": 14.431059056469454,
+     "h": 317.83755714661623,
+     "u": -375.11227840387954,
+     "s": 8.16809061895529,
+     "molar_mass": 29.020820718925513,
+     "cp_eq": 1.609409595184922,
+     "gamma_isentropic": 1.225699328244568,
+     "sonic_velocity": 921.6008615129581,
+     "gas_mole_fractions.CO2": 0.11536897691748774
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.024,
+    "error": null
+   },
+   {
+    "name": "NASA CEA2 example3.out: Air ($700\\,\\mathrm{K}$) + toluene/n-octane `hp` at $p = 1\\,\\mathrm{bar}$ (rel $10^{-4}$)",
+    "expect": {
+     "temperature": {
+      "value": 2338.8399226,
+      "rel_tol": 5e-05
+     },
+     "cp_eq": {
+      "value": 2.20662436,
+      "rel_tol": 0.0001
+     },
+     "gamma_isentropic": {
+      "value": 1.17999087,
+      "rel_tol": 5e-05
+     },
+     "sonic_velocity": {
+      "value": 891.894157,
+      "rel_tol": 5e-05
+     }
+    },
+    "status": "ok",
+    "run": "r0005",
+    "values": {
+     "temperature": 2338.839836342798,
+     "cp_eq": 2.206623993962984,
+     "gamma_isentropic": 1.179990868513273,
+     "sonic_velocity": 891.8941379663481
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "NASA CEA2 example4.out: Air + toluene/n-octane `uv` at $\\rho = 14.428\\,\\mathrm{kg/m^3}$, $u/R = -45.1343\\,\\mathrm{kmol\\cdot K/kg}$ (rel $2\\times 10^{-4}$)",
+    "expect": {
+     "pressure": {
+      "value": 99.97369385,
+      "rel_tol": 5e-05
+     },
+     "temperature": {
+      "value": 2418.5382574,
+      "rel_tol": 5e-05
+     },
+     "h": {
+      "value": 317.6448672,
+      "rel_tol": 0.0002
+     },
+     "s": {
+      "value": 8.1680866,
+      "rel_tol": 5e-05
+     },
+     "cp_eq": {
+      "value": 1.60933992,
+      "rel_tol": 0.0001
+     },
+     "gamma_isentropic": {
+      "value": 1.22570711,
+      "rel_tol": 5e-05
+     },
+     "sonic_velocity": {
+      "value": 921.580242,
+      "rel_tol": 5e-05
+     }
+    },
+    "status": "ok",
+    "run": "r0006",
+    "values": {
+     "pressure": 99.97368455040203,
+     "temperature": 2418.5380903877685,
+     "h": 317.6447740866702,
+     "s": 8.168086314452907,
+     "cp_eq": 1.6093397471547422,
+     "gamma_isentropic": 1.2257071256514278,
+     "sonic_velocity": 921.5802050698571
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "NASA CEA2 example8.out: $\\mathrm{H_2(L)}$/$\\mathrm{O_2(L)}$ rocket chamber `hp` at $O/F = 5.55157$, $p = 53.3172\\,\\mathrm{bar}$ (rel $10^{-5}$)",
+    "expect": {
+     "temperature": {
+      "value": 3383.8446259,
+      "rel_tol": 1e-05
+     },
+     "density": {
+      "value": 2.409677318,
+      "rel_tol": 1e-05
+     },
+     "h": {
+      "value": -1026.054935,
+      "rel_tol": 1e-05
+     },
+     "s": {
+      "value": 18.65856774,
+      "rel_tol": 1e-05
+     },
+     "molar_mass": {
+      "value": 12.71565187,
+      "rel_tol": 1e-05
+     },
+     "cp_eq": {
+      "value": 8.32530666,
+      "rel_tol": 1e-05
+     },
+     "gamma_isentropic": {
+      "value": 1.14469529,
+      "rel_tol": 1e-05
+     },
+     "sonic_velocity": {
+      "value": 1591.472614,
+      "rel_tol": 1e-05
+     },
+     "gas_mole_fractions.H2O": {
+      "value": 0.634556201,
+      "rel_tol": 1e-05
+     }
+    },
+    "status": "ok",
+    "run": "r0007",
+    "values": {
+     "temperature": 3383.8446131735495,
+     "density": 2.4096773270396,
+     "h": -1026.0549353225003,
+     "s": 18.65856773888177,
+     "molar_mass": 12.715651870511937,
+     "cp_eq": 8.325307459836699,
+     "gamma_isentropic": 1.1446952770050676,
+     "sonic_velocity": 1591.4726033210372,
+     "gas_mole_fractions.H2O": 0.6345561982587554
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "NASA CEA2 example14.out: $\\mathrm{H_2(L)}$ + $\\mathrm{O_2(L)}$ `tp` at $p = 0.05\\,\\mathrm{atm}$, $T = 305\\,\\mathrm{K}$ (pure gas above dew point, rel $10^{-5}$)",
+    "expect": {
+     "molar_mass": {
+      "value": 19.28650909,
+      "rel_tol": 1e-06
+     },
+     "density": {
+      "value": 0.03853042006,
+      "rel_tol": 1e-05
+     },
+     "h": {
+      "value": -11386.93664,
+      "rel_tol": 1e-05
+     },
+     "cp_eq": {
+      "value": 1.72331137,
+      "rel_tol": 1e-05
+     }
+    },
+    "status": "ok",
+    "run": "r0008",
+    "values": {
+     "molar_mass": 19.286509090909036,
+     "density": 0.03853042005977576,
+     "h": -11386.936640874917,
+     "cp_eq": 1.7233113735758978
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.025,
+    "error": null
+   },
+   {
+    "name": "NASA CEA2 example14.out: $\\mathrm{H_2(L)}$ + $\\mathrm{O_2(L)}$ `tp` at $p = 0.05\\,\\mathrm{atm}$, $T = 304.3\\,\\mathrm{K}$ ($\\mathrm{H_2O(L)}$ condensation onset, rel $5\\times 10^{-4}$)",
+    "expect": {
+     "molar_mass": {
+      "value": 22.46596994,
+      "rel_tol": 5e-05
+     },
+     "density": {
+      "value": 0.0449855648,
+      "rel_tol": 5e-05
+     },
+     "h": {
+      "value": -11709.15835,
+      "rel_tol": 5e-05
+     },
+     "dlnv_dlnt_p": {
+      "value": 146.9895924,
+      "rel_tol": 0.0005
+     },
+     "dlnv_dlnp_t": {
+      "value": -9.4432424,
+      "rel_tol": 0.0005
+     },
+     "cp_eq": {
+      "value": 936.242678,
+      "rel_tol": 0.0005
+     },
+     "gamma_isentropic": {
+      "value": 1.10804773,
+      "rel_tol": 0.0001
+     },
+     "sonic_velocity": {
+      "value": 353.253077,
+      "rel_tol": 0.0001
+     }
+    },
+    "status": "ok",
+    "run": "r0009",
+    "values": {
+     "molar_mass": 22.46596992107789,
+     "density": 0.044985564801988016,
+     "h": -11709.15834452867,
+     "dlnv_dlnt_p": 146.98959255062533,
+     "dlnv_dlnp_t": -9.443242412647837,
+     "cp_eq": 936.2426798824786,
+     "gamma_isentropic": 1.1080477290464468,
+     "sonic_velocity": 353.25307714213915
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.027,
+    "error": null
+   },
+   {
+    "name": "NASA CEA2 example14.out: $\\mathrm{H_2(L)}$ + $\\mathrm{O_2(L)}$ `tp` at $p = 0.05\\,\\mathrm{atm}$, $T = 300\\,\\mathrm{K}$ (heavy $\\mathrm{H_2O(L)}$ condensation, rel $10^{-4}$)",
+    "expect": {
+     "molar_mass": {
+      "value": 64.17948891,
+      "rel_tol": 5e-05
+     },
+     "density": {
+      "value": 0.13035417829,
+      "rel_tol": 5e-05
+     },
+     "h": {
+      "value": -12988.70653,
+      "rel_tol": 5e-05
+     },
+     "sonic_velocity": {
+      "value": 200.504037,
+      "rel_tol": 0.0001
+     }
+    },
+    "status": "ok",
+    "run": "r0010",
+    "values": {
+     "molar_mass": 64.17948891621721,
+     "density": 0.13035417830667329,
+     "h": -12988.706527599083,
+     "sonic_velocity": 200.50403663966037
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Closed-form water-gas shift $\\mathrm{CO} + \\mathrm{H_2O} \\rightleftharpoons \\mathrm{CO_2} + \\mathrm{H_2}$ at $T = 1000\\,\\mathrm{K}$, $p = 1\\,\\mathrm{bar}$ ($K_p = 1.433936928$, rel $10^{-8}$)",
+    "expect": {
+     "gas_mole_fractions.CO2": {
+      "value": 0.272465717429,
+      "rel_tol": 1e-08
+     },
+     "gas_mole_fractions.H2": {
+      "value": 0.272465717429,
+      "rel_tol": 1e-08
+     },
+     "gas_mole_fractions.CO": {
+      "value": 0.227534282571,
+      "rel_tol": 1e-08
+     },
+     "gas_mole_fractions.H2O": {
+      "value": 0.227534282571,
+      "rel_tol": 1e-08
+     }
+    },
+    "status": "ok",
+    "run": "r0011",
+    "values": {
+     "gas_mole_fractions.CO2": 0.27246571742883857,
+     "gas_mole_fractions.H2": 0.27246571742881914,
+     "gas_mole_fractions.CO": 0.2275342825711633,
+     "gas_mole_fractions.H2O": 0.22753428257117905
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Closed-form ammonia synthesis $\\mathrm{N_2} + 3\\,\\mathrm{H_2} \\rightleftharpoons 2\\,\\mathrm{NH_3}$ at $T = 700\\,\\mathrm{K}$, $p = 100\\,\\mathrm{bar}$ ($K_p = 8.8404525\\times 10^{-5}$, rel $10^{-8}$)",
+    "expect": {
+     "gas_mole_fractions.NH3": {
+      "value": 0.196928196287,
+      "rel_tol": 1e-08
+     }
+    },
+    "status": "ok",
+    "run": "r0012",
+    "values": {
+     "gas_mole_fractions.NH3": 0.1969281962874494
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.023,
+    "error": null
+   },
+   {
+    "name": "Closed-form Boudouard soot equilibrium $2\\,\\mathrm{CO} \\rightleftharpoons \\mathrm{C(gr)} + \\mathrm{CO_2}$ at $T = 800\\,\\mathrm{K}$, $p = 1\\,\\mathrm{bar}$ ($K_p = 98.7152573$, rel $10^{-7}$)",
+    "expect": {
+     "gas_mole_fractions.CO2": {
+      "value": 0.904289077615,
+      "rel_tol": 1e-07
+     },
+     "gas_mole_fractions.CO": {
+      "value": 0.095710922385,
+      "rel_tol": 1e-07
+     },
+     "condensed_moles.C(gr)": {
+      "value": 16.9535147914,
+      "rel_tol": 1e-07
+     }
+    },
+    "status": "ok",
+    "run": "r0013",
+    "values": {
+     "gas_mole_fractions.CO2": 0.9042890776154991,
+     "gas_mole_fractions.CO": 0.09571092238450093,
+     "condensed_moles.C(gr)": 16.953514791418506
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Closed-form Raoult vapor-pressure equilibrium: humid $\\mathrm{N_2}$ ($\\mathrm{H_2O}$ 1 mol + $\\mathrm{N_2}$ 10 mol) at $T = 280\\,\\mathrm{K}$, $p = 1\\,\\mathrm{bar}$ ($p_{\\mathrm{sat}}/p = 0.009922217146$, rel $10^{-8}$)",
+    "expect": {
+     "gas_mole_fractions.H2O": {
+      "value": 0.009922217146,
+      "rel_tol": 1e-08
+     },
+     "gas_mole_fractions.N2": {
+      "value": 0.990077782854,
+      "rel_tol": 1e-08
+     },
+     "condensed_moles.H2O(L)": {
+      "value": 3.01789579452,
+      "rel_tol": 1e-08
+     },
+     "molar_mass": {
+      "value": 29.519097810192,
+      "rel_tol": 1e-08
+     }
+    },
+    "status": "ok",
+    "run": "r0014",
+    "values": {
+     "gas_mole_fractions.H2O": 0.00992221714600243,
+     "gas_mole_fractions.N2": 0.9900777828539967,
+     "condensed_moles.H2O(L)": 3.017895794519852,
+     "molar_mass": 29.51909781019152
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.022,
+    "error": null
+   },
+   {
+    "name": "NASA TP-2002-211556 Table B1 pure $\\mathrm{CO_2}$ standard state at $T = 298.15\\,\\mathrm{K}$, $p = 1\\,\\mathrm{bar}$ (rel $5\\times 10^{-4}$)",
+    "expect": {
+     "h": {
+      "value": -8941.4785444,
+      "rel_tol": 0.0002
+     },
+     "cp_frozen": {
+      "value": 0.84379509,
+      "rel_tol": 0.0005
+     },
+     "s": {
+      "value": 4.85774662,
+      "rel_tol": 0.0002
+     }
+    },
+    "status": "ok",
+    "run": "r0015",
+    "values": {
+     "h": -8941.478545134252,
+     "cp_frozen": 0.8438038986273412,
+     "s": 4.857755728737825
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   }
+  ]
+ },
  "circuit": {
   "instrument_hash": "a734c768cc522df742a2b5153216212d64a4ca381f1dfc6c065845f5951c3bd4",
   "version": "0.1.2",
@@ -17571,6 +18152,574 @@
    }
   ]
  },
+ "rf_sparam_network": {
+  "instrument_hash": "f0a102921bc814f2be893d949d6a2e92baa5b02f87b2dd47325a74adae11a8a7",
+  "version": "0.1.0",
+  "cases": [
+   {
+    "name": "Kurokawa (1965) unequal-$Z_0$ $Z \\to S$ conversion and reciprocity ($Z_{01}=50\\,\\Omega$, $Z_{02}=75\\,\\Omega$)",
+    "expect": {
+     "s11_mag": {
+      "value": 0.17647058823529413,
+      "abs_tol": 1e-12
+     },
+     "s22_mag": {
+      "value": 0.11764705882352941,
+      "abs_tol": 1e-12
+     },
+     "s21_mag": {
+      "value": 0.14408763192842225,
+      "abs_tol": 1e-12
+     },
+     "s12_mag": {
+      "value": 0.14408763192842225,
+      "abs_tol": 1e-12
+     },
+     "is_reciprocal": {
+      "equals": true
+     },
+     "is_passive": {
+      "equals": true
+     }
+    },
+    "status": "ok",
+    "run": "r0001",
+    "values": {
+     "s11_mag": 0.17647058823529413,
+     "s22_mag": 0.1176470588235294,
+     "s21_mag": 0.14408763192842222,
+     "s12_mag": 0.14408763192842225,
+     "is_reciprocal": true,
+     "is_passive": true
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 1.043,
+    "error": null
+   },
+   {
+    "name": "Kurokawa (1965) / Frickey (1994) complex-$Z_0$ power-wave conjugate-match identity ($Z = \\mathrm{diag}(Z_{01}^*, Z_{02}^*)$ gives $S = 0$)",
+    "expect": {
+     "s11_mag": {
+      "value": 0.0,
+      "abs_tol": 1e-12
+     },
+     "s22_mag": {
+      "value": 0.0,
+      "abs_tol": 1e-12
+     },
+     "s21_mag": {
+      "value": 0.0,
+      "abs_tol": 1e-12
+     },
+     "is_passive": {
+      "equals": true
+     }
+    },
+    "status": "ok",
+    "run": "r0002",
+    "values": {
+     "s11_mag": 0.0,
+     "s22_mag": 0.0,
+     "s21_mag": 0.0,
+     "is_passive": true
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.045,
+    "error": null
+   },
+   {
+    "name": "Kurokawa (1965) power-wave renormalization of lossless $50\\,\\Omega$ thru to $(50, 75)\\,\\Omega$",
+    "expect": {
+     "s_matrix.s11.re": {
+      "value": 0.2,
+      "abs_tol": 1e-12
+     },
+     "s_matrix.s22.re": {
+      "value": -0.2,
+      "abs_tol": 1e-12
+     },
+     "s21_mag": {
+      "value": 0.9797958971132712,
+      "abs_tol": 1e-12
+     },
+     "unitarity_error": {
+      "min": 0.0,
+      "max": 1e-12
+     },
+     "is_lossless": {
+      "equals": true
+     }
+    },
+    "status": "ok",
+    "run": "r0003",
+    "values": {
+     "s_matrix.s11.re": 0.2,
+     "s_matrix.s22.re": -0.2,
+     "s21_mag": 0.9797958971132711,
+     "unitarity_error": 0.0,
+     "is_lossless": true
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Pozar Ch. 5 lossless half-wave cascade of two $90^\\circ$ quarter-wave lines ($Z_c = 50\\sqrt{2}\\,\\Omega$)",
+    "expect": {
+     "s11_mag": {
+      "value": 0.0,
+      "abs_tol": 1e-12
+     },
+     "s_matrix.s21.re": {
+      "value": -1.0,
+      "abs_tol": 1e-12
+     },
+     "s21_mag": {
+      "value": 1.0,
+      "abs_tol": 1e-12
+     },
+     "unitarity_error": {
+      "min": 0.0,
+      "max": 1e-12
+     },
+     "is_lossless": {
+      "equals": true
+     }
+    },
+    "status": "ok",
+    "run": "r0004",
+    "values": {
+     "s11_mag": 0.0,
+     "s_matrix.s21.re": -1.0,
+     "s21_mag": 1.0,
+     "unitarity_error": 0.0,
+     "is_lossless": true
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Pozar Ch. 4 additive cascade of matched $6\\,\\mathrm{dB}$ T-pad and $10\\,\\mathrm{dB}$ $\\pi$-pad at $50\\,\\Omega$",
+    "expect": {
+     "s11_mag": {
+      "value": 0.0,
+      "abs_tol": 1e-12
+     },
+     "s22_mag": {
+      "value": 0.0,
+      "abs_tol": 1e-12
+     },
+     "insertion_loss_db": {
+      "value": 16.0,
+      "abs_tol": 1e-11
+     },
+     "s21_mag": {
+      "value": 0.15848931924611134,
+      "abs_tol": 1e-12
+     },
+     "is_passive": {
+      "equals": true
+     },
+     "is_lossless": {
+      "equals": false
+     }
+    },
+    "status": "ok",
+    "run": "r0005",
+    "values": {
+     "s11_mag": 0.0,
+     "s22_mag": 0.0,
+     "insertion_loss_db": 16.0,
+     "s21_mag": 0.15848931924611134,
+     "is_passive": true,
+     "is_lossless": false
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Orfanidis EWA (1999-2010) Example 13.5.1 (pp. 538-539) \u2014 HP AT-41511 at $1\\,\\mathrm{GHz}$ (conditionally unstable)",
+    "expect": {
+     "unconditionally_stable": {
+      "equals": false
+     },
+     "rollett_k": {
+      "value": 0.781,
+      "abs_tol": 0.002
+     },
+     "mu": {
+      "value": 0.847,
+      "abs_tol": 0.002
+     },
+     "delta_mag": {
+      "value": 0.25,
+      "abs_tol": 0.002
+     },
+     "b1": {
+      "value": 0.928,
+      "abs_tol": 0.002
+     },
+     "b2": {
+      "value": 0.947,
+      "abs_tol": 0.002
+     },
+     "load_stability_circle.center.mag": {
+      "value": 2.978,
+      "abs_tol": 0.003
+     },
+     "load_stability_circle.radius": {
+      "value": 2.131,
+      "abs_tol": 0.003
+     }
+    },
+    "status": "ok",
+    "run": "r0006",
+    "values": {
+     "unconditionally_stable": false,
+     "rollett_k": 0.7811673914019467,
+     "mu": 0.8473476520285234,
+     "delta_mag": 0.24961516124179317,
+     "b1": 0.9279922712782336,
+     "b2": 0.9473922712782337,
+     "load_stability_circle.center.mag": 2.977907081168201,
+     "load_stability_circle.radius": 2.130559429139678
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.021,
+    "error": null
+   },
+   {
+    "name": "Orfanidis EWA (1999-2010) Example 13.5.1 (pp. 538-539) \u2014 HP AT-41511 at $2\\,\\mathrm{GHz}$ (unconditionally stable)",
+    "expect": {
+     "unconditionally_stable": {
+      "equals": true
+     },
+     "rollett_k": {
+      "value": 1.089,
+      "abs_tol": 0.002
+     },
+     "mu": {
+      "value": 1.056,
+      "abs_tol": 0.002
+     },
+     "delta_mag": {
+      "value": 0.103,
+      "abs_tol": 0.002
+     },
+     "b1": {
+      "value": 1.025,
+      "abs_tol": 0.002
+     },
+     "b2": {
+      "value": 0.954,
+      "abs_tol": 0.002
+     }
+    },
+    "status": "ok",
+    "run": "r0007",
+    "values": {
+     "unconditionally_stable": true,
+     "rollett_k": 1.0895008683214271,
+     "mu": 1.056057532115275,
+     "delta_mag": 0.102901575289543,
+     "b1": 1.0246112658029307,
+     "b2": 0.9542112658029306
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Orfanidis EWA (1999-2010) Examples 13.6.1 (pp. 544-545), 13.8.1 (pp. 550-554) & 13.11.1 (pp. 559-561) \u2014 HP AT-41410 at $2\\,\\mathrm{GHz}$ (MAG, MSG, match, $15\\,\\mathrm{dB}$ operating gain circle)",
+    "expect": {
+     "unconditionally_stable": {
+      "equals": true
+     },
+     "rollett_k": {
+      "value": 1.1752,
+      "abs_tol": 0.0005
+     },
+     "mag_db": {
+      "value": 16.18,
+      "abs_tol": 0.01
+     },
+     "msg_db": {
+      "value": 18.72,
+      "abs_tol": 0.01
+     },
+     "gamma_match_source.mag": {
+      "value": 0.8179,
+      "abs_tol": 0.0005
+     },
+     "gamma_match_source.deg": {
+      "value": -162.67,
+      "abs_tol": 0.02
+     },
+     "gamma_match_load.mag": {
+      "value": 0.7495,
+      "abs_tol": 0.0005
+     },
+     "gamma_match_load.deg": {
+      "value": 52.57,
+      "abs_tol": 0.02
+     },
+     "gain_circle.center.mag": {
+      "value": 0.6253,
+      "abs_tol": 0.0005
+     },
+     "gain_circle.radius": {
+      "value": 0.2968,
+      "abs_tol": 0.0005
+     }
+    },
+    "status": "ok",
+    "run": "r0008",
+    "values": {
+     "unconditionally_stable": true,
+     "rollett_k": 1.1752364870455765,
+     "mag_db": 16.180810882609606,
+     "msg_db": 18.715729355458787,
+     "gamma_match_source.mag": 0.8178858097570406,
+     "gamma_match_source.deg": -162.66968210116121,
+     "gamma_match_load.mag": 0.7495419271408191,
+     "gamma_match_load.deg": 52.56581426242249,
+     "gain_circle.center.mag": 0.6252643265218678,
+     "gain_circle.radius": 0.2968137206586376
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.027,
+    "error": null
+   },
+   {
+    "name": "Orfanidis EWA (1999-2010) Examples 13.11.1 (pp. 559-561) & 13.12.1 (pp. 565-567) \u2014 HP AT-41410 $15\\,\\mathrm{dB}$ available gain circle and noise figure at $\\Gamma_{Ms}$",
+    "expect": {
+     "gain_circle.center.mag": {
+      "value": 0.7111,
+      "abs_tol": 0.0005
+     },
+     "gain_circle.center.deg": {
+      "value": -162.67,
+      "abs_tol": 0.02
+     },
+     "gain_circle.radius": {
+      "value": 0.2337,
+      "abs_tol": 0.0005
+     },
+     "noise.at_gamma_source.f_db": {
+      "value": 4.28,
+      "abs_tol": 0.02
+     },
+     "ga_db": {
+      "value": 16.18,
+      "abs_tol": 0.02
+     }
+    },
+    "status": "ok",
+    "run": "r0009",
+    "values": {
+     "gain_circle.center.mag": 0.7111005687933183,
+     "gain_circle.center.deg": -162.66968210116121,
+     "gain_circle.radius": 0.23372523374619789,
+     "noise.at_gamma_source.f_db": 4.276966743709188,
+     "ga_db": 16.18081087711143
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.022,
+    "error": null
+   },
+   {
+    "name": "Orfanidis EWA (1999-2010) Example 13.10.1 (pp. 555-557) \u2014 unilateral transistor $G_{Tu,\\max}$ and $3\\,\\mathrm{dB}$ input gain circle",
+    "expect": {
+     "unconditionally_stable": {
+      "equals": true
+     },
+     "unilateral_max_gain_db": {
+      "value": 16.66,
+      "abs_tol": 0.01
+     },
+     "gain_circle.center.mag": {
+      "value": 0.701,
+      "abs_tol": 0.002
+     },
+     "gain_circle.center.deg": {
+      "value": -120.0,
+      "abs_tol": 0.02
+     },
+     "gain_circle.radius": {
+      "value": 0.233,
+      "abs_tol": 0.002
+     }
+    },
+    "status": "ok",
+    "run": "r0010",
+    "values": {
+     "unconditionally_stable": true,
+     "unilateral_max_gain_db": 16.65546248849069,
+     "gain_circle.center.mag": 0.7010243161038474,
+     "gain_circle.center.deg": -119.99999999999999,
+     "gain_circle.radius": 0.23309921440446738
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Orfanidis EWA (1999-2010) Example 12.11.1 (pp. 511-512) \u2014 lumped $L$-section conjugate match at $500\\,\\mathrm{MHz}$",
+    "expect": {
+     "solution_count": {
+      "equals": 2
+     },
+     "solutions.0.shunt_reactance_ohm": {
+      "value": 172.4745,
+      "abs_tol": 0.0005
+     },
+     "solutions.0.series_reactance_ohm": {
+      "value": -71.2372,
+      "abs_tol": 0.0005
+     },
+     "solutions.0.shunt_element.inductance_h": {
+      "value": 5.49e-08,
+      "abs_tol": 5e-12
+     },
+     "solutions.0.series_element.capacitance_f": {
+      "value": 4.47e-12,
+      "abs_tol": 5e-15
+     },
+     "solutions.1.shunt_reactance_ohm": {
+      "value": -72.4745,
+      "abs_tol": 0.0005
+     },
+     "solutions.1.series_reactance_ohm": {
+      "value": 51.2372,
+      "abs_tol": 0.0005
+     },
+     "solutions.0.zin_match_error_ohm": {
+      "min": 0.0,
+      "max": 1e-11
+     }
+    },
+    "status": "ok",
+    "run": "r0011",
+    "values": {
+     "solution_count": 2,
+     "solutions.0.shunt_reactance_ohm": 172.47448713915892,
+     "solutions.0.series_reactance_ohm": -71.23724356957945,
+     "solutions.0.shunt_element.inductance_h": 5.490033437087335e-08,
+     "solutions.0.series_element.capacitance_f": 4.4683071695901366e-12,
+     "solutions.1.shunt_reactance_ohm": -72.47448713915891,
+     "solutions.1.series_reactance_ohm": 51.23724356957945,
+     "solutions.0.zin_match_error_ohm": 0.0
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Orfanidis EWA (1999-2010) Example 12.8.1 (pp. 504-505) \u2014 single-stub shunt-short tuner ($Z_L = 10 - 5j\\,\\Omega$, $Z_0 = 50\\,\\Omega$)",
+    "expect": {
+     "solution_count": {
+      "equals": 2
+     },
+     "solutions.0.d_over_lambda": {
+      "value": 0.0831,
+      "abs_tol": 0.0005
+     },
+     "solutions.0.l_over_lambda": {
+      "value": 0.4194,
+      "abs_tol": 0.0005
+     },
+     "solutions.1.d_over_lambda": {
+      "value": 0.4499,
+      "abs_tol": 0.0005
+     },
+     "solutions.1.l_over_lambda": {
+      "value": 0.0806,
+      "abs_tol": 0.0005
+     },
+     "solutions.0.gamma_in_residual": {
+      "min": 0.0,
+      "max": 1e-12
+     },
+     "solutions.1.gamma_in_residual": {
+      "min": 0.0,
+      "max": 1e-12
+     }
+    },
+    "status": "ok",
+    "run": "r0012",
+    "values": {
+     "solution_count": 2,
+     "solutions.0.d_over_lambda": 0.08313547814643146,
+     "solutions.0.l_over_lambda": 0.4193968315983292,
+     "solutions.1.d_over_lambda": 0.44988857196364623,
+     "solutions.1.l_over_lambda": 0.08060316840167085,
+     "solutions.0.gamma_in_residual": 0.0,
+     "solutions.1.gamma_in_residual": 0.0
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Pozar 4th ed. Example 5.3 \u2014 double-stub open shunt tuner ($Z_L = 60 - 80j\\,\\Omega$, $d = \\lambda/8$; printed $l/\\lambda$: $0.146, 0.204$ and $0.482, 0.350$)",
+    "expect": {
+     "solution_count": {
+      "equals": 2
+     },
+     "g_load_norm": {
+      "value": 0.3,
+      "abs_tol": 1e-12
+     },
+     "g_max_norm": {
+      "value": 2.0,
+      "abs_tol": 1e-12
+     },
+     "solutions.0.l1_over_lambda": {
+      "value": 0.146,
+      "abs_tol": 0.0005
+     },
+     "solutions.0.l2_over_lambda": {
+      "value": 0.204,
+      "abs_tol": 0.0005
+     },
+     "solutions.1.l1_over_lambda": {
+      "value": 0.482,
+      "abs_tol": 0.0005
+     },
+     "solutions.1.l2_over_lambda": {
+      "value": 0.35,
+      "abs_tol": 0.0005
+     },
+     "solutions.0.gamma_in_residual": {
+      "min": 0.0,
+      "max": 1e-12
+     },
+     "solutions.1.gamma_in_residual": {
+      "min": 0.0,
+      "max": 1e-12
+     }
+    },
+    "status": "ok",
+    "run": "r0013",
+    "values": {
+     "solution_count": 2,
+     "g_load_norm": 0.3,
+     "g_max_norm": 2.0000000000000004,
+     "solutions.0.l1_over_lambda": 0.146473879073222,
+     "solutions.0.l2_over_lambda": 0.20422478683966136,
+     "solutions.1.l1_over_lambda": 0.4819118854688094,
+     "solutions.1.l2_over_lambda": 0.3497753099052725,
+     "solutions.0.gamma_in_residual": 0.0,
+     "solutions.1.gamma_in_residual": 0.0
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.022,
+    "error": null
+   }
+  ]
+ },
  "rigid_body_spin": {
   "instrument_hash": "305eac56ba421334136ee646b24f854d2b4ced55ec6131111f456b3c74082b5f",
   "version": "0.1.2",
@@ -23328,6 +24477,827 @@
     },
     "sandbox": "macos-seatbelt",
     "duration_s": 0.022,
+    "error": null
+   }
+  ]
+ },
+ "xrd_powder": {
+  "instrument_hash": "445092809aee440f919244760df204538ffb55cb9932e7d5fdb704287142d977",
+  "version": "0.1.0",
+  "cases": [
+   {
+    "name": "NIST SRM 640g Silicon ($Fd\\bar{3}m:1$, $a = 5.431109\\,\\AA$, $\\mathrm{Cu}\\,K\\alpha_1$): certified cell volume, all 11 Table A1 $2\\theta$ positions, and diamond-glide absences (200)/(222)",
+    "expect": {
+     "expanded_atom_count": {
+      "equals": 8
+     },
+     "space_group_order": {
+      "equals": 192
+     },
+     "n_peaks": {
+      "equals": 11
+     },
+     "n_warnings": {
+      "equals": 0
+     },
+     "cell_volume_angstrom3": {
+      "value": 160.2011233,
+      "rel_tol": 1e-08
+     },
+     "strongest_hkl": {
+      "equals": "1 1 1"
+     },
+     "peaks.0.two_theta_deg": {
+      "value": 28.441,
+      "abs_tol": 0.0015
+     },
+     "peaks.1.two_theta_deg": {
+      "value": 47.301,
+      "abs_tol": 0.0015
+     },
+     "peaks.2.two_theta_deg": {
+      "value": 56.12,
+      "abs_tol": 0.0015
+     },
+     "peaks.3.two_theta_deg": {
+      "value": 69.127,
+      "abs_tol": 0.0015
+     },
+     "peaks.6.two_theta_deg": {
+      "value": 94.948,
+      "abs_tol": 0.0015
+     },
+     "peaks.10.two_theta_deg": {
+      "value": 136.883,
+      "abs_tol": 0.0015
+     }
+    },
+    "status": "ok",
+    "run": "r0001",
+    "values": {
+     "expanded_atom_count": 8,
+     "space_group_order": 192,
+     "n_peaks": 11,
+     "n_warnings": 0,
+     "cell_volume_angstrom3": 160.20112329842547,
+     "strongest_hkl": "1 1 1",
+     "peaks.0.two_theta_deg": 28.44138496473502,
+     "peaks.1.two_theta_deg": 47.301055705032375,
+     "peaks.2.two_theta_deg": 56.12030499152419,
+     "peaks.3.two_theta_deg": 69.12733536599772,
+     "peaks.6.two_theta_deg": 94.94830059104316,
+     "peaks.10.two_theta_deg": 136.88342299044638
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.27,
+    "error": null
+   },
+   {
+    "name": "NIST SRM 640g Silicon origin choice 2 ($Fd\\bar{3}m:2$, Si at $8a$ $(1/8, 1/8, 1/8)$): exact origin-shift invariance against Table A1",
+    "expect": {
+     "expanded_atom_count": {
+      "equals": 8
+     },
+     "n_peaks": {
+      "equals": 11
+     },
+     "strongest_hkl": {
+      "equals": "1 1 1"
+     },
+     "peaks.0.two_theta_deg": {
+      "value": 28.441,
+      "abs_tol": 0.0015
+     },
+     "peaks.3.two_theta_deg": {
+      "value": 69.127,
+      "abs_tol": 0.0015
+     },
+     "peaks.10.two_theta_deg": {
+      "value": 136.883,
+      "abs_tol": 0.0015
+     }
+    },
+    "status": "ok",
+    "run": "r0002",
+    "values": {
+     "expanded_atom_count": 8,
+     "n_peaks": 11,
+     "strongest_hkl": "1 1 1",
+     "peaks.0.two_theta_deg": 28.441384964735015,
+     "peaks.3.two_theta_deg": 69.12733536599772,
+     "peaks.10.two_theta_deg": 136.8834229904464
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.025,
+    "error": null
+   },
+   {
+    "name": "NIST SRM 676a Corundum $\\alpha\\text{-}\\mathrm{Al}_2\\mathrm{O}_3$ ($R\\bar{3}c$ hexagonal axes, $a = 4.759355\\,\\AA$, $c = 12.99231\\,\\AA$, ionic $\\mathrm{Al}^{3+}/\\mathrm{O}^{2-}$): tight Table 2 $2\\theta$ positions ($\\pm 0.002\\degree$) and qualitative relative-intensity range against Table 3 (`1 1 3` strongest depends on ionic $\\mathrm{Al}^{3+}/\\mathrm{O}^{2-}$ form factors)",
+    "expect": {
+     "expanded_atom_count": {
+      "equals": 30
+     },
+     "space_group_order": {
+      "equals": 36
+     },
+     "n_peaks": {
+      "equals": 8
+     },
+     "strongest_hkl": {
+      "equals": "1 1 3"
+     },
+     "peaks.0.two_theta_deg": {
+      "value": 25.574,
+      "abs_tol": 0.002
+     },
+     "peaks.1.two_theta_deg": {
+      "value": 35.149,
+      "abs_tol": 0.002
+     },
+     "peaks.2.two_theta_deg": {
+      "value": 37.773,
+      "abs_tol": 0.002
+     },
+     "peaks.3.two_theta_deg": {
+      "value": 43.351,
+      "abs_tol": 0.002
+     },
+     "peaks.4.two_theta_deg": {
+      "value": 52.548,
+      "abs_tol": 0.002
+     },
+     "peaks.5.two_theta_deg": {
+      "value": 57.497,
+      "abs_tol": 0.002
+     },
+     "peaks.6.two_theta_deg": {
+      "value": 66.513,
+      "abs_tol": 0.002
+     },
+     "peaks.7.two_theta_deg": {
+      "value": 68.203,
+      "abs_tol": 0.002
+     },
+     "peaks.0.intensity_rel": {
+      "min": 51.0,
+      "max": 63.0
+     },
+     "peaks.1.intensity_rel": {
+      "min": 82.0,
+      "max": 94.5
+     },
+     "peaks.2.intensity_rel": {
+      "min": 32.0,
+      "max": 44.0
+     },
+     "peaks.3.intensity_rel": {
+      "value": 100.0,
+      "abs_tol": 1e-09
+     },
+     "peaks.4.intensity_rel": {
+      "min": 41.0,
+      "max": 53.5
+     },
+     "peaks.5.intensity_rel": {
+      "min": 90.0,
+      "max": 100.0
+     },
+     "peaks.6.intensity_rel": {
+      "min": 32.0,
+      "max": 44.0
+     },
+     "peaks.7.intensity_rel": {
+      "min": 51.5,
+      "max": 63.5
+     }
+    },
+    "status": "ok",
+    "run": "r0003",
+    "values": {
+     "expanded_atom_count": 30,
+     "space_group_order": 36,
+     "n_peaks": 8,
+     "strongest_hkl": "1 1 3",
+     "peaks.0.two_theta_deg": 25.574422018405492,
+     "peaks.1.two_theta_deg": 35.14858002021826,
+     "peaks.2.two_theta_deg": 37.7734045031416,
+     "peaks.3.two_theta_deg": 43.35059646250264,
+     "peaks.4.two_theta_deg": 52.547658208342284,
+     "peaks.5.two_theta_deg": 57.49663754309836,
+     "peaks.6.two_theta_deg": 66.51301533703503,
+     "peaks.7.two_theta_deg": 68.20305814012902,
+     "peaks.0.intensity_rel": 54.395904772817005,
+     "peaks.1.intensity_rel": 82.40330237230049,
+     "peaks.2.intensity_rel": 34.82130184904796,
+     "peaks.3.intensity_rel": 100.0,
+     "peaks.4.intensity_rel": 46.9223079452153,
+     "peaks.5.intensity_rel": 93.37512160543497,
+     "peaks.6.intensity_rel": 37.10493669489167,
+     "peaks.7.intensity_rel": 56.23395958214965
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Closed-form FCC kinematical structure-factor and multiplicity identity (Cu, $Fm\\bar{3}m$, $a = 3.6149\\,\\AA$, $\\mathrm{Cu}\\,K\\alpha_1$): unmixed parity selection rule and exact multiplicities $m = 8, 6, 12, 24, 8$",
+    "expect": {
+     "expanded_atom_count": {
+      "equals": 4
+     },
+     "space_group_order": {
+      "equals": 192
+     },
+     "n_peaks": {
+      "equals": 5
+     },
+     "strongest_hkl": {
+      "equals": "1 1 1"
+     },
+     "peaks.0.hkl_label": {
+      "equals": "1 1 1"
+     },
+     "peaks.0.multiplicity": {
+      "equals": 8
+     },
+     "peaks.0.d_angstrom": {
+      "value": 2.0870634881,
+      "rel_tol": 1e-09
+     },
+     "peaks.1.hkl_label": {
+      "equals": "2 0 0"
+     },
+     "peaks.1.multiplicity": {
+      "equals": 6
+     },
+     "peaks.2.hkl_label": {
+      "equals": "2 2 0"
+     },
+     "peaks.2.multiplicity": {
+      "equals": 12
+     },
+     "peaks.3.hkl_label": {
+      "equals": "3 1 1"
+     },
+     "peaks.3.multiplicity": {
+      "equals": 24
+     },
+     "peaks.4.hkl_label": {
+      "equals": "2 2 2"
+     },
+     "peaks.4.multiplicity": {
+      "equals": 8
+     }
+    },
+    "status": "ok",
+    "run": "r0004",
+    "values": {
+     "expanded_atom_count": 4,
+     "space_group_order": 192,
+     "n_peaks": 5,
+     "strongest_hkl": "1 1 1",
+     "peaks.0.hkl_label": "1 1 1",
+     "peaks.0.multiplicity": 8,
+     "peaks.0.d_angstrom": 2.087063488093578,
+     "peaks.1.hkl_label": "2 0 0",
+     "peaks.1.multiplicity": 6,
+     "peaks.2.hkl_label": "2 2 0",
+     "peaks.2.multiplicity": 12,
+     "peaks.3.hkl_label": "3 1 1",
+     "peaks.3.multiplicity": 24,
+     "peaks.4.hkl_label": "2 2 2",
+     "peaks.4.multiplicity": 8
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Closed-form BCC kinematical structure-factor and multiplicity identity ($\\alpha$-Fe, $Im\\bar{3}m$, $a = 2.8665\\,\\AA$, $\\mathrm{Cu}\\,K\\alpha_1$): $h+k+l$ even selection rule and exact multiplicities $m = 12, 6, 24, 12$",
+    "expect": {
+     "expanded_atom_count": {
+      "equals": 2
+     },
+     "space_group_order": {
+      "equals": 96
+     },
+     "n_peaks": {
+      "equals": 4
+     },
+     "strongest_hkl": {
+      "equals": "1 1 0"
+     },
+     "peaks.0.hkl_label": {
+      "equals": "1 1 0"
+     },
+     "peaks.0.multiplicity": {
+      "equals": 12
+     },
+     "peaks.0.d_angstrom": {
+      "value": 2.0269215883,
+      "rel_tol": 1e-09
+     },
+     "peaks.1.hkl_label": {
+      "equals": "2 0 0"
+     },
+     "peaks.1.multiplicity": {
+      "equals": 6
+     },
+     "peaks.1.d_angstrom": {
+      "value": 1.43325,
+      "rel_tol": 1e-09
+     },
+     "peaks.2.hkl_label": {
+      "equals": "2 1 1"
+     },
+     "peaks.2.multiplicity": {
+      "equals": 24
+     },
+     "peaks.2.d_angstrom": {
+      "value": 1.1702437246,
+      "rel_tol": 1e-09
+     },
+     "peaks.3.hkl_label": {
+      "equals": "2 2 0"
+     },
+     "peaks.3.multiplicity": {
+      "equals": 12
+     }
+    },
+    "status": "ok",
+    "run": "r0005",
+    "values": {
+     "expanded_atom_count": 2,
+     "space_group_order": 96,
+     "n_peaks": 4,
+     "strongest_hkl": "1 1 0",
+     "peaks.0.hkl_label": "1 1 0",
+     "peaks.0.multiplicity": 12,
+     "peaks.0.d_angstrom": 2.0269215882712386,
+     "peaks.1.hkl_label": "2 0 0",
+     "peaks.1.multiplicity": 6,
+     "peaks.1.d_angstrom": 1.43325,
+     "peaks.2.hkl_label": "2 1 1",
+     "peaks.2.multiplicity": 24,
+     "peaks.2.d_angstrom": 1.1702437246146633,
+     "peaks.3.hkl_label": "2 2 0",
+     "peaks.3.multiplicity": 12
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Closed-form rocksalt kinematical structure-factor identity (NaCl, $Fm\\bar{3}m$, $a = 5.6402\\,\\AA$): odd/even contrast $|F_{111}| = 4|f_{\\mathrm{Na}^+} - f_{\\mathrm{Cl}^-}|$ vs. $|F_{200}| = 4(f_{\\mathrm{Na}^+} + f_{\\mathrm{Cl}^-})$",
+    "expect": {
+     "expanded_atom_count": {
+      "equals": 8
+     },
+     "n_peaks": {
+      "equals": 2
+     },
+     "strongest_hkl": {
+      "equals": "2 0 0"
+     },
+     "peaks.0.hkl_label": {
+      "equals": "1 1 1"
+     },
+     "peaks.0.multiplicity": {
+      "equals": 8
+     },
+     "peaks.0.d_angstrom": {
+      "value": 3.2563709883,
+      "rel_tol": 1e-09
+     },
+     "peaks.0.intensity_rel": {
+      "min": 5.0,
+      "max": 20.0
+     },
+     "peaks.1.hkl_label": {
+      "equals": "2 0 0"
+     },
+     "peaks.1.multiplicity": {
+      "equals": 6
+     },
+     "peaks.1.d_angstrom": {
+      "value": 2.8201,
+      "rel_tol": 1e-09
+     },
+     "peaks.1.intensity_rel": {
+      "value": 100.0,
+      "abs_tol": 1e-09
+     }
+    },
+    "status": "ok",
+    "run": "r0006",
+    "values": {
+     "expanded_atom_count": 8,
+     "n_peaks": 2,
+     "strongest_hkl": "2 0 0",
+     "peaks.0.hkl_label": "1 1 1",
+     "peaks.0.multiplicity": 8,
+     "peaks.0.d_angstrom": 3.2563709882833276,
+     "peaks.0.intensity_rel": 8.504201689101595,
+     "peaks.1.hkl_label": "2 0 0",
+     "peaks.1.multiplicity": 6,
+     "peaks.1.d_angstrom": 2.8200999999999996,
+     "peaks.1.intensity_rel": 100.0
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Closed-form HCP kinematical structure-factor and multiplicity identity (Zn, $P6_3/mmc$, $a = 2.6649\\,\\AA$, $c = 4.9468\\,\\AA$, Zn at $2c$): $(001)$ extinct, exact hexagonal $V$ and $(002), (100), (101)$ spacings and multiplicities",
+    "expect": {
+     "expanded_atom_count": {
+      "equals": 2
+     },
+     "n_peaks": {
+      "equals": 3
+     },
+     "cell_volume_angstrom3": {
+      "value": 30.4240353818,
+      "rel_tol": 1e-09
+     },
+     "peaks.0.hkl_label": {
+      "equals": "0 0 2"
+     },
+     "peaks.0.multiplicity": {
+      "equals": 2
+     },
+     "peaks.0.d_angstrom": {
+      "value": 2.4734,
+      "rel_tol": 1e-09
+     },
+     "peaks.1.hkl_label": {
+      "equals": "1 0 0"
+     },
+     "peaks.1.multiplicity": {
+      "equals": 6
+     },
+     "peaks.1.d_angstrom": {
+      "value": 2.3078710985,
+      "rel_tol": 1e-09
+     },
+     "peaks.2.hkl_label": {
+      "equals": "1 0 1"
+     },
+     "peaks.2.multiplicity": {
+      "equals": 12
+     },
+     "peaks.2.d_angstrom": {
+      "value": 2.0914568406,
+      "rel_tol": 1e-09
+     }
+    },
+    "status": "ok",
+    "run": "r0007",
+    "values": {
+     "expanded_atom_count": 2,
+     "n_peaks": 3,
+     "cell_volume_angstrom3": 30.42403538182956,
+     "peaks.0.hkl_label": "0 0 2",
+     "peaks.0.multiplicity": 2,
+     "peaks.0.d_angstrom": 2.4734,
+     "peaks.1.hkl_label": "1 0 0",
+     "peaks.1.multiplicity": 6,
+     "peaks.1.d_angstrom": 2.3078710985451503,
+     "peaks.2.hkl_label": "1 0 1",
+     "peaks.2.multiplicity": 12,
+     "peaks.2.d_angstrom": 2.091456840624906
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "General triclinic metric-tensor identity ($a = 6.12$, $b = 10.70$, $c = 5.97\\,\\AA$, $\\alpha = 82.27\\degree$, $\\beta = 107.43\\degree$, $\\gamma = 102.67\\degree$, $P1$): exact $V = \\sqrt{\\det G}$ and reciprocal parameters $a^*, b^*, c^*$",
+    "expect": {
+     "expanded_atom_count": {
+      "equals": 1
+     },
+     "cell_volume_angstrom3": {
+      "value": 362.91100536,
+      "rel_tol": 1e-10
+     },
+     "a_star_inv_angstrom": {
+      "value": 0.1744188652,
+      "rel_tol": 1e-09
+     },
+     "b_star_inv_angstrom": {
+      "value": 0.096053248,
+      "rel_tol": 1e-09
+     },
+     "c_star_inv_angstrom": {
+      "value": 0.1760471088,
+      "rel_tol": 1e-09
+     },
+     "first_peak_multiplicity": {
+      "equals": 2
+     }
+    },
+    "status": "ok",
+    "run": "r0008",
+    "values": {
+     "expanded_atom_count": 1,
+     "cell_volume_angstrom3": 362.91100535999436,
+     "a_star_inv_angstrom": 0.17441886515165178,
+     "b_star_inv_angstrom": 0.09605324796111901,
+     "c_star_inv_angstrom": 0.17604710884223973,
+     "first_peak_multiplicity": 2
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.025,
+    "error": null
+   },
+   {
+    "name": "IT Vol. C (1992) Table 6.1.1.4 Cromer-Mann Si form factor: $f_0(0) = 13.9976$ and exact diamond-cubic $|F_{111}| = 4\\sqrt{2} f_0(s_{111}) = 59.6011$",
+    "expect": {
+     "site0_f0_at_zero": {
+      "value": 13.9976,
+      "abs_tol": 1e-10
+     },
+     "first_peak_site0_f0": {
+      "value": 10.5360863182,
+      "rel_tol": 1e-09
+     },
+     "peaks.0.f_hkl_mag": {
+      "value": 59.6011046619,
+      "rel_tol": 1e-09
+     }
+    },
+    "status": "ok",
+    "run": "r0009",
+    "values": {
+     "site0_f0_at_zero": 13.9976,
+     "first_peak_site0_f0": 10.536086318160043,
+     "peaks.0.f_hkl_mag": 59.60110466190216
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "IT Vol. C Table 4.2.2.1 / CCTBX `MoKa1` preset ($\\lambda = 0.7093172\\,\\AA$) on NIST SRM 640g Si: exact Bragg position $2\\theta_{111} = 12.9887\\degree$ and invariant $d_{111}$",
+    "expect": {
+     "radiation_used": {
+      "equals": "MoKa1"
+     },
+     "wavelength_angstrom": {
+      "value": 0.7093172,
+      "abs_tol": 1e-12
+     },
+     "first_peak_d_angstrom": {
+      "value": 3.1356522431,
+      "rel_tol": 1e-09
+     },
+     "first_peak_two_theta_deg": {
+      "value": 12.988697,
+      "abs_tol": 1e-05
+     }
+    },
+    "status": "ok",
+    "run": "r0010",
+    "values": {
+     "radiation_used": "MoKa1",
+     "wavelength_angstrom": 0.7093172,
+     "first_peak_d_angstrom": 3.135652243148199,
+     "first_peak_two_theta_deg": 12.988696800833809
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.027,
+    "error": null
+   },
+   {
+    "name": "Pseudo-Voigt unit-area integral ($\\eta = 0$ Gaussian) and Caglioti + Scherrer ($D = 25\\,\\mathrm{nm}$, $K = 0.9$) quadrature FWHM on NIST SRM 640g Si",
+    "expect": {
+     "profile_n_points": {
+      "equals": 4501
+     },
+     "profile_area_to_sum_I_ratio": {
+      "value": 1.0,
+      "abs_tol": 0.001
+     },
+     "peaks.0.fwhm_deg": {
+      "value": 0.3394304244,
+      "rel_tol": 1e-06
+     }
+    },
+    "status": "ok",
+    "run": "r0011",
+    "values": {
+     "profile_n_points": 4501,
+     "profile_area_to_sum_I_ratio": 0.9999999999999988,
+     "peaks.0.fwhm_deg": 0.33943042437428816
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Explicit affine `symmetry_ops` for centrosymmetric $P\\bar{1}$ (IT Vol. A No. 2): exact orbit expansion ($Z = 2$) and direct volume $V = 27\\,\\AA^3$",
+    "expect": {
+     "space_group_used": {
+      "equals": "custom"
+     },
+     "space_group_order": {
+      "equals": 2
+     },
+     "expanded_atom_count": {
+      "equals": 2
+     },
+     "cell_volume_angstrom3": {
+      "value": 27.0,
+      "abs_tol": 1e-12
+     },
+     "first_peak_d_angstrom": {
+      "value": 3.0,
+      "rel_tol": 1e-10
+     }
+    },
+    "status": "ok",
+    "run": "r0012",
+    "values": {
+     "space_group_used": "custom",
+     "space_group_order": 2,
+     "expanded_atom_count": 2,
+     "cell_volume_angstrom3": 27.0,
+     "first_peak_d_angstrom": 2.9999999999999996
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.027,
+    "error": null
+   },
+   {
+    "name": "Bragg-Brentano graphite $(002)$ monochromator ($2\\theta_m = 26.57\\degree$) Lorentz-polarization factor on Cu $(111)$: exact closed-form $LP = 6.246493$",
+    "expect": {
+     "peaks.0.hkl_label": {
+      "equals": "1 1 1"
+     },
+     "peaks.0.two_theta_deg": {
+      "value": 43.31796,
+      "abs_tol": 1e-05
+     },
+     "peaks.0.lp_factor": {
+      "value": 6.246492782,
+      "rel_tol": 1e-08
+     }
+    },
+    "status": "ok",
+    "run": "r0013",
+    "values": {
+     "peaks.0.hkl_label": "1 1 1",
+     "peaks.0.two_theta_deg": 43.317960025821314,
+     "peaks.0.lp_factor": 6.2464927819922025
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Closed-form high-angle Debye-Waller identity (Cu $Fm\\bar{3}m$, $\\mathrm{Mo}\\,K\\alpha_1$, $2\\theta \\in [135\\degree, 170\\degree]$, $B_{\\mathrm{iso}} = 6\\,\\AA^2$): all 4 peaks retained with exact Bragg $d$, $2\\theta$, merged multiplicities, and relative intensities",
+    "expect": {
+     "n_peaks": {
+      "equals": 4
+     },
+     "peaks.0.hkl_label": {
+      "equals": "9 3 1"
+     },
+     "peaks.0.multiplicity": {
+      "equals": 48
+     },
+     "peaks.0.d_angstrom": {
+      "value": 0.3789444856,
+      "rel_tol": 1e-09
+     },
+     "peaks.0.two_theta_deg": {
+      "value": 138.75189726,
+      "abs_tol": 1e-06
+     },
+     "peaks.0.intensity_rel": {
+      "value": 100.0,
+      "abs_tol": 1e-09
+     },
+     "peaks.1.hkl_label": {
+      "equals": "8 4 4"
+     },
+     "peaks.1.multiplicity": {
+      "equals": 24
+     },
+     "peaks.1.d_angstrom": {
+      "value": 0.3689441863,
+      "rel_tol": 1e-09
+     },
+     "peaks.1.two_theta_deg": {
+      "value": 148.00753451,
+      "abs_tol": 1e-06
+     },
+     "peaks.1.intensity_rel": {
+      "value": 20.36072846,
+      "rel_tol": 1e-06
+     },
+     "peaks.2.hkl_label": {
+      "equals": "9 3 3"
+     },
+     "peaks.2.multiplicity": {
+      "equals": 72
+     },
+     "peaks.2.d_angstrom": {
+      "value": 0.3633111198,
+      "rel_tol": 1e-09
+     },
+     "peaks.2.two_theta_deg": {
+      "value": 154.9409103,
+      "abs_tol": 1e-06
+     },
+     "peaks.2.intensity_rel": {
+      "value": 39.1665859,
+      "rel_tol": 1e-06
+     },
+     "peaks.3.hkl_label": {
+      "equals": "10 0 0"
+     },
+     "peaks.3.multiplicity": {
+      "equals": 30
+     },
+     "peaks.3.d_angstrom": {
+      "value": 0.36149,
+      "rel_tol": 1e-09
+     },
+     "peaks.3.two_theta_deg": {
+      "value": 157.68686159,
+      "abs_tol": 1e-06
+     },
+     "peaks.3.intensity_rel": {
+      "value": 14.57416673,
+      "rel_tol": 1e-06
+     }
+    },
+    "status": "ok",
+    "run": "r0014",
+    "values": {
+     "n_peaks": 4,
+     "peaks.0.hkl_label": "9 3 1",
+     "peaks.0.multiplicity": 48,
+     "peaks.0.d_angstrom": 0.37894448562660615,
+     "peaks.0.two_theta_deg": 138.75189725561592,
+     "peaks.0.intensity_rel": 100.0,
+     "peaks.1.hkl_label": "8 4 4",
+     "peaks.1.multiplicity": 24,
+     "peaks.1.d_angstrom": 0.3689441862994546,
+     "peaks.1.two_theta_deg": 148.00753451301333,
+     "peaks.1.intensity_rel": 20.36072846367778,
+     "peaks.2.hkl_label": "9 3 3",
+     "peaks.2.multiplicity": 72,
+     "peaks.2.d_angstrom": 0.3633111198380518,
+     "peaks.2.two_theta_deg": 154.94091029576495,
+     "peaks.2.intensity_rel": 39.16658590198378,
+     "peaks.3.hkl_label": "10 0 0",
+     "peaks.3.multiplicity": 30,
+     "peaks.3.d_angstrom": 0.3614900000000001,
+     "peaks.3.two_theta_deg": 157.68686159404152,
+     "peaks.3.intensity_rel": 14.574166727466162
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "CIF-rounded Wyckoff special-position snapping (Zn $P6_3/mmc$ at $(0.333, 0.667, 0.25)$): snaps to exact $2c$ ($Z = 2$), closed-form $|F_{002}| = 2 f_0(1/c) = 48.3850$, and emits warning",
+    "expect": {
+     "expanded_atom_count": {
+      "equals": 2
+     },
+     "n_peaks": {
+      "equals": 3
+     },
+     "peaks.0.hkl_label": {
+      "equals": "0 0 2"
+     },
+     "peaks.0.f_hkl_mag": {
+      "value": 48.3850155884,
+      "rel_tol": 1e-08
+     },
+     "n_warnings": {
+      "equals": 2
+     },
+     "all_ok": {
+      "equals": false
+     }
+    },
+    "status": "ok",
+    "run": "r0015",
+    "values": {
+     "expanded_atom_count": 2,
+     "n_peaks": 3,
+     "peaks.0.hkl_label": "0 0 2",
+     "peaks.0.f_hkl_mag": 48.38501558839776,
+     "n_warnings": 2,
+     "all_ok": false
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
     "error": null
    }
   ]

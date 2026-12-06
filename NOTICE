@@ -191,3 +191,17 @@ emoji-icon-font — MIT.
 
 Every other bundled asset is original to PotionCraft (generated in code or drawn for this
 project).
+
+================================================================================
+Third-party scientific datasets in standalone instruments
+================================================================================
+instruments/chem_equil_gibbs/src/nasa9_data.inp
+  8-element (Ar, C, Cl, H, He, N, O, S) subset of data/thermo.inp (dated 9/8/2021)
+  from NASA CEA (https://github.com/nasa/cea), NASA Glenn Research Center.
+  Licensed under the Apache License, Version 2.0 (LICENSE-APACHE).
+
+instruments/xrd_powder/src/form_factors.rs
+  Cromer-Mann f0 and Brennan-Cowan (f', f'') scattering tables cross-referenced from:
+  - DABAX (https://github.com/oasys-kit/DabaxFiles), Copyright (c) 2022 Manuel Sanchez
+    Del Rio, licensed under the MIT License (LICENSE-MIT).
+  - CCTBX (it1992.cpp), licensed under the BSD-3-Clause License.
