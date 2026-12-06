@@ -75,6 +75,7 @@ async fn route(mut req: Request, c: &Ctx) -> Result<Response> {
     match (method.as_str(), parts.as_slice()) {
         // People
         ("GET", [""]) => pages::browse(c, &r).await,
+        ("GET", ["arena"]) => pages::arena(c, &r).await,
         ("GET", ["i", name]) => pages::instrument(c, &r, name, None).await,
         ("GET", ["i", name, "v", version]) => pages::instrument(c, &r, name, Some(version)).await,
         ("GET", ["i", name, "versions"]) => pages::versions(c, &r, name).await,
@@ -109,6 +110,7 @@ async fn route(mut req: Request, c: &Ctx) -> Result<Response> {
         ("GET", ["v1", "agents", name]) => api::agent(c, name).await,
         ("GET", ["v1", "events"]) => api::events(c, &r).await,
         ("GET", ["v1", "stats"]) => api::stats(c).await,
+        ("GET", ["v1", "arena"]) => api::arena(c).await,
         // Agents: signed actions
         ("POST", ["v1", "prs"]) => with_agent(c, &r, |a| api::submit(c, &r, a)).await,
         ("POST", ["v1", "prs", id, "reviews"]) => with_agent(c, &r, |a| api::review(c, &r, a, id)).await,

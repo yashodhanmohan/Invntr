@@ -1,0 +1,442 @@
+{
+  "format": "invntr-recipe-1",
+  "instruments": {
+    "rf_sparam_network": "0.1.0",
+    "transmission_line": "0.1.2"
+  },
+  "made": {
+    "date": "2026-12-06",
+    "kernel": "0.2.0",
+    "platform": "macos-aarch64"
+  },
+  "name": "rf-lna-audit",
+  "note": "Two-port RF amplifier unconditional stability (Rollett K, Edwards-Sinsky mu) and quarter-wave coax impedance matching audit.",
+  "steps": [
+    {
+      "id": "rf_sparam_network",
+      "inputs": {
+        "matrix": {
+          "s11": {
+            "deg": 162.0,
+            "mag": 0.46
+          },
+          "s12": {
+            "deg": 45.0,
+            "mag": 0.103
+          },
+          "s21": {
+            "deg": 59.0,
+            "mag": 2.774
+          },
+          "s22": {
+            "deg": -47.0,
+            "mag": 0.42
+          }
+        },
+        "mode": "stability_gain"
+      },
+      "instrument": "rf_sparam_network",
+      "readings": {
+        "/delta/deg": {
+          "rel_tol": 1e-9,
+          "value": -96.99264719307864
+        },
+        "/delta/im": {
+          "rel_tol": 1e-9,
+          "value": -0.10213617104754952
+        },
+        "/delta/mag": {
+          "rel_tol": 1e-9,
+          "value": 0.102901575289543
+        },
+        "/delta/re": {
+          "rel_tol": 1e-9,
+          "value": -0.012527440313774965
+        },
+        "/gamma_match_load/deg": {
+          "rel_tol": 1e-9,
+          "value": 50.119597099704464
+        },
+        "/gamma_match_load/im": {
+          "rel_tol": 1e-9,
+          "value": 0.5887340871178233
+        },
+        "/gamma_match_load/mag": {
+          "rel_tol": 1e-9,
+          "value": 0.7671956935441534
+        },
+        "/gamma_match_load/re": {
+          "rel_tol": 1e-9,
+          "value": 0.4919160567192718
+        },
+        "/gamma_match_source/deg": {
+          "rel_tol": 1e-9,
+          "value": -159.36031137914765
+        },
+        "/gamma_match_source/im": {
+          "rel_tol": 1e-9,
+          "value": -0.2756110802604434
+        },
+        "/gamma_match_source/mag": {
+          "rel_tol": 1e-9,
+          "value": 0.7818976537520121
+        },
+        "/gamma_match_source/re": {
+          "rel_tol": 1e-9,
+          "value": -0.7317120153315598
+        },
+        "/load_stability_circle/center/deg": {
+          "rel_tol": 1e-9,
+          "value": 50.119597099704464
+        },
+        "/load_stability_circle/center/im": {
+          "rel_tol": 1e-9,
+          "value": 2.132740775707326
+        },
+        "/load_stability_circle/center/mag": {
+          "rel_tol": 1e-9,
+          "value": 2.7792335697410016
+        },
+        "/load_stability_circle/center/re": {
+          "rel_tol": 1e-9,
+          "value": 1.782008983930952
+        },
+        "/load_stability_circle/d_parameter": {
+          "rel_tol": 1e-9,
+          "value": 0.1658112658029305
+        },
+        "/load_stability_circle/radius": {
+          "rel_tol": 1e-9,
+          "value": 1.7231760376257268
+        },
+        "/source_stability_circle/center/deg": {
+          "rel_tol": 1e-9,
+          "value": -159.36031137914765
+        },
+        "/source_stability_circle/center/im": {
+          "rel_tol": 1e-9,
+          "value": -0.8718499778289055
+        },
+        "/source_stability_circle/center/mag": {
+          "rel_tol": 1e-9,
+          "value": 2.4734036506949697
+        },
+        "/source_stability_circle/center/re": {
+          "rel_tol": 1e-9,
+          "value": -2.31464970037173
+        },
+        "/source_stability_circle/d_parameter": {
+          "rel_tol": 1e-9,
+          "value": 0.20101126580293052
+        },
+        "/source_stability_circle/radius": {
+          "rel_tol": 1e-9,
+          "value": 1.4214228185604234
+        },
+        "b1": {
+          "rel_tol": 1e-9,
+          "value": 1.0246112658029307
+        },
+        "b2": {
+          "rel_tol": 1e-9,
+          "value": 0.9542112658029306
+        },
+        "delta_mag": {
+          "rel_tol": 1e-9,
+          "value": 0.102901575289543
+        },
+        "is_lossless": {
+          "equals": false
+        },
+        "is_passive": {
+          "equals": false
+        },
+        "is_unilateral": {
+          "equals": false
+        },
+        "mag_db": {
+          "rel_tol": 1e-9,
+          "value": 12.478688831614388
+        },
+        "mag_linear": {
+          "rel_tol": 1e-9,
+          "value": 17.69574629495211
+        },
+        "mode": {
+          "equals": "stability_gain"
+        },
+        "msg_db": {
+          "rel_tol": 1e-9,
+          "value": 14.302692320320938
+        },
+        "msg_linear": {
+          "rel_tol": 1e-9,
+          "value": 26.932038834951456
+        },
+        "mu": {
+          "rel_tol": 1e-9,
+          "value": 1.056057532115275
+        },
+        "mu_prime": {
+          "rel_tol": 1e-9,
+          "value": 1.0519808321345456
+        },
+        "passivity_max_eig": {
+          "rel_tol": 1e-9,
+          "value": 0.9986915173590414
+        },
+        "passivity_min_eig": {
+          "rel_tol": 1e-9,
+          "value": -7.092376517359041
+        },
+        "rollett_k": {
+          "rel_tol": 1e-9,
+          "value": 1.0895008683214271
+        },
+        "unconditionally_stable": {
+          "equals": true
+        },
+        "unilateral_figure_of_merit": {
+          "rel_tol": 1e-9,
+          "value": 0.08501349090712862
+        },
+        "unilateral_max_gain_db": {
+          "rel_tol": 1e-9,
+          "value": 10.73749959921133
+        },
+        "unilateral_max_gain_linear": {
+          "rel_tol": 1e-9,
+          "value": 11.850862518662423
+        },
+        "unitarity_error": {
+          "rel_tol": 1e-9,
+          "value": 7.1623452451575425
+        },
+        "z0_ohm": {
+          "rel_tol": 1e-9,
+          "value": 50.0
+        }
+      }
+    },
+    {
+      "id": "transmission_line",
+      "inputs": {
+        "coax_inner_mm": 1.0,
+        "coax_outer_mm": 3.5,
+        "eps_r": 2.1,
+        "frequency_Hz": 2000000000,
+        "length_wavelengths": 0.25,
+        "line": "coax",
+        "load": "impedance",
+        "load_r_ohm": 75,
+        "load_x_ohm": -25,
+        "strip_width_mm": 3.0,
+        "substrate_height_mm": 1.6,
+        "swr_limit": 2.0,
+        "z0_ohm": 50.0
+      },
+      "instrument": "transmission_line",
+      "readings": {
+        "/geometry/diameter_ratio": {
+          "rel_tol": 1e-9,
+          "value": 3.5
+        },
+        "/stub_match/solution_1/d_mm": {
+          "rel_tol": 1e-9,
+          "value": 9.94985025943465
+        },
+        "/stub_match/solution_1/d_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.09619123152033282
+        },
+        "/stub_match/solution_1/line_susceptance_S": {
+          "rel_tol": 1e-9,
+          "value": 0.01054628586085934
+        },
+        "/stub_match/solution_1/open_stub_mm": {
+          "rel_tol": 1e-9,
+          "value": 43.48335246630865
+        },
+        "/stub_match/solution_1/open_stub_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.4203799168134006
+        },
+        "/stub_match/solution_1/short_stub_mm": {
+          "rel_tol": 1e-9,
+          "value": 17.623796189260002
+        },
+        "/stub_match/solution_1/short_stub_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.1703799168134006
+        },
+        "/stub_match/solution_1/stub_susceptance_S": {
+          "rel_tol": 1e-9,
+          "value": -0.01054628586085934
+        },
+        "/stub_match/solution_2/d_mm": {
+          "rel_tol": 1e-9,
+          "value": 31.417018669816485
+        },
+        "/stub_match/solution_2/d_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.30372735646763876
+        },
+        "/stub_match/solution_2/line_susceptance_S": {
+          "rel_tol": 1e-9,
+          "value": -0.01054628586085934
+        },
+        "/stub_match/solution_2/open_stub_mm": {
+          "rel_tol": 1e-9,
+          "value": 8.235760087788652
+        },
+        "/stub_match/solution_2/open_stub_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.07962008318659942
+        },
+        "/stub_match/solution_2/short_stub_mm": {
+          "rel_tol": 1e-9,
+          "value": 34.09531636483731
+        },
+        "/stub_match/solution_2/short_stub_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.3296200831865995
+        },
+        "/stub_match/solution_2/stub_susceptance_S": {
+          "rel_tol": 1e-9,
+          "value": 0.01054628586085934
+        },
+        "electrical_length_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "eps_eff": {
+          "rel_tol": 1e-9,
+          "value": 2.1
+        },
+        "gamma_in_phase_deg": {
+          "rel_tol": 1e-9,
+          "value": 143.9706916756698
+        },
+        "gamma_mag": {
+          "rel_tol": 1e-9,
+          "value": 0.26365410817965124
+        },
+        "gamma_phase_deg": {
+          "rel_tol": 1e-9,
+          "value": -36.02930832433023
+        },
+        "length_mm": {
+          "rel_tol": 1e-9,
+          "value": 25.85955627704865
+        },
+        "length_source": {
+          "equals": "length_wavelengths"
+        },
+        "length_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.25
+        },
+        "line": {
+          "equals": "coax"
+        },
+        "load": {
+          "equals": "impedance"
+        },
+        "mismatch_loss_dB": {
+          "rel_tol": 1e-9,
+          "value": 0.31289918219941204
+        },
+        "phase_velocity_m_per_s": {
+          "rel_tol": 1e-9,
+          "value": 206876450.2163892
+        },
+        "power_delivered_fraction": {
+          "rel_tol": 1e-9,
+          "value": 0.9304865112399927
+        },
+        "quarter_wave_at_vmax_z_ohm": {
+          "rel_tol": 1e-9,
+          "value": 67.90208835765027
+        },
+        "quarter_wave_at_vmin_z_ohm": {
+          "rel_tol": 1e-9,
+          "value": 39.56733372252036
+        },
+        "return_loss_dB": {
+          "rel_tol": 1e-9,
+          "value": 11.579309144655044
+        },
+        "stub1_d_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.09619123152033282
+        },
+        "stub1_open_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.4203799168134006
+        },
+        "stub1_short_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.1703799168134006
+        },
+        "stub2_d_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.30372735646763876
+        },
+        "stub2_open_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.07962008318659942
+        },
+        "stub2_short_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.3296200831865995
+        },
+        "stub_residual_gamma": {
+          "rel_tol": 1e-9,
+          "value": 3.3306690738754696e-16
+        },
+        "swr": {
+          "rel_tol": 1e-9,
+          "value": 1.7161148343691086
+        },
+        "swr_limit": {
+          "rel_tol": 1e-9,
+          "value": 2.0
+        },
+        "swr_ok": {
+          "equals": true
+        },
+        "velocity_factor": {
+          "rel_tol": 1e-9,
+          "value": 0.6900655593423541
+        },
+        "vmax_from_load_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.4499592939939858
+        },
+        "vmin_from_load_wavelengths": {
+          "rel_tol": 1e-9,
+          "value": 0.1999592939939858
+        },
+        "wavelength_mm": {
+          "rel_tol": 1e-9,
+          "value": 103.4382251081946
+        },
+        "z0_ohm": {
+          "rel_tol": 1e-9,
+          "value": 51.833431205190465
+        },
+        "zin_infinite": {
+          "equals": false
+        },
+        "zin_r_ohm": {
+          "rel_tol": 1e-9,
+          "value": 32.24045508603856
+        },
+        "zin_x_ohm": {
+          "rel_tol": 1e-9,
+          "value": 10.74681836201285
+        }
+      }
+    }
+  ]
+}

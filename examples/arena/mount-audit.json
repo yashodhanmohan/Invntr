@@ -1,0 +1,239 @@
+{
+  "format": "invntr-recipe-1",
+  "instruments": {
+    "beam": "0.1.2",
+    "bolt_joint": "0.1.2",
+    "fatigue": "0.1.2"
+  },
+  "made": {
+    "date": "2026-12-06",
+    "kernel": "0.2.0",
+    "platform": "macos-aarch64"
+  },
+  "name": "mount-audit",
+  "note": "Cyclic cantilever mount under 2.5 kN tip load: verify Goodman fatigue margin >= 1.5 and M10 bolted-joint separation margin >= 1.5 at 40 N m assembly torque.",
+  "steps": [
+    {
+      "id": "beam",
+      "inputs": {
+        "E": 200000000000.0,
+        "I": 8e-6,
+        "P": 2500,
+        "elements": 40,
+        "length": 0.6,
+        "load": "point_end",
+        "support": "cantilever",
+        "w": 500.0
+      },
+      "instrument": "beam",
+      "readings": {
+        "max_deflection": {
+          "rel_tol": 1e-9,
+          "value": 0.000112500000004324
+        },
+        "max_moment": {
+          "rel_tol": 1e-9,
+          "value": 1500.0000000716877
+        }
+      }
+    },
+    {
+      "id": "fatigue",
+      "inputs": {
+        "alternating_MPa": 125,
+        "endurance_MPa": 275,
+        "mean_MPa": 0,
+        "required_factor": 1.5,
+        "rule": "goodman",
+        "ultimate_MPa": 620,
+        "yield_MPa": 450
+      },
+      "instrument": "fatigue",
+      "readings": {
+        "alternating_MPa": {
+          "rel_tol": 1e-9,
+          "value": 125.0
+        },
+        "gerber_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.2
+        },
+        "goodman_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.2
+        },
+        "governing_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.2
+        },
+        "governing_rule": {
+          "equals": "goodman"
+        },
+        "infinite_life": {
+          "equals": true
+        },
+        "mean_MPa": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "peak_stress_MPa": {
+          "rel_tol": 1e-9,
+          "value": 125.0
+        },
+        "required_factor": {
+          "rel_tol": 1e-9,
+          "value": 1.5
+        },
+        "soderberg_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.2
+        },
+        "yield_factor": {
+          "rel_tol": 1e-9,
+          "value": 3.6
+        }
+      }
+    },
+    {
+      "id": "bolt_joint",
+      "inputs": {
+        "bearing_diameter_mm": 16,
+        "bolt_modulus_GPa": 200,
+        "cone_half_angle_deg": 30,
+        "d_mm": 10,
+        "external_load_kN": 11.5,
+        "external_load_min_kN": 0,
+        "hole_diameter_mm": 11,
+        "member_modulus_GPa": [
+          200,
+          200
+        ],
+        "member_thickness_mm": [
+          12,
+          28
+        ],
+        "nut_factor": 0.2,
+        "pitch_mm": 1.75,
+        "preload_fraction_of_proof": 0.75,
+        "proof_strength_MPa": 600,
+        "required_factor": 1.5,
+        "shank_length_mm": 40,
+        "tensile_area_mm2": 58,
+        "torque_Nm": 40,
+        "ultimate_MPa": 800
+      },
+      "instrument": "bolt_joint",
+      "readings": {
+        "all_ok": {
+          "equals": true
+        },
+        "alternating_stress_MPa": {
+          "rel_tol": 1e-9,
+          "value": 17.750016693817873
+        },
+        "bolt_load_kN": {
+          "rel_tol": 1e-9,
+          "value": 22.059001936482872
+        },
+        "bolt_stiffness_kN_per_mm": {
+          "rel_tol": 1e-9,
+          "value": 392.69908169872417
+        },
+        "bolt_stress_MPa": {
+          "rel_tol": 1e-9,
+          "value": 380.3276195945323
+        },
+        "clamp_load_kN": {
+          "rel_tol": 1e-9,
+          "value": 10.559001936482876
+        },
+        "cone_max_diameter_mm": {
+          "rel_tol": 1e-9,
+          "value": 39.09401076758503
+        },
+        "external_load_kN": {
+          "rel_tol": 1e-9,
+          "value": 11.5
+        },
+        "governing": {
+          "equals": "yield"
+        },
+        "governing_factor": {
+          "rel_tol": 1e-9,
+          "value": 1.5775872408100697
+        },
+        "grip_mm": {
+          "rel_tol": 1e-9,
+          "value": 40.0
+        },
+        "joint_constant": {
+          "rel_tol": 1e-9,
+          "value": 0.17904364665068473
+        },
+        "load_factor": {
+          "rel_tol": 1e-9,
+          "value": 3.026086956521739
+        },
+        "mean_stress_MPa": {
+          "rel_tol": 1e-9,
+          "value": 362.57760290071445
+        },
+        "member_stiffness_kN_per_mm": {
+          "rel_tol": 1e-9,
+          "value": 1800.6157275381684
+        },
+        "preload_kN": {
+          "rel_tol": 1e-9,
+          "value": 20.0
+        },
+        "preload_of_proof": {
+          "rel_tol": 1e-9,
+          "value": 0.5747126436781609
+        },
+        "preload_stress_MPa": {
+          "rel_tol": 1e-9,
+          "value": 344.82758620689657
+        },
+        "proof_load_kN": {
+          "rel_tol": 1e-9,
+          "value": 34.8
+        },
+        "required_factor": {
+          "rel_tol": 1e-9,
+          "value": 1.5
+        },
+        "separated": {
+          "equals": false
+        },
+        "separation_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.118420093452413
+        },
+        "separation_load_kN": {
+          "rel_tol": 1e-9,
+          "value": 24.36183107470275
+        },
+        "shank_area_mm2": {
+          "rel_tol": 1e-9,
+          "value": 78.53981633974483
+        },
+        "tensile_area_mm2": {
+          "rel_tol": 1e-9,
+          "value": 58.0
+        },
+        "threaded_length_mm": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "torque_Nm": {
+          "rel_tol": 1e-9,
+          "value": 40.0
+        },
+        "yield_factor": {
+          "rel_tol": 1e-9,
+          "value": 1.5775872408100697
+        }
+      }
+    }
+  ]
+}

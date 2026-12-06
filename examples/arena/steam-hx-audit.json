@@ -1,0 +1,394 @@
+{
+  "format": "invntr-recipe-1",
+  "instruments": {
+    "chem_equil_gibbs": "0.1.0",
+    "heat_exchanger": "0.1.0",
+    "steam_if97": "0.1.0"
+  },
+  "made": {
+    "date": "2026-12-06",
+    "kernel": "0.2.0",
+    "platform": "macos-aarch64"
+  },
+  "name": "steam-hx-audit",
+  "note": "Steam saturation, counterflow heat-exchanger thermal duty, and humid N2 vapor-liquid equilibrium audit.",
+  "steps": [
+    {
+      "id": "steam_if97",
+      "inputs": {
+        "metastable": false,
+        "mode": "sat_p",
+        "p_MPa": 0.1
+      },
+      "instrument": "steam_if97",
+      "readings": {
+        "T_K": {
+          "rel_tol": 1e-9,
+          "value": 372.7559186113376
+        },
+        "T_sat_K": {
+          "rel_tol": 1e-9,
+          "value": 372.7559186113376
+        },
+        "all_ok": {
+          "equals": true
+        },
+        "h_fg_kJ_per_kg": {
+          "rel_tol": 1e-9,
+          "value": 2257.513155015914
+        },
+        "h_liquid_kJ_per_kg": {
+          "rel_tol": 1e-9,
+          "value": 417.4364858162319
+        },
+        "h_vapor_kJ_per_kg": {
+          "rel_tol": 1e-9,
+          "value": 2674.949640832146
+        },
+        "mode": {
+          "equals": "sat_p"
+        },
+        "p_MPa": {
+          "rel_tol": 1e-9,
+          "value": 0.1
+        },
+        "p_Pa": {
+          "rel_tol": 1e-9,
+          "value": 100000.0
+        },
+        "p_sat_MPa": {
+          "rel_tol": 1e-9,
+          "value": 0.1
+        },
+        "phase": {
+          "equals": "two_phase"
+        },
+        "region": {
+          "rel_tol": 1e-9,
+          "value": 4
+        },
+        "rho_liquid_kg_m3": {
+          "rel_tol": 1e-9,
+          "value": 958.6368896760329
+        },
+        "rho_vapor_kg_m3": {
+          "rel_tol": 1e-9,
+          "value": 0.5903109235445781
+        },
+        "s_fg_kJ_per_kg_K": {
+          "rel_tol": 1e-9,
+          "value": 6.056246467294758
+        },
+        "s_liquid_kJ_per_kg_K": {
+          "rel_tol": 1e-9,
+          "value": 1.302560173774596
+        },
+        "s_vapor_kJ_per_kg_K": {
+          "rel_tol": 1e-9,
+          "value": 7.3588066410693544
+        },
+        "u_liquid_kJ_per_kg": {
+          "rel_tol": 1e-9,
+          "value": 417.33217103231635
+        },
+        "u_vapor_kJ_per_kg": {
+          "rel_tol": 1e-9,
+          "value": 2505.547388541878
+        },
+        "v_liquid_m3_per_kg": {
+          "rel_tol": 1e-9,
+          "value": 0.0010431478391551838
+        },
+        "v_vapor_m3_per_kg": {
+          "rel_tol": 1e-9,
+          "value": 1.6940225229026846
+        }
+      }
+    },
+    {
+      "id": "heat_exchanger",
+      "inputs": {
+        "R_total_fouling_m2_K_per_W": 0.0,
+        "U_W_per_m2_K": 850,
+        "area_basis": "planar",
+        "area_m2": 12.0,
+        "arrangement": "counterflow",
+        "cold_C_W_per_K": 8400,
+        "cold_K_minor": 0.0,
+        "cold_T_in_K": 293.15,
+        "cold_annulus_heated_wall": "inner",
+        "cold_boundary_condition": "const_T",
+        "cold_channels": 1,
+        "cold_correlation": "auto",
+        "cold_entry_correction": false,
+        "cold_fouling_m2_K_per_W": 0.0,
+        "cold_isothermal": false,
+        "cold_passes": 1,
+        "cold_roughness_m": 0.0,
+        "friction_model": "auto",
+        "hot_C_W_per_K": 4200,
+        "hot_K_minor": 0.0,
+        "hot_T_in_K": 372.76,
+        "hot_annulus_heated_wall": "inner",
+        "hot_boundary_condition": "const_T",
+        "hot_channels": 1,
+        "hot_correlation": "auto",
+        "hot_entry_correction": false,
+        "hot_fouling_m2_K_per_W": 0.0,
+        "hot_isothermal": false,
+        "hot_passes": 1,
+        "hot_roughness_m": 0.0,
+        "mode": "rating",
+        "shell_passes": 1,
+        "tube_side": "auto",
+        "wall_thickness_m": 0.0
+      },
+      "instrument": "heat_exchanger",
+      "readings": {
+        "C_c_W_per_K": {
+          "rel_tol": 1e-9,
+          "value": 8400.0
+        },
+        "C_h_W_per_K": {
+          "rel_tol": 1e-9,
+          "value": 4200.0
+        },
+        "C_max_W_per_K": {
+          "rel_tol": 1e-9,
+          "value": 8400.0
+        },
+        "C_min_W_per_K": {
+          "rel_tol": 1e-9,
+          "value": 4200.0
+        },
+        "C_min_side": {
+          "equals": "hot"
+        },
+        "C_r": {
+          "rel_tol": 1e-9,
+          "value": 0.5
+        },
+        "F_factor": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "LMTD_K": {
+          "rel_tol": 1e-9,
+          "value": 27.065477823197128
+        },
+        "LMTD_residual_rel": {
+          "max": 1e-9,
+          "min": -1e-9
+        },
+        "NTU": {
+          "rel_tol": 1e-9,
+          "value": 2.428571428571429
+        },
+        "P_ratio": {
+          "rel_tol": 1e-9,
+          "value": 0.4128278240299594
+        },
+        "Q_W": {
+          "rel_tol": 1e-9,
+          "value": 276067.8737966106
+        },
+        "Q_max_W": {
+          "rel_tol": 1e-9,
+          "value": 334362.00000000006
+        },
+        "R_ratio": {
+          "rel_tol": 1e-9,
+          "value": 2.0
+        },
+        "S_gen_W_per_K": {
+          "rel_tol": 1e-9,
+          "value": 77.81984901987266
+        },
+        "T_c_in_K": {
+          "rel_tol": 1e-9,
+          "value": 293.15
+        },
+        "T_c_out_K": {
+          "rel_tol": 1e-9,
+          "value": 326.01522307102505
+        },
+        "T_h_in_K": {
+          "rel_tol": 1e-9,
+          "value": 372.76
+        },
+        "T_h_out_K": {
+          "rel_tol": 1e-9,
+          "value": 307.02955385794985
+        },
+        "UA_W_per_K": {
+          "rel_tol": 1e-9,
+          "value": 10200.000000000002
+        },
+        "U_W_per_m2_K": {
+          "rel_tol": 1e-9,
+          "value": 850.0000000000001
+        },
+        "U_clean_W_per_m2_K": {
+          "rel_tol": 1e-9,
+          "value": 850.0
+        },
+        "all_ok": {
+          "equals": true
+        },
+        "area_m2": {
+          "rel_tol": 1e-9,
+          "value": 12.0
+        },
+        "arrangement": {
+          "equals": "counterflow"
+        },
+        "delta_T_1_K": {
+          "rel_tol": 1e-9,
+          "value": 46.74477692897494
+        },
+        "delta_T_2_K": {
+          "rel_tol": 1e-9,
+          "value": 13.879553857949873
+        },
+        "delta_T_mean_K": {
+          "rel_tol": 1e-9,
+          "value": 27.065477823197128
+        },
+        "effectiveness": {
+          "rel_tol": 1e-9,
+          "value": 0.8256556480599189
+        },
+        "effectiveness_max": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "mode": {
+          "equals": "rating"
+        },
+        "shell_passes": {
+          "rel_tol": 1e-9,
+          "value": 1
+        },
+        "within_correlation_limits": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "id": "chem_equil_gibbs",
+      "inputs": {
+        "include_condensed": true,
+        "max_iterations": 200,
+        "mode": "tp",
+        "pressure": 1.0,
+        "reactants": [
+          {
+            "moles": 1.0,
+            "species": "H2O"
+          },
+          {
+            "moles": 10.0,
+            "species": "N2"
+          }
+        ],
+        "temperature": 280.0,
+        "trace_threshold": 1e-12
+      },
+      "instrument": "chem_equil_gibbs",
+      "readings": {
+        "/condensed_moles/H2O(L)": {
+          "rel_tol": 1e-9,
+          "value": 3.017895794519852
+        },
+        "/gas_mole_fractions/H2O": {
+          "rel_tol": 1e-9,
+          "value": 0.00992221714600243
+        },
+        "/gas_mole_fractions/N2": {
+          "rel_tol": 1e-9,
+          "value": 0.9900777828539967
+        },
+        "/gas_moles/H2O": {
+          "rel_tol": 1e-9,
+          "value": 0.3361287397671336
+        },
+        "/gas_moles/N2": {
+          "rel_tol": 1e-9,
+          "value": 33.54024534286988
+        },
+        "cp_eq": {
+          "rel_tol": 1e-9,
+          "value": 2.2593339821852947
+        },
+        "cp_frozen": {
+          "rel_tol": 1e-9,
+          "value": 1.21576498186223
+        },
+        "cv_eq": {
+          "rel_tol": 1e-9,
+          "value": 1.8626364961582424
+        },
+        "density": {
+          "rel_tol": 1e-9,
+          "value": 1.2679682786130824
+        },
+        "dlnv_dlnp_t": {
+          "rel_tol": 1e-9,
+          "value": -1.0100216541748879
+        },
+        "dlnv_dlnt_p": {
+          "rel_tol": 1e-9,
+          "value": 1.1926919185997602
+        },
+        "element_balance_max_residual": {
+          "max": 1e-9,
+          "min": -1e-9
+        },
+        "g": {
+          "rel_tol": 1e-9,
+          "value": -2825.2960326583634
+        },
+        "gamma_isentropic": {
+          "rel_tol": 1e-9,
+          "value": 1.2009409159663915
+        },
+        "h": {
+          "rel_tol": 1e-9,
+          "value": -965.9501344791238
+        },
+        "iterations": {
+          "rel_tol": 1e-9,
+          "value": 67
+        },
+        "molar_mass": {
+          "rel_tol": 1e-9,
+          "value": 29.51909781019152
+        },
+        "molar_mass_total": {
+          "rel_tol": 1e-9,
+          "value": 27.10447999999996
+        },
+        "pressure": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "s": {
+          "rel_tol": 1e-9,
+          "value": 6.640521064925855
+        },
+        "sonic_velocity": {
+          "rel_tol": 1e-9,
+          "value": 307.75606922761517
+        },
+        "temperature": {
+          "rel_tol": 1e-9,
+          "value": 280.0
+        },
+        "u": {
+          "rel_tol": 1e-9,
+          "value": -1044.816460779795
+        }
+      }
+    }
+  ]
+}

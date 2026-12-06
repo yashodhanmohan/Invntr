@@ -1,0 +1,50 @@
+{
+ "study": "mount-audit",
+ "recipe": "examples/arena/mount-audit.json",
+ "review_run": "r0105",
+ "packet_hash": "bd145bd4b14abc4b186e92a99ad2eec5f82186cd039ccc42ea0536c41765bbf5",
+ "counts": {
+  "collapsed": 1,
+  "not_tested": 0,
+  "survived": 0,
+  "unsupported": 0,
+  "weakened": 1
+ },
+ "budget": {
+  "max_minutes": 5.0,
+  "max_runs": 12,
+  "minutes_used": 0.039,
+  "refused_calls": 0,
+  "runs_used": 6
+ },
+ "duration_s": 5.186,
+ "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 1 weakened, 1 collapsed",
+ "claims": [
+  {
+   "id": "r0103",
+   "label": "collapsed",
+   "title": "Infinite-life fatigue >= 1.5 (Goodman)",
+   "claimed_value": 2.2,
+   "claimed_run": "r0101",
+   "claimed_basis": "nominal beam -> fatigue",
+   "attacked_value": 0.71,
+   "attacked_run": "r0107",
+   "attacked_basis": "fea2d Kirsch hole Kt -> fatigue",
+   "target": 1.5,
+   "checked": "supported"
+  },
+  {
+   "id": "r0104",
+   "label": "weakened",
+   "title": "Bolted joint separation >= 1.5",
+   "claimed_value": 2.12,
+   "claimed_run": "r0102",
+   "claimed_basis": "K=0.20 at 40 N m",
+   "attacked_value": 1.41,
+   "attacked_run": "r0108",
+   "attacked_basis": "K=0.18..0.30 torque sweep",
+   "target": 1.5,
+   "checked": "supported"
+  }
+ ]
+}

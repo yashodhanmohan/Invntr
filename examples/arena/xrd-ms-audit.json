@@ -1,0 +1,198 @@
+{
+  "format": "invntr-recipe-1",
+  "instruments": {
+    "isotope_pattern": "0.1.2",
+    "xrd_powder": "0.1.0"
+  },
+  "made": {
+    "date": "2026-12-06",
+    "kernel": "0.2.0",
+    "platform": "macos-aarch64"
+  },
+  "name": "xrd-ms-audit",
+  "note": "NIST SRM 640g silicon powder XRD peak positions paired with aspirin monoisotopic mass-spec envelope audit.",
+  "steps": [
+    {
+      "id": "xrd_powder",
+      "inputs": {
+        "a_angstrom": 5.431109,
+        "alpha_deg": 90.0,
+        "anomalous_dispersion": "brennan_cowan",
+        "background": 0.0,
+        "beta_deg": 90.0,
+        "caglioti_u_deg2": 0.004,
+        "caglioti_v_deg2": -0.002,
+        "caglioti_w_deg2": 0.008,
+        "d_merge_rel_tol": 0.00001,
+        "gamma_deg": 90.0,
+        "min_rel_intensity": 0.0001,
+        "mixing_eta": 0.5,
+        "radiation": "CuKa1",
+        "scherrer_k": 0.9,
+        "site_merge_tol": 0.0001,
+        "sites": [
+          {
+            "b_iso_angstrom2": 0.46,
+            "species": "Si",
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        ],
+        "space_group": "Fd-3m:1",
+        "synthesize_profile": false,
+        "two_theta_max_deg": 140.0,
+        "two_theta_min_deg": 10.0,
+        "two_theta_step_deg": 0.05
+      },
+      "instrument": "xrd_powder",
+      "readings": {
+        "a_star_inv_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 0.18412445782251838
+        },
+        "all_ok": {
+          "equals": true
+        },
+        "alpha_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "b_star_inv_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 0.18412445782251838
+        },
+        "beta_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "c_star_inv_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 0.18412445782251838
+        },
+        "cell_volume_angstrom3": {
+          "rel_tol": 1e-9,
+          "value": 160.20112329842547
+        },
+        "d_min_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 0.819732360307103
+        },
+        "expanded_atom_count": {
+          "rel_tol": 1e-9,
+          "value": 8
+        },
+        "first_peak_d_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 3.1356522431482
+        },
+        "first_peak_multiplicity": {
+          "rel_tol": 1e-9,
+          "value": 8
+        },
+        "first_peak_site0_f0": {
+          "rel_tol": 1e-9,
+          "value": 10.536086318160043
+        },
+        "first_peak_two_theta_deg": {
+          "rel_tol": 1e-9,
+          "value": 28.44138496473502
+        },
+        "gamma_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "n_peaks": {
+          "rel_tol": 1e-9,
+          "value": 11
+        },
+        "n_raw_reflections": {
+          "rel_tol": 1e-9,
+          "value": 238
+        },
+        "n_systematic_absences": {
+          "rel_tol": 1e-9,
+          "value": 974
+        },
+        "n_warnings": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "radiation_used": {
+          "equals": "CuKa1"
+        },
+        "s_max_inv_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 0.6099551807527532
+        },
+        "site0_f0_at_zero": {
+          "rel_tol": 1e-9,
+          "value": 13.9976
+        },
+        "space_group_order": {
+          "rel_tol": 1e-9,
+          "value": 192
+        },
+        "space_group_used": {
+          "equals": "Fd-3m:1"
+        },
+        "strongest_d_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 3.1356522431482
+        },
+        "strongest_hkl": {
+          "equals": "1 1 1"
+        },
+        "strongest_two_theta_deg": {
+          "rel_tol": 1e-9,
+          "value": 28.44138496473502
+        },
+        "wavelength_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 1.5405929
+        }
+      }
+    },
+    {
+      "id": "isotope_pattern",
+      "inputs": {
+        "formula": "C9H8O4",
+        "max_isotopes": 5,
+        "tol_ppm": 10.0
+      },
+      "instrument": "isotope_pattern",
+      "readings": {
+        "avg_mass_Da": {
+          "rel_tol": 1e-9,
+          "value": 180.15742
+        },
+        "exact_mass_Da": {
+          "rel_tol": 1e-9,
+          "value": 180.04225873612
+        },
+        "formula": {
+          "equals": "C9H8O4"
+        },
+        "m0_rel_pct": {
+          "rel_tol": 1e-9,
+          "value": 100.0
+        },
+        "m1_rel_pct": {
+          "rel_tol": 1e-9,
+          "value": 9.978536304407
+        },
+        "m2_rel_pct": {
+          "rel_tol": 1e-9,
+          "value": 1.2671780852916406
+        },
+        "nitrogen_rule_even_nominal": {
+          "equals": true
+        },
+        "rdbe": {
+          "rel_tol": 1e-9,
+          "value": 6.0
+        }
+      }
+    }
+  ]
+}

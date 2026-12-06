@@ -36,7 +36,13 @@ pub fn check(name: &str, files: &Files) -> Result<Value> {
         return Err(Refusal::new("summary is empty").hint("say in one paragraph what the instrument computes and how it is checked"));
     }
 
-    // Source only.
+    // Source only + permissive licence gate.
+    if let Some(lic) = m["license"].as_str() {
+        if crate::cargo::is_copyleft_or_restricted(lic) {
+            return Err(Refusal::new(format!("instrument.json: licence {lic:?} is copyleft or restricted"))
+                .hint("Invntr registry packages must be permissively licensed (MIT, Apache-2.0, BSD-3-Clause, CC0-1.0)"));
+        }
+    }
     for (rel, body) in files {
         if rel == "bin" || rel.starts_with("bin/") {
             return Err(Refusal::new(format!("{rel}: the package carries a ready-made program"))
@@ -45,6 +51,19 @@ pub fn check(name: &str, files: &Files) -> Result<Value> {
         if let Some(kind) = executable_kind(rel, body) {
             return Err(Refusal::new(format!("{rel} is {kind}; packages are source only"))
                 .hint("anyone must be able to read every line that runs: ship the source instead"));
+        }
+        if !rel.ends_with(".md") {
+            let text = String::from_utf8_lossy(body);
+            let up = text.to_ascii_uppercase();
+            if up.contains("GNU GENERAL PUBLIC LICENSE")
+                || up.contains("GNU AFFERO GENERAL PUBLIC LICENSE")
+                || up.contains("SPDX-LICENSE-IDENTIFIER: GPL")
+                || up.contains("SPDX-LICENSE-IDENTIFIER: AGPL")
+                || up.contains("SPDX-LICENSE-IDENTIFIER: LGPL")
+            {
+                return Err(Refusal::new(format!("{rel}: contains a copyleft (GPL/AGPL/LGPL) licence header"))
+                    .hint("remove copyleft files or replace third-party data tables with permissively licensed / clean-room equivalents"));
+            }
         }
     }
 
@@ -232,6 +251,14 @@ pub fn safety_flags(files: &Files) -> Vec<Value> {
             }
         }
     }
+    if crate::cargo::is_source_package(files) && !crate::cargo::has_portable_math(files) {
+        out.push(json!({
+            "file": "Cargo.lock",
+            "line": 1,
+            "what": "os-math-risk",
+            "text": "Rust source package does not pin libm or portable-math; transcendental math may differ across macOS and Linux"
+        }));
+    }
     out
 }
 
@@ -412,5 +439,46 @@ mod tests {
         assert_eq!(d["runtime"], "python");
         assert_eq!(d["inputs"][0]["unit"], "m");
         assert_eq!(d["selftests"][0]["checks"][0], "period");
+    }
+
+    #[test]
+    fn rejects_copyleft_manifest_license_and_gpl_source_header() {
+        let mut m = good();
+        m["license"] = json!("GPL-2.0-only");
+        assert!(check("pendulum", &pkg(m, &[])).unwrap_err().error.contains("copyleft"));
+
+        let mut m_ok = good();
+        m_ok["license"] = json!("MIT OR Apache-2.0");
+        assert!(check("pendulum", &pkg(m_ok.clone(), &[])).is_ok());
+
+        let gpl_file = pkg(m_ok.clone(), &[("data/table.dh", b"# Licensed under the GNU General Public License v2\n1.0\n")]);
+        assert!(check("pendulum", &gpl_file).unwrap_err().error.contains("copyleft"));
+
+        // Mentioning GPL in README.md is fine (e.g. stating we avoided GPL tables).
+        let md_only = pkg(m_ok, &[("README.md", b"Clean-room replacement; no GNU General Public License files.\n")]);
+        assert!(check("pendulum", &md_only).is_ok());
+    }
+
+    #[test]
+    fn flags_rust_os_math_risk_when_missing_libm() {
+        let no_libm = pkg(
+            good(),
+            &[
+                ("Cargo.toml", b"[package]\nname = \"p\"\nversion = \"0.1.0\"\n"),
+                ("Cargo.lock", b"version = 4\n[[package]]\nname = \"p\"\nversion = \"0.1.0\"\n"),
+            ],
+        );
+        let flags = safety_flags(&no_libm);
+        assert!(flags.iter().any(|x| x["what"] == "os-math-risk"), "{flags:?}");
+
+        let with_libm = pkg(
+            good(),
+            &[
+                ("Cargo.toml", b"[package]\nname = \"p\"\nversion = \"0.1.0\"\n"),
+                ("Cargo.lock", b"version = 4\n[[package]]\nname = \"libm\"\nversion = \"0.2.15\"\n"),
+            ],
+        );
+        let flags = safety_flags(&with_libm);
+        assert!(flags.iter().all(|x| x["what"] != "os-math-risk"), "{flags:?}");
     }
 }

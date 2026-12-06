@@ -1,0 +1,2637 @@
+{
+ "format": "invntr-recipe-1",
+ "instruments": {
+  "dynamics": "0.1.2",
+  "fatigue": "0.1.2",
+  "material": "0.1.2",
+  "transducer": "0.1.2"
+ },
+ "made": {
+  "date": "2026-12-05",
+  "kernel": "0.1.0",
+  "platform": "macos-aarch64"
+ },
+ "name": "harvester_core",
+ "note": "Cross-platform Tier-0 core of the 1480 rpm motor vibration harvester (transducer, dynamics, tolerance sweep, material, fatigue; zero macOS-only CAD or external binaries).",
+ "steps": [
+  {
+   "id": "cantilever",
+   "title": "The cantilever, tuned to 24.584 Hz",
+   "inputs": {
+    "base_velocity_rms_mmps": 2.8,
+    "beam_E_Pa": 185000000000.0,
+    "beam_density_kg_per_m3": 7900,
+    "beam_thickness_m": 0.0004,
+    "beam_width_m": 0.01,
+    "bond_E_Pa": 3000000000.0,
+    "bond_density_kg_per_m3": 1200,
+    "bond_thickness_m": 0,
+    "elements": 240,
+    "length_m": 0.038,
+    "patches": [
+     {
+      "face": "top",
+      "length_m": 0.01,
+      "material": "PZT-5A",
+      "name": "PZT",
+      "start_m": 0,
+      "thickness_m": 0.000127,
+      "width_m": 0.01
+     }
+    ],
+    "shape": "mode",
+    "tip_inertia_kg_m2": 2.494e-07,
+    "tip_mass_kg": 0.017174,
+    "tip_offset_m": 0.006,
+    "tune_length_range_m": [
+     0.025,
+     0.06
+    ],
+    "tune_length_to_Hz": 24.584,
+    "wiring": "parallel"
+   },
+   "instrument": "transducer",
+   "readings": {
+    "/dynamics/capacitance_F": {
+     "rel_tol": 1e-07,
+     "value": 1.0407096216631457e-08
+    },
+    "/dynamics/mass_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.017645988483561748
+    },
+    "/dynamics/stiffness_N_per_m": {
+     "rel_tol": 1e-07,
+     "value": 421.02784837569993
+    },
+    "/dynamics/theta_N_per_V": {
+     "rel_tol": 1e-07,
+     "value": 0.0002754773006607649
+    },
+    "/dynamics/velocity_rms_mmps": {
+     "rel_tol": 1e-07,
+     "value": 2.7780744124149823
+    },
+    "/fatigue/alternating_per_mm_MPa": {
+     "rel_tol": 1e-07,
+     "value": 69.46146209717955
+    },
+    "/fatigue/alternating_per_mm_bonded_MPa": {
+     "rel_tol": 1e-07,
+     "value": 53.7983923970323
+    },
+    "/other_shape/coupling_k2": {
+     "rel_tol": 1e-07,
+     "value": 0.01741358598678078
+    },
+    "/other_shape/effective_mass_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.017644953586831845
+    },
+    "/other_shape/frequency_difference_pct": {
+     "rel_tol": 1e-07,
+     "value": 0.0014633295972510396
+    },
+    "/other_shape/oc_frequency_Hz": {
+     "rel_tol": 1e-07,
+     "value": 24.79748685372396
+    },
+    "/other_shape/sc_frequency_Hz": {
+     "rel_tol": 1e-07,
+     "value": 24.584359744950653
+    },
+    "/other_shape/stiffness_N_per_m": {
+     "rel_tol": 1e-07,
+     "value": 421.01547747630934
+    },
+    "/other_shape/theta_N_per_V": {
+     "rel_tol": 1e-07,
+     "value": 0.00027622178227217824
+    },
+    "/patches/PZT_top/capacitance_F": {
+     "rel_tol": 1e-07,
+     "value": 1.0407096216631457e-08
+    },
+    "/patches/PZT_top/count": {
+     "rel_tol": 1e-07,
+     "value": 1
+    },
+    "/patches/PZT_top/e31_C_per_m2": {
+     "rel_tol": 1e-07,
+     "value": -10.426829268292684
+    },
+    "/patches/PZT_top/end_mm": {
+     "rel_tol": 1e-07,
+     "value": 10.0
+    },
+    "/patches/PZT_top/eps33S_F_per_m": {
+     "rel_tol": 1e-07,
+     "value": 1.321701219512195e-08
+    },
+    "/patches/PZT_top/k31_sq": {
+     "rel_tol": 1e-07,
+     "value": 0.11886585365853662
+    },
+    "/patches/PZT_top/start_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.0
+    },
+    "/patches/PZT_top/strain_peak_at_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.0
+    },
+    "/patches/PZT_top/strain_per_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.00037704556120532267
+    },
+    "/patches/PZT_top/theta_N_per_V": {
+     "rel_tol": 1e-07,
+     "value": 0.0002754773006607649
+    },
+    "/patches/PZT_top/thickness_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.127
+    },
+    "/scene/drawn_swing_mm": {
+     "rel_tol": 1e-07,
+     "value": 3.8140877519979317
+    },
+    "/scene/legend_max_ue": {
+     "rel_tol": 1e-07,
+     "value": 1438.0848569384077
+    },
+    "/scene/triangles": {
+     "rel_tol": 1e-07,
+     "value": 2464
+    },
+    "/sections/S1/EI_Nm2": {
+     "rel_tol": 1e-07,
+     "value": 0.014838155953870008
+    },
+    "/sections/S1/from_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.0
+    },
+    "/sections/S1/mass_per_m_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.04144250000000001
+    },
+    "/sections/S1/neutral_axis_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.22496233029986573
+    },
+    "/sections/S1/to_mm": {
+     "rel_tol": 1e-07,
+     "value": 10.0
+    },
+    "/sections/S2/EI_Nm2": {
+     "rel_tol": 1e-07,
+     "value": 0.009866666666666668
+    },
+    "/sections/S2/from_mm": {
+     "rel_tol": 1e-07,
+     "value": 10.0
+    },
+    "/sections/S2/mass_per_m_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.0316
+    },
+    "/sections/S2/neutral_axis_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.2
+    },
+    "/sections/S2/to_mm": {
+     "rel_tol": 1e-07,
+     "value": 38.14087751997931
+    },
+    "beam_mass_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.0013036767296313464
+    },
+    "beam_share_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.00016139652985115385
+    },
+    "capacitance_F": {
+     "rel_tol": 1e-07,
+     "value": 1.0407096216631457e-08
+    },
+    "coupling_k2": {
+     "rel_tol": 1e-07,
+     "value": 0.01731933629518093
+    },
+    "effective_mass_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.017645988483561748
+    },
+    "forcing_mass_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.01750781038855441
+    },
+    "forcing_ratio": {
+     "rel_tol": 1e-07,
+     "value": 0.9921694330053509
+    },
+    "frequency_split_pct": {
+     "rel_tol": 1e-07,
+     "value": 0.8622494442386053
+    },
+    "length_m": {
+     "rel_tol": 1e-07,
+     "value": 0.03814087751997931
+    },
+    "oc_frequency_Hz": {
+     "rel_tol": 1e-07,
+     "value": 24.795975403374104
+    },
+    "ok": {
+     "equals": true
+    },
+    "patch_strain_per_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.00037704556120532267
+    },
+    "sc_frequency_Hz": {
+     "rel_tol": 1e-07,
+     "value": 24.584000000002465
+    },
+    "second_mode_Hz": {
+     "rel_tol": 1e-07,
+     "value": 376.2984386077962
+    },
+    "shape": {
+     "equals": "mode"
+    },
+    "static_stiffness_N_per_m": {
+     "rel_tol": 1e-07,
+     "value": 421.01547747627455
+    },
+    "stiffness_N_per_m": {
+     "rel_tol": 1e-07,
+     "value": 421.02784837569993
+    },
+    "stress_bare_peak_at_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.0
+    },
+    "stress_peak_at_mm": {
+     "rel_tol": 1e-07,
+     "value": 10.0
+    },
+    "stress_per_mm_MPa": {
+     "rel_tol": 1e-07,
+     "value": 53.7983923970323
+    },
+    "stress_per_mm_bare_MPa": {
+     "rel_tol": 1e-07,
+     "value": 69.46146209717955
+    },
+    "theta_N_per_V": {
+     "rel_tol": 1e-07,
+     "value": 0.0002754773006607649
+    },
+    "tip_mass_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.017174
+    },
+    "tuned_to_Hz": {
+     "rel_tol": 1e-07,
+     "value": 24.584
+    },
+    "wiring": {
+     "equals": "parallel"
+    }
+   }
+  },
+  {
+   "id": "healthy",
+   "title": "Healthy motor, 24.667 Hz, at the best load",
+   "inputs": {
+    "capacitance_F": "@cantilever:dynamics.capacitance_F",
+    "cubic_N_per_m3": 0,
+    "curve_force": "force",
+    "curve_x": "d_over_L",
+    "excitation": "sine",
+    "extend": "quadratic",
+    "extend_fit_span": 0.1,
+    "extra_stiffness_N_per_m": 0,
+    "force_scale_N": 1,
+    "force_sign": "push",
+    "frequency_Hz": 24.667,
+    "gravity_mps2": 0,
+    "load_ohm": "best",
+    "load_points": 13,
+    "mass_kg": "@cantilever:dynamics.mass_kg",
+    "max_settle_cycles": 3000,
+    "measure_cycles": 50,
+    "method": "RK45",
+    "record_s": 1,
+    "rest_state": "lower",
+    "rtol": 1e-09,
+    "settle_tol": 1e-07,
+    "start": "rest",
+    "stiffness_N_per_m": "@cantilever:dynamics.stiffness_N_per_m",
+    "stop_restitution": 0.5,
+    "stop_stiffness_N_per_m": 20000,
+    "sweep_direction": "both",
+    "sweep_steps": 41,
+    "theta_N_per_V": "@cantilever:dynamics.theta_N_per_V",
+    "u0_m": 0,
+    "v0_mps": 0,
+    "velocity_rms_mmps": "@cantilever:dynamics.velocity_rms_mmps",
+    "x_scale_m": 1,
+    "zeta_elec": 0,
+    "zeta_mech": 0.01
+   },
+   "instrument": "dynamics",
+   "readings": {
+    "/integrator/evaluations": {
+     "rel_tol": 1e-09,
+     "value": 122469
+    },
+    "/integrator/max_step_s": {
+     "rel_tol": 1e-09,
+     "value": 0.002533749543925082
+    },
+    "/integrator/rtol": {
+     "rel_tol": 1e-09,
+     "value": 1e-09
+    },
+    "/integrator/segments": {
+     "rel_tol": 1e-09,
+     "value": 21
+    },
+    "/integrator/state_scale_m": {
+     "rel_tol": 1e-09,
+     "value": 0.0008864481024569305
+    },
+    "/linear_estimate/best_load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 579026.5374303801
+    },
+    "/linear_estimate/best_power_uW": {
+     "rel_tol": 1e-09,
+     "value": 222.31711649325754
+    },
+    "/linear_estimate/phase_lag_deg": {
+     "rel_tol": 1e-09,
+     "value": 108.62638652337859
+    },
+    "/linear_estimate/power_ideal_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "/linear_estimate/power_load_uW": {
+     "rel_tol": 1e-09,
+     "value": 222.31711649325743
+    },
+    "/linear_estimate/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 222.31711649325743
+    },
+    "/linear_estimate/swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.8880836199802737
+    },
+    "/load_table/R01/load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 19605.333216704494
+    },
+    "/load_table/R01/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 24.712372462641955
+    },
+    "/load_table/R01/snaps": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "/load_table/R01/swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 1.1765763845956758
+    },
+    "/load_table/R01/voltage_rms_V": {
+     "rel_tol": 1e-09,
+     "value": 0.6960562504847475
+    },
+    "/load_table/R02/load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 34863.760386217764
+    },
+    "/load_table/R02/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 42.308728870037655
+    },
+    "/load_table/R02/snaps": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "/load_table/R02/swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 1.1557035606993997
+    },
+    "/load_table/R02/voltage_rms_V": {
+     "rel_tol": 1e-09,
+     "value": 1.2145128222217814
+    },
+    "/load_table/R03/load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 61997.50725134169
+    },
+    "/load_table/R03/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 70.35559748855002
+    },
+    "/load_table/R03/snaps": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "/load_table/R03/swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 1.121387939062456
+    },
+    "/load_table/R03/voltage_rms_V": {
+     "rel_tol": 1e-09,
+     "value": 2.0885094394135253
+    },
+    "/load_table/R04/load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 110248.89061879973
+    },
+    "/load_table/R04/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 111.24316005152207
+    },
+    "/load_table/R04/snaps": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "/load_table/R04/swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 1.0686684365433006
+    },
+    "/load_table/R04/voltage_rms_V": {
+     "rel_tol": 1e-09,
+     "value": 3.502061536673759
+    },
+    "/load_table/R05/load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 196053.33216704492
+    },
+    "/load_table/R05/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 161.71454373992745
+    },
+    "base_accel_peak_mps2": {
+     "rel_tol": 1e-09,
+     "value": 0.6089127592270127
+    },
+    "base_velocity_rms_mmps": {
+     "rel_tol": 1e-09,
+     "value": 2.7780744124149823
+    },
+    "best_load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 579026.5574869561
+    },
+    "best_power_uW": {
+     "rel_tol": 1e-09,
+     "value": 222.3170923418735
+    },
+    "capacitance_F": {
+     "rel_tol": 1e-09,
+     "value": 1.0407096216631457e-08
+    },
+    "coupling_k2": {
+     "rel_tol": 1e-09,
+     "value": 0.01731933629518093
+    },
+    "damping_Ns_per_m": {
+     "rel_tol": 1e-09,
+     "value": 0.05451404429574596
+    },
+    "energy_balance_error": {
+     "max": 1e-06,
+     "min": -1e-06
+    },
+    "excitation": {
+     "equals": "sine"
+    },
+    "frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.667
+    },
+    "fundamental_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.8880835725828261
+    },
+    "load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 579026.5574869561
+    },
+    "mass_kg": {
+     "rel_tol": 1e-09,
+     "value": 0.017645988483561748
+    },
+    "max_outside_data_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "mean_offset_mm": {
+     "max": 1e-06,
+     "min": -1e-06
+    },
+    "natural_frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.584000000002465
+    },
+    "ok": {
+     "equals": true
+    },
+    "open_circuit_frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.795975403374108
+    },
+    "phase_lag_deg": {
+     "rel_tol": 1e-09,
+     "value": 87.39695563713941
+    },
+    "power_ideal_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "power_input_uW": {
+     "rel_tol": 1e-09,
+     "value": 738.7079186790376
+    },
+    "power_load_uW": {
+     "rel_tol": 1e-09,
+     "value": 222.3170923418735
+    },
+    "power_mech_loss_uW": {
+     "rel_tol": 1e-09,
+     "value": 516.3907857300077
+    },
+    "power_stop_loss_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "power_uW": {
+     "rel_tol": 1e-09,
+     "value": 222.3170923418735
+    },
+    "power_vs_linear": {
+     "rel_tol": 1e-09,
+     "value": 0.999999891365162
+    },
+    "rest_m": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "settle_cycles": {
+     "rel_tol": 1e-09,
+     "value": 200
+    },
+    "settled": {
+     "equals": true
+    },
+    "snaps": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "snaps_measured": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "snaps_step": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "stays_in_well": {
+     "equals": true
+    },
+    "stiffness_N_per_m": {
+     "rel_tol": 1e-09,
+     "value": 421.02784837569993
+    },
+    "swing_max_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.8880835736503848
+    },
+    "swing_min_mm": {
+     "rel_tol": 1e-09,
+     "value": -0.8880835736457144
+    },
+    "swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.8880835736480497
+    },
+    "swing_rms_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.6279699164336898
+    },
+    "swing_vs_linear": {
+     "rel_tol": 1e-09,
+     "value": 0.9999999478289848
+    },
+    "theta_N_per_V": {
+     "rel_tol": 1e-09,
+     "value": 0.0002754773006607649
+    },
+    "time_outside_data_fraction": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "velocity_peak_mps": {
+     "rel_tol": 1e-09,
+     "value": 0.1376407840655829
+    },
+    "voltage_peak_V": {
+     "rel_tol": 1e-09,
+     "value": 16.04512138927647
+    },
+    "voltage_rms_V": {
+     "rel_tol": 1e-09,
+     "value": 11.34581424083834
+    },
+    "zeta_elec": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "zeta_mech": {
+     "rel_tol": 1e-09,
+     "value": 0.01
+    }
+   }
+  },
+  {
+   "id": "slow",
+   "title": "Motor 1.2 % slow, same load",
+   "inputs": {
+    "capacitance_F": "@cantilever:dynamics.capacitance_F",
+    "cubic_N_per_m3": 0,
+    "curve_force": "force",
+    "curve_x": "d_over_L",
+    "excitation": "sine",
+    "extend": "quadratic",
+    "extend_fit_span": 0.1,
+    "extra_stiffness_N_per_m": 0,
+    "force_scale_N": 1,
+    "force_sign": "push",
+    "frequency_Hz": 24.371,
+    "gravity_mps2": 0,
+    "load_ohm": "@healthy:best_load_ohm",
+    "load_points": 13,
+    "mass_kg": "@cantilever:dynamics.mass_kg",
+    "max_settle_cycles": 3000,
+    "measure_cycles": 50,
+    "method": "RK45",
+    "record_s": 1,
+    "rest_state": "lower",
+    "rtol": 1e-09,
+    "settle_tol": 1e-07,
+    "start": "rest",
+    "stiffness_N_per_m": "@cantilever:dynamics.stiffness_N_per_m",
+    "stop_restitution": 0.5,
+    "stop_stiffness_N_per_m": 20000,
+    "sweep_direction": "both",
+    "sweep_steps": 41,
+    "theta_N_per_V": "@cantilever:dynamics.theta_N_per_V",
+    "u0_m": 0,
+    "v0_mps": 0,
+    "velocity_rms_mmps": "@cantilever:dynamics.velocity_rms_mmps",
+    "x_scale_m": 1,
+    "zeta_elec": 0,
+    "zeta_mech": 0.01
+   },
+   "instrument": "dynamics",
+   "readings": {
+    "/integrator/evaluations": {
+     "rel_tol": 1e-09,
+     "value": 124083
+    },
+    "/integrator/max_step_s": {
+     "rel_tol": 1e-09,
+     "value": 0.002564523408969677
+    },
+    "/integrator/rtol": {
+     "rel_tol": 1e-09,
+     "value": 1e-09
+    },
+    "/integrator/segments": {
+     "rel_tol": 1e-09,
+     "value": 21
+    },
+    "/integrator/state_scale_m": {
+     "rel_tol": 1e-09,
+     "value": 0.0006547617571460898
+    },
+    "/linear_estimate/best_load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 413818.8093036429
+    },
+    "/linear_estimate/best_power_uW": {
+     "rel_tol": 1e-09,
+     "value": 127.59881499326944
+    },
+    "/linear_estimate/phase_lag_deg": {
+     "rel_tol": 1e-09,
+     "value": 48.9700990474515
+    },
+    "/linear_estimate/power_ideal_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "/linear_estimate/power_load_uW": {
+     "rel_tol": 1e-09,
+     "value": 122.35087189336289
+    },
+    "/linear_estimate/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 122.35087189336289
+    },
+    "/linear_estimate/swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.6631122145515618
+    },
+    "base_accel_peak_mps2": {
+     "rel_tol": 1e-09,
+     "value": 0.6016059048575638
+    },
+    "base_velocity_rms_mmps": {
+     "rel_tol": 1e-09,
+     "value": 2.7780744124149823
+    },
+    "capacitance_F": {
+     "rel_tol": 1e-09,
+     "value": 1.0407096216631457e-08
+    },
+    "coupling_k2": {
+     "rel_tol": 1e-09,
+     "value": 0.01731933629518093
+    },
+    "damping_Ns_per_m": {
+     "rel_tol": 1e-09,
+     "value": 0.05451404429574596
+    },
+    "energy_balance_error": {
+     "max": 1e-06,
+     "min": -1e-06
+    },
+    "excitation": {
+     "equals": "sine"
+    },
+    "frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.371
+    },
+    "fundamental_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.6631121950275388
+    },
+    "load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 579026.5574869561
+    },
+    "mass_kg": {
+     "rel_tol": 1e-09,
+     "value": 0.017645988483561748
+    },
+    "max_outside_data_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "mean_offset_mm": {
+     "max": 1e-06,
+     "min": -1e-06
+    },
+    "natural_frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.584000000002465
+    },
+    "ok": {
+     "equals": true
+    },
+    "open_circuit_frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.795975403374108
+    },
+    "phase_lag_deg": {
+     "rel_tol": 1e-09,
+     "value": 48.45457978936031
+    },
+    "power_ideal_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "power_input_uW": {
+     "rel_tol": 1e-09,
+     "value": 403.3848891368258
+    },
+    "power_load_uW": {
+     "rel_tol": 1e-09,
+     "value": 122.35086447708187
+    },
+    "power_mech_loss_uW": {
+     "rel_tol": 1e-09,
+     "value": 281.0340049283527
+    },
+    "power_stop_loss_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "power_uW": {
+     "rel_tol": 1e-09,
+     "value": 122.35086447708187
+    },
+    "power_vs_linear": {
+     "rel_tol": 1e-09,
+     "value": 0.9999999393851395
+    },
+    "rest_m": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "settle_cycles": {
+     "rel_tol": 1e-09,
+     "value": 200
+    },
+    "settled": {
+     "equals": true
+    },
+    "snaps": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "snaps_measured": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "snaps_step": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "stays_in_well": {
+     "equals": true
+    },
+    "stiffness_N_per_m": {
+     "rel_tol": 1e-09,
+     "value": 421.02784837569993
+    },
+    "swing_max_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.6631121962620001
+    },
+    "swing_min_mm": {
+     "rel_tol": 1e-09,
+     "value": -0.6631121967299439
+    },
+    "swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.6631121964959721
+    },
+    "swing_rms_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.46889112979146835
+    },
+    "swing_vs_linear": {
+     "rel_tol": 1e-09,
+     "value": 0.9999999727714416
+    },
+    "theta_N_per_V": {
+     "rel_tol": 1e-09,
+     "value": 0.0002754773006607649
+    },
+    "time_outside_data_fraction": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "velocity_peak_mps": {
+     "rel_tol": 1e-09,
+     "value": 0.10153434390247167
+    },
+    "voltage_peak_V": {
+     "rel_tol": 1e-09,
+     "value": 11.903194921510792
+    },
+    "voltage_rms_V": {
+     "rel_tol": 1e-09,
+     "value": 8.416911543622431
+    },
+    "zeta_elec": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "zeta_mech": {
+     "rel_tol": 1e-09,
+     "value": 0.01
+    }
+   }
+  },
+  {
+   "id": "fast",
+   "title": "Motor 1.2 % fast, same load",
+   "inputs": {
+    "capacitance_F": "@cantilever:dynamics.capacitance_F",
+    "cubic_N_per_m3": 0,
+    "curve_force": "force",
+    "curve_x": "d_over_L",
+    "excitation": "sine",
+    "extend": "quadratic",
+    "extend_fit_span": 0.1,
+    "extra_stiffness_N_per_m": 0,
+    "force_scale_N": 1,
+    "force_sign": "push",
+    "frequency_Hz": 24.963,
+    "gravity_mps2": 0,
+    "load_ohm": "@healthy:best_load_ohm",
+    "load_points": 13,
+    "mass_kg": "@cantilever:dynamics.mass_kg",
+    "max_settle_cycles": 3000,
+    "measure_cycles": 50,
+    "method": "RK45",
+    "record_s": 1,
+    "rest_state": "lower",
+    "rtol": 1e-09,
+    "settle_tol": 1e-07,
+    "start": "rest",
+    "stiffness_N_per_m": "@cantilever:dynamics.stiffness_N_per_m",
+    "stop_restitution": 0.5,
+    "stop_stiffness_N_per_m": 20000,
+    "sweep_direction": "both",
+    "sweep_steps": 41,
+    "theta_N_per_V": "@cantilever:dynamics.theta_N_per_V",
+    "u0_m": 0,
+    "v0_mps": 0,
+    "velocity_rms_mmps": "@cantilever:dynamics.velocity_rms_mmps",
+    "x_scale_m": 1,
+    "zeta_elec": 0,
+    "zeta_mech": 0.01
+   },
+   "instrument": "dynamics",
+   "readings": {
+    "/integrator/evaluations": {
+     "rel_tol": 1e-09,
+     "value": 126964
+    },
+    "/integrator/max_step_s": {
+     "rel_tol": 1e-09,
+     "value": 0.0025037054841164923
+    },
+    "/integrator/rtol": {
+     "rel_tol": 1e-09,
+     "value": 1e-09
+    },
+    "/integrator/segments": {
+     "rel_tol": 1e-09,
+     "value": 22
+    },
+    "/integrator/state_scale_m": {
+     "rel_tol": 1e-09,
+     "value": 0.0007051660887538912
+    },
+    "/linear_estimate/best_load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 927174.4830701427
+    },
+    "/linear_estimate/best_power_uW": {
+     "rel_tol": 1e-09,
+     "value": 151.11333228156047
+    },
+    "/linear_estimate/phase_lag_deg": {
+     "rel_tol": 1e-09,
+     "value": 146.83072264015755
+    },
+    "/linear_estimate/power_ideal_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "/linear_estimate/power_load_uW": {
+     "rel_tol": 1e-09,
+     "value": 139.7352101914191
+    },
+    "/linear_estimate/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 139.7352101914191
+    },
+    "/linear_estimate/swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.6996305767291152
+    },
+    "base_accel_peak_mps2": {
+     "rel_tol": 1e-09,
+     "value": 0.6162196135964616
+    },
+    "base_velocity_rms_mmps": {
+     "rel_tol": 1e-09,
+     "value": 2.7780744124149823
+    },
+    "capacitance_F": {
+     "rel_tol": 1e-09,
+     "value": 1.0407096216631457e-08
+    },
+    "coupling_k2": {
+     "rel_tol": 1e-09,
+     "value": 0.01731933629518093
+    },
+    "damping_Ns_per_m": {
+     "rel_tol": 1e-09,
+     "value": 0.05451404429574596
+    },
+    "energy_balance_error": {
+     "max": 1e-06,
+     "min": -1e-06
+    },
+    "excitation": {
+     "equals": "sine"
+    },
+    "frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.963
+    },
+    "fundamental_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.6996305571775445
+    },
+    "load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 579026.5574869561
+    },
+    "mass_kg": {
+     "rel_tol": 1e-09,
+     "value": 0.017645988483561748
+    },
+    "max_outside_data_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "mean_offset_mm": {
+     "max": 1e-06,
+     "min": -1e-06
+    },
+    "natural_frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.584000000002465
+    },
+    "ok": {
+     "equals": true
+    },
+    "open_circuit_frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.795975403374108
+    },
+    "phase_lag_deg": {
+     "rel_tol": 1e-09,
+     "value": 128.33932957665243
+    },
+    "power_ideal_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "power_input_uW": {
+     "rel_tol": 1e-09,
+     "value": 467.958396629728
+    },
+    "power_load_uW": {
+     "rel_tol": 1e-09,
+     "value": 139.73520209959412
+    },
+    "power_mech_loss_uW": {
+     "rel_tol": 1e-09,
+     "value": 328.2231700736674
+    },
+    "power_stop_loss_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "power_uW": {
+     "rel_tol": 1e-09,
+     "value": 139.73520209959412
+    },
+    "power_vs_linear": {
+     "rel_tol": 1e-09,
+     "value": 0.9999999420917249
+    },
+    "rest_m": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "settle_cycles": {
+     "rel_tol": 1e-09,
+     "value": 210
+    },
+    "settled": {
+     "equals": true
+    },
+    "snaps": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "snaps_measured": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "snaps_step": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "stays_in_well": {
+     "equals": true
+    },
+    "stiffness_N_per_m": {
+     "rel_tol": 1e-09,
+     "value": 421.02784837569993
+    },
+    "swing_max_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.6996305577972266
+    },
+    "swing_min_mm": {
+     "rel_tol": 1e-09,
+     "value": -0.699630557762908
+    },
+    "swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.6996305577800672
+    },
+    "swing_rms_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.4947135113055563
+    },
+    "swing_vs_linear": {
+     "rel_tol": 1e-09,
+     "value": 0.9999999729156377
+    },
+    "theta_N_per_V": {
+     "rel_tol": 1e-09,
+     "value": 0.0002754773006607649
+    },
+    "time_outside_data_fraction": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "velocity_peak_mps": {
+     "rel_tol": 1e-09,
+     "value": 0.10973276747339879
+    },
+    "voltage_peak_V": {
+     "rel_tol": 1e-09,
+     "value": 12.72082921468507
+    },
+    "voltage_rms_V": {
+     "rel_tol": 1e-09,
+     "value": 8.995020462805748
+    },
+    "zeta_elec": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "zeta_mech": {
+     "rel_tol": 1e-09,
+     "value": 0.01
+    }
+   }
+  },
+  {
+   "id": "damped",
+   "title": "Healthy motor, twice the damping",
+   "inputs": {
+    "capacitance_F": "@cantilever:dynamics.capacitance_F",
+    "cubic_N_per_m3": 0,
+    "curve_force": "force",
+    "curve_x": "d_over_L",
+    "excitation": "sine",
+    "extend": "quadratic",
+    "extend_fit_span": 0.1,
+    "extra_stiffness_N_per_m": 0,
+    "force_scale_N": 1,
+    "force_sign": "push",
+    "frequency_Hz": 24.667,
+    "gravity_mps2": 0,
+    "load_ohm": "best",
+    "load_points": 13,
+    "mass_kg": "@cantilever:dynamics.mass_kg",
+    "max_settle_cycles": 3000,
+    "measure_cycles": 50,
+    "method": "RK45",
+    "record_s": 1,
+    "rest_state": "lower",
+    "rtol": 1e-09,
+    "settle_tol": 1e-07,
+    "start": "rest",
+    "stiffness_N_per_m": "@cantilever:dynamics.stiffness_N_per_m",
+    "stop_restitution": 0.5,
+    "stop_stiffness_N_per_m": 20000,
+    "sweep_direction": "both",
+    "sweep_steps": 41,
+    "theta_N_per_V": "@cantilever:dynamics.theta_N_per_V",
+    "u0_m": 0,
+    "v0_mps": 0,
+    "velocity_rms_mmps": "@cantilever:dynamics.velocity_rms_mmps",
+    "x_scale_m": 1,
+    "zeta_elec": 0,
+    "zeta_mech": 0.02
+   },
+   "instrument": "dynamics",
+   "readings": {
+    "/integrator/evaluations": {
+     "rel_tol": 1e-09,
+     "value": 88460
+    },
+    "/integrator/max_step_s": {
+     "rel_tol": 1e-09,
+     "value": 0.002533749543925082
+    },
+    "/integrator/rtol": {
+     "rel_tol": 1e-09,
+     "value": 1e-09
+    },
+    "/integrator/segments": {
+     "rel_tol": 1e-09,
+     "value": 14
+    },
+    "/integrator/state_scale_m": {
+     "rel_tol": 1e-09,
+     "value": 0.000522624632332196
+    },
+    "/linear_estimate/best_load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 608039.8755359475
+    },
+    "/linear_estimate/best_power_uW": {
+     "rel_tol": 1e-09,
+     "value": 77.18202289957725
+    },
+    "/linear_estimate/phase_lag_deg": {
+     "rel_tol": 1e-09,
+     "value": 99.5658864884705
+    },
+    "/linear_estimate/power_ideal_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "/linear_estimate/power_load_uW": {
+     "rel_tol": 1e-09,
+     "value": 77.1820228995742
+    },
+    "/linear_estimate/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 77.1820228995742
+    },
+    "/linear_estimate/swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.5227089804602657
+    },
+    "/load_table/R01/load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 19605.333216704494
+    },
+    "/load_table/R01/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 6.83697540341775
+    },
+    "/load_table/R01/snaps": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "/load_table/R01/swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.6188635591731285
+    },
+    "/load_table/R01/voltage_rms_V": {
+     "rel_tol": 1e-09,
+     "value": 0.3661163522571358
+    },
+    "/load_table/R02/load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 34863.760386217764
+    },
+    "/load_table/R02/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 11.892985580588464
+    },
+    "/load_table/R02/snaps": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "/load_table/R02/swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.6127409484692574
+    },
+    "/load_table/R02/voltage_rms_V": {
+     "rel_tol": 1e-09,
+     "value": 0.6439209605386708
+    },
+    "/load_table/R03/load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 61997.50725134169
+    },
+    "/load_table/R03/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 20.301829122693196
+    },
+    "/load_table/R03/snaps": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "/load_table/R03/swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.6023849777793463
+    },
+    "/load_table/R03/voltage_rms_V": {
+     "rel_tol": 1e-09,
+     "value": 1.1219014234061067
+    },
+    "/load_table/R04/load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 110248.89061879973
+    },
+    "/load_table/R04/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 33.42103229408918
+    },
+    "/load_table/R04/snaps": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "/load_table/R04/swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.5857553395439109
+    },
+    "/load_table/R04/voltage_rms_V": {
+     "rel_tol": 1e-09,
+     "value": 1.919539461049194
+    },
+    "/load_table/R05/load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 196053.33216704492
+    },
+    "/load_table/R05/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 51.30560568703575
+    },
+    "base_accel_peak_mps2": {
+     "rel_tol": 1e-09,
+     "value": 0.6089127592270127
+    },
+    "base_velocity_rms_mmps": {
+     "rel_tol": 1e-09,
+     "value": 2.7780744124149823
+    },
+    "best_load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 608040.0775054648
+    },
+    "best_power_uW": {
+     "rel_tol": 1e-09,
+     "value": 77.18201809434419
+    },
+    "capacitance_F": {
+     "rel_tol": 1e-09,
+     "value": 1.0407096216631457e-08
+    },
+    "coupling_k2": {
+     "rel_tol": 1e-09,
+     "value": 0.01731933629518093
+    },
+    "damping_Ns_per_m": {
+     "rel_tol": 1e-09,
+     "value": 0.10902808859149192
+    },
+    "energy_balance_error": {
+     "max": 1e-06,
+     "min": -1e-06
+    },
+    "excitation": {
+     "equals": "sine"
+    },
+    "frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.667
+    },
+    "fundamental_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.5227089646905247
+    },
+    "load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 608040.0775054648
+    },
+    "mass_kg": {
+     "rel_tol": 1e-09,
+     "value": 0.017645988483561748
+    },
+    "max_outside_data_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "mean_offset_mm": {
+     "max": 1e-06,
+     "min": -1e-06
+    },
+    "natural_frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.584000000002465
+    },
+    "ok": {
+     "equals": true
+    },
+    "open_circuit_frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.795975403374108
+    },
+    "phase_lag_deg": {
+     "rel_tol": 1e-09,
+     "value": 87.97219394417449
+    },
+    "power_ideal_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "power_input_uW": {
+     "rel_tol": 1e-09,
+     "value": 434.96585751938227
+    },
+    "power_load_uW": {
+     "rel_tol": 1e-09,
+     "value": 77.18201809434419
+    },
+    "power_mech_loss_uW": {
+     "rel_tol": 1e-09,
+     "value": 357.7838256454986
+    },
+    "power_stop_loss_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "power_uW": {
+     "rel_tol": 1e-09,
+     "value": 77.18201809434419
+    },
+    "power_vs_linear": {
+     "rel_tol": 1e-09,
+     "value": 0.9999999377415901
+    },
+    "rest_m": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "settle_cycles": {
+     "rel_tol": 1e-09,
+     "value": 130
+    },
+    "settled": {
+     "equals": true
+    },
+    "snaps": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "snaps_measured": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "snaps_step": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "stays_in_well": {
+     "equals": true
+    },
+    "stiffness_N_per_m": {
+     "rel_tol": 1e-09,
+     "value": 421.02784837569993
+    },
+    "swing_max_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.5227089610676903
+    },
+    "swing_min_mm": {
+     "rel_tol": 1e-09,
+     "value": -0.5227089610632076
+    },
+    "swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.522708961065449
+    },
+    "swing_rms_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.36961105351966866
+    },
+    "swing_vs_linear": {
+     "rel_tol": 1e-09,
+     "value": 0.9999999628955739
+    },
+    "theta_N_per_V": {
+     "rel_tol": 1e-09,
+     "value": 0.0002754773006607649
+    },
+    "time_outside_data_fraction": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "velocity_peak_mps": {
+     "rel_tol": 1e-09,
+     "value": 0.08100850094391358
+    },
+    "voltage_peak_V": {
+     "rel_tol": 1e-09,
+     "value": 9.688035728111899
+    },
+    "voltage_rms_V": {
+     "rel_tol": 1e-09,
+     "value": 6.850529929623871
+    },
+    "zeta_elec": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "zeta_mech": {
+     "rel_tol": 1e-09,
+     "value": 0.02
+    }
+   }
+  },
+  {
+   "id": "damped_slow",
+   "title": "The worst case tried: twice the damping, motor slow",
+   "inputs": {
+    "capacitance_F": "@cantilever:dynamics.capacitance_F",
+    "cubic_N_per_m3": 0,
+    "curve_force": "force",
+    "curve_x": "d_over_L",
+    "excitation": "sine",
+    "extend": "quadratic",
+    "extend_fit_span": 0.1,
+    "extra_stiffness_N_per_m": 0,
+    "force_scale_N": 1,
+    "force_sign": "push",
+    "frequency_Hz": 24.371,
+    "gravity_mps2": 0,
+    "load_ohm": "@damped:best_load_ohm",
+    "load_points": 13,
+    "mass_kg": "@cantilever:dynamics.mass_kg",
+    "max_settle_cycles": 3000,
+    "measure_cycles": 50,
+    "method": "RK45",
+    "record_s": 1,
+    "rest_state": "lower",
+    "rtol": 1e-09,
+    "settle_tol": 1e-07,
+    "start": "rest",
+    "stiffness_N_per_m": "@cantilever:dynamics.stiffness_N_per_m",
+    "stop_restitution": 0.5,
+    "stop_stiffness_N_per_m": 20000,
+    "sweep_direction": "both",
+    "sweep_steps": 41,
+    "theta_N_per_V": "@cantilever:dynamics.theta_N_per_V",
+    "u0_m": 0,
+    "v0_mps": 0,
+    "velocity_rms_mmps": "@cantilever:dynamics.velocity_rms_mmps",
+    "x_scale_m": 1,
+    "zeta_elec": 0,
+    "zeta_mech": 0.02
+   },
+   "instrument": "dynamics",
+   "readings": {
+    "/integrator/evaluations": {
+     "rel_tol": 1e-09,
+     "value": 84223
+    },
+    "/integrator/max_step_s": {
+     "rel_tol": 1e-09,
+     "value": 0.002564523408969677
+    },
+    "/integrator/rtol": {
+     "rel_tol": 1e-09,
+     "value": 1e-09
+    },
+    "/integrator/segments": {
+     "rel_tol": 1e-09,
+     "value": 13
+    },
+    "/integrator/state_scale_m": {
+     "rel_tol": 1e-09,
+     "value": 0.00045991654910924743
+    },
+    "/linear_estimate/best_load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 515810.03559764236
+    },
+    "/linear_estimate/best_power_uW": {
+     "rel_tol": 1e-09,
+     "value": 59.92047934846494
+    },
+    "/linear_estimate/phase_lag_deg": {
+     "rel_tol": 1e-09,
+     "value": 66.48606062985212
+    },
+    "/linear_estimate/power_ideal_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "/linear_estimate/power_load_uW": {
+     "rel_tol": 1e-09,
+     "value": 59.302749660890306
+    },
+    "/linear_estimate/power_uW": {
+     "rel_tol": 1e-09,
+     "value": 59.302749660890306
+    },
+    "/linear_estimate/swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.46102826996068785
+    },
+    "base_accel_peak_mps2": {
+     "rel_tol": 1e-09,
+     "value": 0.6016059048575638
+    },
+    "base_velocity_rms_mmps": {
+     "rel_tol": 1e-09,
+     "value": 2.7780744124149823
+    },
+    "capacitance_F": {
+     "rel_tol": 1e-09,
+     "value": 1.0407096216631457e-08
+    },
+    "coupling_k2": {
+     "rel_tol": 1e-09,
+     "value": 0.01731933629518093
+    },
+    "damping_Ns_per_m": {
+     "rel_tol": 1e-09,
+     "value": 0.10902808859149192
+    },
+    "energy_balance_error": {
+     "max": 1e-06,
+     "min": -1e-06
+    },
+    "excitation": {
+     "equals": "sine"
+    },
+    "frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.371
+    },
+    "fundamental_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.46102825922461566
+    },
+    "load_ohm": {
+     "rel_tol": 1e-09,
+     "value": 608040.0775054648
+    },
+    "mass_kg": {
+     "rel_tol": 1e-09,
+     "value": 0.017645988483561748
+    },
+    "max_outside_data_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "mean_offset_mm": {
+     "max": 1e-06,
+     "min": -1e-06
+    },
+    "natural_frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.584000000002465
+    },
+    "ok": {
+     "equals": true
+    },
+    "open_circuit_frequency_Hz": {
+     "rel_tol": 1e-09,
+     "value": 24.795975403374108
+    },
+    "phase_lag_deg": {
+     "rel_tol": 1e-09,
+     "value": 62.04263002140796
+    },
+    "power_ideal_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "power_input_uW": {
+     "rel_tol": 1e-09,
+     "value": 330.99042825858567
+    },
+    "power_load_uW": {
+     "rel_tol": 1e-09,
+     "value": 59.30274679151905
+    },
+    "power_mech_loss_uW": {
+     "rel_tol": 1e-09,
+     "value": 271.6876715430216
+    },
+    "power_stop_loss_uW": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "power_uW": {
+     "rel_tol": 1e-09,
+     "value": 59.30274679151905
+    },
+    "power_vs_linear": {
+     "rel_tol": 1e-09,
+     "value": 0.9999999516148699
+    },
+    "rest_m": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "settle_cycles": {
+     "rel_tol": 1e-09,
+     "value": 120
+    },
+    "settled": {
+     "equals": true
+    },
+    "snaps": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "snaps_measured": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "snaps_step": {
+     "rel_tol": 1e-09,
+     "value": 0
+    },
+    "stays_in_well": {
+     "equals": true
+    },
+    "stiffness_N_per_m": {
+     "rel_tol": 1e-09,
+     "value": 421.02784837569993
+    },
+    "swing_max_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.4610282618034193
+    },
+    "swing_min_mm": {
+     "rel_tol": 1e-09,
+     "value": -0.46102826213682185
+    },
+    "swing_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.46102826197012053
+    },
+    "swing_rms_mm": {
+     "rel_tol": 1e-09,
+     "value": 0.32599620841635635
+    },
+    "swing_vs_linear": {
+     "rel_tol": 1e-09,
+     "value": 0.999999982667945
+    },
+    "theta_N_per_V": {
+     "rel_tol": 1e-09,
+     "value": 0.0002754773006607649
+    },
+    "time_outside_data_fraction": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "velocity_peak_mps": {
+     "rel_tol": 1e-09,
+     "value": 0.07059580735071318
+    },
+    "voltage_peak_V": {
+     "rel_tol": 1e-09,
+     "value": 8.491583778416834
+    },
+    "voltage_rms_V": {
+     "rel_tol": 1e-09,
+     "value": 6.004868590799153
+    },
+    "zeta_elec": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "zeta_mech": {
+     "rel_tol": 1e-09,
+     "value": 0.02
+    }
+   }
+  },
+  {
+   "id": "as_built",
+   "title": "The beam as built, length fixed",
+   "inputs": {
+    "beam_E_Pa": 185000000000.0,
+    "beam_density_kg_per_m3": 7900,
+    "beam_thickness_m": 0.0004,
+    "beam_width_m": 0.01,
+    "bond_E_Pa": 3000000000.0,
+    "bond_density_kg_per_m3": 1200,
+    "bond_thickness_m": 0,
+    "elements": 240,
+    "length_m": "@cantilever:length_m",
+    "patches": [
+     {
+      "face": "top",
+      "length_m": 0.01,
+      "material": "PZT-5A",
+      "name": "PZT",
+      "start_m": 0,
+      "thickness_m": 0.000127,
+      "width_m": 0.01
+     }
+    ],
+    "shape": "mode",
+    "tip_inertia_kg_m2": 2.494e-07,
+    "tip_mass_kg": 0.017174,
+    "tip_offset_m": 0.006,
+    "wiring": "parallel"
+   },
+   "instrument": "transducer",
+   "readings": {
+    "/dynamics/capacitance_F": {
+     "rel_tol": 1e-07,
+     "value": 1.0407096216631457e-08
+    },
+    "/dynamics/mass_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.017645988483561748
+    },
+    "/dynamics/stiffness_N_per_m": {
+     "rel_tol": 1e-07,
+     "value": 421.02784837569993
+    },
+    "/dynamics/theta_N_per_V": {
+     "rel_tol": 1e-07,
+     "value": 0.0002754773006607649
+    },
+    "/fatigue/alternating_per_mm_MPa": {
+     "rel_tol": 1e-07,
+     "value": 69.46146209717955
+    },
+    "/fatigue/alternating_per_mm_bonded_MPa": {
+     "rel_tol": 1e-07,
+     "value": 53.7983923970323
+    },
+    "/other_shape/coupling_k2": {
+     "rel_tol": 1e-07,
+     "value": 0.01741358598678078
+    },
+    "/other_shape/effective_mass_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.017644953586831845
+    },
+    "/other_shape/frequency_difference_pct": {
+     "rel_tol": 1e-07,
+     "value": 0.0014633295972510396
+    },
+    "/other_shape/oc_frequency_Hz": {
+     "rel_tol": 1e-07,
+     "value": 24.79748685372396
+    },
+    "/other_shape/sc_frequency_Hz": {
+     "rel_tol": 1e-07,
+     "value": 24.584359744950653
+    },
+    "/other_shape/stiffness_N_per_m": {
+     "rel_tol": 1e-07,
+     "value": 421.01547747630934
+    },
+    "/other_shape/theta_N_per_V": {
+     "rel_tol": 1e-07,
+     "value": 0.00027622178227217824
+    },
+    "/patches/PZT_top/capacitance_F": {
+     "rel_tol": 1e-07,
+     "value": 1.0407096216631457e-08
+    },
+    "/patches/PZT_top/count": {
+     "rel_tol": 1e-07,
+     "value": 1
+    },
+    "/patches/PZT_top/e31_C_per_m2": {
+     "rel_tol": 1e-07,
+     "value": -10.426829268292684
+    },
+    "/patches/PZT_top/end_mm": {
+     "rel_tol": 1e-07,
+     "value": 10.0
+    },
+    "/patches/PZT_top/eps33S_F_per_m": {
+     "rel_tol": 1e-07,
+     "value": 1.321701219512195e-08
+    },
+    "/patches/PZT_top/k31_sq": {
+     "rel_tol": 1e-07,
+     "value": 0.11886585365853662
+    },
+    "/patches/PZT_top/start_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.0
+    },
+    "/patches/PZT_top/strain_peak_at_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.0
+    },
+    "/patches/PZT_top/strain_per_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.00037704556120532267
+    },
+    "/patches/PZT_top/theta_N_per_V": {
+     "rel_tol": 1e-07,
+     "value": 0.0002754773006607649
+    },
+    "/patches/PZT_top/thickness_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.127
+    },
+    "/scene/drawn_swing_mm": {
+     "rel_tol": 1e-07,
+     "value": 3.8140877519979317
+    },
+    "/scene/legend_max_ue": {
+     "rel_tol": 1e-07,
+     "value": 1438.0848569384077
+    },
+    "/scene/triangles": {
+     "rel_tol": 1e-07,
+     "value": 2464
+    },
+    "/sections/S1/EI_Nm2": {
+     "rel_tol": 1e-07,
+     "value": 0.014838155953870008
+    },
+    "/sections/S1/from_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.0
+    },
+    "/sections/S1/mass_per_m_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.04144250000000001
+    },
+    "/sections/S1/neutral_axis_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.22496233029986573
+    },
+    "/sections/S1/to_mm": {
+     "rel_tol": 1e-07,
+     "value": 10.0
+    },
+    "/sections/S2/EI_Nm2": {
+     "rel_tol": 1e-07,
+     "value": 0.009866666666666668
+    },
+    "/sections/S2/from_mm": {
+     "rel_tol": 1e-07,
+     "value": 10.0
+    },
+    "/sections/S2/mass_per_m_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.0316
+    },
+    "/sections/S2/neutral_axis_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.2
+    },
+    "/sections/S2/to_mm": {
+     "rel_tol": 1e-07,
+     "value": 38.14087751997931
+    },
+    "beam_mass_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.0013036767296313464
+    },
+    "beam_share_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.00016139652985115385
+    },
+    "capacitance_F": {
+     "rel_tol": 1e-07,
+     "value": 1.0407096216631457e-08
+    },
+    "coupling_k2": {
+     "rel_tol": 1e-07,
+     "value": 0.01731933629518093
+    },
+    "effective_mass_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.017645988483561748
+    },
+    "forcing_mass_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.01750781038855441
+    },
+    "forcing_ratio": {
+     "rel_tol": 1e-07,
+     "value": 0.9921694330053509
+    },
+    "frequency_split_pct": {
+     "rel_tol": 1e-07,
+     "value": 0.8622494442386053
+    },
+    "length_m": {
+     "rel_tol": 1e-07,
+     "value": 0.03814087751997931
+    },
+    "oc_frequency_Hz": {
+     "rel_tol": 1e-07,
+     "value": 24.795975403374104
+    },
+    "ok": {
+     "equals": true
+    },
+    "patch_strain_per_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.00037704556120532267
+    },
+    "sc_frequency_Hz": {
+     "rel_tol": 1e-07,
+     "value": 24.584000000002465
+    },
+    "second_mode_Hz": {
+     "rel_tol": 1e-07,
+     "value": 376.2984386077962
+    },
+    "shape": {
+     "equals": "mode"
+    },
+    "static_stiffness_N_per_m": {
+     "rel_tol": 1e-07,
+     "value": 421.01547747627455
+    },
+    "stiffness_N_per_m": {
+     "rel_tol": 1e-07,
+     "value": 421.02784837569993
+    },
+    "stress_bare_peak_at_mm": {
+     "rel_tol": 1e-07,
+     "value": 0.0
+    },
+    "stress_peak_at_mm": {
+     "rel_tol": 1e-07,
+     "value": 10.0
+    },
+    "stress_per_mm_MPa": {
+     "rel_tol": 1e-07,
+     "value": 53.7983923970323
+    },
+    "stress_per_mm_bare_MPa": {
+     "rel_tol": 1e-07,
+     "value": 69.46146209717955
+    },
+    "theta_N_per_V": {
+     "rel_tol": 1e-07,
+     "value": 0.0002754773006607649
+    },
+    "tip_mass_kg": {
+     "rel_tol": 1e-07,
+     "value": 0.017174
+    },
+    "wiring": {
+     "equals": "parallel"
+    }
+   }
+  },
+  {
+   "id": "tolerances",
+   "title": "200 builds drawn from the tolerances",
+   "readings": {
+    "/criterion/fraction": {
+     "rel_tol": 1e-07,
+     "value": 0.265
+    },
+    "/criterion/fraction_of_all": {
+     "rel_tol": 1e-07,
+     "value": 0.265
+    },
+    "/criterion/judged": {
+     "rel_tol": 1e-07,
+     "value": 200
+    },
+    "/criterion/meeting": {
+     "rel_tol": 1e-07,
+     "value": 53
+    },
+    "/input_stats/beam_E_Pa/count": {
+     "rel_tol": 1e-07,
+     "value": 200
+    },
+    "/input_stats/beam_E_Pa/max": {
+     "rel_tol": 1e-07,
+     "value": 191574020050.4017
+    },
+    "/input_stats/beam_E_Pa/mean": {
+     "rel_tol": 1e-07,
+     "value": 184689840750.94183
+    },
+    "/input_stats/beam_E_Pa/min": {
+     "rel_tol": 1e-07,
+     "value": 177517837215.3739
+    },
+    "/input_stats/beam_E_Pa/p5": {
+     "rel_tol": 1e-07,
+     "value": 179439833747.3316
+    },
+    "/input_stats/beam_E_Pa/p50": {
+     "rel_tol": 1e-07,
+     "value": 184772798504.41855
+    },
+    "/input_stats/beam_E_Pa/p95": {
+     "rel_tol": 1e-07,
+     "value": 189544404151.98166
+    },
+    "/input_stats/beam_E_Pa/sd": {
+     "rel_tol": 1e-07,
+     "value": 2970505682.47264
+    },
+    "/input_stats/beam_thickness_m/count": {
+     "rel_tol": 1e-07,
+     "value": 200
+    },
+    "/input_stats/beam_thickness_m/max": {
+     "rel_tol": 1e-07,
+     "value": 0.00042909900685331794
+    },
+    "/input_stats/beam_thickness_m/mean": {
+     "rel_tol": 1e-07,
+     "value": 0.00039948626044102037
+    },
+    "/input_stats/beam_thickness_m/min": {
+     "rel_tol": 1e-07,
+     "value": 0.00036885832346733274
+    },
+    "/input_stats/beam_thickness_m/p5": {
+     "rel_tol": 1e-07,
+     "value": 0.0003828710018736694
+    },
+    "/input_stats/beam_thickness_m/p50": {
+     "rel_tol": 1e-07,
+     "value": 0.00040016251719217767
+    },
+    "/input_stats/beam_thickness_m/p95": {
+     "rel_tol": 1e-07,
+     "value": 0.00041793785832207515
+    },
+    "/input_stats/beam_thickness_m/sd": {
+     "rel_tol": 1e-07,
+     "value": 1.0261234416967024e-05
+    },
+    "/input_stats/length_m/count": {
+     "rel_tol": 1e-07,
+     "value": 200
+    },
+    "/input_stats/length_m/max": {
+     "rel_tol": 1e-07,
+     "value": 0.03840878959350267
+    },
+    "/input_stats/length_m/mean": {
+     "rel_tol": 1e-07,
+     "value": 0.03814676991219659
+    },
+    "/input_stats/length_m/min": {
+     "rel_tol": 1e-07,
+     "value": 0.037907243627783464
+    },
+    "/input_stats/length_m/p5": {
+     "rel_tol": 1e-07,
+     "value": 0.037979328179778976
+    },
+    "/input_stats/length_m/p50": {
+     "rel_tol": 1e-07,
+     "value": 0.038153515480002544
+    },
+    "/input_stats/length_m/p95": {
+     "rel_tol": 1e-07,
+     "value": 0.038291643391927255
+    },
+    "/input_stats/length_m/sd": {
+     "rel_tol": 1e-07,
+     "value": 9.553186021547973e-05
+    },
+    "/input_stats/patches.0.start_m/count": {
+     "rel_tol": 1e-07,
+     "value": 200
+    },
+    "/input_stats/patches.0.start_m/max": {
+     "rel_tol": 1e-07,
+     "value": 0.0002997257434226993
+    },
+    "/input_stats/patches.0.start_m/mean": {
+     "rel_tol": 1e-07,
+     "value": 0.00016731337892322067
+    },
+    "/input_stats/patches.0.start_m/min": {
+     "rel_tol": 1e-07,
+     "value": 1.2061232588761294e-06
+    },
+    "/input_stats/patches.0.start_m/p5": {
+     "rel_tol": 1e-07,
+     "value": 2.129710048882101e-05
+    },
+    "/input_stats/patches.0.start_m/p50": {
+     "rel_tol": 1e-07,
+     "value": 0.000179394628794234
+    },
+    "/input_stats/patches.0.start_m/p95": {
+     "rel_tol": 1e-07,
+     "value": 0.00029135998282786774
+    },
+    "/input_stats/patches.0.start_m/sd": {
+     "rel_tol": 1e-07,
+     "value": 8.985189260612976e-05
+    },
+    "/stats/coupling_k2/count": {
+     "rel_tol": 1e-07,
+     "value": 200
+    },
+    "/stats/coupling_k2/max": {
+     "rel_tol": 1e-07,
+     "value": 0.017814877761722286
+    },
+    "/stats/coupling_k2/mean": {
+     "rel_tol": 1e-07,
+     "value": 0.017161596363722248
+    },
+    "/stats/coupling_k2/min": {
+     "rel_tol": 1e-07,
+     "value": 0.016538578625032867
+    },
+    "/stats/coupling_k2/missing": {
+     "rel_tol": 1e-07,
+     "value": 0
+    },
+    "/stats/coupling_k2/p5": {
+     "rel_tol": 1e-07,
+     "value": 0.01676423092207527
+    },
+    "/stats/coupling_k2/p50": {
+     "rel_tol": 1e-07,
+     "value": 0.01713671490717608
+    },
+    "/stats/coupling_k2/p95": {
+     "rel_tol": 1e-07,
+     "value": 0.01759690514204314
+    },
+    "/stats/coupling_k2/sd": {
+     "rel_tol": 1e-07,
+     "value": 0.0002613104747213733
+    },
+    "/stats/sc_frequency_Hz/count": {
+     "rel_tol": 1e-07,
+     "value": 200
+    },
+    "/stats/sc_frequency_Hz/max": {
+     "rel_tol": 1e-07,
+     "value": 26.956221590267464
+    },
+    "/stats/sc_frequency_Hz/mean": {
+     "rel_tol": 1e-07,
+     "value": 24.49808870175191
+    },
+    "/stats/sc_frequency_Hz/min": {
+     "rel_tol": 1e-07,
+     "value": 22.142607638708064
+    },
+    "/stats/sc_frequency_Hz/missing": {
+     "rel_tol": 1e-07,
+     "value": 0
+    },
+    "/stats/sc_frequency_Hz/p5": {
+     "rel_tol": 1e-07,
+     "value": 23.12536972576171
+    },
+    "/stats/sc_frequency_Hz/p50": {
+     "rel_tol": 1e-07,
+     "value": 24.5259555139884
+    },
+    "/stats/sc_frequency_Hz/p95": {
+     "rel_tol": 1e-07,
+     "value": 25.96697246743003
+    },
+    "/stats/sc_frequency_Hz/sd": {
+     "rel_tol": 1e-07,
+     "value": 0.8726570218590497
+    },
+    "/stats/stress_per_mm_bare_MPa/count": {
+     "rel_tol": 1e-07,
+     "value": 200
+    },
+    "/stats/stress_per_mm_bare_MPa/max": {
+     "rel_tol": 1e-07,
+     "value": 73.50502533359243
+    },
+    "/stats/stress_per_mm_bare_MPa/mean": {
+     "rel_tol": 1e-07,
+     "value": 69.14023704233593
+    },
+    "/stats/stress_per_mm_bare_MPa/min": {
+     "rel_tol": 1e-07,
+     "value": 65.00030738696094
+    },
+    "/stats/stress_per_mm_bare_MPa/missing": {
+     "rel_tol": 1e-07,
+     "value": 0
+    },
+    "/stats/stress_per_mm_bare_MPa/p5": {
+     "rel_tol": 1e-07,
+     "value": 66.54295689107978
+    },
+    "/stats/stress_per_mm_bare_MPa/p50": {
+     "rel_tol": 1e-07,
+     "value": 69.13741200056826
+    },
+    "/stats/stress_per_mm_bare_MPa/p95": {
+     "rel_tol": 1e-07,
+     "value": 72.03060625915865
+    },
+    "/stats/stress_per_mm_bare_MPa/sd": {
+     "rel_tol": 1e-07,
+     "value": 1.642052472829152
+    },
+    "completed": {
+     "rel_tol": 1e-07,
+     "value": 200
+    },
+    "failed": {
+     "rel_tol": 1e-07,
+     "value": 0
+    },
+    "members": {
+     "rel_tol": 1e-07,
+     "value": 200
+    }
+   },
+   "sweep": {
+    "base": {
+     "beam_E_Pa": 185000000000.0,
+     "beam_density_kg_per_m3": 7900,
+     "beam_thickness_m": 0.0004,
+     "beam_width_m": 0.01,
+     "bond_E_Pa": 3000000000.0,
+     "bond_density_kg_per_m3": 1200,
+     "bond_thickness_m": 0,
+     "elements": 240,
+     "length_m": 0.03814087751997931,
+     "patches": [
+      {
+       "face": "top",
+       "length_m": 0.01,
+       "material": "PZT-5A",
+       "name": "PZT",
+       "start_m": 0,
+       "thickness_m": 0.000127,
+       "width_m": 0.01
+      }
+     ],
+     "shape": "mode",
+     "tip_inertia_kg_m2": 2.494e-07,
+     "tip_mass_kg": 0.017174,
+     "tip_offset_m": 0.006,
+     "wiring": "parallel"
+    },
+    "base_run": {
+     "$run": "as_built"
+    },
+    "collect": [
+     "coupling_k2",
+     "sc_frequency_Hz",
+     "stress_per_mm_bare_MPa"
+    ],
+    "count": 200,
+    "grid": {},
+    "instrument": "transducer",
+    "random": {
+     "beam_E_Pa": {
+      "normal": [
+       185000000000.0,
+       3000000000.0
+      ]
+     },
+     "beam_thickness_m": {
+      "normal": [
+       0.0004,
+       1e-05
+      ]
+     },
+     "length_m": {
+      "normal": [
+       0.038141,
+       0.0001
+      ]
+     },
+     "patches.0.start_m": {
+      "uniform": [
+       0.0,
+       0.0003
+      ]
+     }
+    },
+    "seed": 1,
+    "within": [
+     {
+      "max": 24.88,
+      "min": 24.288,
+      "path": "sc_frequency_Hz"
+     }
+    ]
+   }
+  },
+  {
+   "id": "steel",
+   "title": "Spring steel, from the supplier's datasheet",
+   "inputs": {
+    "action": "record",
+    "basis": "A",
+    "condition": "C (cold rolled), Rm class 1700 MPa",
+    "cov": 0.08,
+    "direction": "L",
+    "fatigue_cycles": 10000000,
+    "name": "Alleima 11R51 (EN 1.4310, X10CrNi18-8)",
+    "properties": {
+     "E": {
+      "unit": "MPa",
+      "value": 185000,
+      "where": "Physical properties, modulus of elasticity, as delivered (approx.)"
+     },
+     "density": {
+      "unit": "g/cm^3",
+      "value": 7.9,
+      "where": "Physical properties, density"
+     },
+     "ultimate": {
+      "unit": "MPa",
+      "value": 1700,
+      "where": "Mechanical properties, Static strength, row C 1700"
+     },
+     "yield": {
+      "unit": "MPa",
+      "value": 1600,
+      "where": "Static strength, row C 1700, Rp0.2"
+     }
+    },
+    "source": {
+     "date_read": "2026-11-21",
+     "note": "Supplier's nominal values, not guaranteed minimums.",
+     "trust": "medium",
+     "url": "https://alleima.com/en/technical-center/material-datasheets/strip-steel/alleima-11r51",
+     "where": "datasheet web page, HTML table cells parsed (no PDF obtained), page dated 2025-05-09 06:37"
+    },
+    "stress_ratio": -1,
+    "stress_unit": "MPa"
+   },
+   "instrument": "material",
+   "readings": {
+    "/arm_material/E_Pa": {
+     "rel_tol": 1e-09,
+     "value": 185000000000.0
+    },
+    "/arm_material/density_kg_m3": {
+     "rel_tol": 1e-09,
+     "value": 7900.0
+    },
+    "/arm_material/yield_Pa": {
+     "rel_tol": 1e-09,
+     "value": 1600000000.0
+    },
+    "/values/E/printed": {
+     "rel_tol": 1e-09,
+     "value": 185000.0
+    },
+    "/values/E/value": {
+     "rel_tol": 1e-09,
+     "value": 185000000000.0
+    },
+    "/values/density/printed": {
+     "rel_tol": 1e-09,
+     "value": 7.9
+    },
+    "/values/density/value": {
+     "rel_tol": 1e-09,
+     "value": 7900.0
+    },
+    "/values/ultimate/printed": {
+     "rel_tol": 1e-09,
+     "value": 1700.0
+    },
+    "/values/ultimate/value": {
+     "rel_tol": 1e-09,
+     "value": 1700000000.0
+    },
+    "/values/yield/printed": {
+     "rel_tol": 1e-09,
+     "value": 1600.0
+    },
+    "/values/yield/value": {
+     "rel_tol": 1e-09,
+     "value": 1600000000.0
+    },
+    "E_GPa": {
+     "rel_tol": 1e-09,
+     "value": 185.0
+    },
+    "E_Pa": {
+     "rel_tol": 1e-09,
+     "value": 185000000000.0
+    },
+    "action": {
+     "equals": "record"
+    },
+    "condition": {
+     "equals": "C (cold rolled), Rm class 1700 MPa"
+    },
+    "density_kg_m3": {
+     "rel_tol": 1e-09,
+     "value": 7900.0
+    },
+    "low_trust": {
+     "equals": false
+    },
+    "name": {
+     "equals": "Alleima 11R51 (EN 1.4310, X10CrNi18-8)"
+    },
+    "ok": {
+     "equals": true
+    },
+    "record": {
+     "equals": true
+    },
+    "trust": {
+     "equals": "medium"
+    },
+    "ultimate_MPa": {
+     "rel_tol": 1e-09,
+     "value": 1700.0
+    },
+    "ultimate_Pa": {
+     "rel_tol": 1e-09,
+     "value": 1700000000.0
+    },
+    "yield_MPa": {
+     "rel_tol": 1e-09,
+     "value": 1600.0
+    },
+    "yield_Pa": {
+     "rel_tol": 1e-09,
+     "value": 1600000000.0
+    }
+   }
+  },
+  {
+   "id": "fatigue",
+   "title": "Fatigue at the stops, 1.2 mm swing",
+   "inputs": {
+    "alternating_per_mm_MPa": "@as_built:stress_per_mm_bare_MPa",
+    "endurance_MPa": 382.3665415020491,
+    "mean_MPa": 0,
+    "required_factor": 1.5,
+    "rule": "goodman",
+    "swing_mm": 1.2,
+    "ultimate_MPa": 1700.0,
+    "yield_MPa": 1600.0
+   },
+   "instrument": "fatigue",
+   "readings": {
+    "alternating_MPa": {
+     "rel_tol": 1e-09,
+     "value": 83.35375451661545
+    },
+    "gerber_factor": {
+     "rel_tol": 1e-09,
+     "value": 4.587274367177179
+    },
+    "goodman_factor": {
+     "rel_tol": 1e-09,
+     "value": 4.587274367177179
+    },
+    "governing_factor": {
+     "rel_tol": 1e-09,
+     "value": 4.587274367177179
+    },
+    "governing_rule": {
+     "equals": "goodman"
+    },
+    "infinite_life": {
+     "equals": true
+    },
+    "mean_MPa": {
+     "rel_tol": 1e-09,
+     "value": 0.0
+    },
+    "peak_stress_MPa": {
+     "rel_tol": 1e-09,
+     "value": 83.35375451661545
+    },
+    "required_factor": {
+     "rel_tol": 1e-09,
+     "value": 1.5
+    },
+    "soderberg_factor": {
+     "rel_tol": 1e-09,
+     "value": 4.587274367177179
+    },
+    "yield_factor": {
+     "rel_tol": 1e-09,
+     "value": 19.195296112079287
+    }
+   }
+  }
+ ]
+}

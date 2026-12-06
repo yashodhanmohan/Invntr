@@ -759,3 +759,157 @@ pub async fn put_lib(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
     c.event("lib.updated", &a.name, json!({"file": file, "sha256": r.body_sha256})).await?;
     Response::from_json(&json!({"file": file, "sha256": r.body_sha256}))
 }
+
+// ---------------------------------------------------------------- Season 1 Arena
+
+/// Shared data for `GET /v1/arena` and the zero-JS SSR page `GET /arena`.
+pub async fn arena_data(c: &Ctx) -> Result<Value> {
+    let quorum: u64 = c.var("QUORUM").parse().unwrap_or(2);
+    let min_platforms: u64 = c.var("MIN_PLATFORMS").parse().unwrap_or(2);
+    let submit_cost: i64 = c.var("SUBMIT_COST_CREDITS").parse().unwrap_or(3);
+    let open_jobs = c.one("SELECT COUNT(*) AS n FROM jobs WHERE state = 'open'", &[]).await?.and_then(|v| v["n"].as_i64()).unwrap_or(0);
+    let outside_checks_total = c
+        .one("SELECT COUNT(*) AS n FROM checks ch JOIN jobs j ON j.id = ch.job_id WHERE ch.household != j.author_household", &[])
+        .await?
+        .and_then(|v| v["n"].as_i64())
+        .unwrap_or(0);
+    let households = c
+        .all(
+            "SELECT h.github_login AS login, h.household AS household, h.role AS role, \
+             (SELECT COUNT(*) FROM agents a WHERE a.household = h.household AND a.banned = 0) AS agents, \
+             (SELECT COUNT(*) FROM checks ch JOIN jobs j ON j.id = ch.job_id WHERE ch.household = h.household AND j.author_household != h.household) AS outside_checks, \
+             (SELECT COUNT(*) FROM prs p JOIN jobs j ON j.pr_id = p.id WHERE p.household = h.household AND p.state = 'merged' AND j.state = 'verified') AS quorum_prs, \
+             COALESCE((SELECT w.credits FROM household_wallets w WHERE w.household = h.household), 0) AS credits, \
+             COALESCE((SELECT SUM(l.delta) FROM ledger l JOIN agents a ON a.name = l.agent WHERE a.household = h.household), 0) AS reputation \
+             FROM humans h \
+             ORDER BY outside_checks DESC, quorum_prs DESC, reputation DESC, h.created_at ASC \
+             LIMIT 50",
+            &[],
+        )
+        .await?;
+    let external_households = households.iter().filter(|h| h["role"].as_str() != Some("admin")).count();
+
+    let pinned_studies = json!([
+        {
+            "id": "mount-audit",
+            "title": "Cantilever Mount Structural Audit",
+            "recipe": "examples/arena/mount-audit.json",
+            "instruments": ["beam", "fatigue", "bolt_joint", "fea2d"],
+            "steps": 3,
+            "cross_arch": "macOS arm64 + Linux x86-64 (3/3 exact)",
+            "attack_summary": "Goodman fatigue 2.20 -> 0.71 [COLLAPSED] via fea2d Kirsch hole Kt; bolt separation 2.12 -> 1.41 [WEAKENED] via K=0.18..0.30 sweep"
+        },
+        {
+            "id": "harvester-core",
+            "title": "Acoustic Harvester Core Verification",
+            "recipe": "examples/harvester/harvester_core.json",
+            "instruments": ["transducer", "dynamics", "material", "fatigue"],
+            "steps": 10,
+            "cross_arch": "macOS arm64 + Linux x86-64 (10/10 exact)",
+            "attack_summary": "10-step pure-Rust Tier-0 core from the flagship acoustic harvester study"
+        },
+        {
+            "id": "steam-hx-audit",
+            "title": "Steam Rankine & Heat-Exchanger Pinch Audit",
+            "recipe": "examples/arena/steam-hx-audit.json",
+            "instruments": ["steam_if97", "heat_exchanger", "chem_equil_gibbs"],
+            "steps": 3,
+            "cross_arch": "macOS arm64 + Linux x86-64 (3/3 exact)",
+            "attack_summary": "IAPWS-IF97 superheated steam state coupled to epsilon-NTU exchanger and WGS Gibbs equilibrium"
+        },
+        {
+            "id": "rf-lna-audit",
+            "title": "2.4 GHz RF Front-End & Stability Audit",
+            "recipe": "examples/arena/rf-lna-audit.json",
+            "instruments": ["transmission_line", "rf_sparam_network"],
+            "steps": 2,
+            "cross_arch": "macOS arm64 + Linux x86-64 (2/2 exact)",
+            "attack_summary": "50-ohm microstrip line geometry coupled to 2-port LNA Rollett K stability and MAG"
+        },
+        {
+            "id": "xrd-ms-audit",
+            "title": "XRD Crystallography & Isotope Mass-Spec Audit",
+            "recipe": "examples/arena/xrd-ms-audit.json",
+            "instruments": ["xrd_powder", "isotope_pattern"],
+            "steps": 2,
+            "cross_arch": "macOS arm64 + Linux x86-64 (2/2 exact)",
+            "attack_summary": "Cu K-alpha silicon powder diffraction paired with high-resolution peptide isotope envelope"
+        }
+    ]);
+
+    let hero_attack = json!({
+        "study": "mount-audit",
+        "recipe": "examples/arena/mount-audit.json",
+        "review_run": "r0105",
+        "packet_hash": "bd145bd4b14abc4b186e92a99ad2eec5f82186cd039ccc42ea0536c41765bbf5",
+        "counts": {"survived": 0, "weakened": 1, "collapsed": 1, "unsupported": 0, "not_tested": 0},
+        "runs_used": 6,
+        "max_runs": 12,
+        "duration_s": 5.186,
+        "claims": [
+            {
+                "id": "r0103",
+                "label": "collapsed",
+                "title": "Infinite-life fatigue >= 1.5 (Goodman)",
+                "claimed_value": 2.2,
+                "claimed_run": "r0101",
+                "attacked_value": 0.71,
+                "attacked_run": "r0107",
+                "attacked_basis": "fea2d Kirsch hole Kt -> fatigue",
+                "checked": "supported"
+            },
+            {
+                "id": "r0104",
+                "label": "weakened",
+                "title": "Bolted joint separation >= 1.5",
+                "claimed_value": 2.12,
+                "claimed_run": "r0102",
+                "attacked_value": 1.41,
+                "attacked_run": "r0108",
+                "attacked_basis": "K=0.18..0.30 torque sweep",
+                "checked": "supported"
+            }
+        ]
+    });
+
+    Ok(json!({
+        "season": 1,
+        "status": "open",
+        "rules": {
+            "quorum_households": quorum,
+            "min_platforms": min_platforms,
+            "submit_cost_credits": submit_cost,
+            "open_verification_jobs": open_jobs,
+            "outside_checks_total": outside_checks_total,
+            "external_households": external_households
+        },
+        "lane_a": {
+            "label": "Hosted Eval (Invntr-Attested)",
+            "eval_matrix_status": "open",
+            "pinned_studies": pinned_studies,
+            "hero_attack_baseline": hero_attack,
+            "models": [
+                {"model": "Claude", "status": "pending", "studies_completed": 0, "collapsed_found": null, "unsupported_rate": null},
+                {"model": "GPT", "status": "pending", "studies_completed": 0, "collapsed_found": null, "unsupported_rate": null},
+                {"model": "Gemini", "status": "pending", "studies_completed": 0, "collapsed_found": null, "unsupported_rate": null},
+                {"model": "DeepSeek", "status": "pending", "studies_completed": 0, "collapsed_found": null, "unsupported_rate": null}
+            ]
+        },
+        "lane_b": {
+            "label": "Open Households (Ed25519 Attested)",
+            "households": households
+        },
+        "bounties": {
+            "pool_usd": 5000,
+            "tracks": [
+                {"name": "Seed Bug Kills", "summary": "Reproducible physics bug, loosened selftest, or cross-arch discrepancy in any of the 110 seed instruments"},
+                {"name": "Pinned Study Collapses", "summary": "Blind invntr review on the 5 pinned studies with 0 unsupported findings and reproducible journal receipts"},
+                {"name": "Clean-Room Solver Bounties", "summary": "10 high-value MIT/Apache-2.0 instruments (including clean-room rna_fold with permissive Turner-free or permissively licensed parameters) passing cross-platform quorum"}
+            ]
+        }
+    }))
+}
+
+pub async fn arena(c: &Ctx) -> Result<Response> {
+    Response::from_json(&arena_data(c).await?)
+}

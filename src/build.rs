@@ -65,6 +65,7 @@ pub fn build(inst: &Instrument) -> Result<Value> {
         run_cargo(&work, &cache, false, &args).context("building")?;
         let bin = inst.dir.join("bin");
         fs::create_dir_all(&bin)?;
+        let expects_portable = cargo::has_portable_math(&files);
         let mut built = vec![];
         for p in &programs {
             let from = work.join("target").join("release").join(p);
@@ -79,7 +80,20 @@ pub fn build(inst: &Instrument) -> Result<Value> {
                 fs::set_permissions(&staged, fs::Permissions::from_mode(0o755))?;
             }
             fs::rename(&staged, bin.join(p))?;
-            built.push(json!({"program": p, "sha256": crate::lab::sha256_file(&bin.join(p))?}));
+            let bin_path = bin.join(p);
+            let os_math = scan_os_math(&bin_path);
+            if expects_portable && !os_math.is_empty() {
+                let _ = fs::remove_file(&bin_path);
+                bail!(
+                    "{p} pins libm/portable-math yet still imports OS math symbols ({}); replace std float calls (e.g. 10f64.powf(x)) with libm::* calls so macOS and Linux agree",
+                    os_math.join(", ")
+                );
+            }
+            let mut entry = json!({"program": p, "sha256": crate::lab::sha256_file(&bin_path)?});
+            if !os_math.is_empty() {
+                entry["os_math_symbols"] = json!(os_math);
+            }
+            built.push(entry);
         }
         let _ = src;
         Ok(json!({
@@ -147,6 +161,33 @@ fn run_cargo(work: &Path, cache: &Path, network: bool, args: &[&str]) -> Result<
 fn tool_version(work: &Path, cache: &Path, tool: &str) -> Result<String> {
     let out = sandboxed(work, cache, false, tool)?.arg("-V").current_dir(work).output().with_context(|| format!("{tool} is not installed: install Rust from https://rustup.rs to build compiled instruments"))?;
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+/// Inspect a built binary for undefined OS transcendental math symbols (`tools/check_maths.sh` list).
+/// Best-effort: returns an empty list if `nm` is not installed.
+fn scan_os_math(binary: &Path) -> Vec<String> {
+    const NAMES: &[&str] = &[
+        "sin", "cos", "tan", "asin", "acos", "atan", "atan2",
+        "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
+        "exp", "exp2", "exp10", "expm1", "log", "log2", "log10", "log1p",
+        "pow", "hypot", "cbrt", "fmod", "erf", "erfc", "tgamma", "lgamma",
+        "sincos", "__sincos_stret", "__exp10",
+    ];
+    let args: &[&str] = if cfg!(target_os = "macos") { &["-u"] } else { &["-D", "-u"] };
+    let Ok(out) = Command::new("nm").args(args).arg(binary).output() else { return vec![] };
+    if !out.status.success() {
+        return vec![];
+    }
+    let mut found = std::collections::BTreeSet::new();
+    for line in String::from_utf8_lossy(&out.stdout).lines() {
+        let Some(tok) = line.split_whitespace().last() else { continue };
+        let sym = tok.split('@').next().unwrap_or(tok).trim_start_matches('_');
+        let base = sym.strip_suffix('f').unwrap_or(sym);
+        if NAMES.contains(&sym) || NAMES.contains(&base) {
+            found.insert(sym.to_string());
+        }
+    }
+    found.into_iter().collect()
 }
 
 /// A command with a cleared environment (only what the Rust tools need), wrapped in the sandbox.

@@ -101,6 +101,25 @@ fn field<'a>(block: &'a str, key: &str) -> Option<&'a str> {
     })
 }
 
+/// True when a Rust source package pins `libm` or `portable-math` in its `Cargo.lock`.
+pub fn has_portable_math(files: &Files) -> bool {
+    let Some(lock) = files.get("Cargo.lock") else { return false };
+    let text = String::from_utf8_lossy(lock);
+    text.split("[[package]]")
+        .skip(1)
+        .filter_map(|b| field(b, "name"))
+        .any(|n| n == "libm" || n == "portable-math" || n == "bench-portable-math")
+}
+
+/// True when an SPDX or free-form licence string names a copyleft or non-commercial licence
+/// incompatible with Invntr's permissive MIT / Apache-2.0 registry policy.
+pub fn is_copyleft_or_restricted(lic: &str) -> bool {
+    let up = lic.to_ascii_uppercase();
+    ["GPL", "AGPL", "LGPL", "SSPL", "CC-BY-NC", "NON-COMMERCIAL", "NONCOMMERCIAL", "PROPRIETARY"]
+        .iter()
+        .any(|tok| up.contains(tok))
+}
+
 fn check_manifest(rel: &str, text: &str) -> Result<()> {
     let dir: Vec<&str> = rel.rsplit_once('/').map(|(d, _)| d.split('/').collect()).unwrap_or_default();
     for (n, raw) in text.lines().enumerate() {
@@ -112,6 +131,12 @@ fn check_manifest(rel: &str, text: &str) -> Result<()> {
         for key in ["git", "registry", "registry-index"] {
             if has_key(line, key) {
                 return Err(Refusal::new(format!("{}: a {key} dependency", at())).hint("libraries may come only from crates.io; put local code inside the package and use path"));
+            }
+        }
+        for lic in values_of(line, "license") {
+            if is_copyleft_or_restricted(lic) {
+                return Err(Refusal::new(format!("{}: licence {lic:?} is copyleft or restricted", at()))
+                    .hint("Invntr registry packages must be permissively licensed (e.g. MIT, Apache-2.0, BSD-3-Clause, CC0-1.0)"));
             }
         }
         for p in values_of(line, "path") {
@@ -260,5 +285,22 @@ mod tests {
         let f = pkg(&[("bin/bench-beam", "x"), ("target/x", "y")]);
         let s = source_only(&f);
         assert!(!s.contains_key("bin/bench-beam") && !s.contains_key("target/x") && s.contains_key("Cargo.toml"));
+    }
+
+    #[test]
+    fn rejects_copyleft_license_and_detects_portable_math() {
+        for bad in ["GPL-2.0-only", "GPL-3.0-or-later", "AGPL-3.0-only", "LGPL-2.1", "SSPL-1.0"] {
+            let f = pkg(&[("Cargo.toml", &format!("[package]\nname = \"pkg\"\nlicense = \"{bad}\"\n"))]);
+            assert!(refused(&f).contains("copyleft"), "expected refusal for {bad}");
+        }
+        for ok in ["MIT", "Apache-2.0", "MIT OR Apache-2.0", "BSD-3-Clause"] {
+            let f = pkg(&[("Cargo.toml", &format!("[package]\nname = \"pkg\"\nlicense = \"{ok}\"\n"))]);
+            check(&f).unwrap();
+        }
+        assert!(!has_portable_math(&pkg(&[])));
+        let with_libm = pkg(&[("Cargo.lock", "[[package]]\nname = \"libm\"\nversion = \"0.2.15\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"ab\"\n")]);
+        assert!(has_portable_math(&with_libm));
+        let with_pm = pkg(&[("Cargo.lock", "[[package]]\nname = \"portable-math\"\nversion = \"0.1.0\"\n")]);
+        assert!(has_portable_math(&with_pm));
     }
 }

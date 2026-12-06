@@ -100,6 +100,7 @@ p, li, dd { max-width: var(--measure); }
 .masthead nav a[aria-current] { color: var(--ink); border-bottom-color: var(--act); }
 .mast-tools { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: 0.95rem; }
 .mast-tools a { color: var(--ink); }
+.mast-tools a.nav-cta { padding: 6px 14px; font-size: 0.9rem; color: var(--act-ink); }
 .theme { font: inherit; font-size: 0.9rem; color: var(--muted); background: none; border: 1px solid var(--line-strong); padding: 4px 12px; cursor: pointer; }
 .theme:hover { color: var(--ink); }
 
@@ -523,3 +524,36 @@ math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math; 
 .ladder-note { margin: 4px 20px 16px; font-size: 0.82rem; opacity: 0.75; }
 .beats pre.cmd { margin: 6px 0 10px; padding: 10px 12px; font: 12.5px var(--mono); border: 1px solid var(--line-strong); white-space: pre-wrap; overflow-wrap: anywhere; }
 .beats pre.cmd code { background: none; padding: 0; }
+
+/* ---- Sprint 2 Hero: Attack Report Card & 1-line install ---- */
+.hero-copy h1 { max-width: 15ch; }
+.hero-install { margin: 22px 0 18px !important; border: 1px solid var(--line-strong); }
+.hero-install pre { padding: 11px 72px 11px 16px !important; }
+.hero-install .copy { top: 7px; right: 8px; }
+.hero-sublinks { margin: 12px 0 0; font: 400 0.88rem var(--mono); color: var(--muted); }
+.hero-sublinks a { color: var(--muted); }
+.hero-sublinks a:hover { color: var(--ink); }
+
+.attack-card { margin: 0; }
+.attack-list { list-style: none; margin: 0; padding: 10px 22px 14px; display: grid; gap: 12px; }
+.attack-item { padding: 12px 14px; border: 1px solid rgba(226, 211, 206, 0.14); background: rgba(16, 18, 30, 0.48); max-width: none; }
+.attack-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.attack-title { font-weight: 600; font-size: 0.98rem; color: #F6ECE8; }
+.verdict { font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; padding: 2px 8px; }
+.verdict.collapsed { background: #7C2D32; color: #F6ECE8; border: 1px solid #C57B71; }
+.verdict.weakened { background: rgba(227, 184, 119, 0.18); color: #E3B877; border: 1px solid rgba(227, 184, 119, 0.55); }
+.verdict.survived { background: rgba(156, 197, 174, 0.18); color: #9CC5AE; border: 1px solid rgba(156, 197, 174, 0.55); }
+.attack-nums { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px 12px; align-items: center; font-family: var(--mono); }
+.attack-col span { display: block; font-size: 10.5px; color: rgba(226, 211, 206, 0.56); letter-spacing: 0.04em; }
+.attack-col b { display: block; font-size: 1.45rem; line-height: 1.15; font-variant-numeric: tabular-nums; color: #F6ECE8; }
+.attack-item.collapsed .attack-col.after b { color: #F09A8E; text-shadow: 0 0 10px rgba(240, 154, 142, 0.35); }
+.attack-item.weakened .attack-col.after b { color: #E3B877; }
+.attack-arrow { font: 500 1.2rem var(--mono); color: var(--gate-75); }
+.attack-meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 8px; padding-top: 7px; border-top: 1px dashed rgba(226, 211, 206, 0.12); font: 11px var(--mono); color: rgba(226, 211, 206, 0.62); }
+.attack-cmd { margin: 0 22px 16px; padding: 9px 12px; background: rgba(16, 18, 30, 0.65); border: 1px solid rgba(226, 211, 206, 0.14); font: 11.5px/1.5 var(--mono); color: var(--gate-100); overflow-x: auto; }
+.attack-cmd span { color: var(--gate-75); user-select: none; margin-right: 6px; }
+.gallery-stage { margin: 0 0 28px; }
+@media (max-width: 640px) {
+  .attack-nums { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .attack-arrow { display: none; }
+}
