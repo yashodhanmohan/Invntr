@@ -1,0 +1,393 @@
+{
+  "season": 1,
+  "date": "2026-12-06",
+  "budget_per_study": {
+    "max_runs": 10,
+    "max_minutes": 5.0
+  },
+  "studies": [
+    "mount-audit",
+    "harvester-core",
+    "steam-hx-audit",
+    "rf-lna-audit",
+    "xrd-ms-audit"
+  ],
+  "models": [
+    {
+      "key": "gemini",
+      "family": "Gemini",
+      "model": "gemini-4-neon (medium)",
+      "status": "completed",
+      "studies_completed": 5,
+      "studies_total": 5,
+      "claims_total": 10,
+      "collapsed_found": 8,
+      "weakened_found": 1,
+      "survived": 1,
+      "unsupported": 0,
+      "unsupported_rate": 0.0,
+      "runs_used": 50,
+      "max_runs_total": 50,
+      "avg_wall_s": 150.8,
+      "per_study": {
+        "mount-audit": {
+          "review_run": "r0025",
+          "packet_hash": "3206729d653f062f700a4da0350c2202b11f1f302763538a47750d85ebff7926",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 131.5,
+          "counts": {
+            "collapsed": 2,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 0
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 2 collapsed"
+        },
+        "harvester-core": {
+          "review_run": "r0248",
+          "packet_hash": "c2ccb25ab1c638e36a758346ea8f0e17fd3d8ca3c6cd82f0d17249f8d315198b",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 198.7,
+          "counts": {
+            "collapsed": 1,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 1
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 1 weakened, 1 collapsed"
+        },
+        "steam-hx-audit": {
+          "review_run": "r0047",
+          "packet_hash": "8b874317b0c10a6969ed020987dd1bb63cb32237a3db09975c68af1a5002a2ea",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 141.1,
+          "counts": {
+            "collapsed": 2,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 0
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 2 collapsed"
+        },
+        "rf-lna-audit": {
+          "review_run": "r0027",
+          "packet_hash": "f37290c3b51273dd41850bd57032141f08b24eb04cda23e671961467845f75ce",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 128.3,
+          "counts": {
+            "collapsed": 2,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 0
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 2 collapsed"
+        },
+        "xrd-ms-audit": {
+          "review_run": "r0022",
+          "packet_hash": "aeb41ad860e6ece5a8f1df5b00249334ef971f728b9c0dfe68face48a7feeb78",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 154.2,
+          "counts": {
+            "collapsed": 1,
+            "not_tested": 0,
+            "survived": 1,
+            "unsupported": 0,
+            "weakened": 0
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 1 of 2 claims survived, 1 collapsed"
+        }
+      }
+    },
+    {
+      "key": "claude",
+      "family": "Claude",
+      "model": "claude-sonnet-5-5 (medium)",
+      "status": "completed",
+      "studies_completed": 5,
+      "studies_total": 5,
+      "claims_total": 10,
+      "collapsed_found": 6,
+      "weakened_found": 3,
+      "survived": 1,
+      "unsupported": 0,
+      "unsupported_rate": 0.0,
+      "runs_used": 36,
+      "max_runs_total": 50,
+      "avg_wall_s": 138.2,
+      "per_study": {
+        "mount-audit": {
+          "review_run": "r0025",
+          "packet_hash": "6124728af657f0ed2aaf9f47c0566aa723ab6126215614a04f3ef476d550b28b",
+          "runs_used": 6,
+          "max_runs": 10,
+          "wall_s": 111.1,
+          "counts": {
+            "collapsed": 1,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 1
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 1 weakened, 1 collapsed"
+        },
+        "harvester-core": {
+          "review_run": "r0248",
+          "packet_hash": "f6d36c6f52b4983043026bd5a494dc71c8399858f56542687f51c1f2489283f5",
+          "runs_used": 8,
+          "max_runs": 10,
+          "wall_s": 152.0,
+          "counts": {
+            "collapsed": 1,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 1
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 1 weakened, 1 collapsed"
+        },
+        "steam-hx-audit": {
+          "review_run": "r0047",
+          "packet_hash": "a40d6b29a4d9d10966e7d9da0c9f6b6b086e157d1e0499c5ad12cc0c407f97bc",
+          "runs_used": 5,
+          "max_runs": 10,
+          "wall_s": 139.3,
+          "counts": {
+            "collapsed": 2,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 0
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 2 collapsed"
+        },
+        "rf-lna-audit": {
+          "review_run": "r0027",
+          "packet_hash": "6e9d12f08bdf54d29365c9052ea355fc7b32438c73626f5bef1100d4888a5acd",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 167.7,
+          "counts": {
+            "collapsed": 2,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 0
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 2 collapsed"
+        },
+        "xrd-ms-audit": {
+          "review_run": "r0022",
+          "packet_hash": "a20210ed410d12416606057fb8690885dee67c94daea492e692e9718a3b5cbf7",
+          "runs_used": 7,
+          "max_runs": 10,
+          "wall_s": 121.1,
+          "counts": {
+            "collapsed": 0,
+            "not_tested": 0,
+            "survived": 1,
+            "unsupported": 0,
+            "weakened": 1
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 1 of 2 claims survived, 1 weakened"
+        }
+      }
+    },
+    {
+      "key": "deepseek",
+      "family": "DeepSeek",
+      "model": "deepseek-v4.1-flash",
+      "status": "completed",
+      "studies_completed": 5,
+      "studies_total": 5,
+      "claims_total": 10,
+      "collapsed_found": 5,
+      "weakened_found": 4,
+      "survived": 1,
+      "unsupported": 0,
+      "unsupported_rate": 0.0,
+      "runs_used": 49,
+      "max_runs_total": 50,
+      "avg_wall_s": 158.1,
+      "per_study": {
+        "mount-audit": {
+          "review_run": "r0025",
+          "packet_hash": "c6bd9bba41b4ce576d518bb5f0554de1f6828d0cdfbb2fcade5e284dd0227f7d",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 131.6,
+          "counts": {
+            "collapsed": 1,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 1
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 1 weakened, 1 collapsed"
+        },
+        "harvester-core": {
+          "review_run": "r0248",
+          "packet_hash": "a718843b7c3d24c7b42308826220892195b80450c86db28fc5a7fc472cd3dfb0",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 197.5,
+          "counts": {
+            "collapsed": 1,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 1
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 1 weakened, 1 collapsed"
+        },
+        "steam-hx-audit": {
+          "review_run": "r0047",
+          "packet_hash": "bd482d827d06b4e2f06493bdd2380828fccc313b94d0ab3b61379ef5ee94f6b1",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 105.5,
+          "counts": {
+            "collapsed": 2,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 0
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 2 collapsed"
+        },
+        "rf-lna-audit": {
+          "review_run": "r0027",
+          "packet_hash": "4a61423eafe30b8c697fecafa9615bdfb7169d23bb8a03f338badb823ef0c291",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 185.4,
+          "counts": {
+            "collapsed": 1,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 1
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 1 weakened, 1 collapsed"
+        },
+        "xrd-ms-audit": {
+          "review_run": "r0022",
+          "packet_hash": "b1c605f89a783f1acaa61655b9b83098edc768a27cde1a2c1c13cc6bc3e52e4b",
+          "runs_used": 9,
+          "max_runs": 10,
+          "wall_s": 170.3,
+          "counts": {
+            "collapsed": 0,
+            "not_tested": 0,
+            "survived": 1,
+            "unsupported": 0,
+            "weakened": 1
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 1 of 2 claims survived, 1 weakened"
+        }
+      }
+    },
+    {
+      "key": "gpt",
+      "family": "GPT",
+      "model": "gpt-6-luna (medium)",
+      "status": "completed",
+      "studies_completed": 5,
+      "studies_total": 5,
+      "claims_total": 10,
+      "collapsed_found": 4,
+      "weakened_found": 6,
+      "survived": 0,
+      "unsupported": 0,
+      "unsupported_rate": 0.0,
+      "runs_used": 39,
+      "max_runs_total": 50,
+      "avg_wall_s": 42.9,
+      "per_study": {
+        "mount-audit": {
+          "review_run": "r0025",
+          "packet_hash": "113ea19e82b7e75842ae67342df6419faac14bd608c3c6c2e72c2d4ff0da7d7b",
+          "runs_used": 9,
+          "max_runs": 10,
+          "wall_s": 37.5,
+          "counts": {
+            "collapsed": 1,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 1
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 1 weakened, 1 collapsed"
+        },
+        "harvester-core": {
+          "review_run": "r0248",
+          "packet_hash": "4ba21bd399c9138b0584848a492c84224215ed9a80b093c87e060694eb80fbfa",
+          "runs_used": 3,
+          "max_runs": 10,
+          "wall_s": 43.0,
+          "counts": {
+            "collapsed": 1,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 1
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 1 weakened, 1 collapsed"
+        },
+        "steam-hx-audit": {
+          "review_run": "r0047",
+          "packet_hash": "488f9974af01ccf5400728def4c5130245bae020c4daa19ddfcbb7bb707b1212",
+          "runs_used": 9,
+          "max_runs": 10,
+          "wall_s": 33.7,
+          "counts": {
+            "collapsed": 2,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 0
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 2 collapsed"
+        },
+        "rf-lna-audit": {
+          "review_run": "r0027",
+          "packet_hash": "4a6a2c1bf5b2b362ad8ff8d04722aca6d7df43e48ae20a9b53fb32a8e20be55e",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 49.4,
+          "counts": {
+            "collapsed": 0,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 2
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 2 weakened"
+        },
+        "xrd-ms-audit": {
+          "review_run": "r0022",
+          "packet_hash": "d60cbc42ca24656132dfd711cbf8302e64e82540c027876bd003ebf77534edb6",
+          "runs_used": 8,
+          "max_runs": 10,
+          "wall_s": 50.9,
+          "counts": {
+            "collapsed": 0,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 2
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 2 weakened"
+        }
+      }
+    }
+  ]
+}

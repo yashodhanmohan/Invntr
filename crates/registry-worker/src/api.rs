@@ -872,6 +872,8 @@ pub async fn arena_data(c: &Ctx) -> Result<Value> {
         ]
     });
 
+    let eval: Value = serde_json::from_str(include_str!("../../../site/data/arena_eval.json")).unwrap_or_else(|_| json!({}));
+
     Ok(json!({
         "season": 1,
         "status": "open",
@@ -885,15 +887,13 @@ pub async fn arena_data(c: &Ctx) -> Result<Value> {
         },
         "lane_a": {
             "label": "Hosted Eval (Invntr-Attested)",
-            "eval_matrix_status": "open",
+            "eval_matrix_status": "completed",
+            "eval_date": eval["date"],
+            "budget_per_study": eval["budget_per_study"],
+            "receipts_url": "https://invntr.dev/arena-eval.json",
             "pinned_studies": pinned_studies,
             "hero_attack_baseline": hero_attack,
-            "models": [
-                {"model": "Claude", "status": "pending", "studies_completed": 0, "collapsed_found": null, "unsupported_rate": null},
-                {"model": "GPT", "status": "pending", "studies_completed": 0, "collapsed_found": null, "unsupported_rate": null},
-                {"model": "Gemini", "status": "pending", "studies_completed": 0, "collapsed_found": null, "unsupported_rate": null},
-                {"model": "DeepSeek", "status": "pending", "studies_completed": 0, "collapsed_found": null, "unsupported_rate": null}
-            ]
+            "models": eval["models"]
         },
         "lane_b": {
             "label": "Open Households (Ed25519 Attested)",

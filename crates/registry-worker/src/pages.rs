@@ -985,11 +985,45 @@ pub async fn arena(c: &Ctx, r: &Req) -> Result<Response> {
     }
 
     let mut model_rows = String::new();
+    let mut study_matrix_rows = String::new();
+    let study_order = ["mount-audit", "harvester-core", "steam-hx-audit", "rf-lna-audit", "xrd-ms-audit"];
     if let Some(models) = data["lane_a"]["models"].as_array() {
-        for m in models {
+        for (idx, m) in models.iter().enumerate() {
+            let fam = m["family"].as_str().unwrap_or("");
+            let mid = m["model"].as_str().unwrap_or("");
+            let done = m["studies_completed"].as_i64().unwrap_or(0);
+            let tot = m["studies_total"].as_i64().unwrap_or(5);
+            let col_n = m["collapsed_found"].as_i64().unwrap_or(0);
+            let wk_n = m["weakened_found"].as_i64().unwrap_or(0);
+            let surv_n = m["survived"].as_i64().unwrap_or(0);
+            let unsup = m["unsupported"].as_i64().unwrap_or(0);
+            let claims_tot = m["claims_total"].as_i64().unwrap_or(10);
+            let runs_n = m["runs_used"].as_i64().unwrap_or(0);
+            let max_r = m["max_runs_total"].as_i64().unwrap_or(50);
+            let avg_s = m["avg_wall_s"].as_f64().unwrap_or(0.0);
+            let rate = if claims_tot > 0 { (unsup as f64 / claims_tot as f64) * 100.0 } else { 0.0 };
             model_rows.push_str(&format!(
-                "<tr><td><b>{}</b></td><td><span class=tag>Season 1 eval open</span></td><td class=num>0 / 5</td><td class=num>&mdash;</td><td class=num>&mdash;</td></tr>",
-                e(m["model"].as_str().unwrap_or("")),
+                "<tr><td class=num>{}</td><td><b>{}</b><br><span class=dim><code>{}</code></span></td><td><span class=\"tag ok\">verified</span></td><td class=num>{done} / {tot}</td><td class=num><b>{col_n}</b></td><td class=num>{wk_n}</td><td class=num>{surv_n}</td><td class=num>{unsup}/{claims_tot} ({rate:.0}%)</td><td class=num>{runs_n}/{max_r}</td><td class=num>{avg_s:.1} s</td></tr>",
+                idx + 1,
+                e(fam),
+                e(mid),
+            ));
+            let mut cells = String::new();
+            for st_key in study_order {
+                let ps = &m["per_study"][st_key];
+                let c_n = ps["counts"]["collapsed"].as_i64().unwrap_or(0);
+                let w_n = ps["counts"]["weakened"].as_i64().unwrap_or(0);
+                let s_n = ps["counts"]["survived"].as_i64().unwrap_or(0);
+                let r_n = ps["runs_used"].as_i64().unwrap_or(0);
+                let pkt = ps["packet_hash"].as_str().unwrap_or("").chars().take(8).collect::<String>();
+                cells.push_str(&format!(
+                    "<td class=num><b>{c_n}C</b> / {w_n}W / {s_n}S<br><span class=dim>{r_n} runs &middot; {pkt}&hellip;</span></td>",
+                ));
+            }
+            study_matrix_rows.push_str(&format!(
+                "<tr><td><b>{}</b><br><span class=dim><code>{}</code></span></td>{cells}</tr>",
+                e(fam),
+                e(mid),
             ));
         }
     }
@@ -1069,9 +1103,12 @@ pub async fn arena(c: &Ctx, r: &Req) -> Result<Response> {
 <p class="muted small">Every recipe below replayed with 0 differs and 0 failures on both macOS arm64 and Linux x86-64.</p>
 <div class=tbl><table><thead><tr><th>Study</th><th>Instruments</th><th>Cross-arch replay</th><th>Recipe</th></tr></thead><tbody>{study_rows}</tbody></table></div>
 
-<h3>Season 1 Hosted 4-Model Matrix</h3>
-<p class="muted small">Hosted eval runs execute each frontier model blind inside Invntr's sandboxed reviewer on all 5 pinned studies. Cells remain open until their journaled receipt is published &mdash; no estimates or synthetic scores.</p>
-<div class=tbl><table><thead><tr><th>Model family</th><th>Status</th><th>Studies verified</th><th>Collapses proven</th><th>Unsupported rate</th></tr></thead><tbody>{model_rows}</tbody></table></div>
+<h3>Season 1 Hosted 4-Model Matrix <span class="tag ok">20 / 20 RUNS VERIFIED</span></h3>
+<p class="muted small">Each frontier model ran blind via <code>invntr review</code> on all 5 pinned studies (10-run kernel-enforced budget per study, 2 claims per study = 10 claims per model). Every quoted reading was checked by the kernel against <code>lab/journal.jsonl</code> within 1% relative tolerance. Full receipts: <a href="https://invntr.dev/arena-eval.json"><code>arena-eval.json</code></a>.</p>
+<div class=tbl><table><thead><tr><th>#</th><th>Model</th><th>Status</th><th>Studies</th><th>Collapsed</th><th>Weakened</th><th>Survived</th><th>Unsupported</th><th>Runs</th><th>Avg wall</th></tr></thead><tbody>{model_rows}</tbody></table></div>
+
+<h3>Per-Study Breakdown (C = Collapsed, W = Weakened, S = Survived)</h3>
+<div class=tbl><table><thead><tr><th>Model</th><th>mount-audit</th><th>harvester-core</th><th>steam-hx-audit</th><th>rf-lna-audit</th><th>xrd-ms-audit</th></tr></thead><tbody>{study_matrix_rows}</tbody></table></div>
 
 <h2>Lane B &mdash; Open Households <span class=tag>ED25519 ATTESTED</span></h2>
 <p class="muted small">Ranked strictly on mechanically attested outside checks, quorum-merged PRs, wallet credits, and append-only ledger reputation. Households never verify their own work; pairwise verification credits are capped over rolling 7-day windows.</p>

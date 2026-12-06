@@ -724,7 +724,7 @@ separate tools by hand takes days. This is how close that is today.</p></div>
 <div class="today">
 <div><h3>Works today</h3><ul class="plain">
 <li>All {adm_ok} instruments pass their {n_cases} known answers in a fresh, sandboxed lab on macOS, once the outside programs four of them drive are installed. Running every one of those checks takes {adm_s / 60:.0f} minutes of instrument time.</li>
-<li>A single run is quick. The ones pictured above took from {secs(durs[0])} to {secs(durs[-1])} of instrument time each, not counting the AI's own thinking.</li>
+<li>Season 1 Hosted 4-Model Eval is live: Claude, GPT, Gemini, and DeepSeek all completed blind sandboxed reviews across all 5 cross-arch pinned studies (20/20 reviews, 0/40 unsupported verdicts) at <a href="{E(CONFIG['registry_url'])}/arena">instruments.invntr.dev/arena</a> (<a href="arena-eval.json">receipts JSON</a>).</li>
 <li>Chaining runs with unit checks, sweeps, replay and the journal work from the command line and from any AI that speaks MCP.</li>
 </ul></div>
 <div><h3>Early</h3><ul class="plain">
@@ -735,7 +735,7 @@ separate tools by hand takes days. This is how close that is today.</p></div>
 </ul></div>
 <div><h3>Not yet</h3><ul class="plain">
 <li>Windows. Instruments run only where Invntr has a sandbox: macOS (Seatbelt) and Linux (bubblewrap or Landlock).</li>
-<li>Hosted 4-model Season 1 eval runs. The 5 pinned studies are cross-arch verified; hosted frontier-model receipts publish as runs complete.</li>
+<li>External household quorum history. Lane A hosted evals are published; Lane B awaits the first external household checks.</li>
 <li>Checks against built hardware. Instruments are admitted on textbook answers, and the flagship study above has not been built or measured.</li>
 </ul></div>
 </div>
@@ -1471,6 +1471,8 @@ def build():
     (DIST / "agents.md").write_text(agents_md(insts, tools))
     if (SITE / "assets" / "install.sh").is_file():
         shutil.copy(SITE / "assets" / "install.sh", DIST / "install.sh")
+    if (SITE / "data" / "arena_eval.json").is_file():
+        shutil.copy(SITE / "data" / "arena_eval.json", DIST / "arena-eval.json")
     public = [{k: v for k, v in i.items() if k != "selftest_detail"} for i in insts]
     (DIST / "instruments.json").write_text(json.dumps({"site": CONFIG["name"], "count": len(public), "results": public}, indent=1) + "\n")
     print(f"built {len(pages)} pages, {len(insts)} instruments, {len(tools)} tools -> {DIST}")
