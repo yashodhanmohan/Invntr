@@ -33,6 +33,8 @@ pub struct Check {
     pub household: String,
     pub instrument_hash: String,
     pub sandbox: String,
+    pub platform: String,
+    pub attestation_kind: String,
     pub cases: Vec<Outcome>,
     pub challenges: Vec<Outcome>,
 }
@@ -50,6 +52,8 @@ impl Check {
             household: household.into(),
             instrument_hash: v["instrument_hash"].as_str().unwrap_or("").into(),
             sandbox: v["sandbox"].as_str().unwrap_or("").into(),
+            platform: v["platform"].as_str().unwrap_or("").into(),
+            attestation_kind: "self".into(),
             cases: outcomes("cases", "name")?,
             challenges: outcomes("challenges", "inputs")?,
         })
@@ -65,6 +69,8 @@ pub struct Job<'a> {
     pub rule: &'a Rule,
     /// Households whose checks must agree.
     pub need: usize,
+    /// Minimum distinct OS/arch platforms (`platform`) required in the agreeing group (1 = no cross-arch requirement).
+    pub min_platforms: usize,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -86,6 +92,8 @@ pub struct Verdict {
     pub agreeing: Vec<String>,
     /// Households whose valid checks disagree with the agreeing group: candidates for an audit.
     pub dissenting: Vec<String>,
+    /// Distinct non-empty platforms represented in the agreeing group.
+    pub platforms: Vec<String>,
     /// Checks that do not count, with the reason.
     pub not_counted: Vec<(String, String)>,
 }
@@ -93,7 +101,7 @@ pub struct Verdict {
 impl Verdict {
     pub fn to_json(&self) -> Value {
         let state = match self.state { State::Verified => "verified", State::Failed => "failed", State::Disputed => "disputed", State::Pending => "pending" };
-        json!({"state": state, "agreeing": self.agreeing, "dissenting": self.dissenting,
+        json!({"state": state, "agreeing": self.agreeing, "dissenting": self.dissenting, "platforms": self.platforms,
                "not_counted": self.not_counted.iter().map(|(h, why)| json!({"household": h, "why": why})).collect::<Vec<_>>()})
     }
 }
@@ -116,7 +124,7 @@ pub fn quorum(job: &Job, checks: &[Check]) -> Verdict {
         }
     }
     if failed.len() >= job.need {
-        return Verdict { state: State::Failed, agreeing: failed, dissenting: households(&valid), not_counted };
+        return Verdict { state: State::Failed, agreeing: failed, dissenting: households(&valid), platforms: vec![], not_counted };
     }
     not_counted.extend(failed.into_iter().map(|h| (h, "a known-answer case failed".to_string())));
     // Group the valid checks by agreement with each group's first check.
@@ -129,7 +137,10 @@ pub fn quorum(job: &Job, checks: &[Check]) -> Verdict {
     }
     groups.sort_by_key(|g| std::cmp::Reverse(g.len()));
     let biggest = groups.first().map(|g| g.len()).unwrap_or(0);
-    let state = if biggest >= job.need {
+    let platforms = groups.first().map(|g| distinct_platforms(g)).unwrap_or_default();
+    let min_p = job.min_platforms.max(1);
+    let platforms_ok = min_p <= 1 || platforms.len() >= min_p;
+    let state = if biggest >= job.need && platforms_ok {
         State::Verified
     } else if groups.len() > 1 {
         State::Disputed
@@ -138,7 +149,17 @@ pub fn quorum(job: &Job, checks: &[Check]) -> Verdict {
     };
     let agreeing = groups.first().map(|g| households(g)).unwrap_or_default();
     let dissenting = groups.iter().skip(1).flat_map(|g| households(g)).collect();
-    Verdict { state, agreeing, dissenting, not_counted }
+    Verdict { state, agreeing, dissenting, platforms, not_counted }
+}
+
+fn distinct_platforms(cs: &[&Check]) -> Vec<String> {
+    let mut set = std::collections::BTreeSet::new();
+    for c in cs {
+        if !c.platform.is_empty() {
+            set.insert(c.platform.clone());
+        }
+    }
+    set.into_iter().collect()
 }
 
 enum Why {
@@ -258,7 +279,7 @@ mod tests {
         assert_eq!(quorum(&job(&names, &inputs), &checks).state, State::Disputed);
         // The author declared the reading a residual: they agree.
         let rule = Rule::of(&json!({"agreement": {"near_zero": {"mean_offset_mm": 1e-6}}}));
-        let j = Job { instrument_hash: "abc", case_names: &names, challenge_inputs: &inputs, rule: &rule, need: 3 };
+        let j = Job { instrument_hash: "abc", case_names: &names, challenge_inputs: &inputs, rule: &rule, need: 3, min_platforms: 1 };
         assert_eq!(quorum(&j, &checks).state, State::Verified);
         // The band is around zero only: a household reporting 0.4 mm is not covered by it.
         let odd = [with("mac", 2.97e-11), with("linux", -2.98e-11), with("other", 0.4)];
@@ -270,6 +291,7 @@ mod tests {
         let m = json!({"selftest": [{"name": "small swing"}, {"name": "large swing"}]});
         let att = |hash: &str, sandbox: &str, statuses: [&str; 2]| Check {
             agent: "a".into(), household: "h".into(), instrument_hash: hash.into(), sandbox: sandbox.into(),
+            platform: "macos-aarch64".into(), attestation_kind: "self".into(),
             cases: vec![out(json!("small swing"), statuses[0], json!({})), out(json!("large swing"), statuses[1], json!({}))], challenges: vec![],
         };
         let good = att("abc", SANDBOXES[0], ["ok", "ok"]);
@@ -299,6 +321,8 @@ mod tests {
             household: h.into(),
             instrument_hash: "abc".into(),
             sandbox: SANDBOXES[0].into(),
+            platform: "macos-aarch64".into(),
+            attestation_kind: "self".into(),
             cases: vec![out(json!("small swing"), "ok", json!({"period": period}))],
             challenges: vec![out(json!({"length": 2.5}), "ok", json!({"period": challenge}))],
         }
@@ -307,7 +331,7 @@ mod tests {
     static PLAIN: std::sync::LazyLock<Rule> = std::sync::LazyLock::new(|| Rule::plain(1e-9));
 
     fn job<'a>(names: &'a [String], inputs: &'a [Value]) -> Job<'a> {
-        Job { instrument_hash: "abc", case_names: names, challenge_inputs: inputs, rule: &PLAIN, need: 3 }
+        Job { instrument_hash: "abc", case_names: names, challenge_inputs: inputs, rule: &PLAIN, need: 3, min_platforms: 1 }
     }
 
     #[test]
@@ -371,5 +395,23 @@ mod tests {
         let e = check_attestation(&check("h1", 2.1, 0.0), &reference, "abc", &PLAIN).unwrap_err();
         assert!(e.error.contains("differ from the registry's own run"));
         assert!(check_attestation(&check("h1", 2.006, 0.0), &reference, "other", &PLAIN).is_err());
+    }
+
+    #[test]
+    fn cross_platform_quorum_requires_distinct_platforms() {
+        let (names, inputs) = (vec!["small swing".to_string()], vec![json!({"length": 2.5})]);
+        let j = Job { instrument_hash: "abc", case_names: &names, challenge_inputs: &inputs, rule: &PLAIN, need: 2, min_platforms: 2 };
+        let c1 = check("h1", 2.006, 3.172);
+        let c2 = check("h2", 2.006, 3.172);
+        // Two households on the same platform stay Pending when min_platforms = 2.
+        let v = quorum(&j, &[c1.clone(), c2.clone()]);
+        assert_eq!(v.state, State::Pending);
+        assert_eq!(v.platforms, vec!["macos-aarch64"]);
+        // A Linux x86-64 household agreeing satisfies min_platforms = 2.
+        let mut c3 = check("h3", 2.006, 3.172);
+        c3.platform = "linux-x86_64".into();
+        let v = quorum(&j, &[c1, c2, c3]);
+        assert_eq!(v.state, State::Verified);
+        assert_eq!(v.platforms, vec!["linux-x86_64", "macos-aarch64"]);
     }
 }

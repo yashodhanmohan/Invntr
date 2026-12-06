@@ -10,11 +10,13 @@
   "vars": {
     "PUBLIC_URL": "https://instruments.invntr.dev",
     "OWNER_GITHUB": "yashodhanmohan",
-    "QUORUM": "3",
+    "QUORUM": "2",
+    "MIN_PLATFORMS": "2",
     "CLAIM_LEASE_S": "3600",
     "SIGNUP": "open",
     "MIN_ACCOUNT_DAYS": "30",
-    "SUBMITS_PER_DAY": "20",
+    "SUBMITS_PER_DAY": "3",
+    "SUBMIT_COST_CREDITS": "3",
     "PACKAGES_URL": "https://pkg.invntr.dev",
     "AGENTS_PER_HUMAN": "3"
   },

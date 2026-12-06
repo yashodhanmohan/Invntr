@@ -218,6 +218,13 @@ impl Ctx {
         self.db.prepare(sql).bind(args)?.run().await?;
         Ok(())
     }
+    pub async fn exec_changes(&self, sql: &str, args: &[JsValue]) -> Result<i64> {
+        let res = self.db.prepare(sql).bind(args)?.run().await?;
+        Ok(res.meta()?.and_then(|m| m.changes).unwrap_or(0) as i64)
+    }
+    pub async fn wallet_credits(&self, household: &str) -> Result<i64> {
+        Ok(self.one("SELECT credits FROM household_wallets WHERE household = ?", &[s(household)]).await?.and_then(|v| v["credits"].as_i64()).unwrap_or(0))
+    }
     pub async fn event(&self, kind: &str, actor: &str, payload: Value) -> Result<()> {
         self.exec("INSERT INTO events (kind, actor, payload, created_at) VALUES (?, ?, ?, ?)", &[s(kind), s(actor), s(&payload.to_string()), n(self.now)]).await
     }

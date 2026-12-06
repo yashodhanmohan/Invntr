@@ -611,7 +611,7 @@ print("I attacked the claims.\n```json\n" + json.dumps(report, indent=1) + "\n``
     ok(seen["sweep"]["status"] == "ok" and seen["sweep"]["values"]["members"] == 3 and seen["run"]["status"] == "ok", "a sweep of 3 and one run fit a budget of 4 exactly")
     ok(seen["n_plus_1"]["status"] == "refused" and "budget of 4 runs" in seen["n_plus_1"]["error"] and seen["budget"]["runs_used"] == 4 and seen["budget"]["runs_left"] == 0,
        "run N+1 is refused, with the reason; bench_budget says 4 of 4 used")
-    said = lambda b: b.get("text") or b.get("rpc_error") or ""
+    said = lambda b: b.get("error") or b.get("text") or b.get("rpc_error") or ""
     ok(seen["plot"]["status"] == "refused" and "not one of the instruments" in seen["plot"]["error"] and seen["import"]["_is_error"] and "not available to a blind reviewer" in said(seen["import"])
        and "logs are not part of a blind review" in said(seen["log"]) and "hidden" in seen["show_import"]["inputs"]["note"] and "not part of a blind review" in said(seen["import_file"]),
        "the reviewer cannot use another instrument, import files, read logs, an import's note or its files")

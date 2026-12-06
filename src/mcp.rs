@@ -15,7 +15,9 @@ use std::io::{BufRead, Write};
 /// Serves MCP on stdio. With a review session (`invntr mcp --review=<session.json>`, started by
 /// `invntr review` for its reviewer), only the tools a blind reviewer may use are listed and served,
 /// and every run is checked against the review's budget first (`review::dispatch`).
-pub fn serve(lab: &Lab, session: Option<&Session>) -> Result<()> {
+/// When `max_inline_tools` is set and more than that many instruments are installed, `tools/list`
+/// omits per-instrument `run_<name>` schemas in favor of `invntr_run` to keep context compact.
+pub fn serve(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) -> Result<()> {
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     let mut signature = String::new();
@@ -53,7 +55,7 @@ pub fn serve(lab: &Lab, session: Option<&Session>) -> Result<()> {
                 "instructions": if session.is_some() { review::INSTRUCTIONS } else { INSTRUCTIONS },
             })),
             "ping" => Ok(json!({})),
-            "tools/list" => tools(lab, session).map(|t| json!({"tools": t})),
+            "tools/list" => tools(lab, session, max_inline_tools).map(|t| json!({"tools": t})),
             "tools/call" => Ok(call(lab, &msg["params"], session)),
             _ => Err(anyhow::anyhow!("method not found: {method}")),
         };
@@ -66,8 +68,9 @@ pub fn serve(lab: &Lab, session: Option<&Session>) -> Result<()> {
     Ok(())
 }
 
-const INSTRUCTIONS: &str = "Invntr is a lab. Each run_<name> tool is an instrument. An instrument runs only after \
-its selftest has passed (invntr_selftest), and again after any change to its folder. Every run is journalled \
+const INSTRUCTIONS: &str = "Invntr is a verified lab. Start with invntr_registry_search to find an instrument, \
+invntr_registry_install (with admit: true) to install and verify it in your sandbox, and invntr_run (or run_<name>) \
+to run it. An instrument runs only after its selftest has passed (invntr_selftest), and again after any change to its folder. Every run is journalled \
 (invntr_journal, invntr_show) and can be replayed (invntr_replay). Chain runs by passing \"@<run id>/<file>\" for file \
 inputs or \"@<run id>:<value>\" for any input. The kernel checks the unit of every number passed that way (declared in \
 the manifests, or read from names like swing_mm): a mismatch is refused before the run, with what to write instead; \
@@ -90,24 +93,31 @@ fn instrument_signature(lab: &Lab) -> String {
     s.join(";")
 }
 
-fn tools(lab: &Lab, session: Option<&Session>) -> Result<Vec<Value>> {
+fn tools(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) -> Result<Vec<Value>> {
     let (good, _) = scan(&lab.instruments);
     let adm = lab.admissions()?;
     let journal = lab.journal()?;
     let mut tools = vec![];
-    for i in &good {
-        let admitted = adm.get(&i.name).and_then(|a| a["hash"].as_str()) == i.hash().ok().as_deref();
-        let mut desc = format!("Instrument {} v{}. {}", i.name, i.version(), i.summary());
-        if let Some(e) = i.manifest["estimate_s"].as_f64() {
-            desc += &format!(" Manifest estimate: ~{e} s.");
+    let inline = session.is_some() || max_inline_tools.is_none_or(|cap| good.len() <= cap);
+    if inline {
+        for i in &good {
+            let admitted = adm.get(&i.name).and_then(|a| a["hash"].as_str()) == i.hash().ok().as_deref();
+            let mut desc = format!("Instrument {} v{}. {}", i.name, i.version(), i.summary());
+            if let Some(e) = i.manifest["estimate_s"].as_f64() {
+                desc += &format!(" Manifest estimate: ~{e} s.");
+            }
+            if let Some((d, n)) = typical_duration(&journal, &i.name) {
+                desc += &format!(" Typical: {d:.1} s over {n} runs.");
+            }
+            desc += if admitted { " Admitted." } else { " NOT admitted: call invntr_selftest first." };
+            tools.push(json!({"name": format!("run_{}", i.name), "description": desc, "inputSchema": i.mcp_schema()}));
         }
-        if let Some((d, n)) = typical_duration(&journal, &i.name) {
-            desc += &format!(" Typical: {d:.1} s over {n} runs.");
-        }
-        desc += if admitted { " Admitted." } else { " NOT admitted: call invntr_selftest first." };
-        tools.push(json!({"name": format!("run_{}", i.name), "description": desc, "inputSchema": i.mcp_schema()}));
     }
     let run_arg = json!({"type": "object", "properties": {"run": {"type": "string", "description": "a run id such as r0003"}}, "required": ["run"]});
+    tools.push(json!({"name": "invntr_run", "description": "Run any installed, admitted instrument by name with an inputs object. Use invntr_instruments to inspect schemas or invntr_registry_install to add instruments.", "inputSchema": {"type": "object", "properties": {"instrument": {"type": "string"}, "inputs": {"type": "object", "default": {}}}, "required": ["instrument"]}}));
+    tools.push(json!({"name": "invntr_registry_search", "description": "Search the Invntr instrument registry (https://instruments.invntr.dev) for verified scientific and engineering instruments.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "description": "search keywords or instrument name"}, "registry": {"type": "string", "description": "optional registry URL override"}}, "required": ["query"]}}));
+    tools.push(json!({"name": "invntr_registry_install", "description": "Download, verify signature and fingerprint, unpack an instrument from the registry into this lab, and optionally admit it in the sandbox (admit defaults to true).", "inputSchema": {"type": "object", "properties": {"name": {"type": "string", "description": "instrument name, or name@version"}, "replace": {"type": "boolean", "default": false}, "admit": {"type": "boolean", "default": true, "description": "build and run its known-answer selftest in the sandbox immediately"}, "registry": {"type": "string"}}, "required": ["name"]}}));
+    tools.push(json!({"name": "invntr_registry_verify", "description": "Claim and verify open registry jobs in a throwaway sandboxed lab (local CPU only, 0 LLM tokens) to earn household verification credits.", "inputSchema": {"type": "object", "properties": {"name": {"type": "string", "description": "optional instrument name filter"}, "max_jobs": {"type": "integer", "default": 1, "minimum": 1, "maximum": 10}, "registry": {"type": "string"}}}}));
     tools.push(json!({"name": "invntr_instruments", "description": "List every instrument: version, admission, schema, typical duration, and broken folders with their errors.", "inputSchema": {"type": "object", "properties": {}}}));
     tools.push(json!({"name": "invntr_selftest", "description": "Run an instrument's selftest cases against their known answers. Pass: the instrument is admitted for its current files. Fail: it is refused until fixed.", "inputSchema": {"type": "object", "properties": {"instrument": {"type": "string"}}, "required": ["instrument"]}}));
     tools.push(json!({"name": "invntr_journal", "description": "The latest runs, newest last: id, kind, instrument, status, key values.", "inputSchema": {"type": "object", "properties": {"last": {"type": "integer", "default": 20}, "instrument": {"type": "string"}}}}));
@@ -193,7 +203,27 @@ fn call(lab: &Lab, params: &Value, session: Option<&Session>) -> Value {
             content.extend(images);
             json!({"content": content, "isError": is_error})
         }
-        Err(e) => json!({"content": [{"type": "text", "text": format!("{e:#}")}], "isError": true}),
+        Err(e) => {
+            let msg = format!("{e:#}");
+            let (hint, next_tool) = error_hint(&msg);
+            let mut body = json!({"error": msg, "hint": hint});
+            if let Some(nt) = next_tool {
+                body["next_tool"] = json!(nt);
+            }
+            json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&body).unwrap()}], "isError": true})
+        }
+    }
+}
+
+fn error_hint(msg: &str) -> (&'static str, Option<&'static str>) {
+    if msg.contains("no instrument called") || msg.contains("not installed") {
+        ("search or install this instrument from the registry first (admit: true runs its known answers in the sandbox)", Some("invntr_registry_install"))
+    } else if msg.contains("no tool called") {
+        ("call tools/list to see available tools, or use invntr_run with an installed instrument name", Some("invntr_instruments"))
+    } else if msg.contains("no run called") {
+        ("call invntr_journal to see valid run ids in this lab", Some("invntr_journal"))
+    } else {
+        ("check the tool's inputSchema or call invntr_instruments for schemas and units", None)
     }
 }
 
@@ -217,6 +247,42 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
         return Ok((summary(&rec), images, err));
     }
     match name {
+        "invntr_run" => {
+            let inst_name = args["instrument"].as_str().context("pass \"instrument\"")?;
+            let inst = instrument::find(&lab.instruments, inst_name)?;
+            let inputs = args.get("inputs").cloned().unwrap_or_else(|| json!({}));
+            let rec = run::execute(lab, &inst, &inputs, Plan::default())?;
+            let images = images(lab, &rec);
+            let err = rec["status"] != "ok";
+            Ok((summary(&rec), images, err))
+        }
+        "invntr_registry_search" => {
+            let q = args["query"].as_str().context("pass \"query\"")?;
+            let reg = args["registry"].as_str().map(String::from);
+            Ok((crate::registry::search(q, reg)?, vec![], false))
+        }
+        "invntr_registry_install" => {
+            let what = args["name"].as_str().context("pass \"name\"")?;
+            let replace = args["replace"] == true;
+            let admit = args.get("admit").and_then(Value::as_bool).unwrap_or(true);
+            let reg = args["registry"].as_str().map(String::from);
+            let mut out = crate::registry::install(what, &lab.instruments, replace, reg)?;
+            let mut is_err = false;
+            if admit {
+                let installed_name = out["installed"].as_str().unwrap_or(what.split('@').next().unwrap_or(what));
+                let inst = instrument::find(&lab.instruments, installed_name)?;
+                let adm = run::admit(lab, &inst)?;
+                is_err = adm["admitted"] != true;
+                out["admission"] = adm;
+            }
+            Ok((out, vec![], is_err))
+        }
+        "invntr_registry_verify" => {
+            let only = args["name"].as_str().map(String::from);
+            let max_jobs = args["max_jobs"].as_u64().unwrap_or(1).clamp(1, 10) as usize;
+            let reg = args["registry"].as_str().map(String::from);
+            Ok((crate::registry::verify(only, max_jobs, reg)?, vec![], false))
+        }
         "invntr_instruments" => Ok((crate::list(lab)?, vec![], false)),
         "invntr_selftest" => {
             let i = instrument::find(&lab.instruments, args["instrument"].as_str().context("pass \"instrument\"")?)?;

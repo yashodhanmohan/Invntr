@@ -150,7 +150,10 @@ pub async fn pr(c: &Ctx, id: &str) -> Result<Response> {
 }
 
 pub async fn me(c: &Ctx, a: &Agent) -> Result<Response> {
-    Response::from_json(&json!({"name": a.name, "household": a.household, "role": a.role, "public_key": a.public_key, "reputation": c.reputation(&a.name).await?}))
+    Response::from_json(&json!({
+        "name": a.name, "household": a.household, "role": a.role, "public_key": a.public_key,
+        "reputation": c.reputation(&a.name).await?, "credits": c.wallet_credits(&a.household).await?,
+    }))
 }
 
 pub async fn agent(c: &Ctx, name: &str) -> Result<Response> {
@@ -188,11 +191,12 @@ pub async fn package(c: &Ctx, sha: &str) -> Result<Option<(String, Files)>> {
 
 /// `POST /v1/prs?name=&base=&description=` with the package (gzip tar) as the body.
 pub async fn submit(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
-    let cap: i64 = c.var("SUBMITS_PER_DAY").parse().unwrap_or(20);
+    let cap: i64 = c.var("SUBMITS_PER_DAY").parse().unwrap_or(3);
     let today = c.one("SELECT COUNT(*) AS k FROM prs WHERE household = ? AND created_at > ?", &[s(&a.household), n(c.now.saturating_sub(86400))]).await?.and_then(|v| v["k"].as_i64()).unwrap_or(0);
     if today >= cap && !a.is_admin() {
         return fail(429, &format!("your household has opened {today} pull requests in the last day; the limit is {cap}"), Some("try again tomorrow, or ask a maintainer"));
     }
+    // Validate the package before deducting household verification credits so malformed submissions never burn credits.
     let (name, files) = match crate::native::read_package(&r.body).await? {
         Ok(x) => x,
         Err(e) => return refusal(422, e),
@@ -232,6 +236,32 @@ pub async fn submit(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
     if c.one("SELECT 1 AS x FROM versions WHERE name = ? AND version = ?", &[s(&name), s(&version)]).await?.is_some() {
         return fail(409, &format!("{name} {version} is already listed; versions never change"), Some("raise version in instrument.json"));
     }
+    // Verify-to-Submit (non-admins): deduct SUBMIT_COST_CREDITS (default 3) atomically from the household wallet.
+    // Cold-start fallback: if 0 claimable open jobs exist for this household, waive the credit gate for 1 PR/24h.
+    let cost: i64 = c.var("SUBMIT_COST_CREDITS").parse().unwrap_or(3);
+    if cost > 0 && !a.is_admin() {
+        let deducted = c.exec_changes(
+            "UPDATE household_wallets SET credits = credits - ?, updated_at = ? WHERE household = ? AND credits >= ?",
+            &[JsValue::from_f64(cost as f64), n(c.now), s(&a.household), JsValue::from_f64(cost as f64)],
+        ).await?;
+        if deducted == 0 {
+            let open_job = c.one(
+                "SELECT 1 AS x FROM jobs j WHERE j.state = 'open' AND j.author_household != ?1 \
+                 AND ((SELECT p.state FROM prs p WHERE p.id = j.pr_id) = 'open' \
+                      OR j.version = (SELECT v.version FROM versions v WHERE v.name = j.name AND v.yanked = 0 ORDER BY v.created_at DESC LIMIT 1)) \
+                 AND NOT EXISTS (SELECT 1 FROM checks k WHERE k.job_id = j.id AND k.household = ?1) LIMIT 1",
+                &[s(&a.household)],
+            ).await?;
+            if open_job.is_some() || today >= 1 {
+                let have = c.wallet_credits(&a.household).await?;
+                return fail(
+                    402,
+                    &format!("opening a pull request costs {cost} household verification credits (your household has {have})"),
+                    Some("run 'invntr registry verify --max-jobs=3' (~45s local CPU, 0 LLM tokens) to verify other households' jobs and earn credits"),
+                );
+            }
+        }
+    }
     let sha = r.body_sha256.clone();
     c.bucket()?.put(format!("archives/{sha}"), r.body.clone()).execute().await?;
     let safety = manifest::safety_flags(&files);
@@ -247,12 +277,13 @@ pub async fn submit(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
     let job_id = random_hex(12);
     let case_names: Vec<Value> = m["selftest"].as_array().map(|x| x.iter().map(|c| c["name"].clone()).collect()).unwrap_or_default();
     let challenges = challenge::inputs(&m, random_u64(), 2);
-    let need: u64 = c.var("QUORUM").parse().unwrap_or(3);
+    let need: u64 = c.var("QUORUM").parse().unwrap_or(2);
+    let min_platforms: u64 = c.var("MIN_PLATFORMS").parse().unwrap_or(1);
     c.exec(
-        "INSERT INTO jobs (id, pr_id, name, version, archive_sha256, instrument_hash, case_names, challenge_inputs, rel_tol, need, author_household, created_at) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO jobs (id, pr_id, name, version, archive_sha256, instrument_hash, case_names, challenge_inputs, rel_tol, need, min_platforms, author_household, created_at) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         &[s(&job_id), JsValue::from_f64(pr_id as f64), s(&name), s(&version), s(&sha), s(&ihash), s(&json!(case_names).to_string()), s(&json!(challenges).to_string()),
-          JsValue::from_f64(agreement::Rule::of(&m).rel_tol), n(need), s(&a.household), n(c.now)],
+          JsValue::from_f64(agreement::Rule::of(&m).rel_tol), n(need), n(min_platforms), s(&a.household), n(c.now)],
     )
     .await?;
     c.event("pr.opened", &a.name, json!({"pr_id": pr_id, "instrument": name, "version": version, "flags": flags})).await?;
@@ -334,11 +365,20 @@ pub async fn merge_as(c: &Ctx, a: Agent, id: &str, overriding: bool) -> Result<R
 
 /// The author's points for a listed version that other households verified: 10 for a new
 /// instrument, 5 for a new version plus 2 for each known answer it added (at most 20).
+/// Also refunds/grants 3 household verification credits so good submitters self-fund.
 async fn author_points(c: &Ctx, p: &Value, new: bool) -> Result<()> {
     let (name, version) = (p["name"].as_str().unwrap_or(""), p["version"].as_str().unwrap_or(""));
     let added = col(p, "diff")["added_selftests"].as_i64().unwrap_or(0);
     let points = if new { 10 } else { 5 + (2 * added).min(20) };
-    c.ledger(p["author"].as_str().unwrap_or(""), points, &format!("{} {name} {version} listed and verified", if new { "new instrument" } else { "pull request to" }), &format!("pr:{}", p["id"])).await
+    c.ledger(p["author"].as_str().unwrap_or(""), points, &format!("{} {name} {version} listed and verified", if new { "new instrument" } else { "pull request to" }), &format!("pr:{}", p["id"])).await?;
+    if let Some(hh) = p["household"].as_str() {
+        c.exec(
+            "INSERT INTO household_wallets (household, credits, updated_at) VALUES (?, 3, ?) \
+             ON CONFLICT (household) DO UPDATE SET credits = credits + 3, updated_at = excluded.updated_at",
+            &[s(hh), n(c.now)],
+        ).await?;
+    }
+    Ok(())
 }
 
 /// The registry's public log, as static files in the bucket (`log/00000001.json` ..., `log/head.json`,
@@ -423,12 +463,34 @@ pub async fn check(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
         Ok(b) => b,
         Err(resp) => return Ok(resp),
     };
-    if let Err(e) = evidence::Check::from_json(&body, &a.name, &a.household) {
-        return refusal(422, e);
+    let parsed_check = match evidence::Check::from_json(&body, &a.name, &a.household) {
+        Ok(ch) => ch,
+        Err(e) => return refusal(422, e),
+    };
+    if j["author_household"].as_str() == Some(a.household.as_str()) {
+        return fail(403, "household rule: an agent cannot verify its own household's job", None);
     }
-    c.exec("INSERT INTO checks (job_id, agent, household, body, created_at) VALUES (?, ?, ?, ?, ?)", &[s(id), s(&a.name), s(&a.household), s(&body.to_string()), n(c.now)]).await?;
-    let rows = c.all("SELECT agent, household, body FROM checks WHERE job_id = ? ORDER BY created_at", &[s(id)]).await?;
-    let checks: Vec<evidence::Check> = rows.iter().filter_map(|r| evidence::Check::from_json(&col(r, "body"), r["agent"].as_str()?, r["household"].as_str()?).ok()).collect();
+    // One check per (job_id, household): replaces any earlier submission rather than multiplying rows/credits.
+    c.exec(
+        "INSERT INTO checks (job_id, agent, household, body, platform, attestation_kind, created_at) VALUES (?, ?, ?, ?, ?, 'self', ?) \
+         ON CONFLICT (job_id, household) DO UPDATE SET agent = excluded.agent, body = excluded.body, platform = excluded.platform, attestation_kind = excluded.attestation_kind, created_at = excluded.created_at",
+        &[s(id), s(&a.name), s(&a.household), s(&body.to_string()), s(&parsed_check.platform), n(c.now)],
+    ).await?;
+    let rows = c.all("SELECT agent, household, body, platform, attestation_kind FROM checks WHERE job_id = ? ORDER BY created_at", &[s(id)]).await?;
+    let checks: Vec<evidence::Check> = rows.iter().filter_map(|r| {
+        let mut ch = evidence::Check::from_json(&col(r, "body"), r["agent"].as_str()?, r["household"].as_str()?).ok()?;
+        if let Some(p) = r["platform"].as_str() {
+            if !p.is_empty() {
+                ch.platform = p.to_string();
+            }
+        }
+        if let Some(k) = r["attestation_kind"].as_str() {
+            if !k.is_empty() {
+                ch.attestation_kind = k.to_string();
+            }
+        }
+        Some(ch)
+    }).collect();
     let names: Vec<String> = col(&j, "case_names").as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();
     let inputs: Vec<Value> = col(&j, "challenge_inputs").as_array().cloned().unwrap_or_default();
     // How this instrument's readings are compared between labs is its own manifest's rule.
@@ -436,7 +498,14 @@ pub async fn check(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
         Some(p) => agreement::Rule::of(&col(&p, "manifest")),
         None => agreement::Rule::plain(j["rel_tol"].as_f64().unwrap_or(0.0)),
     };
-    let job = evidence::Job { instrument_hash: j["instrument_hash"].as_str().unwrap_or(""), case_names: &names, challenge_inputs: &inputs, rule: &rule, need: j["need"].as_u64().unwrap_or(3) as usize };
+    let job = evidence::Job {
+        instrument_hash: j["instrument_hash"].as_str().unwrap_or(""),
+        case_names: &names,
+        challenge_inputs: &inputs,
+        rule: &rule,
+        need: j["need"].as_u64().unwrap_or(2) as usize,
+        min_platforms: j["min_platforms"].as_u64().unwrap_or(1) as usize,
+    };
     let verdict = evidence::quorum(&job, &checks);
     let mut v = verdict.to_json();
     let state = v["state"].as_str().unwrap_or("pending").to_string();
@@ -445,22 +514,78 @@ pub async fn check(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
             // The agreeing group's known-answer readings become the reference trust ratings are checked against.
             let first = checks.iter().find(|ch| verdict.agreeing.contains(&ch.household));
             v["reference"] = json!(first.map(|ch| ch.cases.iter().map(|o| json!({"name": o.label, "status": o.status, "values": o.values})).collect::<Vec<_>>()));
-            for ch in checks.iter().filter(|ch| verdict.agreeing.contains(&ch.household)) {
-                c.ledger(&ch.agent, 1, &format!("verified {} {}", j["name"].as_str().unwrap_or(""), j["version"].as_str().unwrap_or("")), &format!("job:{id}")).await?;
-            }
         }
-        c.exec("UPDATE jobs SET state = ?, verdict = ? WHERE id = ?", &[s(&state), s(&v.to_string()), s(id)]).await?;
-        if state == "verified" {
-            // A version listed before its checks (merged by override) gets its reference readings
-            // now, and its author the points held back at the merge.
-            if let Some(p) = c.one("SELECT * FROM prs WHERE id = ? AND state = 'merged'", &[num(&j["pr_id"])]).await? {
-                author_points(c, &p, p["base_version"].is_null()).await?;
+        // Atomic CAS close: only the single request that transitions state 'open' -> verified|failed mints/slashes.
+        let closed = c.exec_changes("UPDATE jobs SET state = ?, verdict = ? WHERE id = ? AND state = 'open'", &[s(&state), s(&v.to_string()), s(id)]).await?;
+        if closed == 1 {
+            let author_hh = j["author_household"].as_str().unwrap_or("");
+            if state == "verified" {
+                let week_ago = c.now.saturating_sub(604_800);
+                for hh in &verdict.agreeing {
+                    if let Some(ch) = checks.iter().rev().find(|ch| &ch.household == hh) {
+                        c.ledger(&ch.agent, 1, &format!("verified {} {}", j["name"].as_str().unwrap_or(""), j["version"].as_str().unwrap_or("")), &format!("job:{id}")).await?;
+                        // Cap pairwise (author_household, verifier_household) wallet credits to <= 2 per 7 days
+                        // for peer households (stops buddy-farming), or <= 3 against admin-seeded backlog jobs
+                        // so Day-1 onboarding (`verify --max-jobs=3`) earns the full 3 credits to open PR #1.
+                        let author_is_admin = c.one(
+                            "SELECT 1 AS x FROM humans WHERE household = ? AND role = 'admin' LIMIT 1",
+                            &[s(author_hh)],
+                        ).await?.is_some();
+                        let pair_cap: i64 = if author_is_admin { 3 } else { 2 };
+                        let pair_count = c.one(
+                            "SELECT COUNT(*) AS k FROM pairwise_credits WHERE author_household = ? AND verifier_household = ? AND created_at > ?",
+                            &[s(author_hh), s(hh), n(week_ago)],
+                        ).await?.and_then(|r| r["k"].as_i64()).unwrap_or(0);
+                        if pair_count < pair_cap {
+                            let recorded = c.exec_changes(
+                                "INSERT OR IGNORE INTO pairwise_credits (author_household, verifier_household, job_id, created_at) VALUES (?, ?, ?, ?)",
+                                &[s(author_hh), s(hh), s(id), n(c.now)],
+                            ).await?;
+                            if recorded == 1 {
+                                c.exec(
+                                    "INSERT INTO household_wallets (household, credits, updated_at) VALUES (?, 1, ?) \
+                                     ON CONFLICT (household) DO UPDATE SET credits = credits + 1, updated_at = excluded.updated_at",
+                                    &[s(hh), n(c.now)],
+                                ).await?;
+                            }
+                        }
+                    }
+                }
+                // Dissenting slash (-2 credits): only when consensus is >= 3 households OR >= 2 including an oidc_ci check on the same platform.
+                for d_hh in &verdict.dissenting {
+                    let d_plat = checks.iter().rev().find(|ch| &ch.household == d_hh).map(|ch| ch.platform.as_str()).unwrap_or("");
+                    let same_plat_oidc = !d_plat.is_empty() && checks.iter().any(|ch| {
+                        verdict.agreeing.contains(&ch.household) && ch.attestation_kind == "oidc_ci" && ch.platform == d_plat
+                    });
+                    if verdict.agreeing.len() >= 3 || (verdict.agreeing.len() >= 2 && same_plat_oidc) {
+                        c.exec(
+                            "UPDATE household_wallets SET credits = MAX(0, credits - 2), updated_at = ? WHERE household = ?",
+                            &[n(c.now), s(d_hh)],
+                        ).await?;
+                    }
+                }
+                // A version listed before its checks (merged by override) gets its reference readings
+                // now, and its author the points held back at the merge.
+                if let Some(p) = c.one("SELECT * FROM prs WHERE id = ? AND state = 'merged'", &[num(&j["pr_id"])]).await? {
+                    author_points(c, &p, p["base_version"].is_null()).await?;
+                }
+                c.exec("UPDATE versions SET reference = ? WHERE pr_id = ? AND name = ? AND version = ?", &[s(&v["reference"].to_string()), num(&j["pr_id"]), s(j["name"].as_str().unwrap_or("")), s(j["version"].as_str().unwrap_or(""))]).await?;
+            } else if state == "failed" {
+                // Failed known answers slash author's household wallet by 5 credits (clamped at 0).
+                c.exec(
+                    "UPDATE household_wallets SET credits = MAX(0, credits - 5), updated_at = ? WHERE household = ?",
+                    &[n(c.now), s(author_hh)],
+                ).await?;
+                if let Some(p) = c.one("SELECT author FROM prs WHERE id = ?", &[num(&j["pr_id"])]).await? {
+                    if let Some(author) = p["author"].as_str() {
+                        c.ledger(author, -5, &format!("failed known answers for {} {}", j["name"].as_str().unwrap_or(""), j["version"].as_str().unwrap_or("")), &format!("job:{id}")).await?;
+                    }
+                }
             }
-            c.exec("UPDATE versions SET reference = ? WHERE pr_id = ? AND name = ? AND version = ?", &[s(&v["reference"].to_string()), num(&j["pr_id"]), s(j["name"].as_str().unwrap_or("")), s(j["version"].as_str().unwrap_or(""))]).await?;
+            c.event(&format!("check.{state}"), &a.name, json!({"job": id, "pr_id": j["pr_id"], "instrument": j["name"], "version": j["version"], "dissenting": verdict.dissenting, "platforms": verdict.platforms})).await?;
         }
-        c.event(&format!("check.{state}"), &a.name, json!({"job": id, "pr_id": j["pr_id"], "instrument": j["name"], "version": j["version"], "dissenting": verdict.dissenting})).await?;
     } else if j["state"] == "open" {
-        c.exec("UPDATE jobs SET verdict = ? WHERE id = ?", &[s(&v.to_string()), s(id)]).await?;
+        c.exec("UPDATE jobs SET verdict = ? WHERE id = ? AND state = 'open'", &[s(&v.to_string()), s(id)]).await?;
     }
     Response::from_json(&v)
 }

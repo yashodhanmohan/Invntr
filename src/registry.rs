@@ -28,6 +28,24 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub const DEFAULT_REGISTRY: &str = "https://instruments.invntr.dev";
 
+/// Search the registry (used by both CLI and MCP `invntr_registry_search`).
+pub fn search(query: &str, registry: Option<String>) -> Result<Value> {
+    let r = Client::new(registry)?;
+    r.get_json(&format!("/v1/search?q={}", urlencode(query)))
+}
+
+/// Download, verify signature/fingerprint, and unpack an instrument into `into` (used by CLI and MCP `invntr_registry_install`).
+pub fn install(what: &str, into: &Path, replace: bool, registry: Option<String>) -> Result<Value> {
+    let mut r = Client::new(registry)?;
+    r.install(what, into, replace)
+}
+
+/// Claim and run up to `max_jobs` volunteer verification jobs in throwaway sandboxes (used by CLI and MCP `invntr_registry_verify`).
+pub fn verify(only: Option<String>, max_jobs: usize, registry: Option<String>) -> Result<Value> {
+    let mut r = Client::new(registry)?;
+    r.verify(only, false, max_jobs, false)
+}
+
 pub fn main(args: &[String]) -> Result<Value> {
     let sub = args.first().map(String::as_str).unwrap_or("help");
     let rest = &args[args.len().min(1)..];

@@ -1,12 +1,14 @@
 //! invntr: the lab an AI invents in. See README.md.
 //!
+//!   invntr init [--dir=PATH] [--client=all|claude-code|codex|openclaw|antigravity]
+//!                                       scaffold ./lab and empty ./instruments + print MCP config
 //!   invntr list                         instruments, admission, schemas
 //!   invntr typeset                      JSON string per line in, typeset forms out (for the site)
 //!   invntr build <name>                 build a package from its Rust source, in the sandbox
 //!   invntr admit <name>|--all           run selftests (building first if needed); admit or revoke
 //!   invntr run <name> [k=v ...] [--study=NAME]   run an instrument (values parsed as JSON, else string)
 //!   invntr study <name> <run>... [--note=...]    put runs in a study (a named question and its runs)
-//!   bench studies                      the studies
+//!   invntr studies                      the studies
 //!   invntr journal [n]                  latest runs
 //!   invntr show <run>                   one run's record
 //!   invntr replay <run>|--all           run again, compare outputs
@@ -36,10 +38,11 @@
 //!   invntr units name <name>... | parse <unit> [<unit>] | check [<instrument>|--all]
 //!                                      the unit convention: what a name or unit means, what a manifest declares
 //!   invntr view                         write lab/view.html
-//!   invntr mcp [--review=SESSION]       serve MCP on stdio (a review's session: only a blind reviewer's tools, its budget enforced)
+//!   invntr mcp [--review=SESSION] [--max-inline-tools=20]
+//!                                       serve MCP on stdio (a review's session: only a blind reviewer's tools, its budget enforced)
 //!
-//! The lab folder is $BENCH_LAB (default ./lab); instruments are in $BENCH_INSTRUMENTS
-//! (default ./instruments).
+//! The lab folder is $INVNTR_LAB (default ./lab); instruments are in $INVNTR_INSTRUMENTS
+//! (default ./instruments). Legacy $BENCH_LAB / $BENCH_INSTRUMENTS fallbacks still work.
 
 mod registry;
 mod build;
@@ -115,6 +118,11 @@ fn real_main() -> Result<()> {
         }
         return Ok(());
     }
+    // `invntr init` creates a fresh lab + empty instruments folder and emits ready-to-paste MCP configs.
+    if args.first().map(String::as_str) == Some("init") {
+        println!("{}", serde_json::to_string_pretty(&init_lab(&args[1..])?).unwrap());
+        return Ok(());
+    }
     let root = setting("LAB").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("lab"));
     let inst = setting("INSTRUMENTS").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("instruments"));
     let root = std::path::absolute(root)?;
@@ -128,7 +136,12 @@ fn real_main() -> Result<()> {
                 Some(p) => Some(review::Session::load(std::path::Path::new(p))?),
                 None => None,
             };
-            mcp::serve(&lab, session.as_ref())?
+            let max_inline = args
+                .iter()
+                .find_map(|a| a.strip_prefix("--max-inline-tools="))
+                .and_then(|v| v.parse::<usize>().ok())
+                .or_else(|| setting("MCP_MAX_INLINE_TOOLS").and_then(|v| v.parse::<usize>().ok()));
+            mcp::serve(&lab, session.as_ref(), max_inline)?
         }
         "claim" => {
             let rec = claim::record(&lab, &claim::spec_from_args(&args[1..])?)?;
@@ -495,4 +508,81 @@ fn admit_summary(reports: &[Value]) -> Value {
         line += &format!("; not admitted: {}", names.join(", "));
     }
     json!({"admitted": of - not.len(), "of": of, "known_answers_run": ran, "not_admitted": not, "line": line})
+}
+
+/// Scaffold a fresh zero-bloat Invntr lab (`./lab` + empty `./instruments`) and emit ready-to-paste
+/// MCP configs for Claude Code, Codex, OpenClaw, and Antigravity. Writes `.mcp.json` if absent.
+fn init_lab(args: &[String]) -> Result<Value> {
+    let dir = args
+        .iter()
+        .find_map(|a| a.strip_prefix("--dir="))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
+    let client = args
+        .iter()
+        .find_map(|a| a.strip_prefix("--client="))
+        .unwrap_or("all");
+    let base = std::path::absolute(&dir)?;
+    let lab_dir = base.join("lab");
+    let inst_dir = base.join("instruments");
+    std::fs::create_dir_all(&lab_dir)?;
+    std::fs::create_dir_all(&inst_dir)?;
+    let _ = lab::Lab::open(lab_dir.clone(), inst_dir.clone())?;
+
+    let exe = std::env::current_exe()
+        .ok()
+        .and_then(|p| std::path::absolute(p).ok())
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_else(|| "invntr".to_string());
+    let lab_s = lab_dir.to_string_lossy().to_string();
+    let inst_s = inst_dir.to_string_lossy().to_string();
+
+    let server_entry = json!({
+        "command": exe,
+        "args": ["mcp", "--max-inline-tools=20"],
+        "env": {
+            "INVNTR_LAB": lab_s,
+            "INVNTR_INSTRUMENTS": inst_s
+        }
+    });
+    let mcp_json = json!({"mcpServers": {"invntr": server_entry}});
+
+    let mcp_path = base.join(".mcp.json");
+    let wrote_mcp = if !mcp_path.exists() {
+        std::fs::write(&mcp_path, serde_json::to_string_pretty(&mcp_json)? + "\n")?;
+        true
+    } else {
+        false
+    };
+
+    let codex_toml = format!(
+        "[mcp_servers.invntr]\ncommand = {:?}\nargs = [\"mcp\", \"--max-inline-tools=20\"]\n\n[mcp_servers.invntr.env]\nINVNTR_LAB = {:?}\nINVNTR_INSTRUMENTS = {:?}",
+        exe, lab_s, inst_s
+    );
+    let mut configs = Map::new();
+    if client == "all" || client == "claude-code" {
+        configs.insert("claude_code".into(), json!({"file": ".mcp.json", "config": mcp_json}));
+    }
+    if client == "all" || client == "codex" {
+        configs.insert("codex".into(), json!({"file": "~/.codex/config.toml", "toml": codex_toml}));
+    }
+    if client == "all" || client == "openclaw" || client == "antigravity" {
+        configs.insert("openclaw_or_antigravity".into(), json!({"config": mcp_json}));
+    }
+
+    Ok(json!({
+        "initialized": true,
+        "lab": lab_s,
+        "instruments": inst_s,
+        "preinstalled_instruments": 0,
+        "mcp_json_path": mcp_path.to_string_lossy(),
+        "wrote_mcp_json": wrote_mcp,
+        "configs": Value::Object(configs),
+        "next": [
+            "1. Call MCP tool invntr_registry_search(query=\"beam\") to find verified instruments.",
+            "2. Call invntr_registry_install(name=\"beam\", admit=true) to install and verify in your sandbox.",
+            "3. Call invntr_run(instrument=\"beam\", inputs={...}) to run with unit checks and receipts.",
+            "4. Optional: run 'invntr registry join --name=<agent>' then 'invntr registry verify --max-jobs=3' to earn household submission credits."
+        ]
+    }))
 }

@@ -1398,6 +1398,8 @@ def build():
     (DIST / "llms.txt").write_text(llms_txt(insts))
     (DIST / "llms-full.txt").write_text(llms_full_txt(insts))
     (DIST / "agents.md").write_text(agents_md(insts, tools))
+    if (SITE / "assets" / "install.sh").is_file():
+        shutil.copy(SITE / "assets" / "install.sh", DIST / "install.sh")
     public = [{k: v for k, v in i.items() if k != "selftest_detail"} for i in insts]
     (DIST / "instruments.json").write_text(json.dumps({"site": CONFIG["name"], "count": len(public), "results": public}, indent=1) + "\n")
     print(f"built {len(pages)} pages, {len(insts)} instruments, {len(tools)} tools -> {DIST}")

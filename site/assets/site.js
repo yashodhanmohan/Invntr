@@ -75,7 +75,7 @@
     var inputs = Array.prototype.slice.call(b.querySelectorAll("input[data-arg]"));
     var cli = b.querySelector(".cli-out"), mcp = b.querySelector(".mcp-out");
     var update = function () {
-      var parts = ["bench run " + name], args = {};
+      var parts = ["invntr run " + name], args = {};
       inputs.forEach(function (i) {
         var k = i.getAttribute("data-arg"), v = i.value.trim();
         if (v === "") return;
