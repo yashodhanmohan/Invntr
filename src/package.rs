@@ -124,6 +124,13 @@ pub fn export(inst_dir: &Path, packs: &Path, out: &Path) -> Result<Value> {
             copy(&dir.join(&rel), &to)?;
             copied += 1;
         }
+        if let Some(src_lic) = resolve_license_file(c) {
+            let dst_lic = at.join("LICENSE");
+            if !dst_lic.exists() {
+                copy(&src_lic, &dst_lic)?;
+                copied += 1;
+            }
+        }
     }
 
     // The lock file: the workspace's, trimmed by cargo to what this package uses.
@@ -272,6 +279,20 @@ fn local_deps(c: &Crate) -> Result<Vec<PathBuf>> {
     Ok(out)
 }
 
+fn resolve_license_file(c: &Crate) -> Option<PathBuf> {
+    let pkg = c.doc.get("package")?.as_table_like()?;
+    let item = pkg.get("license-file")?;
+    if item.get("workspace").and_then(Item::as_bool) == Some(true) {
+        let (root_dir, root_doc) = c.root.as_ref()?;
+        let rel = root_doc.get("workspace")?.get("package")?.get("license-file")?.as_str()?;
+        let p = root_dir.join(rel);
+        return p.is_file().then_some(p);
+    }
+    let rel = item.as_str()?;
+    let p = c.dir.join(rel);
+    p.is_file().then_some(p)
+}
+
 /// The crate's Cargo.toml as the package carries it.
 fn rewrite(c: &Crate, is_owner: bool, owner: &Owner, rel_to: &dyn Fn(&Path) -> PathBuf) -> Result<DocumentMut> {
     let mut doc = c.doc.clone();
@@ -281,8 +302,16 @@ fn rewrite(c: &Crate, is_owner: bool, owner: &Owner, rel_to: &dyn Fn(&Path) -> P
         let keys: Vec<String> = pkg.iter().map(|(k, _)| k.to_string()).collect();
         for k in keys {
             let inherited = pkg.get(&k).and_then(|v| v.get("workspace")).and_then(Item::as_bool) == Some(true);
-            if matches!(k.as_str(), "workspace" | "readme" | "license-file") {
+            if matches!(k.as_str(), "workspace" | "readme") {
                 pkg.remove(&k);
+                continue;
+            }
+            if k == "license-file" {
+                if resolve_license_file(c).is_some() {
+                    pkg.insert("license-file", value("LICENSE"));
+                } else {
+                    pkg.remove(&k);
+                }
                 continue;
             }
             if inherited {

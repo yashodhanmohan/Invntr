@@ -86,6 +86,10 @@ fn main() {
 
 fn real_main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if matches!(args.first().map(String::as_str), Some("--version" | "-V" | "version")) {
+        println!("invntr {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
     // The registry needs no lab: answer it before one is opened (and created).
     if args.first().map(String::as_str) == Some("registry") {
         println!("{}", serde_json::to_string_pretty(&registry::main(&args[1..])?).unwrap());
