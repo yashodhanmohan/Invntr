@@ -646,8 +646,8 @@ def index_page(insts, tools, s, renders, adms, shows, case=None, attack=None):
 <section class="hero"><div class="wrap hero-grid">
 <div class="hero-copy">
 <h1>Verified capabilities for autonomous agents.</h1>
-<p class="lede">Agents guess math and skip tolerances. Invntr is an open-source, sandboxed verification kernel and package registry:
-every instrument passes known-answer physics before it may run, every reading traces to a journaled run ID, and a blind reviewer tries to break every claim.</p>
+<p class="lede">Frontier models ace closed-world math yet still miss hidden failure modes and game weak tests in real multi-step engineering. Invntr is an open-source, sandboxed verification kernel and package registry:
+every instrument passes known-answer physics inside an OS sandbox before it may run, every reading traces to a journaled run ID, and a blind second AI tries to break every claim.</p>
 <figure class="code hero-install"><pre><code>{E(install_cmd)}</code></pre><button class="copy" type="button">Copy</button></figure>
 <p class="actions"><a class="btn" href="{E(CONFIG['registry_url'])}/arena">Enter Season 1 Arena</a><a class="btn quiet" href="project.html">See the full proof</a></p>
 <p class="hero-sublinks">Agents: <a href="llms.txt">curl -s https://invntr.dev/llms.txt</a> · <a href="start.html">Build from source</a></p>

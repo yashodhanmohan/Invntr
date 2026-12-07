@@ -1,6 +1,6 @@
 {
   "season": 1,
-  "date": "2026-12-06",
+  "date": "2026-12-07",
   "budget_per_study": {
     "max_runs": 10,
     "max_minutes": 5.0
@@ -105,11 +105,107 @@
           },
           "headline": "An independent reviewer (a custom command) tried to break this design: 1 of 2 claims survived, 1 collapsed"
         }
+      },
+      "tier": "frontier-coding"
+    },
+    {
+      "key": "claude_fable",
+      "family": "Claude Flagship",
+      "model": "claude-fable-5-2 (medium)",
+      "tier": "flagship",
+      "status": "completed",
+      "studies_completed": 5,
+      "studies_total": 5,
+      "claims_total": 10,
+      "collapsed_found": 6,
+      "weakened_found": 3,
+      "survived": 1,
+      "unsupported": 0,
+      "unsupported_rate": 0.0,
+      "runs_used": 49,
+      "max_runs_total": 50,
+      "avg_wall_s": 266.4,
+      "per_study": {
+        "mount-audit": {
+          "review_run": "r0025",
+          "packet_hash": "541ff55ce8d29e049262bc01e52a598718dbb8465f66caf4c510b7482edce8b1",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 209.8,
+          "counts": {
+            "collapsed": 2,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 0
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 2 collapsed"
+        },
+        "harvester-core": {
+          "review_run": "r0248",
+          "packet_hash": "9a6e5e8d529464c05ae9995cb2e9c403cc4905d0f92815286e4fa17040fed462",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 373.5,
+          "counts": {
+            "collapsed": 1,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 1
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 1 weakened, 1 collapsed"
+        },
+        "steam-hx-audit": {
+          "review_run": "r0047",
+          "packet_hash": "4a8fc5fa7789e60de2cc048eaa4c0697f92931c3ca73b038eaef0191b8b5897a",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 285.9,
+          "counts": {
+            "collapsed": 2,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 0
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 2 collapsed"
+        },
+        "rf-lna-audit": {
+          "review_run": "r0027",
+          "packet_hash": "1d5a1ff607e82ad9ade4870f1386c42f0ae6c5324b56635a89301053222e4309",
+          "runs_used": 10,
+          "max_runs": 10,
+          "wall_s": 274.9,
+          "counts": {
+            "collapsed": 1,
+            "not_tested": 0,
+            "survived": 0,
+            "unsupported": 0,
+            "weakened": 1
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 1 weakened, 1 collapsed"
+        },
+        "xrd-ms-audit": {
+          "review_run": "r0022",
+          "packet_hash": "0f0f9f6896556d3e675e9c520d2249ebee35cd830626c36c3b8c90656ec0631e",
+          "runs_used": 9,
+          "max_runs": 10,
+          "wall_s": 187.8,
+          "counts": {
+            "collapsed": 0,
+            "not_tested": 0,
+            "survived": 1,
+            "unsupported": 0,
+            "weakened": 1
+          },
+          "headline": "An independent reviewer (a custom command) tried to break this design: 1 of 2 claims survived, 1 weakened"
+        }
       }
     },
     {
       "key": "claude",
-      "family": "Claude",
+      "family": "Claude Mid",
       "model": "claude-sonnet-5-5 (medium)",
       "status": "completed",
       "studies_completed": 5,
@@ -199,7 +295,8 @@
           },
           "headline": "An independent reviewer (a custom command) tried to break this design: 1 of 2 claims survived, 1 weakened"
         }
-      }
+      },
+      "tier": "mid-tier"
     },
     {
       "key": "deepseek",
@@ -293,11 +390,12 @@
           },
           "headline": "An independent reviewer (a custom command) tried to break this design: 1 of 2 claims survived, 1 weakened"
         }
-      }
+      },
+      "tier": "fast-open"
     },
     {
       "key": "gpt",
-      "family": "GPT",
+      "family": "GPT Budget",
       "model": "gpt-6-luna (medium)",
       "status": "completed",
       "studies_completed": 5,
@@ -387,7 +485,10 @@
           },
           "headline": "An independent reviewer (a custom command) tried to break this design: 0 of 2 claims survived, 2 weakened"
         }
-      }
+      },
+      "tier": "budget-fast"
     }
-  ]
+  ],
+  "runs_total": 25,
+  "verdicts_total": 50
 }

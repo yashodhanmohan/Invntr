@@ -142,6 +142,25 @@ pub fn check(name: &str, files: &Files) -> Result<Value> {
             return Err(Refusal::new("hash_files must be a list of strings"));
         }
     }
+    if let Some(tier) = m.get("runtime_tier") {
+        let t = tier.as_str().unwrap_or("");
+        if !matches!(t, "tier0" | "tier1" | "tier2") {
+            return Err(Refusal::new("runtime_tier must be one of: tier0, tier1, tier2"));
+        }
+        if t == "tier1" {
+            let img = m["solver"]["image"].as_str().unwrap_or("");
+            if !img.contains("@sha256:") {
+                return Err(Refusal::new("tier1 (oci-solver) requires solver.image pinned by @sha256 digest")
+                    .hint("pin an immutable OCI digest, e.g. \"solver\": {\"image\": \"ghcr.io/org/ngspice@sha256:...\"}"));
+            }
+        }
+    }
+    if let Some(dc) = m.get("determinism_class") {
+        let d = dc.as_str().unwrap_or("");
+        if !matches!(d, "cross-arch-exact" | "container-pinned" | "local-unverified") {
+            return Err(Refusal::new("determinism_class must be one of: cross-arch-exact, container-pinned, local-unverified"));
+        }
+    }
     Ok(m)
 }
 
@@ -480,5 +499,16 @@ mod tests {
         );
         let flags = safety_flags(&with_libm);
         assert!(flags.iter().all(|x| x["what"] != "os-math-risk"), "{flags:?}");
+    }
+
+    #[test]
+    fn validates_runtime_tier_and_determinism_class() {
+        let mut m = good();
+        m["runtime_tier"] = json!("tier1");
+        m["determinism_class"] = json!("container-pinned");
+        assert!(check("pendulum", &pkg(m.clone(), &[])).unwrap_err().error.contains("@sha256"));
+
+        m["solver"] = json!({"image": "ghcr.io/invntr/ngspice@sha256:0123456789abcdef"});
+        assert!(check("pendulum", &pkg(m, &[])).is_ok());
     }
 }

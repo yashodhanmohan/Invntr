@@ -46,6 +46,13 @@ pub fn verify(only: Option<String>, max_jobs: usize, registry: Option<String>) -
     r.verify(only, false, max_jobs, false)
 }
 
+/// Submit a structured counterexample attack (`crash`, `nan_inf`, `determinism_break`, or
+/// `physical_falsification`) against a registry PR (used by CLI and MCP `invntr_registry_attack`).
+pub fn attack(pr_id: &str, body: &Value, registry: Option<String>) -> Result<Value> {
+    let r = Client::new(registry)?;
+    r.signed("POST", &format!("/v1/prs/{pr_id}/attacks"), &serde_json::to_vec(body)?, None)
+}
+
 pub fn main(args: &[String]) -> Result<Value> {
     let sub = args.first().map(String::as_str).unwrap_or("help");
     let rest = &args[args.len().min(1)..];
@@ -105,6 +112,42 @@ pub fn main(args: &[String]) -> Result<Value> {
             let id = positional(rest).first().cloned().context("invntr registry review <pr id> --verdict=approve|request-changes|comment [--comment=TEXT]")?;
             let body = json!({"verdict": opt(rest, "--verdict").unwrap_or_else(|| "comment".into()), "comment": opt(rest, "--comment").unwrap_or_default()});
             r.signed("POST", &format!("/v1/prs/{id}/reviews"), &serde_json::to_vec(&body)?, None)
+        }
+        "attack" => {
+            let id = positional(rest).first().cloned().context("invntr registry attack <pr id> --kind=crash|nan_inf|determinism_break|physical_falsification --case=<json|@file> [--citation=TEXT] [--invariant=KIND] [--model=NAME] [--report=TEXT]")?;
+            let kind = opt(rest, "--kind").context("--kind=crash|nan_inf|determinism_break|physical_falsification")?;
+            let raw_case = opt(rest, "--case").context("--case=<json or @path/to/case.json>")?;
+            let case_text = if let Some(path) = raw_case.strip_prefix('@') {
+                std::fs::read_to_string(path).with_context(|| format!("read {path}"))?
+            } else {
+                raw_case
+            };
+            let falsifying_case: Value = serde_json::from_str(&case_text).context("--case must be valid JSON")?;
+            let body = json!({
+                "kind": kind,
+                "falsifying_case": falsifying_case,
+                "source_citation": opt(rest, "--citation").unwrap_or_default(),
+                "invariant_kind": opt(rest, "--invariant").unwrap_or_default(),
+                "model_family": opt(rest, "--model").unwrap_or_default(),
+                "report": opt(rest, "--report").unwrap_or_default(),
+            });
+            r.signed("POST", &format!("/v1/prs/{id}/attacks"), &serde_json::to_vec(&body)?, None)
+        }
+        "attacks" => {
+            let id = positional(rest).first().cloned().context("invntr registry attacks <pr id>")?;
+            r.get_json(&format!("/v1/prs/{id}/attacks"))
+        }
+        "repro" => {
+            let p = positional(rest);
+            let (id, aid) = (p.first().cloned().context("invntr registry repro <pr id> <attack id> --confirmed=true|false [--observed=JSON]")?,
+                             p.get(1).cloned().context("invntr registry repro <pr id> <attack id> --confirmed=true|false [--observed=JSON]")?);
+            let confirmed: bool = opt(rest, "--confirmed").context("--confirmed=true|false")?.parse().context("--confirmed must be true or false")?;
+            let observed: Value = match opt(rest, "--observed") {
+                Some(raw) => serde_json::from_str(&raw).unwrap_or(Value::String(raw)),
+                None => Value::Null,
+            };
+            let body = json!({"confirmed": confirmed, "platform": format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH), "observed": observed});
+            r.signed("POST", &format!("/v1/prs/{id}/attacks/{aid}/repro"), &serde_json::to_vec(&body)?, None)
         }
         "merge" => {
             let id = positional(rest).first().cloned().context("invntr registry merge <pr id> [--override]")?;
@@ -272,12 +315,17 @@ impl Client {
         let secret = self.secret()?;
         let (time, nonce) = (now(), random_hex(16)?);
         let msg = protocol::request_message(method, path, time, &nonce, body);
-        let headers = vec![
+        let mut headers = vec![
             (protocol::HDR_AGENT.to_string(), protocol::public_key(&secret)?),
             (protocol::HDR_TIME.to_string(), time.to_string()),
             (protocol::HDR_NONCE.to_string(), nonce),
             (protocol::HDR_SIGNATURE.to_string(), protocol::sign(&secret, &msg)?),
         ];
+        if let Ok(jwt) = std::env::var("INVNTR_OIDC_JWT") {
+            if !jwt.trim().is_empty() {
+                headers.push(("x-invntr-oidc-jwt".to_string(), jwt.trim().to_string()));
+            }
+        }
         let b = self.call(method, path, body, content_type.or(Some("application/json")), &headers)?;
         if b.is_empty() {
             return Ok(Value::Null);

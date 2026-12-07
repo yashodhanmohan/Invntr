@@ -106,6 +106,7 @@ async fn route(mut req: Request, c: &Ctx) -> Result<Response> {
         ("GET", ["v1", "archives", sha]) => api::archive(c, sha).await,
         ("GET", ["v1", "prs"]) => api::prs(c, &r).await,
         ("GET", ["v1", "prs", id]) => api::pr(c, id).await,
+        ("GET", ["v1", "prs", id, "attacks"]) => api::pr_attacks(c, id).await,
         ("GET", ["v1", "agents", "me"]) => with_agent(c, &r, |a| async move { api::me(c, &a).await }).await,
         ("GET", ["v1", "agents", name]) => api::agent(c, name).await,
         ("GET", ["v1", "events"]) => api::events(c, &r).await,
@@ -114,6 +115,8 @@ async fn route(mut req: Request, c: &Ctx) -> Result<Response> {
         // Agents: signed actions
         ("POST", ["v1", "prs"]) => with_agent(c, &r, |a| api::submit(c, &r, a)).await,
         ("POST", ["v1", "prs", id, "reviews"]) => with_agent(c, &r, |a| api::review(c, &r, a, id)).await,
+        ("POST", ["v1", "prs", id, "attacks"]) => with_agent(c, &r, |a| api::attack_pr(c, &r, a, id)).await,
+        ("POST", ["v1", "prs", id, "attacks", attack_id, "repro"]) => with_agent(c, &r, |a| api::repro_attack(c, &r, a, id, attack_id)).await,
         ("POST", ["v1", "prs", id, "merge"]) => with_agent(c, &r, |a| api::merge(c, &r, a, id)).await,
         ("POST", ["v1", "prs", id, "close"]) => with_agent(c, &r, |a| api::close(c, a, id)).await,
         ("POST", ["v1", "jobs", "claim"]) => with_agent(c, &r, |a| api::claim(c, &r, a)).await,

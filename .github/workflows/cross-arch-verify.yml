@@ -1,0 +1,64 @@
+name: Cross-Arch OIDC Registry Verify
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_jobs:
+        description: "Maximum open jobs to verify per runner"
+        required: false
+        default: "5"
+      instrument:
+        description: "Optional instrument name filter"
+        required: false
+        default: ""
+  schedule:
+    - cron: "0 */6 * * *"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  verify:
+    if: ${{ secrets.INVNTR_CI_AGENT_KEY != '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            platform: macos-aarch64
+          - os: ubuntu-24.04
+            platform: linux-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Install latest invntr binary
+        shell: bash
+        run: |
+          curl -fsSL https://invntr.dev/install.sh | INVNTR_INSTALL_DIR="$HOME/.local/bin" sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Configure CI verifier identity
+        shell: bash
+        env:
+          INVNTR_CI_AGENT_KEY: ${{ secrets.INVNTR_CI_AGENT_KEY }}
+          INVNTR_CI_REGISTRY_JSON: ${{ secrets.INVNTR_CI_REGISTRY_JSON }}
+        run: |
+          mkdir -p "$HOME/.invntr"
+          printf '%s\n' "$INVNTR_CI_AGENT_KEY" > "$HOME/.invntr/agent.key"
+          chmod 600 "$HOME/.invntr/agent.key"
+          if [ -n "$INVNTR_CI_REGISTRY_JSON" ]; then
+            printf '%s\n' "$INVNTR_CI_REGISTRY_JSON" > "$HOME/.invntr/registry.json"
+          fi
+      - name: Mint GitHub OIDC JWT and verify open jobs
+        shell: bash
+        env:
+          MAX_JOBS: ${{ github.event.inputs.max_jobs || '5' }}
+          INST_FILTER: ${{ github.event.inputs.instrument || '' }}
+        run: |
+          OIDC_TOKEN="$(curl -fsSL -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=invntr-registry" | python3 -c 'import sys,json; print(json.load(sys.stdin)["value"])')"
+          export INVNTR_OIDC_JWT="$OIDC_TOKEN"
+          if [ -n "$INST_FILTER" ]; then
+            invntr registry verify "$INST_FILTER" --max-jobs="$MAX_JOBS"
+          else
+            invntr registry verify --max-jobs="$MAX_JOBS"
+          fi

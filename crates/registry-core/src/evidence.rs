@@ -266,6 +266,60 @@ pub fn check_vote(vote: &str, reason: &str, attestation: &Check, manifest: &Valu
     Ok(reason)
 }
 
+/// Kinds of reproducible counterexample attacks accepted against a PR.
+pub const ATTACK_KINDS: &[&str] = &["crash", "nan_inf", "determinism_break", "physical_falsification"];
+
+/// Validated counterexample submission for `POST /v1/prs/{id}/attacks`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AttackSpec {
+    pub kind: String,
+    pub falsifying_case: Value,
+    pub invariant_kind: String,
+    pub source_citation: String,
+    pub model_family: String,
+    pub report: String,
+}
+
+/// Validate a structured PR attack payload before persisting it.
+pub fn validate_attack(v: &Value) -> crate::Result<AttackSpec> {
+    let kind = v["kind"].as_str().unwrap_or("").trim();
+    if !ATTACK_KINDS.contains(&kind) {
+        return Err(crate::Refusal::new(format!("attack kind must be one of: {}", ATTACK_KINDS.join(", ")))
+            .hint("use 'crash', 'nan_inf', 'determinism_break', or 'physical_falsification'"));
+    }
+    let case = v.get("falsifying_case").or_else(|| v.get("case")).cloned().unwrap_or(Value::Null);
+    if !case.is_object() || !case["inputs"].is_object() {
+        return Err(crate::Refusal::new("falsifying_case must be an object with an 'inputs' object")
+            .hint("pass falsifying_case: {inputs: {...}, expect: {...}} in selftest format"));
+    }
+    let source_citation = v["source_citation"].as_str().unwrap_or("").trim().to_string();
+    let invariant_kind = v["invariant_kind"].as_str().unwrap_or("").trim().to_string();
+    if kind == "physical_falsification" {
+        if !case["expect"].as_object().is_some_and(|e| !e.is_empty()) {
+            return Err(crate::Refusal::new("physical_falsification requires a non-empty falsifying_case.expect object")
+                .hint("give the expected physical readings/bounds in selftest expect format so two households can reproduce the failure"));
+        }
+        if source_citation.len() < 4 {
+            return Err(crate::Refusal::new("physical_falsification requires a source_citation (NIST/ASME/textbook/paper reference)")
+                .hint("cite the authoritative benchmark or physical conservation law violated by the instrument"));
+        }
+    }
+    let model_family = v["model_family"].as_str().unwrap_or("").trim().chars().take(64).collect();
+    let report = v["report"].as_str().unwrap_or("").trim().chars().take(8000).collect();
+    Ok(AttackSpec { kind: kind.into(), falsifying_case: case, invariant_kind, source_citation, model_family, report })
+}
+
+/// True when a new manifest's `selftest` includes a case whose `inputs` matches a falsifying case's `inputs`
+/// (used to auto-clear `disputed-physics` holds and auto-award the attacker when the author folds the test in).
+pub fn selftest_folds_case(manifest: &Value, falsifying_case: &Value) -> bool {
+    let Some(target_inputs) = falsifying_case.get("inputs").and_then(Value::as_object) else { return false };
+    manifest["selftest"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|c| c.get("inputs").and_then(Value::as_object).is_some_and(|ins| ins == target_inputs))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -413,5 +467,29 @@ mod tests {
         let v = quorum(&j, &[c1, c2, c3]);
         assert_eq!(v.state, State::Verified);
         assert_eq!(v.platforms, vec!["linux-x86_64", "macos-aarch64"]);
+    }
+
+    #[test]
+    fn validates_pr_attacks_and_detects_folded_selftest() {
+        let bad = json!({"kind": "physical_falsification", "falsifying_case": {"inputs": {"x": 1.0}}});
+        assert!(validate_attack(&bad).is_err());
+
+        let good = json!({
+            "kind": "physical_falsification",
+            "falsifying_case": {
+                "name": "NIST silicon 111 peak",
+                "inputs": {"a": 5.431},
+                "expect": {"two_theta_deg": {"value": 28.44, "rel_tol": 0.01}}
+            },
+            "invariant_kind": "nist_reference",
+            "source_citation": "NIST SRM 640f Silicon powder standard"
+        });
+        let spec = validate_attack(&good).unwrap();
+        assert_eq!(spec.kind, "physical_falsification");
+
+        let manifest = json!({"selftest": [{"name": "folded", "inputs": {"a": 5.431}, "expect": {"two_theta_deg": {"value": 28.44, "rel_tol": 0.01}}}]});
+        assert!(selftest_folds_case(&manifest, &spec.falsifying_case));
+        let other = json!({"selftest": [{"name": "other", "inputs": {"a": 4.0}, "expect": {"two_theta_deg": {"value": 30.0, "rel_tol": 0.01}}}]});
+        assert!(!selftest_folds_case(&other, &spec.falsifying_case));
     }
 }

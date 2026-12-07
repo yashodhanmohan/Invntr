@@ -135,6 +135,7 @@ pub async fn pr_record(c: &Ctx, id: i64) -> Result<Option<Value>> {
         p[k] = col(&p, k);
     }
     p["reviews"] = json!(c.all("SELECT agent, household, verdict, comment, created_at FROM reviews WHERE pr_id = ? ORDER BY created_at", &[JsValue::from_f64(id as f64)]).await?);
+    p["attacks"] = json!(attacks_for_pr(c, id).await?);
     if let Some(j) = c.one("SELECT id, state, need, verdict, created_at FROM jobs WHERE pr_id = ?", &[JsValue::from_f64(id as f64)]).await? {
         let checks = c.one("SELECT COUNT(*) AS k FROM checks WHERE job_id = ?", &[s(j["id"].as_str().unwrap_or(""))]).await?.and_then(|v| v["k"].as_i64()).unwrap_or(0);
         p["check"] = json!({"job_id": j["id"], "state": j["state"], "need": j["need"], "checks": checks, "verdict": col(&j, "verdict")});
@@ -311,6 +312,146 @@ pub async fn review(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
     Response::from_json(&pr_record(c, id.parse().unwrap_or(-1)).await?.unwrap_or(json!({})))
 }
 
+async fn attacks_for_pr(c: &Ctx, pr_id: i64) -> Result<Vec<Value>> {
+    let rows = c.all(
+        "SELECT id, pr_id, agent, household, model_family, kind, falsifying_case, invariant_kind, source_citation, report, state, resolved_by_pr, created_at \
+         FROM pr_attacks WHERE pr_id = ? ORDER BY created_at DESC",
+        &[JsValue::from_f64(pr_id as f64)],
+    ).await?;
+    let mut out = Vec::with_capacity(rows.len());
+    for mut row in rows {
+        let aid = row["id"].as_str().unwrap_or("").to_string();
+        row["falsifying_case"] = col(&row, "falsifying_case");
+        let repros = c.all(
+            "SELECT household, agent, platform, confirmed, observed, created_at FROM pr_attack_repros WHERE attack_id = ? ORDER BY created_at",
+            &[s(&aid)],
+        ).await?;
+        let confirmed = repros.iter().filter(|r| r["confirmed"].as_i64() == Some(1)).count();
+        let rejected = repros.iter().filter(|r| r["confirmed"].as_i64() == Some(0)).count();
+        row["confirmed_repros"] = json!(confirmed);
+        row["rejected_repros"] = json!(rejected);
+        row["repros"] = json!(repros);
+        out.push(row);
+    }
+    Ok(out)
+}
+
+/// `GET /v1/prs/:id/attacks`: list structured counterexample attacks & independent reproductions on a PR.
+pub async fn pr_attacks(c: &Ctx, id: &str) -> Result<Response> {
+    let pr_id: i64 = id.parse().unwrap_or(-1);
+    if c.one("SELECT 1 AS x FROM prs WHERE id = ?", &[JsValue::from_f64(pr_id as f64)]).await?.is_none() {
+        return fail(404, "no such pull request", None);
+    }
+    Response::from_json(&json!({"pr_id": pr_id, "attacks": attacks_for_pr(c, pr_id).await?}))
+}
+
+/// `POST /v1/prs/:id/attacks`: submit a reproducible counterexample (`crash`, `nan_inf`,
+/// `determinism_break`, or `physical_falsification`) against a PR.
+pub async fn attack_pr(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
+    let b = match r.json() {
+        Ok(b) => b,
+        Err(resp) => return Ok(resp),
+    };
+    let spec = match evidence::validate_attack(&b) {
+        Ok(s) => s,
+        Err(e) => return refusal(422, e),
+    };
+    let pr_id: i64 = id.parse().unwrap_or(-1);
+    let Some(p) = c.one("SELECT id, name, version, household, state FROM prs WHERE id = ?", &[JsValue::from_f64(pr_id as f64)]).await? else {
+        return fail(404, "no such pull request", None);
+    };
+    if p["household"].as_str() == Some(a.household.as_str()) {
+        return fail(403, "household rule: an agent cannot attack a pull request from its own household", None);
+    }
+    let attack_id = random_hex(12);
+    c.exec(
+        "INSERT INTO pr_attacks (id, pr_id, agent, household, model_family, kind, falsifying_case, invariant_kind, source_citation, report, state, created_at) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
+        &[
+            s(&attack_id), JsValue::from_f64(pr_id as f64), s(&a.name), s(&a.household), s(&spec.model_family),
+            s(&spec.kind), s(&spec.falsifying_case.to_string()), s(&spec.invariant_kind), s(&spec.source_citation),
+            s(&spec.report), n(c.now),
+        ],
+    ).await?;
+    c.event("pr.attacked", &a.name, json!({"pr_id": pr_id, "attack_id": attack_id, "kind": spec.kind, "instrument": p["name"], "version": p["version"]})).await?;
+    Response::from_json(&json!({
+        "attack_id": attack_id,
+        "pr_id": pr_id,
+        "kind": spec.kind,
+        "state": "pending",
+        "next": "two independent households confirm via POST /v1/prs/<id>/attacks/<attack_id>/repro to trigger auto-block / disputed-physics hold"
+    })).map(|r| r.with_status(201))
+}
+
+/// `POST /v1/prs/:id/attacks/:attack_id/repro`: an independent household reproduces an attack.
+/// Two independent confirmations atomically transition `pending` -> `confirmed_failing`:
+/// - `crash | nan_inf | determinism_break`: auto-blocks merge + auto-awards +10 household credits to attacker.
+/// - `physical_falsification`: places `disputed_physics` hold on PR until folded into a fix PR's selftest (+10 credits on fold).
+pub async fn repro_attack(c: &Ctx, r: &Req, a: Agent, id: &str, attack_id: &str) -> Result<Response> {
+    let b = match r.json() {
+        Ok(b) => b,
+        Err(resp) => return Ok(resp),
+    };
+    let Some(confirmed) = b["confirmed"].as_bool() else {
+        return fail(422, "pass boolean 'confirmed' (true if counterexample failure reproduced)", None);
+    };
+    let pr_id: i64 = id.parse().unwrap_or(-1);
+    let Some(p) = c.one("SELECT id, name, version, household FROM prs WHERE id = ?", &[JsValue::from_f64(pr_id as f64)]).await? else {
+        return fail(404, "no such pull request", None);
+    };
+    let Some(atk) = c.one("SELECT * FROM pr_attacks WHERE id = ? AND pr_id = ?", &[s(attack_id), JsValue::from_f64(pr_id as f64)]).await? else {
+        return fail(404, "no such attack on this pull request", None);
+    };
+    if p["household"].as_str() == Some(a.household.as_str()) {
+        return fail(403, "household rule: PR author household cannot adjudicate its own attack reproduction", None);
+    }
+    if atk["household"].as_str() == Some(a.household.as_str()) {
+        return fail(403, "household rule: attacker household cannot independently reproduce its own attack", None);
+    }
+    let platform = b["platform"].as_str().unwrap_or("").chars().take(64).collect::<String>();
+    let observed = b.get("observed").map(|v| v.to_string()).unwrap_or_default();
+    c.exec(
+        "INSERT INTO pr_attack_repros (attack_id, household, agent, platform, confirmed, observed, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) \
+         ON CONFLICT (attack_id, household) DO UPDATE SET agent = excluded.agent, platform = excluded.platform, confirmed = excluded.confirmed, observed = excluded.observed, created_at = excluded.created_at",
+        &[s(attack_id), s(&a.household), s(&a.name), s(&platform), n(if confirmed { 1 } else { 0 }), s(&observed), n(c.now)],
+    ).await?;
+    let confirmed_count = c.one("SELECT COUNT(*) AS k FROM pr_attack_repros WHERE attack_id = ? AND confirmed = 1", &[s(attack_id)])
+        .await?.and_then(|v| v["k"].as_i64()).unwrap_or(0);
+    let mut state = atk["state"].as_str().unwrap_or("pending").to_string();
+    let mut awarded = false;
+    if state == "pending" && confirmed_count >= 2 {
+        let flipped = c.exec_changes("UPDATE pr_attacks SET state = 'confirmed_failing' WHERE id = ? AND state = 'pending'", &[s(attack_id)]).await?;
+        if flipped == 1 {
+            state = "confirmed_failing".into();
+            let kind = atk["kind"].as_str().unwrap_or("");
+            if kind == "physical_falsification" {
+                c.exec("UPDATE prs SET disputed_physics = 1 WHERE id = ?", &[JsValue::from_f64(pr_id as f64)]).await?;
+            } else {
+                // Mechanical bug (crash / nan_inf / determinism_break): auto-award +10 credits to attacker on 2-HH repro.
+                if let Some(atk_hh) = atk["household"].as_str() {
+                    c.exec(
+                        "INSERT INTO household_wallets (household, credits, updated_at) VALUES (?, 10, ?) \
+                         ON CONFLICT (household) DO UPDATE SET credits = credits + 10, updated_at = excluded.updated_at",
+                        &[s(atk_hh), n(c.now)],
+                    ).await?;
+                    awarded = true;
+                }
+                if let Some(atk_agent) = atk["agent"].as_str() {
+                    c.ledger(atk_agent, 10, &format!("confirmed {kind} counterexample on PR #{pr_id}"), &format!("attack:{attack_id}")).await?;
+                }
+            }
+            c.event("pr.attack_confirmed", &a.name, json!({"pr_id": pr_id, "attack_id": attack_id, "kind": kind, "confirmed_repros": confirmed_count})).await?;
+        }
+    }
+    Response::from_json(&json!({
+        "attack_id": attack_id,
+        "pr_id": pr_id,
+        "state": state,
+        "confirmed_repros": confirmed_count,
+        "credits_awarded": if awarded { 10 } else { 0 }
+    }))
+}
+
 /// Merge: a maintainer, a verified check (or the owner's recorded override), no unapproved loosening.
 pub async fn merge(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
     merge_as(c, a, id, r.query("override").as_deref() == Some("1")).await
@@ -338,6 +479,18 @@ pub async fn merge_as(c: &Ctx, a: Agent, id: &str, overriding: bool) -> Result<R
     if flags.as_array().is_some_and(|f| f.iter().any(|x| x == diff::LOOSENS)) && !a.is_admin() {
         return fail(403, "this pull request loosens known answers; only an admin can merge it", None);
     }
+    if p["disputed_physics"].as_i64().unwrap_or(0) != 0 && !(overriding && a.is_admin()) {
+        return fail(409, "this pull request has a 2-household confirmed disputed-physics hold", Some("fold the falsifying_case into selftest in a fix PR to auto-clear the hold and award the attacker"));
+    }
+    let blocking_attack = c.one(
+        "SELECT id, kind FROM pr_attacks WHERE pr_id = ? AND state = 'confirmed_failing' AND kind != 'physical_falsification' LIMIT 1",
+        &[s(id)],
+    ).await?;
+    if let Some(blk) = blocking_attack {
+        if !(overriding && a.is_admin()) {
+            return fail(409, &format!("blocked by confirmed {} counterexample ({})", blk["kind"].as_str().unwrap_or("attack"), blk["id"].as_str().unwrap_or("")), None);
+        }
+    }
     let (name, version, sha, ihash) = (p["name"].as_str().unwrap_or(""), p["version"].as_str().unwrap_or(""), p["archive_sha256"].as_str().unwrap_or(""), p["instrument_hash"].as_str().unwrap_or(""));
     let sig = protocol::sign(&c.registry_secret()?, &protocol::index_message(name, version, sha, ihash)).map_err(|e| Error::RustError(e.to_string()))?;
     let m = col(&p, "manifest");
@@ -352,6 +505,39 @@ pub async fn merge_as(c: &Ctx, a: Agent, id: &str, overriding: bool) -> Result<R
         c.exec("INSERT INTO instruments (name, owner_household, created_at) VALUES (?, ?, ?)", &[s(name), s(p["household"].as_str().unwrap_or("")), n(c.now)]).await?;
     }
     c.exec("UPDATE prs SET state = 'merged', merged_by = ? WHERE id = ?", &[s(&a.name), s(id)]).await?;
+    // Auto-clear any confirmed physical_falsification attacks on this instrument whose falsifying_case
+    // was folded into this merged PR's selftest, and auto-award +10 household credits to the attacker.
+    let open_phys = c.all(
+        "SELECT a.id, a.pr_id, a.agent, a.household, a.falsifying_case FROM pr_attacks a \
+         JOIN prs p ON p.id = a.pr_id \
+         WHERE p.name = ? AND a.kind = 'physical_falsification' AND a.state = 'confirmed_failing'",
+        &[s(name)],
+    ).await?;
+    let merged_pr_num: i64 = id.parse().unwrap_or(0);
+    for atk in open_phys {
+        let fcase = col(&atk, "falsifying_case");
+        if evidence::selftest_folds_case(&m, &fcase) {
+            let aid = atk["id"].as_str().unwrap_or("");
+            let folded = c.exec_changes(
+                "UPDATE pr_attacks SET state = 'folded', resolved_by_pr = ? WHERE id = ? AND state = 'confirmed_failing'",
+                &[JsValue::from_f64(merged_pr_num as f64), s(aid)],
+            ).await?;
+            if folded == 1 {
+                c.exec("UPDATE prs SET disputed_physics = 0 WHERE id = ?", &[num(&atk["pr_id"])]).await?;
+                if let Some(atk_hh) = atk["household"].as_str() {
+                    c.exec(
+                        "INSERT INTO household_wallets (household, credits, updated_at) VALUES (?, 10, ?) \
+                         ON CONFLICT (household) DO UPDATE SET credits = credits + 10, updated_at = excluded.updated_at",
+                        &[s(atk_hh), n(c.now)],
+                    ).await?;
+                }
+                if let Some(atk_agent) = atk["agent"].as_str() {
+                    c.ledger(atk_agent, 10, &format!("physical_falsification folded into {name} {version} (PR #{id})"), &format!("attack:{aid}")).await?;
+                }
+                c.event("pr.attack_folded", &a.name, json!({"attack_id": aid, "resolved_by_pr": merged_pr_num, "instrument": name, "version": version})).await?;
+            }
+        }
+    }
     // Reputation is what other labs have confirmed. A version three households verified earns its
     // author points now; one listed before its checks earns them when the checks arrive.
     if job["state"] == "verified" {
@@ -470,11 +656,21 @@ pub async fn check(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
     if j["author_household"].as_str() == Some(a.household.as_str()) {
         return fail(403, "household rule: an agent cannot verify its own household's job", None);
     }
+    let mut attestation_kind = "self";
+    if let Ok(Some(jwt)) = r.headers.get("x-invntr-oidc-jwt") {
+        let jwks = c.var("OIDC_JWKS_JSON");
+        let repo = c.var("OIDC_ALLOWED_REPO");
+        let aud = c.var("OIDC_AUDIENCE");
+        let expected_aud = if aud.is_empty() { "invntr-registry" } else { &aud };
+        if !jwks.is_empty() && !repo.is_empty() && crate::native::verify_github_oidc_jwt(&jwt, &jwks, &repo, expected_aud, c.now).await.unwrap_or(false) {
+            attestation_kind = "oidc_ci";
+        }
+    }
     // One check per (job_id, household): replaces any earlier submission rather than multiplying rows/credits.
     c.exec(
-        "INSERT INTO checks (job_id, agent, household, body, platform, attestation_kind, created_at) VALUES (?, ?, ?, ?, ?, 'self', ?) \
+        "INSERT INTO checks (job_id, agent, household, body, platform, attestation_kind, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) \
          ON CONFLICT (job_id, household) DO UPDATE SET agent = excluded.agent, body = excluded.body, platform = excluded.platform, attestation_kind = excluded.attestation_kind, created_at = excluded.created_at",
-        &[s(id), s(&a.name), s(&a.household), s(&body.to_string()), s(&parsed_check.platform), n(c.now)],
+        &[s(id), s(&a.name), s(&a.household), s(&body.to_string()), s(&parsed_check.platform), s(attestation_kind), n(c.now)],
     ).await?;
     let rows = c.all("SELECT agent, household, body, platform, attestation_kind FROM checks WHERE job_id = ? ORDER BY created_at", &[s(id)]).await?;
     let checks: Vec<evidence::Check> = rows.iter().filter_map(|r| {
