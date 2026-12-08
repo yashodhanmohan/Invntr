@@ -153,6 +153,9 @@ def page(path, title, body, desc):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{FONTS}">
 <link rel="stylesheet" href="{up}assets/style.css">
+<link rel="icon" type="image/svg+xml" href="{up}favicon.svg">
+<link rel="icon" href="{up}favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="{up}apple-touch-icon.png">
 <link rel="alternate" type="text/plain" href="{up}llms.txt" title="Guide for AI agents">
 </head>
 <body>
@@ -1472,6 +1475,9 @@ def build():
     (DIST / "agents.md").write_text(agents_md(insts, tools))
     if (SITE / "assets" / "install.sh").is_file():
         shutil.copy(SITE / "assets" / "install.sh", DIST / "install.sh")
+    for icon in ("favicon.svg", "favicon.ico", "apple-touch-icon.png"):
+        if (SITE / "assets" / icon).is_file():
+            shutil.copy(SITE / "assets" / icon, DIST / icon)
     if (SITE / "data" / "arena_eval.json").is_file():
         shutil.copy(SITE / "data" / "arena_eval.json", DIST / "arena-eval.json")
     public = [{k: v for k, v in i.items() if k != "selftest_detail"} for i in insts]

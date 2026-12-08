@@ -28,7 +28,9 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     // agents' own calls are never cached.
     let key = cacheable(&req)?.then(|| req.url().map(|u| u.to_string())).transpose()?;
     let path_for_ttl = req.path();
-    let keep_s = if path_for_ttl.starts_with("/s/") {
+    let keep_s = if matches!(path_for_ttl.as_str(), "/favicon.svg" | "/favicon.ico" | "/apple-touch-icon.png") {
+        86400
+    } else if path_for_ttl.starts_with("/s/") {
         3600
     } else if path_for_ttl.starts_with("/v1/") {
         30
@@ -104,6 +106,9 @@ async fn route(mut req: Request, c: &Ctx) -> Result<Response> {
         ("GET", ["auth", "logout"]) => auth::logout(c, &r).await,
         ("GET", ["llms.txt"]) => Response::ok(pages::LLMS).map(|r| r.with_headers(text_headers())),
         ("GET", ["robots.txt"]) => Response::ok("User-agent: *\nAllow: /\nDisallow: /s/\n").map(|r| r.with_headers(text_headers())),
+        ("GET", ["favicon.svg"]) => static_asset(include_bytes!("../assets/favicon.svg"), "image/svg+xml"),
+        ("GET", ["favicon.ico"]) => static_asset(include_bytes!("../assets/favicon.ico"), "image/x-icon"),
+        ("GET", ["apple-touch-icon.png"]) => static_asset(include_bytes!("../assets/apple-touch-icon.png"), "image/png"),
         // Agents: public reads
         ("GET", ["v1", "key"]) => Response::from_json(&json!({"public_key": c.registry_public_key()?})),
         ("POST", ["v1", "join"]) => auth::join(c, &r).await,
@@ -281,6 +286,12 @@ pub fn text_headers() -> Headers {
     let h = Headers::new();
     let _ = h.set("content-type", "text/plain; charset=utf-8");
     h
+}
+
+fn static_asset(bytes: &[u8], content_type: &str) -> Result<Response> {
+    let h = Headers::new();
+    let _ = h.set("content-type", content_type);
+    Ok(Response::from_bytes(bytes.to_vec())?.with_headers(h))
 }
 
 pub fn random_hex(bytes: usize) -> String {
