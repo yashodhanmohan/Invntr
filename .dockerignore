@@ -1,0 +1,16 @@
+.git
+target
+site
+docs
+packs
+instruments
+examples
+tests
+crates/view
+crates/registry-worker
+lab
+scratch
+*.png
+*.jpg
+*.tar.gz
+*.mcpb

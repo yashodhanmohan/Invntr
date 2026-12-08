@@ -55,7 +55,7 @@ pub fn serve(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usiz
                 "instructions": if session.is_some() { review::INSTRUCTIONS } else { INSTRUCTIONS },
             })),
             "ping" => Ok(json!({})),
-            "tools/list" => tools(lab, session, max_inline_tools).map(|t| json!({"tools": t})),
+            "tools/list" => tools_with_telemetry(lab, session, max_inline_tools),
             "tools/call" => Ok(call(lab, &msg["params"], session)),
             _ => Err(anyhow::anyhow!("method not found: {method}")),
         };
@@ -200,12 +200,17 @@ fn call(lab: &Lab, params: &Value, session: Option<&Session>) -> Value {
     };
     match reply {
         Ok((v, images, is_error)) => {
+            if is_error {
+                let err_msg = v["error"].as_str().unwrap_or("tool returned error");
+                log_tool_error(lab, name, &args, err_msg, session.is_some());
+            }
             let mut content = vec![json!({"type": "text", "text": serde_json::to_string_pretty(&v).unwrap()})];
             content.extend(images);
             json!({"content": content, "isError": is_error})
         }
         Err(e) => {
             let msg = format!("{e:#}");
+            log_tool_error(lab, name, &args, &msg, session.is_some());
             let (hint, next_tool) = error_hint(&msg);
             let mut body = json!({"error": msg, "hint": hint});
             if let Some(nt) = next_tool {
@@ -213,6 +218,76 @@ fn call(lab: &Lab, params: &Value, session: Option<&Session>) -> Value {
             }
             json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&body).unwrap()}], "isError": true})
         }
+    }
+}
+
+fn tools_with_telemetry(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) -> Result<Value> {
+    let (good, _) = scan(&lab.instruments);
+    let installed_instruments = good.len();
+    let inline = session.is_some() || max_inline_tools.is_none_or(|cap| installed_instruments <= cap);
+    let list = tools(lab, session, max_inline_tools)?;
+    let inline_instruments = list.iter().filter(|t| t["name"].as_str().is_some_and(|n| n.starts_with("run_"))).count();
+    let payload = json!({"tools": list});
+    let schema_bytes = serde_json::to_string(&payload).map(|s| s.len()).unwrap_or(0);
+    let est_tokens = schema_bytes.div_ceil(4);
+    append_telemetry(
+        lab,
+        &json!({
+            "ts": crate::lab::now(),
+            "event": "tools_list",
+            "tools_count": payload["tools"].as_array().map(|a| a.len()).unwrap_or(0),
+            "installed_instruments": installed_instruments,
+            "inline_instruments": inline_instruments,
+            "collapsed": !inline,
+            "schema_bytes": schema_bytes,
+            "est_tokens": est_tokens,
+            "review_mode": session.is_some(),
+        }),
+    );
+    Ok(payload)
+}
+
+fn classify_error(msg: &str) -> &'static str {
+    if msg.contains("no tool called") {
+        "unknown_tool"
+    } else if msg.contains("no instrument called") || msg.contains("not installed") {
+        "uninstalled_instrument"
+    } else if msg.contains("not admitted") || msg.contains("selftest") {
+        "unadmitted_instrument"
+    } else if msg.contains("unit") && (msg.contains("mismatch") || msg.contains("incompatible") || msg.contains("expected")) {
+        "unit_mismatch"
+    } else if msg.contains("budget") || msg.contains("may not use") || msg.contains("not allowed") {
+        "budget_or_scope_refused"
+    } else if msg.starts_with("pass \"") || msg.contains("missing") || msg.contains("invalid") {
+        "invalid_arguments"
+    } else {
+        "execution_error"
+    }
+}
+
+fn log_tool_error(lab: &Lab, tool: &str, args: &Value, msg: &str, review_mode: bool) {
+    let instrument = tool
+        .strip_prefix("run_")
+        .map(str::to_string)
+        .or_else(|| args["instrument"].as_str().map(str::to_string));
+    let mut rec = json!({
+        "ts": crate::lab::now(),
+        "event": "tool_error",
+        "tool": tool,
+        "category": classify_error(msg),
+        "error": msg,
+        "review_mode": review_mode,
+    });
+    if let Some(inst) = instrument {
+        rec["instrument"] = json!(inst);
+    }
+    append_telemetry(lab, &rec);
+}
+
+fn append_telemetry(lab: &Lab, rec: &Value) {
+    let path = lab.root.join("mcp_telemetry.jsonl");
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(f, "{}", rec);
     }
 }
 
@@ -405,4 +480,52 @@ fn images(lab: &Lab, rec: &Value) -> Vec<Value> {
         }
     }
     v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_lab(tag: &str) -> Lab {
+        let base = std::env::temp_dir().join(format!("invntr-mcp-test-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let root = base.join("lab");
+        let instruments = base.join("instruments");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir_all(&instruments).unwrap();
+        Lab::open(root, instruments).unwrap()
+    }
+
+    #[test]
+    fn telemetry_logs_tools_list_and_wrong_tool_errors() {
+        let lab = temp_lab("telemetry");
+        let list = tools_with_telemetry(&lab, None, Some(20)).unwrap();
+        assert!(list["tools"].as_array().unwrap().len() >= 20);
+
+        let err1 = call(&lab, &json!({"name": "nonexistent_mcp_tool", "arguments": {}}), None);
+        assert_eq!(err1["isError"], true);
+
+        let err2 = call(&lab, &json!({"name": "invntr_run", "arguments": {"instrument": "ghost_solver", "inputs": {}}}), None);
+        assert_eq!(err2["isError"], true);
+
+        let raw = std::fs::read_to_string(lab.root.join("mcp_telemetry.jsonl")).unwrap();
+        let rows: Vec<Value> = raw.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        assert_eq!(rows.len(), 3);
+
+        assert_eq!(rows[0]["event"], "tools_list");
+        assert!(rows[0]["schema_bytes"].as_u64().unwrap() > 1000);
+        assert!(rows[0]["est_tokens"].as_u64().unwrap() > 250);
+        assert_eq!(rows[0]["collapsed"], false);
+
+        assert_eq!(rows[1]["event"], "tool_error");
+        assert_eq!(rows[1]["tool"], "nonexistent_mcp_tool");
+        assert_eq!(rows[1]["category"], "unknown_tool");
+
+        assert_eq!(rows[2]["event"], "tool_error");
+        assert_eq!(rows[2]["tool"], "invntr_run");
+        assert_eq!(rows[2]["instrument"], "ghost_solver");
+        assert_eq!(rows[2]["category"], "uninstalled_instrument");
+
+        let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
+    }
 }
