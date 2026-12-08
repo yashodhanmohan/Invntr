@@ -1,6 +1,6 @@
 # Invntr
 
-**Anti-hackable verification and blind AI peer review for science & engineering (Rust · MIT / Apache-2.0).**
+**Sandboxed, tamper-evident verification and blind AI peer review for science & engineering (Rust · MIT / Apache-2.0).**
 
 Frontier models now ace closed-world math benchmarks yet still miss hidden modeling assumptions and take shortcuts in real multi-step engineering. **Invntr** gives your AI agent (Claude Code, Codex, OpenClaw, or any MCP client) a sandboxed, unit-checked engineering lab on your own machine — plus a **blind second AI** locked in a separate sandbox whose only job is to try to break your design claims, with every cited number checked mechanically against an append-only run log.
 
