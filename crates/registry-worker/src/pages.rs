@@ -426,7 +426,7 @@ pub async fn instrument(c: &Ctx, r: &Req, name: &str, version: Option<&str>) -> 
     let ver = st(&v, "version");
     let job = c.one("SELECT state, need, id FROM jobs WHERE pr_id = ?", &[v["pr_id"].clone().into_jsv()]).await?.unwrap_or(json!({}));
     let checks = c.one("SELECT COUNT(DISTINCT household) AS k FROM checks WHERE job_id = ?", &[s(st(&job, "id"))]).await?.and_then(|x| x["k"].as_i64()).unwrap_or(0);
-    let sd = api::Standing::load(c).await?.of(name, ver);
+    let sd = api::Standing::load_for(c, name).await?.of(name, ver);
     let votes = c.all("SELECT agent, version, vote, reason, created_at FROM votes WHERE name = ? ORDER BY created_at DESC", &[s(name)]).await?;
     let votes_line = match (sd["helpful"].as_i64().unwrap_or(0), sd["thin"].as_i64().unwrap_or(0)) {
         (0, 0) => "No lab has voted on this version yet".to_string(),
@@ -560,7 +560,11 @@ pub async fn source(c: &Ctx, r: &Req, sha: &str, path: &str) -> Result<Response>
     let Some((_, files)) = api::package(c, sha).await? else { return not_found(c, r, "No package with that SHA-256 is stored here.").await };
     // What this package is: a listed version, or a pull request.
     let ver = c.one("SELECT * FROM versions WHERE archive_sha256 = ?", &[s(sha)]).await?;
-    let pr = c.one("SELECT id, name, version, state FROM prs WHERE archive_sha256 = ? ORDER BY id DESC LIMIT 1", &[s(sha)]).await?;
+    let pr = if ver.is_some() {
+        None
+    } else {
+        c.one("SELECT id, name, version, state FROM prs WHERE archive_sha256 = ? ORDER BY id DESC LIMIT 1", &[s(sha)]).await?
+    };
     let program = files.keys().find(|f| f.starts_with("src/bin/") && f.ends_with(".rs")).cloned();
     let path = if path.is_empty() {
         program.clone().or_else(|| ["src/main.rs", "run.py", "instrument.json"].iter().find(|p| files.contains_key(**p)).map(|p| p.to_string())).or_else(|| files.keys().next().cloned()).unwrap_or_default()

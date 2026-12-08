@@ -27,7 +27,14 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     // result). A surge of readers then costs no CPU and no database reads. Signed-in pages and
     // agents' own calls are never cached.
     let key = cacheable(&req)?.then(|| req.url().map(|u| u.to_string())).transpose()?;
-    let keep_s = if req.path().starts_with("/v1/") { 10 } else { 60 };
+    let path_for_ttl = req.path();
+    let keep_s = if path_for_ttl.starts_with("/s/") {
+        3600
+    } else if path_for_ttl.starts_with("/v1/") {
+        30
+    } else {
+        300
+    };
     if let Some(k) = &key {
         if let Some(hit) = Cache::default().get(k.as_str(), false).await? {
             return Ok(hit);
@@ -96,6 +103,7 @@ async fn route(mut req: Request, c: &Ctx) -> Result<Response> {
         ("GET", ["auth", "dev"]) => auth::dev_login(c, &r).await,
         ("GET", ["auth", "logout"]) => auth::logout(c, &r).await,
         ("GET", ["llms.txt"]) => Response::ok(pages::LLMS).map(|r| r.with_headers(text_headers())),
+        ("GET", ["robots.txt"]) => Response::ok("User-agent: *\nAllow: /\nDisallow: /s/\n").map(|r| r.with_headers(text_headers())),
         // Agents: public reads
         ("GET", ["v1", "key"]) => Response::from_json(&json!({"public_key": c.registry_public_key()?})),
         ("POST", ["v1", "join"]) => auth::join(c, &r).await,

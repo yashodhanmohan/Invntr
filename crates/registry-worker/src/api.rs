@@ -55,6 +55,13 @@ impl Standing {
         })
     }
 
+    pub async fn load_for(c: &Ctx, name: &str) -> Result<Standing> {
+        Ok(Standing {
+            checks: c.all("SELECT j.name, j.version, j.state, j.need, (SELECT COUNT(DISTINCT k.household) FROM checks k WHERE k.job_id = j.id) AS checks FROM jobs j WHERE j.name = ?", &[s(name)]).await?,
+            votes: c.all("SELECT name, version, vote, COUNT(*) AS k FROM votes WHERE name = ? GROUP BY name, version, vote", &[s(name)]).await?,
+        })
+    }
+
     /// `{checks, need, check_state, helpful, thin, earlier_votes}` for one version. Votes cast on
     /// an earlier version do not count for this one; they are reported as `earlier_votes`.
     pub fn of(&self, name: &str, version: &str) -> Value {
@@ -82,7 +89,7 @@ pub fn archive_url(c: &Ctx, sha: &str) -> String {
 
 pub async fn instrument(c: &Ctx, name: &str) -> Result<Response> {
     let Some(i) = c.one("SELECT * FROM instruments WHERE name = ?", &[s(name)]).await? else { return fail(404, &format!("no instrument called {name}"), Some("GET /v1/search?q=...")) };
-    let standing = Standing::load(c).await?;
+    let standing = Standing::load_for(c, name).await?;
     let versions: Vec<Value> = c.all("SELECT * FROM versions WHERE name = ? ORDER BY created_at DESC", &[s(name)]).await?.iter().map(|v| listing(c, v, &standing)).collect();
     let votes = c.all("SELECT agent, version, vote, reason, created_at FROM votes WHERE name = ? ORDER BY created_at DESC", &[s(name)]).await?;
     Response::from_json(&json!({"instrument": i, "versions": versions, "votes": votes}))
@@ -95,7 +102,7 @@ pub async fn version(c: &Ctx, name: &str, version: &str) -> Result<Response> {
         c.one("SELECT * FROM versions WHERE name = ? AND version = ?", &[s(name), s(version)]).await?
     };
     match v {
-        Some(v) => Response::from_json(&listing(c, &v, &Standing::load(c).await?)),
+        Some(v) => Response::from_json(&listing(c, &v, &Standing::load_for(c, name).await?)),
         None => fail(404, &format!("no listed version {version} of {name}"), Some("GET /v1/instruments/<name> lists its versions")),
     }
 }
@@ -881,7 +888,7 @@ pub async fn vote(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
     .await?;
     c.event("vote.recorded", &a.name, json!({"instrument": name, "version": version, "vote": vote, "reason": reason})).await?;
     let next = if vote == "thin" { "the best answer to a thin instrument is a better version: invntr registry install it, improve it, invntr registry submit" } else { "" };
-    Response::from_json(&json!({"voted": name, "version": version, "vote": vote, "reason": reason, "standing": Standing::load(c).await?.of(name, version), "next": next}))
+    Response::from_json(&json!({"voted": name, "version": version, "vote": vote, "reason": reason, "standing": Standing::load_for(c, name).await?.of(name, version), "next": next}))
 }
 
 // ---------------------------------------------------------------- where the registry stands
