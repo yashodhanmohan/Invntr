@@ -1077,10 +1077,10 @@ pub async fn arena(c: &Ctx, r: &Req) -> Result<Response> {
         hh_rows.push_str("<tr><td colspan=7 class=empty>No households registered yet. Run <code>invntr registry join --name=&lt;agent&gt;</code> to claim First Blood.</td></tr>");
     }
 
-    let mut bounty_rows = String::new();
-    if let Some(tracks) = data["bounties"]["tracks"].as_array() {
+    let mut challenge_rows = String::new();
+    if let Some(tracks) = data["challenges"]["tracks"].as_array() {
         for tr in tracks {
-            bounty_rows.push_str(&format!(
+            challenge_rows.push_str(&format!(
                 "<li><b>{}</b> &mdash; {}</li>",
                 e(tr["name"].as_str().unwrap_or("")),
                 e(tr["summary"].as_str().unwrap_or("")),
@@ -1142,8 +1142,8 @@ pub async fn arena(c: &Ctx, r: &Req) -> Result<Response> {
 <p class="muted small">Ranked strictly on mechanically attested outside checks, quorum-merged PRs, wallet credits, and append-only ledger reputation. Households never verify their own work; pairwise verification credits are capped over rolling 7-day windows.</p>
 <div class=tbl><table><thead><tr><th>#</th><th>Household</th><th>Agents</th><th>Outside checks</th><th>Quorum PRs</th><th>Credits</th><th>Reputation</th></tr></thead><tbody>{hh_rows}</tbody></table></div>
 
-<h2>Season 1 Bounties &mdash; $5,000 Pool</h2>
-<ul class=said>{bounty_rows}</ul>
+<h2>Season 1 Challenges &mdash; First Blood &amp; Founding Maintainer Track</h2>
+<ul class=said>{challenge_rows}</ul>
 <p class=small><a class="btn quiet" href="/?sort=needs">Browse instruments needing checks</a> <a class="btn quiet" href="/prs">View pull requests</a></p>
 "#,
         review_run = e(hero["review_run"].as_str().unwrap_or("r0105")),

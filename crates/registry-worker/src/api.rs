@@ -1095,12 +1095,12 @@ pub async fn arena_data(c: &Ctx) -> Result<Value> {
             "label": "Open Households (Ed25519 Attested)",
             "households": households
         },
-        "bounties": {
-            "pool_usd": 5000,
+        "challenges": {
+            "rewards": "Permanent First Blood & Founding Verifier rank in the public log, CVE-style bug-kill attribution, +10 submission credits, and Maintainer merge track",
             "tracks": [
-                {"name": "Seed Bug Kills", "summary": "Reproducible physics bug, loosened selftest, or cross-arch discrepancy in any of the 110 seed instruments"},
-                {"name": "Pinned Study Collapses", "summary": "Blind invntr review on the 5 pinned studies with 0 unsupported findings and reproducible journal receipts"},
-                {"name": "Clean-Room Solver Bounties", "summary": "10 high-value MIT/Apache-2.0 instruments (including clean-room rna_fold with permissive Turner-free or permissively licensed parameters) passing cross-platform quorum"}
+                {"name": "Seed Bug Kills (Hall of Fame + 10 credits)", "summary": "Reproducible physics bug, loosened selftest, or cross-arch discrepancy in any of the 110 seed instruments (13 bio/chem tools currently have only 1 selftest — prime targets)"},
+                {"name": "Community Eval Spotlight", "summary": "Beat our 5-model baseline on the 5 pinned studies with your own model or agent harness (0 unsupported findings, reproducible journal receipts) to be featured on /arena"},
+                {"name": "Founding Maintainer Track (Clean-Room Solvers)", "summary": "Ship MIT/Apache-2.0 instruments (e.g. clean-room rna_fold, ngspice/calculix/rdkit wrappers) through cross-platform quorum to earn Founding Maintainer governance rights"}
             ]
         }
     }))

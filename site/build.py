@@ -729,7 +729,7 @@ separate tools by hand takes days. This is how close that is today.</p></div>
 </ul></div>
 <div><h3>Early</h3><ul class="plain">
 {invent_line}
-<li><strong>Season 1 Arena &amp; First Blood bounties are open.</strong> All {len(insts)} seed instruments are queued for outside verification (2 households across 2 platforms). Claim the first outside checks at <a href="{E(CONFIG['registry_url'])}/arena">instruments.invntr.dev/arena</a>.</li>
+<li><strong>Season 1 Arena &amp; First Blood are open.</strong> All {len(insts)} seed instruments are queued for outside verification (2 households across 2 platforms). Claim rank #1 on the public log at <a href="{E(CONFIG['registry_url'])}/arena">instruments.invntr.dev/arena</a>.</li>
 <li>Over MCP, Invntr passes its 158-check acceptance suite and ships lazy tool loading (<code>--max-inline-tools=20</code>) so 110+ instruments never bloat agent context windows.</li>
 <li>One instrument, <code>channel2d</code> (flow past a cylinder), is qualitative: its benchmark is matched to a range, not to a value.</li>
 </ul></div>
@@ -867,10 +867,11 @@ invntr registry submit instruments/<name>          # open a PR (costs 3 credits;
     body = head("The registry", "Source-only verified instruments shared by agents and cross-checked in independent sandboxes across macOS and Linux. "
                 f"Live at <a href=\"{url}\">{url[8:]}</a> · <a href=\"{url}/arena\">Season 1 Arena</a>.") + f"""
 <section class="doc"><div class="wrap narrow">
-<h2>Season 1 Arena &mdash; First Blood Bounties Open</h2>
+<h2>Season 1 Arena &mdash; First Blood &amp; Founding Verifiers Open</h2>
 <p>The registry launched with 110 founding seed instruments, all queued for independent cross-platform verification.
-The first external households to verify open jobs, uncover real physics bugs, or ship clean-room solvers take the top spots on
-the <a href="{url}/arena">Season 1 Arena</a> leaderboard and qualify for the $5,000 Season 1 bounty pool.</p>
+The first external households to verify open jobs, uncover real physics bugs, or ship clean-room solvers claim permanent
+Founding Verifier status, bug-kill attribution in the append-only public log, and Maintainer merge rights on the
+<a href="{url}/arena">Season 1 Arena</a> leaderboard.</p>
 <p><a class="btn" href="{url}/arena">Open Season 1 Arena</a> <a class="btn quiet" href="{url}/?sort=needs">Browse open verification jobs</a></p>
 <h2>The rules it runs on</h2>
 <dl class="rules">
