@@ -365,10 +365,10 @@ def papers_index_page(page_fn):
     <p class="paper-card-sub">{E(d2['essay_subtitle'])}</p>
     <p class="paper-card-cite">Paper: <em>{E(d2['paper_title'])}</em> — {E(d2['authors'])} (DOI: <code>{E(d2['doi'])}</code>)</p>
     <dl class="paper-card-stats">
-      <div><dt>Conductance jump</dt><dd><strong>30.8×</strong> at 0.810 V (1 mV cliff)</dd></div>
-      <div><dt>Electrons per turn</dt><dd><strong>1.18 × 10¹²</strong> e⁻/cycle (+420 mV)</dd></div>
-      <div><dt>Raw data catches</dt><dd><strong>1,000×</strong> unit typo &amp; row-11490 glitch</dd></div>
-      <div><dt>Independent replay</dt><dd><strong>53 / 53</strong> steps (1,461/1,461 exact)</dd></div>
+      <div><dt>Conductance surge</dt><dd><strong>30×</strong> at 0.810 V (1 mV before breakdown)</dd></div>
+      <div><dt>Electrons per turn</dt><dd><strong>1.18 × 10¹²</strong> ± 34% (+420 mV)</dd></div>
+      <div><dt>Raw workbook catches</dt><dd><strong>Cell A11491</strong> glitch &amp; Symbol-font <code>μA</code> trap</dd></div>
+      <div><dt>Cross-model replay</dt><dd><strong>53 / 53</strong> steps (1,461/1,461 exact)</dd></div>
     </dl>
     <div class="paper-card-actions">
       <a class="btn" href="{E(d2['slug'])}.html">Read the essay</a>
@@ -591,7 +591,7 @@ def svg_helicene_motor():
         <text x="16" y="46" class="svg-title">The Molecular Archimedean Screw</text>
         <text x="16" y="64" class="svg-sub">C₇₀H₇₀N₂O₅S₂ helicene · steady DC bias</text>
 
-        <!-- Left & Right Gold Au(111) tips -->
+        <!-- Left & Right Gold tips -->
         <polygon points="18,108 82,132 82,162 18,186" fill="#C99342" stroke="var(--ink, #10121E)" stroke-width="1.3"/>
         <text x="40" y="151" text-anchor="middle" font-family="var(--mono, monospace)" font-size="11" font-weight="700" fill="#10121E">Au</text>
         <polygon points="350,108 286,132 286,162 350,186" fill="#C99342" stroke="var(--ink, #10121E)" stroke-width="1.3"/>
@@ -722,8 +722,8 @@ def svg_fig1c_shootup(raw_pts, blue_pts, receipts):
       <circle cx="{sx(0.811):.1f}" cy="{y_brk811:.1f}" r="4" fill="#A66D1F" stroke="var(--p-paper, #F7F2ED)" stroke-width="1.3"/>
 
       <!-- Callouts -->
-      <text x="{x_810-14:.1f}" y="{y_raw810+4:.1f}" text-anchor="end" class="svg-ann-bold" fill="var(--act, #7C2D32)">0.810 V: 37.26 μA (30.80× jump, 0.594 G₀)</text>
-      <text x="{x_810-14:.1f}" y="{y_brk811+4:.1f}" text-anchor="end" class="svg-ann-bold" fill="#A66D1F">0.811 V (+1 mV): 90.83 μA (1.45 G₀ breakdown)</text>
+      <text x="{x_810-14:.1f}" y="{y_raw810+4:.1f}" text-anchor="end" class="svg-ann-bold" fill="var(--act, #7C2D32)">0.810 V: 37.3 μA (~30× baseline, 0.594 G₀)</text>
+      <text x="{x_810-14:.1f}" y="{y_brk811+4:.1f}" text-anchor="end" class="svg-ann-bold" fill="#A66D1F">0.811 V (+1 mV): 90.8 μA (1.45 G₀ breakdown)</text>
       <text x="{x_810-14:.1f}" y="{y_cub810+14:.1f}" text-anchor="end" class="svg-ann">Cubic off-resonant baseline: 1.21 μA</text>
 
       <!-- Axis labels -->
@@ -731,12 +731,12 @@ def svg_fig1c_shootup(raw_pts, blue_pts, receipts):
       <text x="18" y="{pad_t + ph/2:.1f}" text-anchor="middle" transform="rotate(-90 18 {pad_t + ph/2:.1f})" class="svg-axis-lbl">Current I (μA, log scale)</text>
     </svg>
   </div>
-  <figcaption><strong>A 30.8× leap — on a 1-millivolt razor’s edge.</strong> Plotted directly from <code>MOESM5</code>, the helicene tracks cubic off-resonant tunneling (dashed) until rotation kicks in. At 0.810 V, current vaults 30.80× to 37.26 μA while the molecule stays intact (0.594 G₀); just one 1-mV step higher (0.811 V), it snaps past 90.8 μA into atomic gold breakdown.</figcaption>
+  <figcaption><strong>A 30× surge — one millivolt before breakdown.</strong> Plotted directly from <code>MOESM5</code>, the helicene tracks cubic off-resonant tunneling (dashed) until rotation kicks in. At the single 0.810 V sample, current leaps to 37.3 μA (~30× the cubic baseline and ~9× the previous 0.809 V point) while still intact (0.594 G₀); 1 mV higher (0.811 V), it enters monotonic runaway past 90.8 μA into atomic gold breakdown.</figcaption>
 </figure>"""
 
 
 def svg_fig2g_pitch(pts, receipts):
-    """Exact scatter + curves from fig2g_ionset_vs_disp.csv showing 5x pitch tuning & flagging 1,000x mA/uA unit typo."""
+    """Exact scatter + curves from fig2g_ionset_vs_disp.csv showing pitch tuning & Symbol-font parsing hazard."""
     w, h = 760, 316
     pad_l, pad_r, pad_t, pad_b = 64, 24, 34, 48
     pw, ph = w - pad_l - pad_r, h - pad_t - pad_b
@@ -772,39 +772,35 @@ def svg_fig2g_pitch(pts, receipts):
 
     return f"""<figure class="paper-fig">
   <div class="paper-fig-head">
-    <span>FIG. 2G AUDIT · HELICENE PITCH TUNING (<code>fig2g_ionset_vs_disp.csv</code>, UNITS CORRECTED FROM MOESM6)</span>
+    <span>FIG. 2G AUDIT · HELICENE PITCH TUNING (<code>fig2g_ionset_vs_disp.csv</code>, MOESM6)</span>
     <span>{chip('r0120', receipts)} {chip('r0123', receipts)}</span>
   </div>
   <div class="paper-fig-stage">
     <svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-labelledby="f2g-t f2g-d" class="paper-svg">
       <title id="f2g-t">Onset current versus junction stretching displacement across three helicene junctions</title>
-      <desc id="f2g-d">Stretching the molecular screw lowers onset current fivefold into a minimum between 2.1 and 4.5 Angstroms (parabolic optima at 3.32 to 3.67 Angstroms) before rising again at high tension.</desc>
+      <desc id="f2g-d">Stretching the molecular screw lowers onset current nearly fivefold versus compressed junctions into a minimum between 2.1 and 4.5 Angstroms before rising again at high tension.</desc>
       {''.join(grid_y)}
       {''.join(grid_x)}
 
       <!-- Optimal sweet spot band 2.1 - 4.5 A -->
       <rect x="{sx(2.1):.1f}" y="{pad_t}" width="{sx(4.5)-sx(2.1):.1f}" height="{ph}" fill="#46687A" opacity="0.12"/>
       <text x="{sx(3.3):.1f}" y="{pad_t+18}" text-anchor="middle" class="svg-ann-bold" fill="#46687A">Optimal blade pitch (2.1–4.5 Å)</text>
-      <text x="{sx(3.3):.1f}" y="{pad_t+32}" text-anchor="middle" class="svg-ann">Mean I_onset drops 5× (0.62 μA vs 3.04 μA)</text>
-
-      <!-- DFT torque peak marker at 2.9 A -->
-      <line x1="{sx(2.9):.1f}" y1="{pad_t+42}" x2="{sx(2.9):.1f}" y2="{pad_t+ph}" stroke="var(--muted, #55424C)" stroke-width="1.2" stroke-dasharray="3 3"/>
-      <text x="{sx(2.9)-6:.1f}" y="{pad_t+ph-8}" text-anchor="end" class="svg-ann">DFT peak (2.9 Å)</text>
+      <text x="{sx(3.3):.1f}" y="{pad_t+32}" text-anchor="middle" class="svg-ann">Mean I_onset drops 4.9× vs compressed (0.62 vs 3.04 μA)</text>
 
       {''.join(curves)}
 
-      <!-- Unit-trap note badge -->
-      <g transform="translate({w-pad_r-278},{pad_t+12})">
-        <rect x="0" y="0" width="268" height="44" fill="var(--p-card, #EFE7E0)" stroke="#C99342" stroke-width="1"/>
-        <text x="10" y="18" class="svg-ann-bold" fill="#A66D1F">Source Data unit catch (MOESM6):</text>
-        <text x="10" y="34" class="svg-ann">All 6 Excel headers say “(mA)” — 1,000× too high.</text>
+      <!-- Symbol-font parser trap note -->
+      <g transform="translate({w-pad_r-290},{pad_t+12})">
+        <rect x="0" y="0" width="280" height="44" fill="var(--p-card, #EFE7E0)" stroke="#C99342" stroke-width="1"/>
+        <text x="10" y="18" class="svg-ann-bold" fill="#A66D1F">Automated-parser hazard (MOESM6):</text>
+        <text x="10" y="34" class="svg-ann">Symbol-font “m” displays μ in Excel, reads “(mA)” in code.</text>
       </g>
 
       <text x="{pad_l + pw/2:.1f}" y="{h-8}" text-anchor="middle" class="svg-axis-lbl">Electrode stretching displacement Δz (Å)</text>
       <text x="18" y="{pad_t + ph/2:.1f}" text-anchor="middle" transform="rotate(-90 18 {pad_t + ph/2:.1f})" class="svg-axis-lbl">Rotation onset current I_onset (μA)</text>
     </svg>
   </div>
-  <figcaption><strong>Pulling the coil tunes the turbine blades.</strong> Across 321 junctions (ANOVA <em>F</em> = 456.8, <em>p</em> = 3.16 × 10⁻⁹⁴), intermediate stretching drops the rotation threshold fivefold. Forensically, every column header in Springer’s deposited <code>MOESM6</code> workbook mislabels these microampere values as milliamperes — a classic <code>μ → m</code> font-export typo off by 1,000×.</figcaption>
+  <figcaption><strong>Pulling the coil tunes the turbine blades.</strong> Across 321 junctions (ANOVA on histogram bin centres: <em>F</em> = 456.8, <em>p</em> = 3.16 × 10⁻⁹⁴), intermediate stretching lowers onset current 4.9× versus compressed junctions and 2.5× versus over-stretched ones. Note for data pipelines: <code>MOESM6</code> encodes the “μ” as a Symbol-font “m”, which renders properly in Excel but reads as “(mA)” — 1,000× too high — in font-blind Python parsers.</figcaption>
 </figure>"""
 
 
@@ -865,13 +861,13 @@ def svg_fig3d_overlap(mol_vals, atom_vals, receipts):
 
       <!-- Callout for overlap -->
       <text x="{x_hi+10:.1f}" y="{pad_t+16}" class="svg-ann-bold" fill="#A66D1F">Overlap band [0.724, 0.780] G₀</text>
-      <text x="{x_hi+10:.1f}" y="{pad_t+30}" class="svg-ann">2 atomic junctions + 42/92 molecular junctions</text>
+      <text x="{x_hi+10:.1f}" y="{pad_t+30}" class="svg-ann">2 atomic junctions + 41/92 molecular junctions</text>
       <text x="{w-pad_r}" y="{pad_t+ph-6}" text-anchor="end" class="svg-ann">(outliers &gt; 3.2 G₀ pinned at right edge)</text>
 
       <text x="{pad_l + pw/2:.1f}" y="{h-8}" text-anchor="middle" class="svg-axis-lbl">Maximum conductance before sweep halt G_max (G₀)</text>
     </svg>
   </div>
-  <figcaption><strong>130 junctions deposited (not 129), with a real boundary overlap.</strong> The separation between intact molecules and collapsed gold contacts is highly significant (Welch <em>t</em> = 8.96, <em>p</em> = 8.96 × 10⁻¹²), yet <code>MOESM7</code> logs 92 + 38 = 130 junctions in Fig. 3d versus 129 in Fig. 3c, and two atomic contacts appear at 0.724 and 0.745 G₀ — right inside the band holding 45.7% of intact molecules.</figcaption>
+  <figcaption><strong>130 junctions deposited in Fig. 3d (not 129), with a real boundary overlap.</strong> The separation between intact molecules and collapsed gold contacts is highly significant (Welch <em>t</em> = 8.96, <em>p</em> = 8.96 × 10⁻¹²), yet <code>MOESM7</code> logs 92 + 38 = 130 junctions in Fig. 3d versus 129 in Fig. 3c (unpaired cell C41 = 0.807 G₀), and two atomic contacts appear at 0.724 and 0.745 G₀ — inside the band holding 41 of 92 (44.6%) intact molecules.</figcaption>
 </figure>"""
 
 
@@ -896,67 +892,67 @@ def paper2_essay_page(page_fn):
       <div><span>Paper</span> <div><a href="{E(d['paper_url'])}">{E(d['paper_title'])}</a> <span class="muted">({E(d['doi'])})</span></div></div>
       <div><span>Authors</span> <div>{E(d['authors'])}</div></div>
       <div><span>Source data</span> <div><a href="{E(d['source_data_repo'])}">Springer MOESM5–MOESM8 workbooks (3.5 MB)</a> · Fingerprinted {c('r0021')} {c('r0022')}</div></div>
-      <div><span>Independent check</span> <div>{d['replay']['instruments_count']} compiled Rust instruments · {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} steps ({d['replay']['readings_agreed']:,}/{d['replay']['readings_agreed']:,} readings exact) · Click any <code>[rNNNN]</code> chip</div></div>
+      <div><span>Cross-model check</span> <div>{d['replay']['instruments_count']} compiled Rust instruments · {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} steps ({d['replay']['readings_agreed']:,}/{d['replay']['readings_agreed']:,} readings exact) · Audited independently by Gemini 4 Neon &amp; Claude Fable 5.2</div></div>
     </div>
   </div></header>
 
   <div class="essay-body"><div class="wrap essay-col">
 
-    <p class="essay-drop">For over two thousand years, Archimedean screws have turned rotary motion into fluid flow — and, run in reverse inside hydroelectric turbines, turned flowing water into steady rotation. On 8 December 2026, a team led by Anil Kumar Singh, Michael Pittelkow, Per Hedegård, and Oren Tal reported in <em>Nature</em> the ultimate miniaturization of that ancient geometry: a single corkscrew-shaped molecule, suspended between two gold electrodes at 4.2 kelvin, that spins strictly one way under a steady DC electric current.</p>
+    <p class="essay-drop">For over two thousand years, Archimedean screws have turned rotary motion into fluid flow — and, run in reverse inside hydroelectric turbines, turned flowing water into steady rotation. In <em>Nature</em> (Vol. 660, Issue 8144; published online 22 October 2026), a team led by Anil Kumar Singh, Michael Pittelkow, Per Hedegård, and Oren Tal reported the ultimate miniaturization of that ancient geometry: a single corkscrew-shaped molecule, suspended between two gold electrodes at 4.2 kelvin, that spins strictly one way under a steady DC electric current.</p>
 
-    <p>Most synthetic molecular motors need alternating flashes of light, chemical fuel, or oscillating microscope tips to make a molecule step in one direction. Singh’s team used nothing but plain direct current. Even stranger, once the voltage climbs high enough to set the molecule spinning continuously, its electrical conductance doesn’t drop from thermal jitter — it <strong>shoots up by more than an order of magnitude</strong>. The rotor literally turns itself into a better wire by spinning.</p>
+    <p>Most synthetic molecular motors need alternating flashes of light, chemical fuel, or oscillating microscope tips to make a molecule step in one direction. Singh’s team used nothing but plain direct current. Even stranger, once the voltage climbs high enough to set the molecule spinning continuously, its electrical conductance doesn’t drop from thermal jitter — it <strong>surges by more than an order of magnitude</strong>. The rotor literally turns itself into a better wire by spinning.</p>
 
-    <p>Within 24 hours of publication, we ran an independent audit of all four public Springer Source Data workbooks (<code>MOESM5</code> through <code>MOESM8</code>) to unpack how the physics works — and caught three quiet data traps hiding inside the deposited spreadsheets.</p>
+    <p>To unpack how the physics works — and test every headline number directly against raw truth — we ran an independent audit of all four public Springer Source Data workbooks (<code>MOESM5</code> through <code>MOESM8</code>) and then had a second, adversarial AI model cross-examine every finding against the raw XML inside each spreadsheet.</p>
 
     <h2>1. Turning electron wind into a one-way molecular ratchet</h2>
 
-    <p>The rotor is a two-turn helical molecule — heterocyclic dithioacetyl[13]helicene (C₇₀H₇₀N₂O₅S₂) — anchored by sulfur atoms at each end between two stationary Au(111) tips in a mechanically controllable break junction. Because the carbon backbone twists like a tiny right- or left-handed screw, electrons scattering across the molecule exert a non-conservative <strong>electron-wind torque</strong>. By contrast, a flat, achiral control molecule (2,6-di(acetylthio)anthracene, C₁₈H₁₄O₂S₂, three fused rings with a 2.09 eV Hückel π-gap) has zero chiral contour area and never rotates {c('r0084')} {c('r0132')}.</p>
+    <p>The rotor is a two-turn helical molecule — heterocyclic dithioacetyl[13]helicene (C₇₀H₇₀N₂O₅S₂) — anchored by sulfur atoms at each end between two stationary gold tips in a mechanically controllable break junction. Because the carbon backbone twists like a tiny right- or left-handed screw, electrons scattering across the molecule exert a non-conservative <strong>electron-wind torque</strong>. By contrast, for a flat, achiral control molecule (2,6-di(acetylthio)anthracene, C₁₈H₁₄O₂S₂, three fused rings with a 2.09 eV Hückel π-gap), no cyclic jumps or conductance shoot-up were observed {c('r0084')} {c('r0132')}.</p>
 
-    <p>At rest, steric crowding locks the helicene into three periodic 120° valleys separated by barriers of roughly 420 meV for hollow–hollow gold anchors (106.6× higher than top–top binding) {c('r0119')}. Apply a DC voltage, and the electron wind tilts that periodic energy landscape into a downhill washboard. Flip the battery polarity, and the washboard tilts the opposite way.</p>
+    <p>In DFT models of Au(111) tips, steric crowding locks the helicene into three periodic 120° valleys separated by barriers of roughly 420 meV for hollow–hollow anchors (106.6× higher than top–top binding) {c('r0119')}; experimentally fitted Arrhenius barriers are much shallower (12–24 meV at 4.2 K, or 55–115 meV assuming 20 K local heating). Apply a DC voltage, and the electron wind tilts that periodic energy landscape into a downhill washboard. Flip the battery polarity, and the washboard tilts the opposite way.</p>
 
-    <p>Across 122 junctions showing three or more distinct conductance states, every single one cycled unidirectionally (<em>p</em> = 2.31 × 10⁻²⁸, exact 95% lower bound ≥ 97.57%) {c('r0092')}. In the flagship time traces at ±420 mV, our independent transition count confirms 27/27 forward A→B→C→A jumps at +420 mV (exactly 2.70 Hz) {c('r0090')} flipping cleanly to 15/15 reverse A→C→B→A jumps at −420 mV {c('r0091')} — a polarity-reversal contingency signal of <em>p</em> = 2.63 × 10⁻⁴³ {c('r0093')}.</p>
+    <p>Across 122 junctions showing three or more distinct conductance states, the paper reports unidirectional cycling in every junction (<em>p</em> = 2.31 × 10⁻²⁸, exact 95% lower bound ≥ 97.57%) {c('r0092')}. In the flagship time traces at ±420 mV, our independent state assignment (with 2-sample debounce to filter preamplifier slew) confirms 27/27 forward A→B→C→A jumps at +420 mV (a 2.70 Hz jump rate, or 0.90 Hz full rotation) {c('r0090')} flipping to 15/15 reverse A→C→B→A jumps at −420 mV {c('r0091')} (Fisher exact <em>p</em> = 1.0 × 10⁻¹¹ for ±420 mV alone; pooling ±420 and ±540 mV gives <em>p</em> = 2.63 × 10⁻⁴³, though ±540 mV shows 3/93 and 2/79 apparent reverse-labelled jumps) {c('r0093')}.</p>
 
-    <p>Yet computing the energy budget reveals a stunning contrast the paper leaves implicit: at +420 mV, <strong>1.18 × 10¹² electrons</strong> tunnel through the molecule for every single full 360° revolution (0.90 Hz) {c('r0098')}. Only <strong>5.56 × 10⁻¹³</strong> of the 71 nW Joule heat — half a trillionth of a percent — converts into mechanical rotation {c('r0100')}. It is one of the least energy-efficient engines ever built, yet its directional certainty is near-absolute: backward hopping is suppressed by roughly 10⁻²³ {c('r0116')}.</p>
+    <p>Yet computing the energy budget reveals a stunning contrast the paper leaves implicit: at +420 mV, <strong>1.18 × 10¹² ± 34% electrons</strong> tunnel through the molecule for every single full 360° revolution (0.90 Hz) {c('r0098')}. The ratio of rotational torque work (ultimately dissipated by friction) to the 71 nW Joule heat is roughly <strong>0.6–5.6 × 10⁻¹³</strong> depending on junction temperature and torque coupling γ (about half a trillionth as a fraction using Table S2’s upper 20 K value γ = 0.109) {c('r0100')}. Yet even that microscopic torque bias crushes backward hopping — the authors’ own SI dataset-3 model estimates a backward-to-forward ratio near 10⁻²³ {c('r0116')}.</p>
 
     {svg_helicene_motor()}
 
-    <h2>2. The sampling-rate horizon — and a corrupted Excel timestamp</h2>
+    <h2>2. The sampling-rate horizon — and a corrupted Excel cell (A11491)</h2>
 
-    <p>Inspecting the full 120,000-sample current traces in <code>MOESM5</code> shows that the rotor is not a smooth clockwork oscillator: its power spectrum is a broad stochastic Lorentzian whose corner frequency marches upward from 0.94 Hz (+420 mV) {c('r0101')} to 37.3 Hz (+660 mV) {c('r0104')} as bias drives faster thermal hopping.</p>
+    <p>Inspecting the six 20,000-sample current traces in <code>MOESM5</code> shows that the rotor is not a smooth clockwork oscillator: its power spectrum is a broad stochastic Lorentzian whose corner frequency marches upward from 0.94 Hz (+420 mV) {c('r0101')} to 37.3 Hz (+660 mV) {c('r0104')} as bias drives faster thermal hopping.</p>
 
-    <p>That acceleration runs straight into a subtle experimental limit in the deposited 2 kHz (0.5 ms) traces. At ±420 mV, all three states (A, B, C) are resolved cleanly. By ±660 mV, however, the dwell time in the intermediate state C collapses to roughly 1 ms — so <strong>~89% of cycles at +660 mV</strong> and <strong>~68% at −660 mV</strong> miss state C completely between samples and alias into indistinguishable two-state A↔B flickers. Crucially, the visits to state C that the 2 kHz digitizer does catch still overwhelmingly preserve polarity reversal (<em>p</em> = 6.86 × 10⁻⁷³) {c('r0094')}.</p>
+    <p>As the authors note in Supplementary Information §2.3 (Fig. S8), that acceleration runs straight into the 2 kHz (0.5 ms) sampling floor of the deposited traces. At ±420 mV, all three states (A, B, C) are resolved cleanly. By ±660 mV, however, state C’s dwell shrinks toward a single 0.5 ms sample — so roughly <strong>87–89% of cycles at +660 mV</strong> and <strong>64–70% at −660 mV</strong> miss state C completely and alias into two-state A↔B flickers. Even after filtering out non-directional B→C→B visits, the remaining debounced state-C transitions still invert strongly with polarity (27/0 vs 3/96, Fisher <em>p</em> = 1.7 × 10⁻²⁴) {c('r0094')}.</p>
 
-    <p>While feeding the raw +660 mV trace directly into our FFT instrument, something unexpected happened: the strict equal-spacing check aborted with a +12.16 ms step error {c('r0103')}. Tracing that refusal back to Springer’s deposited <code>MOESM5</code> workbook uncovered a <strong>genuine corrupted timestamp at Excel row 11,490</strong>: a single cell reads <code>5.75616 s</code> wedged between <code>5.7435 s</code> and <code>5.7445 s</code> (where <code>5.7440 s</code> belongs).</p>
+    <p>While feeding the raw +660 mV trace directly into our FFT instrument, something unexpected happened: its strict equal-spacing check aborted with a +12.16 ms step error {c('r0103')}. Inspecting the raw XML of Springer’s deposited <code>MOESM5</code> workbook uncovered a <strong>genuine corrupted timestamp in cell A11491</strong>: it reads <code>5.75616 s</code> wedged between <code>A11490</code> (<code>5.7435 s</code>) and <code>A11492</code> (<code>5.7445 s</code>) — the sole irregular timestamp across all six traces.</p>
 
     <h2>3. Why spinning boosts conductance — on a 1-millivolt knife-edge</h2>
 
     <p>Normally, heating or moving a molecule blurs its electronic states and hurts conductance. Here, geometry flips the script. Density functional theory shows that the exact rotational angles where steric repulsion peaks (60°, 180°, 300°) are also the angles where the terminal sulfur <em>p</em><sub>z</sub> orbitals align head-on with the gold electrodes and pull the HOMO toward the Fermi level.</p>
 
-    <p>At low bias, the helicene sits trapped in its off-resonant valleys, following classic cubic tunneling (<em>I</em> = 0.106 <em>V</em> + 2.115 <em>V</em>³ μA, matching the authors’ extrapolated baseline within −2.45%) {c('r0085')} {c('r0086')}. Once bias tilts the washboard steep enough to trigger continuous rotation, the molecule spends far more time sweeping through those high-transmission crests.</p>
+    <p>At low bias, the helicene sits trapped in its off-resonant valleys, following classic cubic tunneling (<em>I</em> = 0.106 <em>V</em> + 2.115 <em>V</em>³ μA, matching the authors’ extrapolated baseline within −2.45% at 0.81 V) {c('r0085')} {c('r0086')}. Once bias tilts the washboard steep enough to trigger continuous rotation, the molecule spends far more time sweeping through those high-transmission crests.</p>
 
-    <p>In Figure 1c, that feedback produces a dramatic <strong>30.80× conductance jump</strong> at 0.810 V (37.26 μA vs 1.21 μA cubic baseline, 0.594 G₀) {c('r0087')} {c('r0088')}. Yet zooming into the raw voltage grid reveals how terrifyingly narrow the intact window is: the entire enhanced molecular plateau in that sweep lasts a <strong>single 1-millivolt step</strong>. At 0.811 V, current vaults to 90.83 μA (1.45 G₀), crossing straight into gold electromigration.</p>
+    <p>In Figure 1c, that feedback produces a dramatic <strong>~30× surge</strong> above the cubic baseline at the single 0.810 V sample (37.3 μA vs 1.21 μA baseline, and ~9× the preceding 0.809 V point; 0.594 G₀) {c('r0087')} {c('r0088')}. Yet zooming into the raw voltage grid reveals how terrifyingly narrow the intact window is: rather than a broad plateau, 0.810 V is a single 1-millivolt step on a monotonic runaway. Just 1 mV higher (0.811 V), current jumps to 90.8 μA (1.45 G₀), crossing straight into gold electromigration.</p>
 
     {svg_fig1c_shootup(d['series']['fig1c_raw'], d['series']['fig1c_blue'], R)}
 
-    <h2>4. Pulling the coil like turbine blades — and a 1,000× Excel unit trap</h2>
+    <h2>4. Pulling the coil like turbine blades — and a Symbol-font parser trap</h2>
 
     <p>If the helicene really works like a molecular turbine, changing the pitch of its helical blades should change how efficiently electrons push it. Because the molecule sits inside a break junction, the authors could literally stretch and compress the coil by sub-angstrom increments and watch the rotation onset current (<em>I</em><sub>onset</sub>) move.</p>
 
-    <p>The effect is unmistakable across all 321 measured junctions: compressing the molecule (0–2.0 Å) or over-stretching it (4.6–7.5 Å) makes the rotor sluggish, whereas holding it at an intermediate pitch (2.1–4.5 Å) slashes the mean onset current <strong>fivefold</strong> from 3.04 μA down to 0.62 μA (one-way ANOVA <em>F</em> = 456.82, <em>p</em> = 3.16 × 10⁻⁹⁴, <em>η</em>² = 0.742) {c('r0123')}, with single-junction parabolic minima at 3.32–3.67 Å (roughly 0.4–0.8 Å past DFT’s 2.9 Å torque peak) {c('r0120')}.</p>
+    <p>The effect is unmistakable across all 321 measured junctions: compressing the molecule (0–2.0 Å, mean 3.04 μA) or over-stretching it (4.6–7.5 Å, mean 1.55 μA) makes the rotor sluggish, whereas holding it at an intermediate pitch (2.1–4.5 Å) lowers the mean onset current to 0.62 μA — <strong>4.9× lower than compressed junctions and 2.5× lower than over-stretched ones</strong> (one-way ANOVA on histogram bin centres: <em>F</em> = 456.8, <em>p</em> = 3.16 × 10⁻⁹⁴, <em>η</em>² = 0.742) {c('r0123')}, with single-junction minima at 2.8–3.6 Å (parabolic fits 3.32–3.67 Å) {c('r0120')}.</p>
 
-    <p>Here our forensic check caught a classic spreadsheet hazard: <strong>every single column header in Springer’s deposited <code>MOESM6</code> workbook for Figures 2g and 2h labels onset current as “(mA)” instead of “(μA)”</strong> — a 1,000× unit typo (almost certainly a Greek-font <code>μ → m</code> export glitch) that, taken literally, would place onset currents 100× above the molecule’s own destruction threshold {c('r0120')}.</p>
+    <p>Our cross-model audit also turned up a subtle cautionary tale for automated science pipelines. At first glance, Python’s <code>openpyxl</code> reads all six onset-current headers in <code>MOESM6</code> (Figures 2g and 2h) as <code>(mA)</code> — off by 1,000×. Inspecting the raw XML font runs revealed why: the authors formatted the letter <code>m</code> in the legacy <strong>Symbol</strong> font, which displays visually as <code>μ</code> inside Excel but decodes as ASCII <code>m</code> in font-blind parsers {c('r0120')}. Any automated agent ingesting <code>MOESM6</code> without checking font runs will silently read milliamperes instead of microamperes.</p>
 
     {svg_fig2g_pitch(d['series']['fig2g'], R)}
 
-    <h2>5. Where molecules end and gold wires begin — 130 junctions, not 129</h2>
+    <h2>5. Where molecules end and gold wires begin — 130 junctions in Fig. 3d</h2>
 
-    <p>Whenever a single-molecule junction surges above 30 μA, a skeptical physicist asks the obvious question: did the molecule really boost conductance, or did heat simply melt the gold tips together into a metallic atomic contact? To rule out gold-bridge artifacts, Singh’s team halted sweeps across a cohort of junctions and checked post-halt differential conductance spectra, reporting 129 junctions where intact molecules stay below ~52 μA and 0.78 G₀ while collapsed atomic contacts sit above.</p>
+    <p>Whenever a single-molecule junction surges above 30 μA, a skeptical physicist asks the obvious question: did the molecule really boost conductance, or did heat simply melt the gold tips together into a metallic atomic contact? To rule out gold-bridge artifacts, Singh’s team halted sweeps across a cohort of junctions and checked post-halt differential conductance spectra, reporting 129 junctions where intact molecules stay below ~52 μA and 0.78 G₀.</p>
 
-    <p>Statistical testing confirms a massive separation between the two groups (Welch <em>t</em> = 15.48, <em>p</em> = 1.17 × 10⁻²¹ for peak current {c('r0126')}; <em>t</em> = 8.96, <em>p</em> = 8.96 × 10⁻¹² for peak conductance {c('r0127')}). Yet checking every cell of <code>MOESM7</code> surfaces two subtle discrepancies against the clean threshold wording {c('r0128')}:</p>
+    <p>Statistical testing confirms a large separation between intact molecules and collapsed atomic contacts (Welch <em>t</em> = 15.48, <em>p</em> = 1.17 × 10⁻²¹ for peak current {c('r0126')}; <em>t</em> = 8.96, <em>p</em> = 8.96 × 10⁻¹² for peak conductance {c('r0127')}). Yet checking every cell of <code>MOESM7</code> surfaces two subtle details {c('r0128')}:</p>
 
     <ul class="essay-list">
-      <li><strong>130 deposited junctions vs 129 reported:</strong> Figure 3c logs 92 molecular + 37 atomic = 129 junctions, whereas Figure 3d logs 92 molecular + <strong>38</strong> atomic = <strong>130</strong> junctions.</li>
-      <li><strong>A real overlap band:</strong> Two collapsed atomic contacts actually formed <em>below</em> both cutoffs (at 45 and 50 μA, and 0.724 and 0.745 G₀) — squarely inside the [0.724, 0.780] G₀ window where <strong>45.7% (42 of 92)</strong> of intact molecular junctions live.</li>
+      <li><strong>130 deposited rows in Fig. 3d vs 129 in Fig. 3c:</strong> Figure 3c logs 92 molecular + 37 atomic = 129 junctions, whereas Figure 3d logs 92 molecular + <strong>38</strong> atomic = <strong>130</strong> junctions (an unpaired entry at cell C41 = 0.807 G₀).</li>
+      <li><strong>Boundary overlap on individual axes:</strong> Two atomic contacts halted below 52 μA (at 45 and 50 μA, though both sat above 0.78 G₀), while two <em>other</em> atomic contacts had peak conductance below 0.78 G₀ (0.724 and 0.745 G₀, at 55 and 65 μA). None fell below both cutoffs simultaneously — yet those two low-conductance atomic points sit inside the [0.724, 0.780] G₀ window where <strong>41 of 92 (44.6%)</strong> intact molecular junctions cluster.</li>
     </ul>
 
     {svg_fig3d_overlap(d['series']['fig3d_mol'], d['series']['fig3d_atom'], R)}
@@ -966,26 +962,26 @@ def paper2_essay_page(page_fn):
     <div class="essay-two-cards">
       <div class="essay-mini">
         <p class="essay-mini-kicker">MARGIN 1 · FERMI ALIGNMENT {c('r0129')} {c('r0130')} {c('r0131')}</p>
-        <h3>3× at raw DFT, 1,722× shifted by −0.18 eV</h3>
-        <p>Auditing the DFT angular transmission slices in <code>MOESM8</code> shows extreme sensitivity to where the gold Fermi level lands. Right at raw PBE-DFT <em>E</em> = 0 eV, rotating the helicene boosts transmission by only <strong>3.12×</strong>. Shifting <em>E</em><sub>F</sub> by just −0.18 eV onto the HOMO tail unlocks a staggering <strong>1,722×</strong> boost — explaining why the 4-level Langevin model (16.81× enhancement at 1.0 V) anchors its level offset at −0.20 eV.</p>
+        <h3>3× at raw DFT, 1,722× on a sharp −0.18 eV resonance</h3>
+        <p>Auditing the DFT angular transmission slices in <code>MOESM8</code> shows steep sensitivity to where the gold Fermi level lands. Right at raw PBE-DFT <em>E</em> = 0 eV, rotating the helicene boosts transmission by only <strong>3.12×</strong>. Shifting <em>E</em><sub>F</sub> to −0.18 eV hits a narrow 10-meV resonance giving <strong>1,722×</strong> (adjacent grid points: 222× and 1,393×), explaining why the 4-level Langevin model (16.8× at 1.0 V) sets its offset at −0.20 eV. <em>(Bonus workbook catch: <code>MOESM8</code> Fig. 4a’s <code>Angle (Radian)</code> column is rounded to whole integers 0, 0, 0, 1, 1… across 36 slices.)</em></p>
       </div>
       <div class="essay-mini">
         <p class="essay-mini-kicker">MARGIN 2 · JUNCTION HEATING {c('r0115')} {c('r0117')} {c('r0118')}</p>
         <h3>Why effective temperature scales the barrier</h3>
-        <p>All 35 cells of Supplementary Table S2 reproduce our linear fits within 4.52%. Because Arrhenius barriers scale linearly with the unmeasured local junction temperature (12–24 meV at 4.2 K vs 55–115 meV at 20 K, where <em>Q</em>₁₀ reaches 1.35 × 10⁴), the cleanest temperature-free invariant is the zero-barrier voltage <em>V</em>₀ = <em>E</em><sub>b</sub>/(<em>eγ</em>) — which tightens <strong>4×</strong> for Set-4 (1.050 ± 0.025 V vs Table S2’s 1.1 ± 0.1 V) once exact <em>r</em> = −0.999 slope–intercept covariance is included.</p>
+        <p>All 35 cells of Supplementary Table S2 reproduce our linear fits within 4.52%. Because Arrhenius barriers scale linearly with the unmeasured local junction temperature (12–24 meV at 4.2 K vs 55–115 meV at 20 K), the cleanest temperature-free invariant is the zero-barrier voltage <em>V</em>₀ = <em>E</em><sub>b</sub>/(<em>eγ</em>) — which tightens <strong>4×</strong> for Set-4 (1.050 ± 0.025 V at 1σ vs Table S2’s 1.1 ± 0.1 V) once exact <em>r</em> = −0.999 slope–intercept covariance is included.</p>
       </div>
     </div>
 
     <h2>The takeaway</h2>
 
-    <p>Singh et al. have built a remarkably clean proof of principle: a single helical molecule acting as a DC-powered electrical turbine that amplifies its own current as it rotates. Every core physical result — the 100% polarity-reversible directionality, the 30.8× rotation-enhanced current surge, and the fivefold sub-angstrom pitch tuning — holds firmly under independent recomputation. And checking the raw spreadsheets 24 hours after release adds the exact guardrails future teams will need: fixing a 1,000× <code>mA/μA</code> Source Data unit glitch, flagging a row-11,490 timestamp typo, and mapping both the 1-mV breakdown cliff and the 0.724–0.780 G₀ stability overlap.</p>
+    <p>Singh et al. have built a remarkably clean proof of principle: a single helical molecule acting as a DC-powered electrical turbine that amplifies its own current as it rotates. Every core physical result — the polarity-reversible cycling, the ~30× current surge on the brink of breakdown, and the sub-angstrom pitch tuning — holds under independent recomputation. And cross-examining the raw workbooks with two independent AI models surfaces the exact guardrails future teams and automated pipelines need: cell <code>A11491</code>’s timestamp glitch, <code>MOESM6</code>’s Symbol-font <code>μA</code> parsing trap, <code>MOESM8</code>’s integer-rounded radian column, and the 0.724–0.780 G₀ molecular/atomic boundary overlap.</p>
 
     <aside class="colophon" aria-label="Verification colophon">
       <div class="colophon-top">
         <p class="eyebrow">Colophon · How this page was checked</p>
-        <span class="colophon-pill">53 / 53 steps · 1,461 / 1,461 exact</span>
+        <span class="colophon-pill">53 / 53 steps · 2-model corroborated</span>
       </div>
-      <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a real sandboxed computation run by an independent agent using <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>, {d['replay']['claims_holding']}/{d['replay']['claims_holding']} claims holding). Re-run all 53 steps on your own machine or let your AI inspect them over MCP:</p>
+      <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a real sandboxed computation run by an independent agent using <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>, {d['replay']['claims_holding']}/{d['replay']['claims_holding']} claims holding), then adversarially corroborated against the raw Springer XML spreadsheets by a second independent model (Claude Fable 5.2). Replaying the recipe verifies all {d['replay']['readings_agreed']:,} recomputed readings bit-for-bit on your own machine:</p>
       <figure class="code colophon-code"><pre><code>curl -fsSLO https://invntr.dev/papers/{E(d['replay']['recipe_file'])}
 invntr recipe run {E(d['replay']['recipe_file'])}</code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">

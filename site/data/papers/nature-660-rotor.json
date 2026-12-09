@@ -2,13 +2,13 @@
  "audited": "9 December 2026",
  "authors": "A. K. Singh, L. Martin, M. Sr\u0161en, F. S. Guttesen, \u2026, F. Pauly, M. Pittelkow, J.-T. L\u00fc, P. Hedeg\u00e5rd & O. Tal",
  "doi": "10.1038/s41586-026-11312-x",
- "essay_subtitle": "A steady DC current spins a single helical molecule one way between two gold tips \u2014 and makes it conduct 30\u00d7 better as it turns. Here is how the physics works, and three subtle traps we caught in the raw data 24 hours after publication.",
+ "essay_subtitle": "A steady DC current spins a single helical molecule one way between two gold tips \u2014 boosting its conductance 30\u00d7 right before breakdown. Here is how the physics works, and what surfaced when two independent AI models audited the raw Excel workbooks.",
  "essay_title": "An Archimedean Screw Made of One Molecule",
  "issue": "ISSUE 02",
  "journal": "Nature",
  "paper_title": "Current-driven molecular machine with rotation-enhanced conductance",
  "paper_url": "https://www.nature.com/articles/s41586-026-11312-x",
- "published": "8 December 2026",
+ "published": "22 October 2026 (Issue 8144, 10 December 2026)",
  "receipts": {
   "r0021": {
    "duration_s": null,
@@ -367,7 +367,7 @@
    "output_hash": "1e920c6d6aaf83a0831c0a2a726fbf7a54d4bb87d3cd6039b66bc54fd4af6d66",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "I / I_cubic = 30.80 \u00b1 0.33\u00d7 (95% CI [30.15, 31.45]) \u2014 yet intact shoot-up lasts only a single 1-mV step before 90.8 \u03bcA breakdown at 0.811 V.",
+   "takeaway": "Single 0.810 V sample reaches 37.26 \u03bcA (30.80\u00d7 our cubic fit, 30.05\u00d7 authors' blue curve, 8.95\u00d7 prior 0.809 V point) on a monotonic runaway \u2014 1 mV before 90.83 \u03bcA (1.45 G\u2080) breakdown at 0.811 V.",
    "title": "Fig. 1c Rotation-Enhanced Conductance Jump (0.810 V)",
    "values": {
     "U": 0.6522407381269756,
@@ -776,7 +776,7 @@
    "output_hash": "b994e93308256260423997a1cf25054a7d3ec71948317c520fc06831c9c64842",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "2\u00d72 contingency \u03c7\u00b2 = 190.4, p = 2.63e-43 confirming clean voltage-polarity reversal.",
+   "takeaway": "Pooled \u00b1420 mV and \u00b1540 mV directional transitions (2\u00d72 \u03c7\u00b2 = 190.4, p = 2.63e-43; \u00b1420 mV alone: 27/0 vs 0/15, Fisher exact p = 1.0e-11).",
    "title": "Polarity Inversion Contingency Test (\u00b1420 / \u00b1540 mV)",
    "values": {
     "alpha": 0.05,
@@ -853,7 +853,7 @@
    "output_hash": "c6b05f45a6cb140a12df767779b844b6cc135788cf11e2329c4380213a392c7a",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "Resolved C visits still strongly invert (\u03c7\u00b2 = 326.1, p = 6.86e-73), even though ~89% (+660 mV) / ~68% (\u2212660 mV) of C dwells alias below the 2 kHz sample rate.",
+   "takeaway": "At \u00b1660 mV, ~87\u201389% (+660 mV) / ~64\u201370% (\u2212660 mV) of C dwells alias below the 2 kHz deposited trace (disclosed in SI \u00a72.3 / Fig. S8). On debounced C visits ([[27,0],[3,96]]), polarity inversion holds at Fisher p = 1.7e-24.",
    "title": "High-Bias Polarity Reversal (\u00b1660 mV, Resolved C Visits)",
    "values": {
     "alpha": 0.05,
@@ -931,7 +931,7 @@
    "output_hash": "01c3d3bfab1c2444cc011aa011b42b15770121cea72f27e307fe6349aa14d0c4",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "(1.18 \u00b1 0.40) \u00d7 10\u00b9\u00b2 electrons tunnel through the molecule for every single full turn (0.90 Hz).",
+   "takeaway": "(1.18 \u00b1 0.40) \u00d7 10\u00b9\u00b2 electrons (\u00b134% uncertainty) tunnel through the molecule for every single full 360\u00b0 turn (0.90 Hz; 2.70 Hz jump rate).",
    "title": "Electrons per Full 360\u00b0 Revolution (+420 mV)",
    "values": {
     "U": 776314106028.91,
@@ -1029,7 +1029,7 @@
    "output_hash": "7b4c86d324ee57ed3a5362ad8ae750a2c97a6bc005b9b930475d5c6befb7c42e",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "Only \u03b7 = (5.56 \u00b1 1.88) \u00d7 10\u207b\u00b9\u00b3 (half a trillionth of a percent of Joule heat) converts into rotational work \u2014 yet still yields 100% directionality.",
+   "takeaway": "Ratio of torque work to Joule heat (all dissipated by friction) is 5.56 \u00d7 10\u207b\u00b9\u00b3 using Table S2's upper 20 K \u03b3 = 0.109 (or 0.6\u20131.2 \u00d7 10\u207b\u00b9\u00b3 at 4.2 K) \u2014 roughly half a trillionth as a fraction.",
    "title": "Thermodynamic Torque-Work Efficiency (+420 mV)",
    "values": {
     "U": 3.675038569204766e-13,
@@ -1279,7 +1279,7 @@
    "output_hash": null,
    "sandbox": "macos-seatbelt",
    "status": "failed",
-   "takeaway": "spectrum_fft strictly rejected non-uniform time step (+12.16 ms): Springer Excel row 11490 has t = 5.75616 s between 5.7435 s and 5.7445 s (should be 5.7440 s).",
+   "takeaway": "spectrum_fft rejected a +12.16 ms step glitch in MOESM5 Fig1f: raw XML cell A11491 reads t = 5.75616 s between A11490 (5.7435 s) and A11492 (5.7445 s), the only irregular timestamp across all six 20,000-sample traces.",
    "title": "MOESM5 Fig1f Raw Timestamp Corruption Caught!",
    "values": {},
    "verdict": "DISCREPANCY",
@@ -1951,7 +1951,7 @@
    "output_hash": "996cf496bbd5aa4d64be1046895a1e86775d4240c8e21ed22df18622af99ee18",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "Minimum I_onset at d_opt = 3.42 \u00c5 \u2014 AND MOESM6 Fig2g/2h mislabels all 6 current headers as (mA) instead of (\u03bcA), a 1,000\u00d7 Excel unit typo!",
+   "takeaway": "Parabolic fit minimum at 3.42 \u00c5 (raw minimum 3.6 \u00c5). Note on MOESM6: Fig2g/2h headers store 'm' in the Symbol font (displaying as \u03bc in Excel), so font-blind parsers (openpyxl/pandas) silently read (mA) \u2014 a 1,000\u00d7 automated-parsing hazard!",
    "title": "Fig. 2g Helicene Pitch Tuning (Set 1 Parabolic Fit)",
    "values": {
     "condition": 3.3948567451933482,
@@ -2691,7 +2691,7 @@
    "output_hash": "20a40bc5aaa704751b76f6c5d2862bfca6a65f2555546b2f070ee3b2c5b7d3ac",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "Fig3d has 130 junctions (92+38) vs 129 claimed (92+37 in Fig3c); 2 atomic junctions occur below 52 \u03bcA (45, 50 \u03bcA) and 0.78 G\u2080 (0.724, 0.745 G\u2080), overlapping 42/92 molecular junctions.",
+   "takeaway": "MOESM7 Fig3c logs 92+37 = 129 junctions while Fig3d logs 92+38 = 130 (unpaired C41 = 0.80663 G\u2080). Two atomic contacts halted below 52 \u03bcA (45, 50 \u03bcA) and two different ones sit below 0.78 G\u2080 (0.724, 0.745 G\u2080); none is below both. 41/92 (44.6%) molecular junctions lie strictly in [0.724, 0.780] G\u2080.",
    "title": "Fig. 3c/3d Sample-Count & Overlap Audit",
    "values": {
     "all_within": false,
@@ -2861,7 +2861,7 @@
    "output_hash": "65d59492776a2d571b76d593cef82dceb59bcf5c3a00beb5f6dc1a0a53f32ebf",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "Shifting E_F by \u22120.18 eV onto the HOMO tail unlocks a 1,722 \u00b1 24\u00d7 angular conductance boost!",
+   "takeaway": "Shifting E_F by \u22120.18 eV hits a sharp 10-meV resonance giving 1,722 \u00b1 24\u00d7 angular contrast (neighbours: 222\u00d7 and 1,393\u00d7). Bonus MOESM8 deposit catch: the Angle (Radian) column is rounded to whole integers (0,0,0,1,1,\u2026) across 36 10\u00b0-slices.",
    "title": "DFT Angular Transmission Contrast at E = \u22120.18 eV",
    "values": {
     "U": 47.72863068683234,
