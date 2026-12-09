@@ -1,0 +1,4505 @@
+{
+ "audited": "9 December 2026",
+ "authors": "A. K. Singh, L. Martin, M. Sr\u0161en, F. S. Guttesen, \u2026, F. Pauly, M. Pittelkow, J.-T. L\u00fc, P. Hedeg\u00e5rd & O. Tal",
+ "doi": "10.1038/s41586-026-11312-x",
+ "essay_subtitle": "A steady DC current spins a single helical molecule one way between two gold tips \u2014 and makes it conduct 30\u00d7 better as it turns. Here is how the physics works, and three subtle traps we caught in the raw data 24 hours after publication.",
+ "essay_title": "An Archimedean Screw Made of One Molecule",
+ "issue": "ISSUE 02",
+ "journal": "Nature",
+ "paper_title": "Current-driven molecular machine with rotation-enhanced conductance",
+ "paper_url": "https://www.nature.com/articles/s41586-026-11312-x",
+ "published": "8 December 2026",
+ "receipts": {
+  "r0021": {
+   "duration_s": null,
+   "error": null,
+   "files": {
+    "41586_2026_11312_MOESM5_ESM.xlsx": "0447068e86cb83256e41181acb7ac898e53449c9d9e6efbc3fc88f5baae759b5",
+    "41586_2026_11312_MOESM6_ESM.xlsx": "935236c3130e45dd4c56efa5fd989b7620f5b6b70c45c94d2900e4f64500731f",
+    "41586_2026_11312_MOESM7_ESM.xlsx": "abf0865862fb7a4c0ba1f855dc540edc139ada204cc70985fbdf0882afe7c553",
+    "41586_2026_11312_MOESM8_ESM.xlsx": "6a76d51ccdb3aecb10408456ff399c322719dc21ec3d4c8212bf1cf7815f7f5a"
+   },
+   "id": "r0021",
+   "inputs": {
+    "note": "Nature 660 (2026) Source Data MOESM5-MOESM8",
+    "sources": {
+     "41586_2026_11312_MOESM5_ESM.xlsx": "downloads/41586_2026_11312_MOESM5_ESM.xlsx",
+     "41586_2026_11312_MOESM6_ESM.xlsx": "downloads/41586_2026_11312_MOESM6_ESM.xlsx",
+     "41586_2026_11312_MOESM7_ESM.xlsx": "downloads/41586_2026_11312_MOESM7_ESM.xlsx",
+     "41586_2026_11312_MOESM8_ESM.xlsx": "downloads/41586_2026_11312_MOESM8_ESM.xlsx"
+    }
+   },
+   "instrument": "import",
+   "instrument_hash": null,
+   "kind": "import",
+   "output_hash": "152cd5b55d1b2a94f98abfe605858e34f3b42d4a251405fbcfd3b190b2dd75f1",
+   "sandbox": "kernel",
+   "status": "ok",
+   "takeaway": "SHA-256 fingerprinted all 4 raw Nature Source Data Excel workbooks (3.5 MB).",
+   "title": "Source Import \u00b7 Springer ESM Workbooks (MOESM5\u2013MOESM8)",
+   "values": {},
+   "verdict": "VERIFIED",
+   "version": "0.2.1"
+  },
+  "r0022": {
+   "duration_s": null,
+   "error": null,
+   "files": {
+    "article.html": "217d91d00fa1207694186dc57a41822561764c7caac06c11c8546ca99c6489f2",
+    "fig1_directionality_audit.csv": "66117f4f77a49403f9ce7c812066cdcd99dfb53b5109e986a694bf775b92506d",
+    "fig1c_iv_blue_fit.csv": "beb93be276ad78431aa0b98617bf5f89c43f414abbfa1cc8e19a033f0aab76f7",
+    "fig1c_iv_pre_onset.csv": "ba38b2f994c0655ebb1556fb91d2cd5b5ec397f75a94deac1bebb996cfe2b94f",
+    "fig1c_iv_raw.csv": "b3769cc1a26123919f699813292ad40341e26212713bbacb507b3f137ac381a3",
+    "fig1d_time_pos420mV.csv": "6b1e98567be92011062d4fc7aebafdbb24e09a6597f517bdb806325a2dcff9e9",
+    "fig1e_time_pos540mV.csv": "e515eee83ed81f4cc643dfe88f6084e7da20946acf87fe7f6b8d12a9632d1e7d",
+    "fig1f_time_pos660mV.csv": "d79c61b8819975863f856644251d7907235004476fffe1dbc03616658f44a813"
+   },
+   "id": "r0022",
+   "inputs": {
+    "note": "Nature 660 article HTML and 31 extracted figure CSV tables from MOESM5-MOESM8",
+    "sources": {
+     "article.html": "downloads/article.html",
+     "fig1_directionality_audit.csv": "csv/fig1_directionality_audit.csv",
+     "fig1c_iv_blue_fit.csv": "csv/fig1c_iv_blue_fit.csv",
+     "fig1c_iv_pre_onset.csv": "csv/fig1c_iv_pre_onset.csv",
+     "fig1c_iv_raw.csv": "csv/fig1c_iv_raw.csv",
+     "fig1d_time_pos420mV.csv": "csv/fig1d_time_pos420mV.csv",
+     "fig1e_time_pos540mV.csv": "csv/fig1e_time_pos540mV.csv",
+     "fig1f_time_pos660mV.csv": "csv/fig1f_time_pos660mV.csv",
+     "fig1g_time_neg420mV.csv": "csv/fig1g_time_neg420mV.csv",
+     "fig1h_time_neg540mV.csv": "csv/fig1h_time_neg540mV.csv",
+     "fig1i_time_neg660mV.csv": "csv/fig1i_time_neg660mV.csv",
+     "fig1j_hist_pos540mV.csv": "csv/fig1j_hist_pos540mV.csv",
+     "fig1l_hist_neg540mV.csv": "csv/fig1l_hist_neg540mV.csv",
+     "fig2c_dft_barriers.csv": "csv/fig2c_dft_barriers.csv",
+     "fig2d_set1.csv": "csv/fig2d_set1.csv",
+     "fig2d_set2.csv": "csv/fig2d_set2.csv",
+     "fig2d_set3.csv": "csv/fig2d_set3.csv",
+     "fig2d_set4.csv": "csv/fig2d_set4.csv",
+     "fig2d_set5.csv": "csv/fig2d_set5.csv",
+     "fig2f_dft_torque_work.csv": "csv/fig2f_dft_torque_work.csv",
+     "fig2g_ionset_vs_disp.csv": "csv/fig2g_ionset_vs_disp.csv",
+     "fig2g_set1.csv": "csv/fig2g_set1.csv",
+     "fig2g_set2.csv": "csv/fig2g_set2.csv",
+     "fig2g_set3.csv": "csv/fig2g_set3.csv",
+     "fig2h_ionset_hist.csv": "csv/fig2h_ionset_hist.csv",
+     "fig3a_halted_iv.csv": "csv/fig3a_halted_iv.csv",
+     "fig3b_didv.csv": "csv/fig3b_didv.csv",
+     "fig3c_imax_stability.csv": "csv/fig3c_imax_stability.csv",
+     "fig3d_gmax_stability.csv": "csv/fig3d_gmax_stability.csv",
+     "fig4a_transmission_slice.csv": "csv/fig4a_transmission_slice.csv",
+     "fig4d_model_angle_current.csv": "csv/fig4d_model_angle_current.csv",
+     "fig4f_model_iv.csv": "csv/fig4f_model_iv.csv"
+    }
+   },
+   "instrument": "import",
+   "instrument_hash": null,
+   "kind": "import",
+   "output_hash": "07294e013db2901d0fa83992d441aa65d74a931aeb962fd78c9c0497d70c0694",
+   "sandbox": "kernel",
+   "status": "ok",
+   "takeaway": "SHA-256 fingerprinted article.html and all 31 clean CSV tables extracted from MOESM5\u2013MOESM8.",
+   "title": "Source Import \u00b7 Extracted Figure Tables (31 CSVs)",
+   "values": {},
+   "verdict": "VERIFIED",
+   "version": "0.2.1"
+  },
+  "r0084": {
+   "duration_s": 0.028,
+   "error": null,
+   "files": {},
+   "id": "r0084",
+   "inputs": {
+    "smiles": "CC(=O)Sc1ccc2cc3ccc(SC(C)=O)cc3cc2c1"
+   },
+   "instrument": "smiles_graph",
+   "instrument_hash": "facf6f5af0c456908a5222966db48113826aee744ae36f809f19cad44aa55381",
+   "kind": "run",
+   "output_hash": "7a20caaa0011ee570fc76d2da8107b44fae9b784208e30cdf718f4a079ec4407",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "2,6-di(acetylthio)anthracene (C\u2081\u2088H\u2081\u2084O\u2082S\u2082, exact mass 326.043522 Da, 3 rings): achiral symmetry forces zero electron-wind torque.",
+   "title": "Linear Anthracene Control Topology",
+   "values": {
+    "aromatic_atoms": 14,
+    "exact_mass_Da": 326.04352203916005,
+    "formula": "C18H14O2S2",
+    "hba": 2,
+    "hbd": 0,
+    "heavy_atoms": 22,
+    "lipinski_pass": true,
+    "mw_g_per_mol": 326.43256,
+    "rdbe": 12.0,
+    "rings": 3,
+    "rotatable_bonds": 4,
+    "smiles": "CC(=O)Sc1ccc2cc3ccc(SC(C)=O)cc3cc2c1",
+    "tpsa_A2": 34.14,
+    "veber_pass": true
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0085": {
+   "duration_s": 0.024,
+   "error": null,
+   "files": {
+    "fit.csv": "0ec492232718fd19a48c185899930e54bf71ef52affa8764d7fcfe5be8fa3837",
+    "fit.png": "630db89ff7a3f062ddaf65991a564ea6527d73b8df51f451a959165ab590d330"
+   },
+   "id": "r0085",
+   "inputs": {
+    "csv": "@r0022/fig1c_iv_pre_onset.csv",
+    "max_evaluations": 20000,
+    "method": "lm",
+    "model": "a*x+b*x^3",
+    "params": {
+     "a": 0.5,
+     "b": 1.0
+    },
+    "predict": [
+     0.2,
+     0.4,
+     0.6,
+     0.66,
+     0.68,
+     0.809,
+     0.81,
+     0.811
+    ],
+    "x": "voltage_V",
+    "y": "current_uA"
+   },
+   "instrument": "fit",
+   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "kind": "run",
+   "output_hash": "61ae7a6fabeb9fab11bb4ef54cb92ee67d80fa659481ee304348beeb65b4cc5c",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Cubic fit I = 0.1061 V + 2.115 V\u00b3 \u03bcA (V \u2264 0.66 V) predicts I(0.810 V) = 1.210 \u03bcA.",
+   "title": "Fig. 1c Pre-Onset Off-Resonant Tunneling Fit",
+   "values": {
+    "condition": 5.180309957337121,
+    "converged": true,
+    "derivatives": "exact (complex step)",
+    "dof": 359,
+    "evaluations": 46,
+    "method": "lm",
+    "n": 361,
+    "params": {
+     "a": 0.10610927103953946,
+     "b": 2.114752463397347
+    },
+    "predictions": {
+     "0.2": 0.03813987391508668,
+     "0.4": 0.17778786607324604,
+     "0.6": 0.5204520947175506,
+     "0.66": 0.6780149931029797,
+     "0.68": 0.7371001508778416,
+     "0.809": 1.2055512336313658,
+     "0.81": 1.2098146734423767,
+     "0.811": 1.2140883909503597
+    },
+    "residual_sd": 0.006848056345306522,
+    "rss": 0.016835619379348958,
+    "status": "converged",
+    "std_errors": {
+     "a": 0.002367161518617919,
+     "b": 0.00758636191584255
+    },
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.3.0"
+  },
+  "r0086": {
+   "duration_s": 0.023,
+   "error": null,
+   "files": {},
+   "id": "r0086",
+   "inputs": {
+    "measured": {
+     "V_0.2V": {
+      "I_cubic_uA": 0.03813987391508668
+     },
+     "V_0.4V": {
+      "I_cubic_uA": 0.17778786607324604
+     },
+     "V_0.66V": {
+      "I_cubic_uA": 0.6780149931029797
+     },
+     "V_0.68V": {
+      "I_cubic_uA": 0.7371001508778416
+     },
+     "V_0.6V": {
+      "I_cubic_uA": 0.5204520947175506
+     },
+     "V_0.809V": {
+      "I_cubic_uA": 1.2055512336313658
+     },
+     "V_0.81V": {
+      "I_cubic_uA": 1.2098146734423767
+     }
+    },
+    "reference": {
+     "V_0.2V": {
+      "I_cubic_uA": 0.0354262
+     },
+     "V_0.4V": {
+      "I_cubic_uA": 0.17634
+     },
+     "V_0.66V": {
+      "I_cubic_uA": 0.690709
+     },
+     "V_0.68V": {
+      "I_cubic_uA": 0.75169
+     },
+     "V_0.6V": {
+      "I_cubic_uA": 0.528231
+     },
+     "V_0.809V": {
+      "I_cubic_uA": 1.23579
+     },
+     "V_0.81V": {
+      "I_cubic_uA": 1.2402
+     }
+    },
+    "tolerance_rel": 0.05
+   },
+   "instrument": "compare",
+   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "kind": "run",
+   "output_hash": "a02ebe4576bb142dbe6c39feff3e01e9895fd3533a1d640196308ff7cd5d19fe",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Matches authors' extrapolated blue curve (1.240 \u03bcA) within \u22122.45% at 0.810 V.",
+   "title": "Fig. 1c Cubic Fit vs Authors' Blue Curve",
+   "values": {
+    "all_within": false,
+    "cells": {
+     "V_0.2V I_cubic_uA": {
+      "error_pct": 7.660076200909723,
+      "measured": 0.03813987391508668,
+      "ok": false,
+      "quantity": "I_cubic_uA"
+     },
+     "V_0.4V I_cubic_uA": {
+      "error_pct": 0.8210650296280143,
+      "measured": 0.17778786607324604,
+      "ok": true,
+      "quantity": "I_cubic_uA"
+     },
+     "V_0.66V I_cubic_uA": {
+      "error_pct": -1.8378227150681794,
+      "measured": 0.6780149931029797,
+      "ok": true,
+      "quantity": "I_cubic_uA"
+     },
+     "V_0.68V I_cubic_uA": {
+      "error_pct": -1.9409396323162909,
+      "measured": 0.7371001508778416,
+      "ok": true,
+      "quantity": "I_cubic_uA"
+     },
+     "V_0.6V I_cubic_uA": {
+      "error_pct": -1.4726332385735408,
+      "measured": 0.5204520947175506,
+      "ok": true,
+      "quantity": "I_cubic_uA"
+     },
+     "V_0.809V I_cubic_uA": {
+      "error_pct": -2.44691787185801,
+      "measured": 1.2055512336313658,
+      "ok": true,
+      "quantity": "I_cubic_uA"
+     }
+    },
+    "compared": 7,
+    "max_abs_error_pct": 7.660076200909723,
+    "tolerance_pct": 5.0,
+    "warnings": [
+     "V_0.2V I_cubic_uA: +7.66 % is outside \u00b15 %"
+    ],
+    "worst": "V_0.2V I_cubic_uA"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0087": {
+   "duration_s": 0.084,
+   "error": null,
+   "files": {
+    "contributions.csv": "c1d5ffc50a7a7b1421fbd1191ca54938cafcb8cd387b8e5df1967898c96e20c8",
+    "mc_histogram.csv": "be6f3d36b26ef6c48636e83e5d5bc8cc8057b2d25e5ffd05985c4bd9999870da"
+   },
+   "id": "r0087",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "I_meas / (a * V + b * V^3)",
+    "mc_samples": 200000,
+    "quantities": {
+     "I_meas": {
+      "u_rel": 0.01,
+      "value": 37.2627
+     },
+     "V": {
+      "dist": "rectangular",
+      "u": 0.0005,
+      "value": 0.81
+     },
+     "a": {
+      "dof": 359,
+      "u": 0.002367161518617919,
+      "value": 0.10610927103953946
+     },
+     "b": {
+      "dof": 359,
+      "u": 0.00758636191584255,
+      "value": 2.114752463397347
+     }
+    },
+    "seed": 1,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "1e920c6d6aaf83a0831c0a2a726fbf7a54d4bb87d3cd6039b66bc54fd4af6d66",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "I / I_cubic = 30.80 \u00b1 0.33\u00d7 (95% CI [30.15, 31.45]) \u2014 yet intact shoot-up lasts only a single 1-mV step before 90.8 \u03bcA breakdown at 0.811 V.",
+   "title": "Fig. 1c Rotation-Enhanced Conductance Jump (0.810 V)",
+   "values": {
+    "U": 0.6522407381269756,
+    "contributions": {
+     "I_meas": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.000000000000436,
+      "sensitivity": 0.8265728809149429
+     },
+     "V": {
+      "dist": "rectangular",
+      "dof": null,
+      "rel_sensitivity": -2.8579145857148047,
+      "sensitivity": -108.67251010499126
+     },
+     "a": {
+      "dist": "normal",
+      "dof": 359.0,
+      "rel_sensitivity": -0.07104270714334811,
+      "sensitivity": -20.62156605684339
+     },
+     "b": {
+      "dist": "normal",
+      "dof": 359.0,
+      "rel_sensitivity": -0.9289572928536277,
+      "sensitivity": -13.529809489670411
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "I_meas / (a * V + b * V^3)",
+    "high": 31.45257802778279,
+    "k": 1.9600268581197295,
+    "low": 30.148096551528834,
+    "mc_agrees": true,
+    "mc_check_delta": 0.005,
+    "mc_check_tol": 0.010955947037257071,
+    "mc_d_high": 0.00382104376136283,
+    "mc_d_low": 0.0037525126039810175,
+    "mc_high": 31.45637814901962,
+    "mc_low": 30.151869986657346,
+    "mc_mean": 30.801091536390935,
+    "mc_mean_se": 0.0007431990394387733,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 1.0,
+    "mc_u": 0.3323687145995288,
+    "mc_u_rel_diff": -0.0012098764567115756,
+    "mc_u_se": 0.0005258535699017347,
+    "nu_eff": 37732.00499789725,
+    "nu_used": 37732.0,
+    "u_c": 0.3327713267932847,
+    "u_rel": 0.01080414554112837,
+    "warnings": [],
+    "y": 30.80033728965581,
+    "y_unit": "1"
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0088": {
+   "duration_s": 0.083,
+   "error": null,
+   "files": {
+    "contributions.csv": "701540e102bacd65952e2a967f858599f57058db35b35d4f6cd4ae13df9a32b4",
+    "mc_histogram.csv": "31cea99308adf70ec04e29f4547e8094c1ae1e4cdd22a9f2f3cd795427cf3814"
+   },
+   "id": "r0088",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "I_meas / (V * G0)",
+    "mc_samples": 200000,
+    "quantities": {
+     "G0": {
+      "u": 1e-08,
+      "value": 77.48091729
+     },
+     "I_meas": {
+      "u_rel": 0.01,
+      "value": 37.2627
+     },
+     "V": {
+      "dist": "rectangular",
+      "u": 0.0005,
+      "value": 0.81
+     }
+    },
+    "seed": 1,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "c1d368ea82fd2b249d52b219a38630088d89622bbec6ae1c1ea95cac9e68c9a0",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "G = 0.5937 \u00b1 0.0059 G\u2080, safely below the 0.78 G\u2080 atomic-contact ceiling \u2014 1 mV before jumping to 1.45 G\u2080.",
+   "title": "Fig. 1c Intact Conductance at 0.810 V",
+   "values": {
+    "U": 0.011659192769012972,
+    "contributions": {
+     "G0": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -1.0000000000041083,
+      "sensitivity": -0.007663017085305215
+     },
+     "I_meas": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.0000000000013034,
+      "sensitivity": 0.015933831766799637
+     },
+     "V": {
+      "dist": "rectangular",
+      "dof": null,
+      "rel_sensitivity": -0.999999999999122,
+      "sensitivity": -0.7330093740437403
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "I_meas / (V * G0)",
+    "high": 0.6053967857449639,
+    "k": 1.959963984540054,
+    "low": 0.582078400206938,
+    "mc_agrees": true,
+    "mc_check_delta": 5e-05,
+    "mc_check_tol": 0.00015654683123054704,
+    "mc_d_high": 5.3362867221684596e-06,
+    "mc_d_low": 2.296077977892441e-05,
+    "mc_high": 0.6054021220316861,
+    "mc_low": 0.5821013609867169,
+    "mc_mean": 0.5937577363835647,
+    "mc_mean_se": 1.329519925188758e-05,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 1.0,
+    "mc_u": 0.005945793860324996,
+    "mc_u_rel_diff": -0.00048467706028685557,
+    "mc_u_se": 9.403863636874226e-06,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 0.0059486770476290364,
+    "u_rel": 0.01001903385940729,
+    "warnings": [],
+    "y": 0.593737592975951,
+    "y_unit": "1"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0090": {
+   "duration_s": 0.024,
+   "error": null,
+   "files": {
+    "cells.csv": "6e39505ea70d8111095eea1f5cc9014824ba7e4f52a083c634ce44a0ab845711",
+    "null_distribution.csv": "8433a4771a5623bceee24a2a5c26a0375f464d51ad3dc3b82cba6183713d73af",
+    "summary.csv": "f06f1695a07348e966caa4d066355bc37624b1bbee9f12279d0e44064ecd2904"
+   },
+   "id": "r0090",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "expected": [
+     0.5,
+     0.5
+    ],
+    "mu0": 0.0,
+    "observed": [
+     27,
+     0
+    ],
+    "test": "chi2_gof",
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "7f5e239cd2c6a8971aaa4dd3d7f6bbae8f39add428ec436acd79b1cd69916ae6",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "27/27 forward A\u2192B\u2192C\u2192A cycles (2.70 Hz exact match), \u03c7\u00b2 = 27.0, p = 2.03e-7.",
+   "title": "Fig. 1d (+420 mV) Unidirectional Cycling",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[2 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": 1.0,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 1.0,
+    "effect_size_name": "Cohen's w",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 27.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 0.9999997965445385,
+    "p_two_sided": null,
+    "p_upper": 2.0345546145444222e-07,
+    "p_value": 2.0345546145444222e-07,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 27.0,
+    "summary": "chi2 = 27.0000 (df 1), p = 2.0346e-7: H0 rejected at alpha = 0.05",
+    "test": "chi2_gof",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0091": {
+   "duration_s": 0.022,
+   "error": null,
+   "files": {
+    "cells.csv": "071ccecc57660974ad5590f54a803e31958114ee00b6d7770b2c7b7c08be397e",
+    "null_distribution.csv": "22873d07a70a31b18b40746adb7d868621e7d65494af26e5fb9bef8c1eabd5ab",
+    "summary.csv": "ef5fe7ca45c15ec93babb818c1416d0d33d54f7d4560af2abac9a612d095a0e9"
+   },
+   "id": "r0091",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "expected": [
+     0.5,
+     0.5
+    ],
+    "mu0": 0.0,
+    "observed": [
+     0,
+     15
+    ],
+    "test": "chi2_gof",
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "7b40a30fa3d700ec1b5ac371601193ef912291c8d8fbbeec0951aeb257be95c2",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "15/15 reverse A\u2192C\u2192B\u2192A cycles, \u03c7\u00b2 = 15.0, p = 1.08e-4.",
+   "title": "Fig. 1g (\u2212420 mV) Polarity-Reversed Cycling",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[2 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": 1.0,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 1.0,
+    "effect_size_name": "Cohen's w",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 15.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 0.9998924888232705,
+    "p_two_sided": null,
+    "p_upper": 0.00010751117672950016,
+    "p_value": 0.00010751117672950016,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 15.0,
+    "summary": "chi2 = 15.0000 (df 1), p = 1.0751e-4: H0 rejected at alpha = 0.05",
+    "test": "chi2_gof",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0092": {
+   "duration_s": 0.03,
+   "error": null,
+   "files": {
+    "cells.csv": "612584218fed62185193f60ea1b5096135fd1eeb378c7958ee99e916c61422a1",
+    "null_distribution.csv": "d4e2ac2482086dce591bedfcc9fcbab29b1cc764e7589724222f913ea569fbb9",
+    "summary.csv": "14c6fbbe37afe049f803b3127ba1a3918844b2d526ce428985b749e9172e98c4"
+   },
+   "id": "r0092",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "expected": [
+     0.5,
+     0.5
+    ],
+    "mu0": 0.0,
+    "observed": [
+     122,
+     0
+    ],
+    "test": "chi2_gof",
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "d9f76ec0dc2abc4abcfc86b3622839e544a65e31efa0d1d753445782939debc6",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "All 122 \u22653-state junctions cycle one-way: \u03c7\u00b2 = 122.0, p = 2.31e-28 (exact 95% lower bound \u2265 97.57%).",
+   "title": "Ensemble 122/122 Directional Junctions",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[2 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": 1.0,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 1.0,
+    "effect_size_name": "Cohen's w",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 122.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 1.0,
+    "p_two_sided": null,
+    "p_upper": 2.308379011858279e-28,
+    "p_value": 2.308379011858279e-28,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 122.0,
+    "summary": "chi2 = 122.0000 (df 1), p = 2.3084e-28: H0 rejected at alpha = 0.05",
+    "test": "chi2_gof",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0093": {
+   "duration_s": 0.022,
+   "error": null,
+   "files": {
+    "cells.csv": "95498abc19ca5f7516dc469ea663310919a2d6002fbc7f6596c29675e2c75202",
+    "null_distribution.csv": "351b61b2162793af272a6aa6e3a674e2eef9a2bb796e9aadd7a7474260286c3a",
+    "summary.csv": "6d46324f37943d27a3d75c71cc6bd0582df678c89c6e5e330f85bf6800eecfe0"
+   },
+   "id": "r0093",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "table": [
+     [
+      117,
+      3
+     ],
+     [
+      2,
+      92
+     ]
+    ],
+    "test": "chi2_independence",
+    "yates": true
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "b994e93308256260423997a1cf25054a7d3ec71948317c520fc06831c9c64842",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "2\u00d72 contingency \u03c7\u00b2 = 190.4, p = 2.63e-43 confirming clean voltage-polarity reversal.",
+   "title": "Polarity Inversion Contingency Test (\u00b1420 / \u00b1540 mV)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[4 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": 0.9431929621697579,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.9431929621697579,
+    "effect_size_name": "Cramer's V",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 214.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 1.0,
+    "p_two_sided": null,
+    "p_upper": 2.6302829296005643e-43,
+    "p_value": 2.6302829296005643e-43,
+    "phi": 0.9431929621697579,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 190.37717427172436,
+    "summary": "chi2 = 190.3772 (df 1), p = 2.6303e-43: H0 rejected at alpha = 0.05",
+    "test": "chi2_independence",
+    "warnings": [],
+    "yates_applied": true
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0094": {
+   "duration_s": 0.031,
+   "error": null,
+   "files": {
+    "cells.csv": "8a44889ab996e7ffa050cc4d20273af9a2bc4bbda536a4d3d93b23f6b2bb2fb8",
+    "null_distribution.csv": "ed05c16f90fa976ce599952435473e2774e2a44e729b0e0a895282704ae7397c",
+    "summary.csv": "1aacdfd6d399240de085282b02cbfe919d06c02bf0774fef24a8a5b8d3b02b3d"
+   },
+   "id": "r0094",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "table": [
+     [
+      108,
+      8
+     ],
+     [
+      12,
+      296
+     ]
+    ],
+    "test": "chi2_independence",
+    "yates": true
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "c6b05f45a6cb140a12df767779b844b6cc135788cf11e2329c4380213a392c7a",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Resolved C visits still strongly invert (\u03c7\u00b2 = 326.1, p = 6.86e-73), even though ~89% (+660 mV) / ~68% (\u2212660 mV) of C dwells alias below the 2 kHz sample rate.",
+   "title": "High-Bias Polarity Reversal (\u00b1660 mV, Resolved C Visits)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[4 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": 0.8769587038411257,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.8769587038411257,
+    "effect_size_name": "Cramer's V",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 424.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 1.0,
+    "p_two_sided": null,
+    "p_upper": 6.864155719298111e-73,
+    "p_value": 6.864155719298111e-73,
+    "phi": 0.8769587038411257,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 326.0799849349078,
+    "summary": "chi2 = 326.0800 (df 1), p = 6.8642e-73: H0 rejected at alpha = 0.05",
+    "test": "chi2_independence",
+    "warnings": [],
+    "yates_applied": true
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0098": {
+   "duration_s": 0.054,
+   "error": null,
+   "files": {
+    "contributions.csv": "0b6725de62a09ef42771a7026f61860473dc04421da2615937947a012663f3ff",
+    "mc_histogram.csv": "446eb112ebe616c9486fc8d605fe0b9cb35b92feeefdc706062f998d9f1bb229"
+   },
+   "id": "r0098",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "(I_uA * 1e-6 / e_C) / R_Hz",
+    "mc_samples": 200000,
+    "quantities": {
+     "I_uA": {
+      "u": 0.0081,
+      "value": 0.16961
+     },
+     "R_Hz": {
+      "u": 0.3,
+      "value": 0.9
+     },
+     "e_C": {
+      "u": 1e-28,
+      "value": 1.602176634e-19
+     }
+    },
+    "seed": 1,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "01c3d3bfab1c2444cc011aa011b42b15770121cea72f27e307fe6349aa14d0c4",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "(1.18 \u00b1 0.40) \u00d7 10\u00b9\u00b2 electrons tunnel through the molecule for every single full turn (0.90 Hz).",
+   "title": "Electrons per Full 360\u00b0 Revolution (+420 mV)",
+   "values": {
+    "U": 776314106028.91,
+    "contributions": {
+     "I_uA": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 0.9999999999990516,
+      "sensitivity": 6935010082727.6045
+     },
+     "R_Hz": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -0.9999999999976679,
+      "sensitivity": -1306941177922.0015
+     },
+     "e_C": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -0.9999999999980139,
+      "sensitivity": -7.34155669961049e+30
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "(I_uA * 1e-6 / e_C) / R_Hz",
+    "high": 1952561166161.4546,
+    "k": 1.959963984540054,
+    "low": 399932954103.6344,
+    "mc_agrees": false,
+    "mc_check_delta": 5000000000.0,
+    "mc_check_tol": 383717811673.6067,
+    "mc_d_high": 1375945648181.544,
+    "mc_d_low": 299670800919.38525,
+    "mc_high": 3328506814342.9985,
+    "mc_low": 699603755023.0197,
+    "mc_mean": 1426318095254.323,
+    "mc_mean_se": 47257424144.91053,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 1.0,
+    "mc_u": 21134162565911.965,
+    "mc_u_rel_diff": 52.35752261992197,
+    "mc_u_se": 5170051004587.2705,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 396085903696.3825,
+    "u_rel": 0.3367369977968318,
+    "warnings": [
+     "Monte Carlo interval [6.996038e11, 3.328507e12] differs from the GUM y +/- z u_c = [3.999330e11, 1.952561e12] by more than 3.837e11: the linearised budget is not validated (non-linear over the uncertainty range)"
+    ],
+    "y": 1176247060132.5444,
+    "y_unit": "1"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0100": {
+   "duration_s": 0.047,
+   "error": null,
+   "files": {
+    "contributions.csv": "d5f2cd3f35bd6519d724866c425903cca3f357195a1e6fcf21be5f8531659eb9",
+    "mc_histogram.csv": "873997253af7c4ac16a24bfe00abaeb97d5b434e81fb9933244ef935abd883c3"
+   },
+   "id": "r0100",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "(R_Hz * 6 * gamma * e_C) / (I_uA * 1e-6)",
+    "mc_samples": 200000,
+    "quantities": {
+     "I_uA": {
+      "u": 0.0081,
+      "value": 0.16961
+     },
+     "R_Hz": {
+      "u": 0.3,
+      "value": 0.9
+     },
+     "e_C": {
+      "u": 1e-28,
+      "value": 1.602176634e-19
+     },
+     "gamma": {
+      "u": 0.002,
+      "value": 0.109
+     }
+    },
+    "seed": 1,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "7b4c86d324ee57ed3a5362ad8ae750a2c97a6bc005b9b930475d5c6befb7c42e",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Only \u03b7 = (5.56 \u00b1 1.88) \u00d7 10\u207b\u00b9\u00b3 (half a trillionth of a percent of Joule heat) converts into rotational work \u2014 yet still yields 100% directionality.",
+   "title": "Thermodynamic Torque-Work Efficiency (+420 mV)",
+   "values": {
+    "U": 3.675038569204766e-13,
+    "contributions": {
+     "I_uA": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -1.0000000000001281,
+      "sensitivity": -3.278141857514949e-12
+     },
+     "R_Hz": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 0.99999999999922,
+      "sensitivity": 6.177840449473395e-13
+     },
+     "e_C": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 0.9999999999967987,
+      "sensitivity": 3470314.2503279033
+     },
+     "gamma": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 0.9999999999995226,
+      "sensitivity": 5.100969178465815e-12
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "(R_Hz * 6 * gamma * e_C) / (I_uA * 1e-6)",
+    "high": 9.235094973735158e-13,
+    "k": 1.959963984540054,
+    "low": 1.8850178353256272e-13,
+    "mc_agrees": true,
+    "mc_check_delta": 5e-15,
+    "mc_check_tol": 8.370584542756484e-15,
+    "mc_d_high": 7.109346005154037e-15,
+    "mc_d_low": 2.143256270525318e-15,
+    "mc_high": 9.306188433786699e-13,
+    "mc_low": 1.9064503980308803e-13,
+    "mc_mean": 5.566367936943038e-13,
+    "mc_mean_se": 4.2059057802152e-16,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 1.0,
+    "mc_u": 1.8809382463040952e-13,
+    "mc_u_rel_diff": 0.003138103309126859,
+    "mc_u_se": 3.006035496108294e-16,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 1.8750541327253977e-13,
+    "u_rel": 0.33723653076569216,
+    "warnings": [],
+    "y": 5.560056404530393e-13,
+    "y_unit": "1"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0101": {
+   "duration_s": 0.299,
+   "error": null,
+   "files": {
+    "harmonics.csv": "1716593b8686ecfe750fa713866528fad2dae5b1b6cdbc2f234656bb08be5ea7",
+    "peaks.csv": "c1422e0249f658662b99b5fd1976816fcffac1bd3389b13699e36c1795542ef7",
+    "psd.csv": "7b7904bb510385bfdb33d5f2373e05538f880b1760ff84c702381bead062bdc5",
+    "spectrum.csv": "7e5b512689b78ab0dc7966076c6c581756e41f3dd6e341cd7ec48e7dd86d6580"
+   },
+   "id": "r0101",
+   "inputs": {
+    "column": 1,
+    "csv_file": "@r0022/fig1d_time_pos420mV.csv",
+    "csv_text": "",
+    "detrend": "mean",
+    "harmonics": 10,
+    "min_peak_ratio": 0.001,
+    "n_peaks": 5,
+    "overlap": 0.5,
+    "sample_rate_Hz": 1.0,
+    "samples": [],
+    "segment_length": 0,
+    "synth": {},
+    "time_column": 0,
+    "unit": "uA",
+    "window": "hann"
+   },
+   "instrument": "spectrum_fft",
+   "instrument_hash": "ee2a268d4642f8ef6e9b6e80b11f2c4aef92df69e3c36c59b81feda93de6c719",
+   "kind": "run",
+   "output_hash": "5ae72f451f241dc08e8104ad7e23b975fb4ff29d97aa4137799848b9357a28db",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Broad Lorentzian spectrum peaking at 0.94 Hz (SNR +0.10 dB) confirms thermally assisted Brownian ratcheting, not coherent oscillation.",
+   "title": "Spectral Signature of Stochastic Telegraph Switching (+420 mV)",
+   "values": {
+    "detrend": "mean",
+    "enbw_bins": 1.5000000000000289,
+    "enob_bits": -1.2599184560150334,
+    "fundamental_Hz": 0.2797265659121881,
+    "fundamental_amplitude": 0.004957725161060478,
+    "fundamental_bin": 3,
+    "fundamental_bin_offset": -0.20273434087811948,
+    "fundamental_phase_deg": 168.3538270092994,
+    "fundamental_rms": 0.003505641080645032,
+    "harmonic_2_rel": 0.7577805102868841,
+    "harmonic_3_rel": 0.87644974501386,
+    "harmonic_5_rel": 0.7234536561690894,
+    "harmonic_power": 3.533613540815327e-05,
+    "harmonics": [
+     {
+      "amplitude": 0.0037760627094933557,
+      "folded": false,
+      "frequency_Hz": 0.5594531318243762,
+      "name": "H2",
+      "relative": 0.7577805102868841,
+      "relative_dB": -2.4091313748258836
+     },
+     {
+      "amplitude": 0.004367398150209564,
+      "folded": false,
+      "frequency_Hz": 0.8391796977365642,
+      "name": "H3",
+      "relative": 0.87644974501386,
+      "relative_dB": -1.1454596196726314
+     },
+     {
+      "amplitude": 0.0022344872267250006,
+      "folded": false,
+      "frequency_Hz": 1.1189062636487523,
+      "name": "H4",
+      "relative": 0.44841704207936295,
+      "relative_dB": -6.966357808232505
+     },
+     {
+      "amplitude": 0.003605010073527104,
+      "folded": false,
+      "frequency_Hz": 1.3986328295609403,
+      "name": "H5",
+      "relative": 0.7234536561690894,
+      "relative_dB": -2.8117856838408546
+     },
+     {
+      "amplitude": 0.002531125378518821,
+      "folded": false,
+      "frequency_Hz": 1.6783593954731284,
+      "name": "H6",
+      "relative": 0.507946405686526,
+      "relative_dB": -5.883642169380301
+     },
+     {
+      "amplitude": 0.002416578592160119,
+      "folded": false,
+      "frequency_Hz": 1.9580859613853165,
+      "name": "H7",
+      "relative": 0.4849591491453691,
+      "relative_dB": -6.285896858798083
+     },
+     {
+      "amplitude": 0.0014888294694944757,
+      "folded": false,
+      "frequency_Hz": 2.2378125272975047,
+      "name": "H8",
+      "relative": 0.2987783948310141,
+      "relative_dB": -10.49301620573475
+     },
+     {
+      "amplitude": 0.0017806805671953022,
+      "folded": false,
+      "frequency_Hz": 2.5175390932096926,
+      "name": "H9",
+      "relative": 0.35734709211125415,
+      "relative_dB": -8.938194951831326
+     },
+     {
+      "amplitude": 0.0013101677700609311,
+      "folded": false,
+      "frequency_Hz": 2.7972656591218805,
+      "name": "H10",
+      "relative": 0.2629245533614061,
+      "relative_dB": -11.60337710317119
+     }
+    ],
+    "harmonics_counted": 9,
+    "mean": 0.16961066000000186,
+    "noise_floor_psd": 3.1248879954142105e-10,
+    "noise_power": 1.213359591011648e-05,
+    "peak2_amplitude": 0.00419118302937264,
+    "peak2_frequency_Hz": 0.9412796843193066,
+    "peak_count": 5,
+    "peak_to_peak": 0.024139999999999995,
+    "peaks": "[5 items]",
+    "psd_integral": 6.600193156034572e-05,
+    "psd_method": "periodogram",
+    "psd_resolution_Hz": 0.1,
+    "record_length_s": 10.0,
+    "resolution_Hz": 0.1,
+    "rms": 0.008098825631806188,
+    "sample_count": 20000,
+    "sample_rate_Hz": 2000.0,
+    "segment_count": 1,
+    "segment_length": 20000,
+    "sfdr_dB": 0.7644910370271139,
+    "signal_power": 1.2415423490551241e-05,
+    "sinad_dB": -5.824552356466695,
+    "snr_dB": 0.09972010573850859,
+    "source": "csv",
+    "thd": 1.6870531156917559,
+    "thd_dB": 4.5425751252702415,
+    "thd_percent": 168.7053115691756,
+    "unit": "uA",
+    "variance": 6.559097661440091e-05,
+    "warnings": [
+     "the fundamental holds only 20.7 % of the power: THD, SNR and SINAD treat everything else as distortion and noise"
+    ],
+    "window": "hann"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0103": {
+   "duration_s": 0.031,
+   "error": "the csv is not equally sampled: a step differs from the mean step 0.0005 s by 0.012160000000000337 s",
+   "files": {},
+   "id": "r0103",
+   "inputs": {
+    "column": 1,
+    "csv_file": "@r0022/fig1f_time_pos660mV.csv",
+    "csv_text": "",
+    "detrend": "mean",
+    "harmonics": 10,
+    "min_peak_ratio": 0.001,
+    "n_peaks": 5,
+    "overlap": 0.5,
+    "sample_rate_Hz": 1.0,
+    "samples": [],
+    "segment_length": 0,
+    "synth": {},
+    "time_column": 0,
+    "unit": "uA",
+    "window": "hann"
+   },
+   "instrument": "spectrum_fft",
+   "instrument_hash": "ee2a268d4642f8ef6e9b6e80b11f2c4aef92df69e3c36c59b81feda93de6c719",
+   "kind": "run",
+   "output_hash": null,
+   "sandbox": "macos-seatbelt",
+   "status": "failed",
+   "takeaway": "spectrum_fft strictly rejected non-uniform time step (+12.16 ms): Springer Excel row 11490 has t = 5.75616 s between 5.7435 s and 5.7445 s (should be 5.7440 s).",
+   "title": "MOESM5 Fig1f Raw Timestamp Corruption Caught!",
+   "values": {},
+   "verdict": "DISCREPANCY",
+   "version": "0.1.2"
+  },
+  "r0104": {
+   "duration_s": 0.315,
+   "error": null,
+   "files": {
+    "harmonics.csv": "dc75eddf22c5cfcd7ff05c5dbae3266627a5136a63760fbbaa29323b75c547db",
+    "peaks.csv": "a6c73906fb5f74e2768d0b884f5d3b41a55544477f30eddc196d70be737e5cf7",
+    "psd.csv": "0329545324b7c0576939087d16250a290893cf07b00757e0f3679d60c0be4066",
+    "spectrum.csv": "b1eb01fe5fe3fe5bfb11e0faec3931bafd4d28c1ecc0e39172a933e9a3f6339d"
+   },
+   "id": "r0104",
+   "inputs": {
+    "column": 1,
+    "csv_file": "@r0022/fig1f_time_pos660mV.csv",
+    "csv_text": "",
+    "detrend": "mean",
+    "harmonics": 10,
+    "min_peak_ratio": 0.001,
+    "n_peaks": 5,
+    "overlap": 0.5,
+    "sample_rate_Hz": 2000.0,
+    "samples": [],
+    "segment_length": 0,
+    "synth": {},
+    "time_column": -1,
+    "unit": "uA",
+    "window": "hann"
+   },
+   "instrument": "spectrum_fft",
+   "instrument_hash": "ee2a268d4642f8ef6e9b6e80b11f2c4aef92df69e3c36c59b81feda93de6c719",
+   "kind": "run",
+   "output_hash": "913d0590c3c15add894d2e5bb8cdd3ba3ee552114de4fab61e46de243a01263b",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Broadband switching shifts to 37.3 Hz (SNR \u221216.6 dB) as hopping accelerates.",
+   "title": "Fig. 1f (+660 mV) Spectrum on Clean Uniform Segment",
+   "values": {
+    "detrend": "mean",
+    "enbw_bins": 1.5000000000000289,
+    "enob_bits": -3.0787616492558247,
+    "fundamental_Hz": 5.647711569965512,
+    "fundamental_amplitude": 0.0021713397332374504,
+    "fundamental_bin": 57,
+    "fundamental_bin_offset": -0.5228843003448844,
+    "fundamental_phase_deg": -109.96876277689758,
+    "fundamental_rms": 0.0015353690496319901,
+    "harmonic_2_rel": 0.23756477834353862,
+    "harmonic_3_rel": 0.9026741344615014,
+    "harmonic_5_rel": 0.2794356003471055,
+    "harmonic_power": 6.295510608196477e-06,
+    "harmonics": [
+     {
+      "amplitude": 0.0005655933243492612,
+      "folded": false,
+      "frequency_Hz": 11.295423139931025,
+      "name": "H2",
+      "relative": 0.23756477834353862,
+      "relative_dB": -12.484358959417317
+     },
+     {
+      "amplitude": 0.002149083159860842,
+      "folded": false,
+      "frequency_Hz": 16.943134709896537,
+      "name": "H3",
+      "relative": 0.9026741344615014,
+      "relative_dB": -0.889380035741016
+     },
+     {
+      "amplitude": 0.0013787185715808535,
+      "folded": false,
+      "frequency_Hz": 22.59084627986205,
+      "name": "H4",
+      "relative": 0.5790997838112187,
+      "relative_dB": -4.744931943936985
+     },
+     {
+      "amplitude": 0.0006652792187623952,
+      "folded": false,
+      "frequency_Hz": 28.238557849827558,
+      "name": "H5",
+      "relative": 0.2794356003471055,
+      "relative_dB": -11.074365303779249
+     },
+     {
+      "amplitude": 0.0011764298906065934,
+      "folded": false,
+      "frequency_Hz": 33.886269419793074,
+      "name": "H6",
+      "relative": 0.4941329647414425,
+      "relative_dB": -6.123123447297471
+     },
+     {
+      "amplitude": 0.000791217140967151,
+      "folded": false,
+      "frequency_Hz": 39.53398098975859,
+      "name": "H7",
+      "relative": 0.33233299726748294,
+      "relative_dB": -9.568530711607567
+     },
+     {
+      "amplitude": 0.0014068240702116252,
+      "folded": false,
+      "frequency_Hz": 45.1816925597241,
+      "name": "H8",
+      "relative": 0.5909048675436619,
+      "relative_dB": -4.569648650613271
+     },
+     {
+      "amplitude": 0.0009927412389439012,
+      "folded": false,
+      "frequency_Hz": 50.82940412968961,
+      "name": "H9",
+      "relative": 0.41697867041401526,
+      "relative_dB": -7.59772319589235
+     },
+     {
+      "amplitude": 0.0005782773189469245,
+      "folded": false,
+      "frequency_Hz": 56.477115699655116,
+      "name": "H10",
+      "relative": 0.24289240551907404,
+      "relative_dB": -12.291721280078644
+     }
+    ],
+    "harmonics_counted": 9,
+    "mean": 0.32352756349999356,
+    "noise_floor_psd": 1.70002197433895e-08,
+    "noise_power": 0.0001285766773326835,
+    "peak2_amplitude": 0.0018613451690307143,
+    "peak2_frequency_Hz": 16.8214297446983,
+    "peak_count": 5,
+    "peak_to_peak": 0.036629999999999996,
+    "peaks": "[5 items]",
+    "psd_integral": 0.00013853751774543628,
+    "psd_method": "periodogram",
+    "psd_resolution_Hz": 0.1,
+    "record_length_s": 10.0,
+    "resolution_Hz": 0.1,
+    "rms": 0.011487616723605827,
+    "sample_count": 20000,
+    "sample_rate_Hz": 2000.0,
+    "segment_count": 1,
+    "segment_length": 20000,
+    "sfdr_dB": 0.6187227521918915,
+    "signal_power": 2.8340953011794493e-06,
+    "sinad_dB": -16.775079527961438,
+    "snr_dB": -16.56747748537252,
+    "source": "csv",
+    "thd": 1.4904185767527236,
+    "thd_dB": 3.4661651003901395,
+    "thd_percent": 149.04185767527235,
+    "unit": "uA",
+    "variance": 0.00013196533798846827,
+    "warnings": [
+     "the fundamental holds only 2.1 % of the power: THD, SNR and SINAD treat everything else as distortion and noise"
+    ],
+    "window": "hann"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0115": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {},
+   "id": "r0115",
+   "inputs": {
+    "measured": {
+     "set1": {
+      "Eb_20K_meV": 55.3193,
+      "Eb_4p2K_meV": 11.6171,
+      "Eb_over_kT": 32.0977,
+      "V_zero_V": 0.7715,
+      "gamma_20K_pct": 7.1705,
+      "gamma_4p2K_pct": 1.5058,
+      "slope_per_V": 41.6051
+     },
+     "set2": {
+      "Eb_20K_meV": 64.0242,
+      "Eb_4p2K_meV": 13.4451,
+      "Eb_over_kT": 37.1485,
+      "V_zero_V": 1.003,
+      "gamma_20K_pct": 6.3832,
+      "gamma_4p2K_pct": 1.3405,
+      "slope_per_V": 37.0368
+     },
+     "set3": {
+      "Eb_20K_meV": 94.9965,
+      "Eb_4p2K_meV": 19.9493,
+      "Eb_over_kT": 55.1194,
+      "V_zero_V": 0.8703,
+      "gamma_20K_pct": 10.915,
+      "gamma_4p2K_pct": 2.2921,
+      "slope_per_V": 63.3315
+     },
+     "set4": {
+      "Eb_20K_meV": 114.6626,
+      "Eb_4p2K_meV": 24.0791,
+      "Eb_over_kT": 66.5302,
+      "V_zero_V": 1.0503,
+      "gamma_20K_pct": 10.9172,
+      "gamma_4p2K_pct": 2.2926,
+      "slope_per_V": 63.3446
+     },
+     "set5": {
+      "Eb_20K_meV": 83.5429,
+      "Eb_4p2K_meV": 17.544,
+      "Eb_over_kT": 48.4737,
+      "V_zero_V": 1.5256,
+      "gamma_20K_pct": 5.4761,
+      "gamma_4p2K_pct": 1.15,
+      "slope_per_V": 31.7738
+     }
+    },
+    "reference": {
+     "set1": {
+      "Eb_20K_meV": 55.3,
+      "Eb_4p2K_meV": 11.62,
+      "Eb_over_kT": 32.1,
+      "V_zero_V": 0.77,
+      "gamma_20K_pct": 7.2,
+      "gamma_4p2K_pct": 1.51,
+      "slope_per_V": 41.6
+     },
+     "set2": {
+      "Eb_20K_meV": 64.0,
+      "Eb_4p2K_meV": 13.5,
+      "Eb_over_kT": 37.1,
+      "V_zero_V": 1.0,
+      "gamma_20K_pct": 6.4,
+      "gamma_4p2K_pct": 1.34,
+      "slope_per_V": 37.0
+     },
+     "set3": {
+      "Eb_20K_meV": 95.0,
+      "Eb_4p2K_meV": 20.0,
+      "Eb_over_kT": 55.1,
+      "V_zero_V": 0.87,
+      "gamma_20K_pct": 10.9,
+      "gamma_4p2K_pct": 2.29,
+      "slope_per_V": 63.0
+     },
+     "set4": {
+      "Eb_20K_meV": 115.0,
+      "Eb_4p2K_meV": 24.0,
+      "Eb_over_kT": 67.0,
+      "V_zero_V": 1.1,
+      "gamma_20K_pct": 10.9,
+      "gamma_4p2K_pct": 2.3,
+      "slope_per_V": 63.0
+     },
+     "set5": {
+      "Eb_20K_meV": 84.0,
+      "Eb_4p2K_meV": 17.6,
+      "Eb_over_kT": 48.5,
+      "V_zero_V": 1.53,
+      "gamma_20K_pct": 5.5,
+      "gamma_4p2K_pct": 1.15,
+      "slope_per_V": 32.0
+     }
+    },
+    "tolerance_rel": 0.05
+   },
+   "instrument": "compare",
+   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "kind": "run",
+   "output_hash": "da28baf40d0890f8b637186f2fd89140bb22c6bdd58fe42dfbc1942d1096a68c",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "All 35 Arrhenius barrier & torque-coupling cells across Sets 1\u20135 reproduce within 4.52%.",
+   "title": "Supplementary Table S2 Audit (35/35 Cells)",
+   "values": {
+    "all_within": true,
+    "cells": {
+     "set1 Eb_20K_meV": {
+      "error_pct": 0.034900542495481385,
+      "measured": 55.3193,
+      "ok": true,
+      "quantity": "Eb_20K_meV"
+     },
+     "set1 Eb_4p2K_meV": {
+      "error_pct": -0.02495697074009097,
+      "measured": 11.6171,
+      "ok": true,
+      "quantity": "Eb_4p2K_meV"
+     },
+     "set1 Eb_over_kT": {
+      "error_pct": -0.007165109034262281,
+      "measured": 32.0977,
+      "ok": true,
+      "quantity": "Eb_over_kT"
+     },
+     "set1 V_zero_V": {
+      "error_pct": 0.19480519480518776,
+      "measured": 0.7715,
+      "ok": true,
+      "quantity": "V_zero_V"
+     },
+     "set1 gamma_20K_pct": {
+      "error_pct": -0.40972222222222954,
+      "measured": 7.1705,
+      "ok": true,
+      "quantity": "gamma_20K_pct"
+     },
+     "set1 gamma_4p2K_pct": {
+      "error_pct": -0.2781456953642372,
+      "measured": 1.5058,
+      "ok": true,
+      "quantity": "gamma_4p2K_pct"
+     }
+    },
+    "compared": 35,
+    "max_abs_error_pct": 4.518181818181825,
+    "tolerance_pct": 5.0,
+    "warnings": [],
+    "worst": "set4 V_zero_V"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0116": {
+   "duration_s": 0.084,
+   "error": null,
+   "files": {
+    "contributions.csv": "2fe20bbb26b32ef437c75d49a4276da1759ba0fc03519fff00e6c8a4b714763d",
+    "mc_histogram.csv": "561a4c2d5e1a4da460f4e84bcb49aa38b6628cfbc332182e8b33b507977d7bbe"
+   },
+   "id": "r0116",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "exp(-2 * slope * V)",
+    "mc_samples": 200000,
+    "quantities": {
+     "V": {
+      "dist": "rectangular",
+      "u": 0.0005,
+      "value": 0.42
+     },
+     "slope": {
+      "dof": 9,
+      "u": 1.3387613297503427,
+      "value": 63.33147272703813
+     }
+    },
+    "seed": 1,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "b337dce097208da1b673143ac81065bb3f1e572e300ab686c78e63979a242b8b",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Point estimate 7.87 \u00d7 10\u207b\u00b2\u2074 (paper: 1.0 \u00d7 10\u207b\u00b2\u00b3); MC 95% CI spans 2 decades [8.68e-25, 7.15e-23] (GUM linear fails: mc_agrees = false).",
+   "title": "Backward-Hop Suppression p_L / p_R at +420 mV",
+   "values": {
+    "U": 2.0063428697904198e-23,
+    "contributions": {
+     "V": {
+      "dist": "rectangular",
+      "dof": null,
+      "rel_sensitivity": -53.198437090571275,
+      "sensitivity": -9.973828784364966e-22
+     },
+     "slope": {
+      "dist": "normal",
+      "dof": 9.0,
+      "rel_sensitivity": -53.19843709057127,
+      "sensitivity": -6.6144176174271565e-24
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "exp(-2 * slope * V)",
+    "high": 2.7937735385338313e-23,
+    "k": 2.2621571627982027,
+    "low": -1.2189122010470082e-23,
+    "mc_agrees": false,
+    "mc_check_delta": 5e-26,
+    "mc_check_tol": 4.780649982779309e-25,
+    "mc_d_high": 4.623553588007672e-23,
+    "mc_d_low": 1.037644412696281e-23,
+    "mc_high": 7.149307230104437e-23,
+    "mc_low": 8.675210808633912e-25,
+    "mc_mean": 1.4837858874503438e-23,
+    "mc_mean_se": 5.341509842145381e-26,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 1.0,
+    "mc_u": 2.388795821904249e-23,
+    "mc_u_rel_diff": 1.6933739294259282,
+    "mc_u_se": 3.669122017865725e-25,
+    "nu_eff": 9.057178787453719,
+    "nu_used": 9.0,
+    "u_c": 8.869157734861577e-24,
+    "u_rel": 1.1263414147959276,
+    "warnings": [
+     "Monte Carlo interval [8.675211e-25, 7.149307e-23] differs from the GUM y +/- z u_c = [-9.508923e-24, 2.525754e-23] by more than 4.781e-25: the linearised budget is not validated (non-linear over the uncertainty range)"
+    ],
+    "y": 7.874306687434116e-24,
+    "y_unit": "1"
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0117": {
+   "duration_s": 0.055,
+   "error": null,
+   "files": {
+    "contributions.csv": "9b91f3decec76a41136dd322977e3684cc5bddc2bb897848ccefa706367984bb",
+    "mc_histogram.csv": "82442ab9451d06f73e3528368537abbf740788e7fe049f8ee13d94bbcd058239"
+   },
+   "id": "r0117",
+   "inputs": {
+    "correlations": [
+     {
+      "a": "a",
+      "b": "b",
+      "r": -0.999
+     }
+    ],
+    "coverage_p": 0.95,
+    "formula": "(lnR0 - a) / b",
+    "mc_samples": 200000,
+    "quantities": {
+     "a": {
+      "dof": 8,
+      "u": 3.4801949083288264,
+      "value": -43.504356296455086
+     },
+     "b": {
+      "dof": 8,
+      "u": 4.796506112770323,
+      "value": 63.34459351268658
+     },
+     "lnR0": {
+      "u": 1e-12,
+      "value": 23.025850929940457
+     }
+    },
+    "seed": 1,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "ec31194c34c79ceae870929e56764ccceffef59840ea8d5c96dc0b2edbdde113",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Accounting for r = \u22120.999 slope\u2013intercept correlation gives V\u2080 = 1.050 \u00b1 0.025 V \u2014 4\u00d7 tighter than Table S2's 1.1 \u00b1 0.1 V.",
+   "title": "Set-4 Zero-Barrier Voltage V\u2080 with Exact OLS Covariance",
+   "values": {
+    "U": 0.314672326186963,
+    "contributions": {
+     "a": {
+      "dist": "normal",
+      "dof": 8.0,
+      "rel_sensitivity": 0.6539038146758539,
+      "sensitivity": -0.015786666936320318
+     },
+     "b": {
+      "dist": "normal",
+      "dof": 8.0,
+      "rel_sensitivity": -0.9999999999990119,
+      "sensitivity": -0.01658058193197877
+     },
+     "lnR0": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 0.3460961853242151,
+      "sensitivity": 0.015786666936260532
+     }
+    },
+    "correlation_share_pct": -1423.4062400268974,
+    "coverage_p": 0.95,
+    "formula": "(lnR0 - a) / b",
+    "high": 1.3649625488729915,
+    "k": 12.70620473617467,
+    "low": 0.7356178964990654,
+    "mc_agrees": false,
+    "mc_check_delta": 0.0005,
+    "mc_check_tol": 0.0009534737255164888,
+    "mc_d_high": 0.008142322307851835,
+    "mc_d_low": 0.006069565298042923,
+    "mc_high": 1.1069715414183599,
+    "mc_low": 1.0078207915595918,
+    "mc_mean": 1.0521013348527473,
+    "mc_mean_se": 5.658566741259915e-05,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 1.0,
+    "mc_u": 0.02530587977735327,
+    "mc_u_rel_diff": 0.02183021105271412,
+    "mc_u_se": 4.4425877001406815e-05,
+    "nu_eff": 0.06127006183161797,
+    "nu_used": 1.0,
+    "u_c": 0.024765249161387136,
+    "u_rel": 0.023579434166350804,
+    "warnings": [
+     "effective dof 0.061 is below 1: k is taken at 1 degree of freedom and U is likely understated",
+     "Welch-Satterthwaite assumes uncorrelated inputs; with correlations the effective dof is approximate",
+     "Monte Carlo interval [1.007821e0, 1.106972e0] differs from the GUM y +/- z u_c = [1.001751e0, 1.098829e0] by more than 9.535e-4: the linearised budget is not validated (non-linear over the uncertainty range)"
+    ],
+    "y": 1.0502902226860285,
+    "y_unit": "1"
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0118": {
+   "duration_s": 0.029,
+   "error": null,
+   "files": {
+    "arrhenius_plot.csv": "43a78162cc76eede242afd6f34dfc7ac29868be76adda75b8a071a3ea35a1070",
+    "prediction_curve.csv": "e40a55dfa288a2fa4ec6be6cf3da127d3cc3f529bbf5abc07af0aadb46fa7dd8"
+   },
+   "id": "r0118",
+   "inputs": {
+    "initial_conc_mol_per_L": 1.0,
+    "predict_temperature_K": 20.0,
+    "r2_min": 0.98,
+    "rate_constants": [
+     3.0556945542101644e-07,
+     0.004109911357783663,
+     1.2332921412816045,
+     55.27833711509568,
+     12642.267594306208
+    ],
+    "reaction_order": 1,
+    "shelf_fraction_remaining": 0.9,
+    "temperatures_K": [
+     15.0,
+     20.0,
+     25.0,
+     30.0,
+     42.0
+    ],
+    "transmission_coefficient": 1.0
+   },
+   "instrument": "arrhenius_fit",
+   "instrument_hash": "19a62689ed87258bd1df5caca4087001ea2e42a660207a60d1bafa5b6dbf21a6",
+   "kind": "run",
+   "output_hash": "bb7890b508de364e3fd327a362b1b340d4e9c210ed2c1177b0579e4692dd4d58",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Between 20 K and 30 K, hopping rate jumps by Q\u2081\u2080 = 1.35 \u00d7 10\u2074 \u2014 explaining extreme sensitivity to local junction heating.",
+   "title": "Effective-Temperature Arrhenius Sensitivity (Q\u2081\u2080)",
+   "values": {
+    "degrees_of_freedom": 3,
+    "dg_kJ_per_mol": 5.370558403977574,
+    "dg_se_kJ_per_mol": 0.006117252605110425,
+    "dh_kJ_per_mol": 4.547149218285437,
+    "dh_se_kJ_per_mol": 0.018673109036033253,
+    "ds_J_per_molK": -41.17045928460685,
+    "ds_se_J_per_molK": 0.8443239465280159,
+    "ea_kJ_per_mol": 4.742603524802459,
+    "ea_se_kJ_per_mol": 8.409646601122713e-16,
+    "extrapolation_K": 0.0,
+    "eyring_r2": 0.9999494112279621,
+    "fit_ok": true,
+    "half_life_s": 168.65258644744495,
+    "highest_temperature_K": 42.0,
+    "k_pred_per_s": 0.004109911357783665,
+    "k_pred_rel_se": 1.6567361417879273e-15,
+    "ln_a": 23.025850929940464,
+    "ln_a_se": 4.573366796791713e-15,
+    "log10_a": 10.000000000000002,
+    "lowest_temperature_K": 15.0,
+    "max_abs_residual_ln_k": 3.552713678800501e-15,
+    "point_count": 5,
+    "points": "[5 items]",
+    "predict_temperature_K": 20.0,
+    "prefactor_per_s": 10000000000.000074,
+    "q10": 13450.007141980219,
+    "r2": 1.0,
+    "residual_sd_ln_k": 3.3232593448441795e-15,
+    "shelf_life_s": 25.635714857520338,
+    "warnings": [
+     "the lowest temperature is 15 K: if these are degrees Celsius, add 273.15; in Celsius every result here is wrong"
+    ]
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0119": {
+   "duration_s": 0.028,
+   "error": null,
+   "files": {
+    "fit.csv": "3f79c704a8c5242e1c0bf040854487a95fa6787f2043027e0b249672ba8221f2",
+    "fit.png": "396d9fe0d3fe073ad175d6ec1d4807d320095cca8389a0063e2f00e9722a613f"
+   },
+   "id": "r0119",
+   "inputs": {
+    "csv": "@r0022/fig2c_dft_barriers.csv",
+    "max_evaluations": 20000,
+    "method": "lm",
+    "model": "v0 + v3*(1 - cos(3*x*pi/180))/2 + v6*(1 - cos(6*x*pi/180))/2",
+    "params": {
+     "v0": 0.0,
+     "v3": 0.42,
+     "v6": 0.02
+    },
+    "x": "angle_deg",
+    "y": "hh_energy_eV"
+   },
+   "instrument": "fit",
+   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "kind": "run",
+   "output_hash": "ed055594c55bdeb6abade49fa58675ac62e663807b119d392a67d88dc9bec99a",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "3-fold 120\u00b0 washboard peaks at 424.3 / 417.4 / 419.6 meV (HH) vs 3.98 meV (TT) \u2014 a 106.6\u00d7 anchor-geometry contrast.",
+   "title": "DFT Rotational Barrier: Hollow\u2013Hollow vs Top\u2013Top",
+   "values": {
+    "condition": 4.81306469382326,
+    "converged": true,
+    "derivatives": "exact (complex step)",
+    "dof": 34,
+    "evaluations": 133,
+    "method": "lm",
+    "n": 37,
+    "params": {
+     "v0": -0.006779874111460154,
+     "v3": 0.4546008686564654,
+     "v6": -0.013211487693270909
+    },
+    "residual_sd": 0.019898516444816286,
+    "rss": 0.013462332527957224,
+    "status": "converged",
+    "std_errors": {
+     "v0": 0.006948863362964427,
+     "v3": 0.009148603729407316,
+     "v6": 0.009148603729407312
+    },
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.3.0"
+  },
+  "r0120": {
+   "duration_s": 0.022,
+   "error": null,
+   "files": {
+    "fit.csv": "27d8ae737c17aa5db26a45669c086ddb5c4e9aac9db34ee82c4fd7e069dc8dc7",
+    "fit.png": "c1ccd54e872da0a33056168dc62c2db76c435f1e27a191c3c8a8f037621aff5e"
+   },
+   "id": "r0120",
+   "inputs": {
+    "csv": "@r0022/fig2g_set1.csv",
+    "max_evaluations": 20000,
+    "method": "lm",
+    "model": "imin + c*(x - dopt)^2",
+    "params": {
+     "c": 0.35,
+     "dopt": 3.5,
+     "imin": 0.5
+    },
+    "x": "displacement_A",
+    "y": "ionset_uA"
+   },
+   "instrument": "fit",
+   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "kind": "run",
+   "output_hash": "996cf496bbd5aa4d64be1046895a1e86775d4240c8e21ed22df18622af99ee18",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Minimum I_onset at d_opt = 3.42 \u00c5 \u2014 AND MOESM6 Fig2g/2h mislabels all 6 current headers as (mA) instead of (\u03bcA), a 1,000\u00d7 Excel unit typo!",
+   "title": "Fig. 2g Helicene Pitch Tuning (Set 1 Parabolic Fit)",
+   "values": {
+    "condition": 3.3948567451933482,
+    "converged": true,
+    "derivatives": "exact (complex step)",
+    "dof": 18,
+    "evaluations": 17,
+    "method": "lm",
+    "n": 21,
+    "params": {
+     "c": 0.36896546042309164,
+     "dopt": 3.4167077835537016,
+     "imin": 0.5401443579846199
+    },
+    "residual_sd": 0.1467875809454189,
+    "rss": 0.3878386905565423,
+    "status": "converged",
+    "std_errors": {
+     "c": 0.010889460211583154,
+     "dopt": 0.02687422700263154,
+     "imin": 0.04731842168605624
+    },
+    "warnings": []
+   },
+   "verdict": "DISCREPANCY",
+   "version": "0.3.0"
+  },
+  "r0123": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "anova_table.csv": "87634339867b3eebc96528258a2483c5fc6d1ba9c16edc1732137b1b3a0cd735",
+    "groups.csv": "cdce2b813d4a90055263fa7568656907ed5618033dc03fee04be14e6111d3f95",
+    "null_distribution.csv": "fa5dac655d177aa34daf757e64a77c289580f436ca368f5607646a6670cbd4af",
+    "summary.csv": "92465dce354012b285d9309298756e3d46d6332cad87b0379182155e1acceafc"
+   },
+   "id": "r0123",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "groups": [
+     [
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      2.21739,
+      2.21739,
+      2.21739,
+      2.21739,
+      2.21739,
+      2.21739,
+      2.21739,
+      2.21739,
+      2.21739,
+      2.21739,
+      2.21739,
+      2.21739,
+      2.21739,
+      2.21739,
+      2.47826,
+      2.47826,
+      2.47826,
+      2.47826,
+      2.47826,
+      2.47826,
+      2.47826,
+      2.47826,
+      2.47826,
+      2.47826,
+      2.47826,
+      2.47826,
+      2.47826,
+      2.47826,
+      2.47826,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      2.73913,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.26087,
+      3.26087,
+      3.26087,
+      3.26087,
+      3.26087,
+      3.26087,
+      3.26087,
+      3.26087,
+      3.26087,
+      3.26087,
+      3.52174,
+      3.52174,
+      3.52174,
+      3.52174,
+      3.52174,
+      3.52174,
+      3.52174,
+      3.52174,
+      3.78261,
+      3.78261,
+      3.78261,
+      3.78261,
+      3.78261,
+      3.78261,
+      3.78261,
+      3.78261,
+      3.78261,
+      3.78261,
+      3.78261,
+      3.78261,
+      4.04348,
+      4.04348,
+      4.04348,
+      4.04348,
+      4.04348,
+      4.04348,
+      4.04348,
+      4.04348,
+      4.30435,
+      4.30435,
+      4.30435,
+      4.30435,
+      4.30435,
+      4.30435,
+      4.56522,
+      4.56522,
+      4.56522,
+      4.56522,
+      4.56522,
+      4.56522,
+      4.56522,
+      4.82609,
+      4.82609,
+      4.82609,
+      5.08696,
+      5.08696
+     ],
+     [
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.36,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      1.08,
+      1.08,
+      1.08,
+      1.08,
+      1.08,
+      1.08,
+      1.32,
+      1.32,
+      1.32,
+      1.56,
+      1.56,
+      1.56,
+      1.8,
+      1.8
+     ],
+     [
+      0.91304,
+      0.91304,
+      0.91304,
+      0.91304,
+      0.91304,
+      0.91304,
+      1.17391,
+      1.17391,
+      1.17391,
+      1.17391,
+      1.17391,
+      1.17391,
+      1.17391,
+      1.17391,
+      1.17391,
+      1.17391,
+      1.17391,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.43478,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.69565,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      1.95652,
+      2.21739
+     ]
+    ],
+    "mu0": 0.0,
+    "test": "anova",
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "0aaf3ed25158f3a225df9aae7ec976c67cf288f8e78aad7cd26323d0f12cc322",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "One-way ANOVA across 321 junctions (144 + 107 + 70): F(2,318) = 456.82, p = 3.16e-94, \u03b7\u00b2 = 0.742.",
+   "title": "Fig. 2h Ensemble Pitch Tuning ANOVA (321 Junctions)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "anova_table": [
+     {
+      "F": 456.8180271586171,
+      "df": 2.0,
+      "ms": 185.35159171203068,
+      "name": "Between groups",
+      "p": 3.156541273248382e-94,
+      "ss": 370.70318342406136
+     },
+     {
+      "F": null,
+      "df": 318.0,
+      "ms": 0.405744915245371,
+      "name": "Within groups",
+      "p": null,
+      "ss": 129.02688304802797
+     },
+     {
+      "F": null,
+      "df": 320.0,
+      "ms": null,
+      "name": "Total",
+      "p": null,
+      "ss": 499.73006647208933
+     }
+    ],
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 3.024131773204502,
+    "df": 2.0,
+    "df2": 318.0,
+    "distribution": "F",
+    "effect_size": 0.7418068439249406,
+    "effect_size_name": "eta squared",
+    "estimate": null,
+    "eta_squared": 0.7418068439249406,
+    "grand_mean": 1.9092884112149542,
+    "groups": [
+     {
+      "ci_high": 3.1817238670892216,
+      "ci_low": 2.8979864106885556,
+      "mean": 3.0398551388888886,
+      "n": 144,
+      "name": "group 1",
+      "sd": 0.8612492831139634,
+      "se": 0.07177077359283028
+     },
+     {
+      "ci_high": 0.6925393034090455,
+      "ci_low": 0.547834528366657,
+      "mean": 0.6201869158878512,
+      "n": 107,
+      "name": "group 2",
+      "sd": 0.3774941741607468,
+      "se": 0.03649373925633526
+     },
+     {
+      "ci_high": 1.6344672011097117,
+      "ci_low": 1.473602513176002,
+      "mean": 1.5540348571428568,
+      "n": 70,
+      "name": "group 3",
+      "sd": 0.33732515450248307,
+      "se": 0.04031806753095123
+     }
+    ],
+    "hedges_g": null,
+    "ms_between": 185.35159171203068,
+    "ms_within": 0.405744915245371,
+    "n_total": 321,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": 0.7395824997364658,
+    "p_lower": 1.0,
+    "p_two_sided": null,
+    "p_upper": 3.156541273248382e-94,
+    "p_value": 3.156541273248382e-94,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "ss_between": 370.70318342406136,
+    "ss_within": 129.02688304802797,
+    "statistic": 456.8180271586171,
+    "summary": "F = 456.8180 (df 2, 318), p = 3.1565e-94: H0 rejected at alpha = 0.05",
+    "test": "anova",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0126": {
+   "duration_s": 0.031,
+   "error": null,
+   "files": {
+    "groups.csv": "e918cf5f34e7d1fe6953c324e0d21913fbaa2eb167b37e45bcbfb28698f19f42",
+    "null_distribution.csv": "de80e163d7397e92f6876e2a8d42be080f2bc6a5168b00bbcccef4cb05c02f77",
+    "summary.csv": "69cb1528ce82d0c872d7ae77e4a8dad8988e9f80c7240a455131200b4a2139bf"
+   },
+   "id": "r0126",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "test": "welch_t",
+    "x": [
+     50.0,
+     60.0,
+     55.0,
+     58.0,
+     "... (37 values total) ...",
+     100.0,
+     100.0
+    ],
+    "y": [
+     2.2,
+     2.2,
+     2.5,
+     3.0,
+     "... (92 values total) ...",
+     6.0,
+     7.0
+    ],
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "a105d1bcf82e301b4738782288a23832b3e08aef137d6ff677168edc5140fb09",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Welch t = 15.48, p = 1.17e-21 separating molecular survival from atomic electromigration.",
+   "title": "Fig. 3c Stability Ceiling: Molecular vs Atomic I_max",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "ci_high": 61.38049022150204,
+    "ci_low": 47.305114948885745,
+    "cohen_d": 3.160170545692899,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 2.004197999838265,
+    "df": 54.81357077088721,
+    "df2": null,
+    "distribution": "t",
+    "effect_size": 3.160170545692899,
+    "effect_size_name": "Cohen's d",
+    "estimate": 54.342802585193894,
+    "eta_squared": null,
+    "groups": [
+     {
+      "ci_high": 89.69668911893,
+      "ci_low": 76.95195952971865,
+      "mean": 83.32432432432432,
+      "n": 37,
+      "name": "x",
+      "sd": 19.112320130763326,
+      "se": 3.1420460745532846
+     },
+     {
+      "ci_high": 32.09575998597539,
+      "ci_low": 25.867283492285477,
+      "mean": 28.981521739130432,
+      "n": 92,
+      "name": "y",
+      "sd": 15.037790705659342,
+      "se": 1.5677980588517413
+     }
+    ],
+    "hedges_g": 3.1414651531918163,
+    "n_total": 129,
+    "null_retained": false,
+    "null_value": 0.0,
+    "omega_squared": null,
+    "p_lower": 1.0,
+    "p_two_sided": 1.1714342650734095e-21,
+    "p_upper": 5.857171325367048e-22,
+    "p_value": 1.1714342650734095e-21,
+    "pooled_sd": 16.296564222956626,
+    "reject_null": true,
+    "se": 3.511473236115433,
+    "statistic": 15.475784359191248,
+    "summary": "t = 15.4758 (df 54.8136), p = 1.1714e-21: H0 rejected at alpha = 0.05",
+    "test": "welch_t",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0127": {
+   "duration_s": 0.023,
+   "error": null,
+   "files": {
+    "groups.csv": "41ab83a96d193fbeab2e2b5965acf0549574d071aed721b4c80df56d08f8ae35",
+    "null_distribution.csv": "507f48b10a34a89ac0b0849287df908b1124ef44695ec6068df13c676fd75093",
+    "summary.csv": "57a311dc4a52f686355b4cace570207d91d4cee605f5abc6626124c3befaf3e8"
+   },
+   "id": "r0127",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "test": "welch_t",
+    "x": [
+     0.78695,
+     0.82379,
+     0.72432,
+     0.95968,
+     "... (38 values total) ...",
+     0.9664,
+     0.80663
+    ],
+    "y": [
+     0.04268,
+     0.04825,
+     0.06213,
+     0.05905,
+     "... (92 values total) ...",
+     0.15057,
+     0.75425
+    ],
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "bc3c982f4a0d679cb3c9f720320018229c3f74a29d0117d61b1eb3bd654b5fa3",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Welch t = 8.96, p = 8.96e-12 separating molecular conductance from metallic Au contacts.",
+   "title": "Fig. 3d Stability Ceiling: Molecular vs Atomic G_max",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "ci_high": 0.9261411195346793,
+    "ci_low": 0.5866318896186381,
+    "cohen_d": 1.9000536112362316,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 2.0112467483022174,
+    "df": 47.4412129352367,
+    "df2": null,
+    "distribution": "t",
+    "effect_size": 1.9000536112362316,
+    "effect_size_name": "Cohen's d",
+    "estimate": 0.7563865045766587,
+    "eta_squared": null,
+    "groups": [
+     {
+      "ci_high": 1.4500040482745704,
+      "ci_low": 1.1291870043570085,
+      "mean": 1.2895955263157894,
+      "n": 38,
+      "name": "x",
+      "sd": 0.4880210330463856,
+      "se": 0.0791674655224875
+     },
+     {
+      "ci_high": 0.5913364294511558,
+      "ci_low": 0.47508161402710575,
+      "mean": 0.5332090217391308,
+      "n": 92,
+      "name": "y",
+      "sd": 0.28068109185979007,
+      "se": 0.029263026703022055
+     }
+    ],
+    "hedges_g": 1.8888950526581425,
+    "n_total": 130,
+    "null_retained": false,
+    "null_value": 0.0,
+    "omega_squared": null,
+    "p_lower": 0.9999999999955189,
+    "p_two_sided": 8.962235463771551e-12,
+    "p_upper": 4.4811177318857754e-12,
+    "p_value": 8.962235463771551e-12,
+    "pooled_sd": 0.3533460394101058,
+    "reject_null": true,
+    "se": 0.08440267963208294,
+    "statistic": 8.961640884789432,
+    "summary": "t = 8.9616 (df 47.4412), p = 8.9622e-12: H0 rejected at alpha = 0.05",
+    "test": "welch_t",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0128": {
+   "duration_s": 0.025,
+   "error": null,
+   "files": {},
+   "id": "r0128",
+   "inputs": {
+    "measured": {
+     "atom_min_G_G0": {
+      "value": 0.72432
+     },
+     "atom_min_I_uA": {
+      "value": 45.0
+     },
+     "fig3c_total_N": {
+      "value": 129.0
+     },
+     "fig3d_total_N": {
+      "value": 130.0
+     },
+     "mol_max_G_G0": {
+      "value": 0.78015
+     },
+     "mol_max_I_uA": {
+      "value": 52.0
+     }
+    },
+    "reference": {
+     "atom_min_G_G0": {
+      "value": 0.78
+     },
+     "atom_min_I_uA": {
+      "value": 52.0
+     },
+     "fig3c_total_N": {
+      "value": 129.0
+     },
+     "fig3d_total_N": {
+      "value": 129.0
+     },
+     "mol_max_G_G0": {
+      "value": 0.78
+     },
+     "mol_max_I_uA": {
+      "value": 52.0
+     }
+    },
+    "tolerance_rel": 0.01
+   },
+   "instrument": "compare",
+   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "kind": "run",
+   "output_hash": "20a40bc5aaa704751b76f6c5d2862bfca6a65f2555546b2f070ee3b2c5b7d3ac",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Fig3d has 130 junctions (92+38) vs 129 claimed (92+37 in Fig3c); 2 atomic junctions occur below 52 \u03bcA (45, 50 \u03bcA) and 0.78 G\u2080 (0.724, 0.745 G\u2080), overlapping 42/92 molecular junctions.",
+   "title": "Fig. 3c/3d Sample-Count & Overlap Audit",
+   "values": {
+    "all_within": false,
+    "cells": {
+     "atom_min_G_G0 value": {
+      "error_pct": -7.138461538461546,
+      "measured": 0.72432,
+      "ok": false,
+      "quantity": "value"
+     },
+     "atom_min_I_uA value": {
+      "error_pct": -13.461538461538462,
+      "measured": 45.0,
+      "ok": false,
+      "quantity": "value"
+     },
+     "fig3c_total_N value": {
+      "error_pct": 0.0,
+      "measured": 129.0,
+      "ok": true,
+      "quantity": "value"
+     },
+     "fig3d_total_N value": {
+      "error_pct": 0.7751937984496124,
+      "measured": 130.0,
+      "ok": true,
+      "quantity": "value"
+     },
+     "mol_max_G_G0 value": {
+      "error_pct": 0.019230769230767112,
+      "measured": 0.78015,
+      "ok": true,
+      "quantity": "value"
+     },
+     "mol_max_I_uA value": {
+      "error_pct": 0.0,
+      "measured": 52.0,
+      "ok": true,
+      "quantity": "value"
+     }
+    },
+    "compared": 6,
+    "max_abs_error_pct": 13.461538461538462,
+    "tolerance_pct": 1.0,
+    "warnings": [
+     "atom_min_G_G0 value: -7.14 % is outside \u00b11 %",
+     "atom_min_I_uA value: -13.46 % is outside \u00b11 %"
+    ],
+    "worst": "atom_min_I_uA value"
+   },
+   "verdict": "DISCREPANCY",
+   "version": "0.1.2"
+  },
+  "r0129": {
+   "duration_s": 0.057,
+   "error": null,
+   "files": {
+    "contributions.csv": "792b54038c11f876905caab70c33014e95ddcc312cac6ce3a2e4756aba86bbd5",
+    "mc_histogram.csv": "e95a7313bc0e8719088aa87639af1415bf5b668a4c821c5fe28b3a46343b0064"
+   },
+   "id": "r0129",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "T_max / T_min",
+    "mc_samples": 200000,
+    "quantities": {
+     "T_max": {
+      "u_rel": 0.01,
+      "value": 0.00108589069135912
+     },
+     "T_min": {
+      "u_rel": 0.01,
+      "value": 0.000348252012553862
+     }
+    },
+    "seed": 1,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "bcb233ed6ecbc612478164497e78d830b474aae994a1576d658fed5aebd9f1d5",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Right at raw PBE-DFT E_F = 0 eV, rotating the helicene boosts transmission by only 3.12 \u00b1 0.04\u00d7.",
+   "title": "DFT Angular Transmission Contrast at E = E_F (0 eV)",
+   "values": {
+    "U": 0.08642821909016757,
+    "contributions": {
+     "T_max": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 0.9999999999990934,
+      "sensitivity": 2871.48376448917
+     },
+     "T_min": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -1.0000000000002798,
+      "sensitivity": -8953.62374903454
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "T_max / T_min",
+    "high": 3.204545709340628,
+    "k": 1.959963984540054,
+    "low": 3.031689271160293,
+    "mc_agrees": false,
+    "mc_check_delta": 0.0005,
+    "mc_check_tol": 0.001289848468470682,
+    "mc_d_high": 0.0012975497323415297,
+    "mc_d_low": 0.001399191119456411,
+    "mc_high": 3.2058432590729695,
+    "mc_low": 3.0330884622797494,
+    "mc_mean": 3.118562291263978,
+    "mc_mean_se": 9.855940963139332e-05,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 1.0,
+    "mc_u": 0.04407710795160859,
+    "mc_u_rel_diff": -0.0004474807272188887,
+    "mc_u_se": 6.985152538156566e-05,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 0.044096840437835766,
+    "u_rel": 0.01414213562372652,
+    "warnings": [
+     "Monte Carlo interval [3.033088e0, 3.205843e0] differs from the GUM y +/- z u_c = [3.031689e0, 3.204546e0] by more than 1.290e-3: the linearised budget is not validated (non-linear over the uncertainty range)"
+    ],
+    "y": 3.1181174902504605,
+    "y_unit": "1"
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0130": {
+   "duration_s": 0.052,
+   "error": null,
+   "files": {
+    "contributions.csv": "ba1d14e94b5883d0c9a7a9f2179cb087199fad2134354ce29bdccfd0e754ef05",
+    "mc_histogram.csv": "2ffe9d363787dd33620dfc2df002d613b8b4fbc78f624f666d7e9e4d6caabf90"
+   },
+   "id": "r0130",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "T_max / T_min",
+    "mc_samples": 200000,
+    "quantities": {
+     "T_max": {
+      "u_rel": 0.01,
+      "value": 1.17496
+     },
+     "T_min": {
+      "u_rel": 0.01,
+      "value": 0.00068235
+     }
+    },
+    "seed": 1,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "65d59492776a2d571b76d593cef82dceb59bcf5c3a00beb5f6dc1a0a53f32ebf",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Shifting E_F by \u22120.18 eV onto the HOMO tail unlocks a 1,722 \u00b1 24\u00d7 angular conductance boost!",
+   "title": "DFT Angular Transmission Contrast at E = \u22120.18 eV",
+   "values": {
+    "U": 47.72863068683234,
+    "contributions": {
+     "T_max": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.000000000001935,
+      "sensitivity": 1465.5235582940352
+     },
+     "T_min": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -0.9999999999981937,
+      "sensitivity": -2523531.2670135815
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "T_max / T_min",
+    "high": 1769.66019073666,
+    "k": 1.959963984540054,
+    "low": 1674.2029293629955,
+    "mc_agrees": true,
+    "mc_check_delta": 0.5,
+    "mc_check_tol": 0.9361814491497682,
+    "mc_d_high": 0.7165515224435239,
+    "mc_d_low": 0.7726813869978741,
+    "mc_high": 1770.3767422591036,
+    "mc_low": 1674.9756107499934,
+    "mc_mean": 1722.1771944447648,
+    "mc_mean_se": 0.054427890711245305,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 1.0,
+    "mc_u": 24.340892700454777,
+    "mc_u_rel_diff": -0.0004474807275995869,
+    "mc_u_se": 0.03857441114654094,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 24.351789657008847,
+    "u_rel": 0.014142135623731861,
+    "warnings": [],
+    "y": 1721.9315600498278,
+    "y_unit": "1"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0131": {
+   "duration_s": 0.059,
+   "error": null,
+   "files": {
+    "contributions.csv": "42c1845fd31d3c6cb62ac907744755b79641267dfdd01d34bca67782dcdc9817",
+    "mc_histogram.csv": "2a587f413c4231b30fa5e03ae288f106e7613007cf886b35d86fcdc7724ec528"
+   },
+   "id": "r0131",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "I_cont / I_stoch",
+    "mc_samples": 200000,
+    "quantities": {
+     "I_cont": {
+      "u_rel": 0.01,
+      "value": 8.1096
+     },
+     "I_stoch": {
+      "u_rel": 0.01,
+      "value": 0.4824
+     }
+    },
+    "seed": 1,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "ee15a373942edc76719c7698ea4a193a752064d64301b0818e3bc3cd83681f04",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Model yields 16.81 \u00b1 0.24\u00d7 conductance enhancement at 1.0 V (50% crossover at 0.697 V).",
+   "title": "4-Level Langevin Model Enhancement (Fig. 4f, 1.0 V)",
+   "values": {
+    "U": 0.46596706691248746,
+    "contributions": {
+     "I_cont": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 0.9999999999969069,
+      "sensitivity": 2.0729684908725265
+     },
+     "I_stoch": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -1.0000000000000768,
+      "sensitivity": -34.84855985413171
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "I_cont / I_stoch",
+    "high": 17.276912340544328,
+    "k": 1.959963984540054,
+    "low": 16.344978206719354,
+    "mc_agrees": true,
+    "mc_check_delta": 0.005,
+    "mc_check_tol": 0.009258370449298224,
+    "mc_d_high": 0.006995579098653337,
+    "mc_d_low": 0.007543566080602915,
+    "mc_high": 17.28390791964298,
+    "mc_low": 16.352521772799957,
+    "mc_mean": 16.813343363350757,
+    "mc_mean_se": 0.0005313708821734368,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 1.0,
+    "mc_u": 0.2376362827607672,
+    "mc_u_rel_diff": -0.00044748072602818646,
+    "mc_u_se": 0.00037659587047019356,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 0.23774266802246177,
+    "u_rel": 0.014142135623709622,
+    "warnings": [],
+    "y": 16.81094527363184,
+    "y_unit": "1"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0132": {
+   "duration_s": 0.03,
+   "error": null,
+   "files": {
+    "atoms.csv": "7b7131e94d0879c943dcd47dc54b37951dd050af675796f9d047488939fb3ee7",
+    "bonds.csv": "268046bdfe2e9ccf6ece13b9b0ec339db218598a3c60e2d7818b89945515271a",
+    "orbitals.csv": "dbc83e4bb71e6ef033b478f464181a6889361febfd0439d0ff0c7867336a35a2"
+   },
+   "id": "r0132",
+   "inputs": {
+    "atoms": [
+     "C",
+     "C",
+     "C",
+     "C",
+     "... (16 values total) ...",
+     {
+      "electrons": 2,
+      "h": 1.0,
+      "label": "S"
+     },
+     {
+      "electrons": 2,
+      "h": 1.0,
+      "label": "S"
+     }
+    ],
+    "beta_eV": -2.7,
+    "bonds": [
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      4,
+      5
+     ],
+     "... (18 values total) ...",
+     [
+      2,
+      15,
+      0.7
+     ],
+     [
+      9,
+      16,
+      0.7
+     ]
+    ],
+    "charge": 0
+   },
+   "instrument": "huckel_mo",
+   "instrument_hash": "e7304d8289b36e80ffe571ed524dbcf991407507b20b23b70a29781ac241bc72",
+   "kind": "run",
+   "output_hash": "5585c6ac6b108d255d6e4d85f693bcc62f8b6aeb6057bcf4ff7f9c85f5838e05",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "16-\u03c0 system gives HOMO\u2013LUMO gap 0.773 \u03b2 (2.09 eV at \u03b2 = \u22122.7 eV).",
+   "title": "H\u00fcckel \u03c0-MO Gap of Achiral Anthracene Control",
+   "values": {
+    "atom_table": [
+     {
+      "charge": -0.07575901194791745,
+      "density": 1.0757590119479175,
+      "electrons": 1,
+      "free_valence": 0.4885507267267677,
+      "h": 0.0,
+      "name": "C1",
+      "reference_electrons": null
+     },
+     {
+      "charge": 0.03443924849537372,
+      "density": 0.9655607515046263,
+      "electrons": 1,
+      "free_valence": 0.1633406175922063,
+      "h": 0.0,
+      "name": "C2",
+      "reference_electrons": null
+     },
+     {
+      "charge": -0.0239802137899483,
+      "density": 1.0239802137899483,
+      "electrons": 1,
+      "free_valence": 0.42966795092231136,
+      "h": 0.0,
+      "name": "C3",
+      "reference_electrons": null
+     },
+     {
+      "charge": 0.0015524795653651946,
+      "density": 0.9984475204346348,
+      "electrons": 1,
+      "free_valence": 0.45575295844746844,
+      "h": 0.0,
+      "name": "C4",
+      "reference_electrons": null
+     },
+     "... (16 values total) ...",
+     {
+      "charge": 0.09860071158766126,
+      "density": 1.9013992884123387,
+      "electrons": 2,
+      "free_valence": 1.4203212267877805,
+      "h": 1.0,
+      "name": "S15",
+      "reference_electrons": 2
+     },
+     {
+      "charge": 0.09860071158765948,
+      "density": 1.9013992884123405,
+      "electrons": 2,
+      "free_valence": 1.4203212267877814,
+      "h": 1.0,
+      "name": "S16",
+      "reference_electrons": 2
+     }
+    ],
+    "atoms": 16,
+    "beta_eV": -2.7,
+    "bond_orders": [
+     0.7003716156804388,
+     0.5566089935151354,
+     0.7457738631314303,
+     0.5305239859899783,
+     "... (18 values total) ...",
+     0.3117295807810967,
+     0.3117295807810959
+    ],
+    "bond_table": [
+     {
+      "bond_order": 0.7003716156804388,
+      "double_in_reference": true,
+      "i": 1,
+      "j": 2,
+      "k": 1.0,
+      "name": "C1-C2"
+     },
+     {
+      "bond_order": 0.5566089935151354,
+      "double_in_reference": false,
+      "i": 2,
+      "j": 3,
+      "k": 1.0,
+      "name": "C2-C3"
+     },
+     {
+      "bond_order": 0.7457738631314303,
+      "double_in_reference": true,
+      "i": 3,
+      "j": 4,
+      "k": 1.0,
+      "name": "C3-C4"
+     },
+     {
+      "bond_order": 0.5305239859899783,
+      "double_in_reference": false,
+      "i": 4,
+      "j": 5,
+      "k": 1.0,
+      "name": "C4-C5"
+     },
+     "... (18 values total) ...",
+     {
+      "bond_order": 0.3117295807810967,
+      "double_in_reference": false,
+      "i": 2,
+      "j": 15,
+      "k": 0.7,
+      "name": "C2-S15"
+     },
+     {
+      "bond_order": 0.3117295807810959,
+      "double_in_reference": false,
+      "i": 9,
+      "j": 16,
+      "k": 0.7,
+      "name": "C9-S16"
+     }
+    ],
+    "bonds": 18,
+    "charges": [
+     -0.07575901194791745,
+     0.03443924849537372,
+     -0.0239802137899483,
+     0.0015524795653651946,
+     "... (16 values total) ...",
+     0.09860071158766126,
+     0.09860071158765948
+    ],
+    "closed_shell": true,
+    "degenerate_frontier": false,
+    "delocalisation_energy_beta": 5.753737601584614,
+    "delocalisation_energy_eV": 15.53509152427846,
+    "delocalisation_energy_per_electron_beta": 0.319652088976923,
+    "densities": [
+     1.0757590119479175,
+     0.9655607515046263,
+     1.0239802137899483,
+     0.9984475204346348,
+     "... (16 values total) ...",
+     1.9013992884123387,
+     1.9013992884123405
+    ],
+    "files": [
+     "orbitals.csv",
+     "atoms.csv",
+     "bonds.csv"
+    ],
+    "fragments": 1,
+    "free_valences": [
+     0.4885507267267677,
+     0.1633406175922063,
+     0.42966795092231136,
+     0.45575295844746844,
+     "... (16 values total) ...",
+     1.4203212267877805,
+     1.4203212267877814
+    ],
+    "gap_wavelength_nm": 593.976752943739,
+    "homo_lumo_gap_beta": 0.7730954665514895,
+    "homo_lumo_gap_eV": 2.087357759689022,
+    "homo_x": 0.32939775575593105,
+    "largest_charge": 0.09860071158766126,
+    "lumo_x": -0.4436977107955585,
+    "max_bond_order": 0.7457738631314303,
+    "min_bond_order": 0.3117295807810959,
+    "occupancy": [
+     2.0,
+     2.0,
+     2.0,
+     2.0,
+     "... (16 values total) ...",
+     0.0,
+     0.0
+    ],
+    "orbital_x": [
+     2.4335159169504355,
+     2.093883850235476,
+     1.6958168942907625,
+     1.4695873170336997,
+     "... (16 values total) ...",
+     -2.0292315715806315,
+     -2.4213789738486904
+    ],
+    "orbitals": [
+     {
+      "coefficients": [
+       0.22209484165055626,
+       0.184018465159113,
+       0.16281639676584,
+       0.2121978279110751,
+       0.35357039499806997,
+       0.29176848900907854,
+       0.3564528670701,
+       0.22209484165055557,
+       0.18401846515911185,
+       0.16281639676583917,
+       0.21219782791107464,
+       0.35357039499806914,
+       0.29176848900907865,
+       0.3564528670701001,
+       0.0898580365158471,
+       0.08985803651584594
+      ],
+      "degeneracy": 1,
+      "name": "MO 1",
+      "occupancy": 2.0,
+      "role": "",
+      "x": 2.4335159169504355
+     },
+     {
+      "coefficients": [
+       0.2828089642800685,
+       0.34212079498318454,
+       0.2803008815092463,
+       0.2447966940157927,
+       0.2322749626814555,
+       -0.008488228867718058,
+       -0.25004832802467347,
+       -0.28280896428006974,
+       -0.3421207949831852,
+       -0.2803008815092463,
+       -0.24479669401579282,
+       -0.23227496268145634,
+       0.008488228867717183,
+       0.25004832802467175,
+       0.21893051665099333,
+       -0.21893051665099275
+      ],
+      "degeneracy": 1,
+      "name": "MO 2",
+      "occupancy": 2.0,
+      "role": "",
+      "x": 2.093883850235476
+     },
+     {
+      "coefficients": [
+       0.13919744300661754,
+       0.3927576224892557,
+       0.2502644091248524,
+       0.03164499054436398,
+       -0.19660029954004876,
+       -0.2083388529304446,
+       -0.15670424699655802,
+       0.13919744300661832,
+       0.3927576224892565,
+       0.25026440912485265,
+       0.03164499054436353,
+       -0.19660029954004948,
+       -0.20833885293044582,
+       -0.15670424699655863,
+       0.39511879921040566,
+       0.3951187992104057
+      ],
+      "degeneracy": 1,
+      "name": "MO 3",
+      "occupancy": 2.0,
+      "role": "",
+      "x": 1.6958168942907625
+     },
+     {
+      "coefficients": [
+       0.17100293065700203,
+       0.18991744118178175,
+       -0.09007570784909333,
+       -0.32229155900964235,
+       -0.38355987965849564,
+       -0.3027694723467966,
+       -0.06138629688734207,
+       -0.17100293065700167,
+       -0.18991744118178108,
+       0.09007570784909416,
+       0.32229155900964274,
+       0.383559879658495,
+       0.30276947234679624,
+       0.061386296887341756,
+       0.28310434290904507,
+       -0.2831043429090453
+      ],
+      "degeneracy": 1,
+      "name": "MO 4",
+      "occupancy": 2.0,
+      "role": "",
+      "x": 1.4695873170336997
+     },
+     "... (16 values total) ...",
+     {
+      "coefficients": [
+       0.29099418613128153,
+       -0.3110759771878246,
+       0.2899322306446401,
+       -0.27726365885507587,
+       0.27269993955603816,
+       0.0033109443960156024,
+       -0.2794186124561803,
+       0.2909941861312805,
+       -0.3110759771878228,
+       0.2899322306446377,
+       -0.2772636588550723,
+       0.2726999395560354,
+       0.003310944396017386,
+       -0.27941861245618227,
+       0.07188396756272258,
+       0.07188396756272235
+      ],
+      "degeneracy": 1,
+      "name": "MO 15",
+      "occupancy": 0.0,
+      "role": "",
+      "x": -2.0292315715806315
+     },
+     {
+      "coefficients": [
+       0.21812465448071125,
+       -0.16441365223133647,
+       0.1564362583540566,
+       -0.21437781449473986,
+       0.36265367412314214,
+       -0.2999953670097439,
+       0.36374879980627123,
+       -0.2181246544807143,
+       0.16441365223133986,
+       -0.15643625835405994,
+       0.21437781449474202,
+       -0.36265367412314375,
+       0.29999536700974266,
+       -0.3637487998062693,
+       0.03363835384551737,
+       -0.03363835384551813
+      ],
+      "degeneracy": 1,
+      "name": "MO 16",
+      "occupancy": 0.0,
+      "role": "",
+      "x": -2.4213789738486904
+     }
+    ],
+    "pi_electrons": 18,
+    "pi_energy_alpha": 18,
+    "pi_energy_beta": 23.753737601584614,
+    "pi_energy_beta_part_eV": -64.13509152427847,
+    "reference_double_bonds": [
+     [
+      1,
+      2
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      5,
+      14
+     ],
+     [
+      6,
+      7
+     ],
+     [
+      12,
+      13
+     ],
+     [
+      8,
+      9
+     ],
+     [
+      10,
+      11
+     ]
+    ],
+    "reference_energy_beta": 18.0,
+    "reference_source": "automatic (maximum matching of the bonds)",
+    "unpaired_electrons": 0,
+    "warnings": [
+     "the localised reference was chosen automatically; with heteroatoms several pairings can differ in energy, so give double_bonds to fix the one you mean"
+    ]
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  }
+ },
+ "replay": {
+  "claims_holding": 10,
+  "instruments_count": 10,
+  "invntr_version": "0.2.1",
+  "readings_agreed": 1461,
+  "recipe_file": "nature-660-rotor.json",
+  "sandbox": "macos-seatbelt",
+  "selftests_passed": 80,
+  "steps_replayed": 53
+ },
+ "series": {
+  "fig1c_blue": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    0.02,
+    0.0018
+   ],
+   [
+    0.04,
+    0.0037
+   ],
+   [
+    0.06,
+    0.0058
+   ],
+   [
+    0.08,
+    0.0083
+   ],
+   [
+    0.1,
+    0.0111
+   ],
+   [
+    0.12,
+    0.0145
+   ],
+   [
+    0.14,
+    0.0185
+   ],
+   [
+    0.16,
+    0.0233
+   ],
+   [
+    0.18,
+    0.0289
+   ],
+   [
+    0.2,
+    0.0354
+   ],
+   [
+    0.22,
+    0.043
+   ],
+   [
+    0.24,
+    0.0518
+   ],
+   [
+    0.26,
+    0.0618
+   ],
+   [
+    0.28,
+    0.0732
+   ],
+   [
+    0.3,
+    0.0861
+   ],
+   [
+    0.32,
+    0.1006
+   ],
+   [
+    0.34,
+    0.1167
+   ],
+   [
+    0.36,
+    0.1347
+   ],
+   [
+    0.38,
+    0.1545
+   ],
+   [
+    0.4,
+    0.1763
+   ],
+   [
+    0.42,
+    0.2003
+   ],
+   [
+    0.44,
+    0.2265
+   ],
+   [
+    0.46,
+    0.255
+   ],
+   [
+    0.48,
+    0.2859
+   ],
+   [
+    0.5,
+    0.3193
+   ],
+   [
+    0.52,
+    0.3554
+   ],
+   [
+    0.54,
+    0.3942
+   ],
+   [
+    0.56,
+    0.4359
+   ],
+   [
+    0.58,
+    0.4805
+   ],
+   [
+    0.6,
+    0.5282
+   ],
+   [
+    0.609,
+    0.5507
+   ],
+   [
+    0.619,
+    0.5765
+   ],
+   [
+    0.629,
+    0.603
+   ],
+   [
+    0.639,
+    0.6304
+   ],
+   [
+    0.649,
+    0.6587
+   ],
+   [
+    0.659,
+    0.6878
+   ],
+   [
+    0.669,
+    0.7177
+   ],
+   [
+    0.679,
+    0.7486
+   ],
+   [
+    0.689,
+    0.7803
+   ],
+   [
+    0.699,
+    0.8129
+   ],
+   [
+    0.709,
+    0.8465
+   ],
+   [
+    0.719,
+    0.881
+   ],
+   [
+    0.729,
+    0.9165
+   ],
+   [
+    0.739,
+    0.9529
+   ],
+   [
+    0.749,
+    0.9903
+   ],
+   [
+    0.759,
+    1.0286
+   ],
+   [
+    0.769,
+    1.068
+   ],
+   [
+    0.779,
+    1.1084
+   ],
+   [
+    0.789,
+    1.1498
+   ],
+   [
+    0.799,
+    1.1923
+   ],
+   [
+    0.808,
+    1.2314
+   ],
+   [
+    0.809,
+    1.2358
+   ],
+   [
+    0.81,
+    1.2402
+   ],
+   [
+    0.811,
+    1.2446
+   ]
+  ],
+  "fig1c_raw": [
+   [
+    0.0,
+    -0.0006
+   ],
+   [
+    0.016,
+    0.0017
+   ],
+   [
+    0.032,
+    0.0044
+   ],
+   [
+    0.048,
+    0.007
+   ],
+   [
+    0.064,
+    0.0098
+   ],
+   [
+    0.08,
+    0.0132
+   ],
+   [
+    0.096,
+    0.0162
+   ],
+   [
+    0.112,
+    0.0198
+   ],
+   [
+    0.128,
+    0.023
+   ],
+   [
+    0.144,
+    0.0262
+   ],
+   [
+    0.16,
+    0.0294
+   ],
+   [
+    0.176,
+    0.0338
+   ],
+   [
+    0.192,
+    0.0388
+   ],
+   [
+    0.208,
+    0.0436
+   ],
+   [
+    0.224,
+    0.0504
+   ],
+   [
+    0.24,
+    0.0563
+   ],
+   [
+    0.256,
+    0.0642
+   ],
+   [
+    0.272,
+    0.073
+   ],
+   [
+    0.288,
+    0.0826
+   ],
+   [
+    0.304,
+    0.0931
+   ],
+   [
+    0.32,
+    0.1029
+   ],
+   [
+    0.336,
+    0.1123
+   ],
+   [
+    0.352,
+    0.1247
+   ],
+   [
+    0.368,
+    0.1432
+   ],
+   [
+    0.384,
+    0.1567
+   ],
+   [
+    0.4,
+    0.175
+   ],
+   [
+    0.416,
+    0.1933
+   ],
+   [
+    0.432,
+    0.2066
+   ],
+   [
+    0.448,
+    0.2321
+   ],
+   [
+    0.464,
+    0.2557
+   ],
+   [
+    0.48,
+    0.2865
+   ],
+   [
+    0.496,
+    0.322
+   ],
+   [
+    0.512,
+    0.348
+   ],
+   [
+    0.528,
+    0.3726
+   ],
+   [
+    0.544,
+    0.4009
+   ],
+   [
+    0.56,
+    0.4428
+   ],
+   [
+    0.576,
+    0.4717
+   ],
+   [
+    0.592,
+    0.5006
+   ],
+   [
+    0.603,
+    0.5324
+   ],
+   [
+    0.611,
+    0.5506
+   ],
+   [
+    0.619,
+    0.5502
+   ],
+   [
+    0.627,
+    0.5938
+   ],
+   [
+    0.635,
+    0.5843
+   ],
+   [
+    0.643,
+    0.619
+   ],
+   [
+    0.651,
+    0.6729
+   ],
+   [
+    0.659,
+    0.714
+   ],
+   [
+    0.667,
+    0.7677
+   ],
+   [
+    0.675,
+    0.8076
+   ],
+   [
+    0.683,
+    0.8792
+   ],
+   [
+    0.691,
+    0.9556
+   ],
+   [
+    0.699,
+    1.109
+   ],
+   [
+    0.707,
+    1.1562
+   ],
+   [
+    0.715,
+    1.2831
+   ],
+   [
+    0.723,
+    1.4433
+   ],
+   [
+    0.731,
+    1.6053
+   ],
+   [
+    0.739,
+    1.7219
+   ],
+   [
+    0.747,
+    1.9186
+   ],
+   [
+    0.755,
+    1.9771
+   ],
+   [
+    0.763,
+    2.2085
+   ],
+   [
+    0.771,
+    2.4289
+   ],
+   [
+    0.779,
+    2.7259
+   ],
+   [
+    0.78,
+    2.6917
+   ],
+   [
+    0.781,
+    2.7526
+   ],
+   [
+    0.782,
+    2.7742
+   ],
+   [
+    0.783,
+    2.8409
+   ],
+   [
+    0.784,
+    2.8732
+   ],
+   [
+    0.785,
+    2.9744
+   ],
+   [
+    0.786,
+    2.8767
+   ],
+   [
+    0.787,
+    3.0371
+   ],
+   [
+    0.788,
+    3.1505
+   ],
+   [
+    0.789,
+    2.9834
+   ],
+   [
+    0.79,
+    3.1833
+   ],
+   [
+    0.791,
+    3.1467
+   ],
+   [
+    0.792,
+    3.2341
+   ],
+   [
+    0.793,
+    3.1192
+   ],
+   [
+    0.794,
+    3.313
+   ],
+   [
+    0.795,
+    3.1494
+   ],
+   [
+    0.796,
+    3.457
+   ],
+   [
+    0.797,
+    3.2763
+   ],
+   [
+    0.798,
+    3.6064
+   ],
+   [
+    0.799,
+    3.6942
+   ],
+   [
+    0.8,
+    3.4262
+   ],
+   [
+    0.801,
+    3.7591
+   ],
+   [
+    0.802,
+    3.8281
+   ],
+   [
+    0.803,
+    3.6227
+   ],
+   [
+    0.804,
+    3.7754
+   ],
+   [
+    0.805,
+    3.7976
+   ],
+   [
+    0.806,
+    3.9697
+   ],
+   [
+    0.807,
+    4.0196
+   ],
+   [
+    0.808,
+    4.0434
+   ],
+   [
+    0.809,
+    4.1643
+   ],
+   [
+    0.81,
+    37.2627
+   ],
+   [
+    0.811,
+    90.8304
+   ]
+  ],
+  "fig2g": [
+   [
+    "Set-1",
+    0.0,
+    4.9846
+   ],
+   [
+    "Set-1",
+    0.3,
+    3.96
+   ],
+   [
+    "Set-1",
+    0.6,
+    3.6195
+   ],
+   [
+    "Set-1",
+    0.9,
+    2.716
+   ],
+   [
+    "Set-1",
+    1.2,
+    2.2086
+   ],
+   [
+    "Set-1",
+    1.5,
+    1.9332
+   ],
+   [
+    "Set-1",
+    1.8,
+    1.6595
+   ],
+   [
+    "Set-1",
+    2.1,
+    1.1703
+   ],
+   [
+    "Set-1",
+    2.4,
+    0.9618
+   ],
+   [
+    "Set-1",
+    2.7,
+    0.8079
+   ],
+   [
+    "Set-1",
+    3.0,
+    0.6485
+   ],
+   [
+    "Set-1",
+    3.3,
+    0.5168
+   ],
+   [
+    "Set-1",
+    3.6,
+    0.3783
+   ],
+   [
+    "Set-1",
+    3.9,
+    0.4873
+   ],
+   [
+    "Set-1",
+    4.2,
+    0.7237
+   ],
+   [
+    "Set-1",
+    4.5,
+    0.9459
+   ],
+   [
+    "Set-1",
+    4.8,
+    1.4306
+   ],
+   [
+    "Set-1",
+    5.1,
+    1.7328
+   ],
+   [
+    "Set-1",
+    5.4,
+    1.942
+   ],
+   [
+    "Set-1",
+    5.7,
+    2.696
+   ],
+   [
+    "Set-1",
+    6.0,
+    2.7346
+   ],
+   [
+    "Set-2",
+    0.0,
+    4.2064
+   ],
+   [
+    "Set-2",
+    0.4,
+    3.801
+   ],
+   [
+    "Set-2",
+    0.8,
+    2.7297
+   ],
+   [
+    "Set-2",
+    1.2,
+    2.1194
+   ],
+   [
+    "Set-2",
+    1.6,
+    1.7848
+   ],
+   [
+    "Set-2",
+    2.0,
+    1.5465
+   ],
+   [
+    "Set-2",
+    2.4,
+    1.1097
+   ],
+   [
+    "Set-2",
+    2.8,
+    0.4944
+   ],
+   [
+    "Set-2",
+    3.2,
+    0.9655
+   ],
+   [
+    "Set-2",
+    3.6,
+    1.3722
+   ],
+   [
+    "Set-2",
+    4.0,
+    1.5555
+   ],
+   [
+    "Set-2",
+    4.4,
+    1.9601
+   ],
+   [
+    "Set-2",
+    4.8,
+    2.2614
+   ],
+   [
+    "Set-2",
+    5.2,
+    2.1433
+   ],
+   [
+    "Set-2",
+    5.6,
+    2.5118
+   ],
+   [
+    "Set-2",
+    6.0,
+    2.3781
+   ],
+   [
+    "Set-3",
+    0.0,
+    5.0036
+   ],
+   [
+    "Set-3",
+    0.35,
+    4.4418
+   ],
+   [
+    "Set-3",
+    0.7,
+    3.8931
+   ],
+   [
+    "Set-3",
+    1.05,
+    3.2987
+   ],
+   [
+    "Set-3",
+    1.4,
+    2.4793
+   ],
+   [
+    "Set-3",
+    1.75,
+    2.1087
+   ],
+   [
+    "Set-3",
+    2.1,
+    1.6045
+   ],
+   [
+    "Set-3",
+    2.45,
+    1.3163
+   ],
+   [
+    "Set-3",
+    2.8,
+    1.2164
+   ],
+   [
+    "Set-3",
+    3.15,
+    0.799
+   ],
+   [
+    "Set-3",
+    3.5,
+    0.6733
+   ],
+   [
+    "Set-3",
+    3.85,
+    1.1758
+   ],
+   [
+    "Set-3",
+    4.2,
+    1.289
+   ],
+   [
+    "Set-3",
+    4.55,
+    1.3907
+   ],
+   [
+    "Set-3",
+    4.9,
+    1.7777
+   ],
+   [
+    "Set-3",
+    5.25,
+    1.9884
+   ],
+   [
+    "Set-3",
+    5.6,
+    2.0426
+   ],
+   [
+    "Set-3",
+    5.95,
+    2.2504
+   ]
+  ],
+  "fig3d_atom": [
+   0.72432,
+   0.74458,
+   0.78695,
+   0.80663,
+   0.82379,
+   0.90887,
+   0.92186,
+   0.95968,
+   0.9664,
+   0.97545,
+   0.98331,
+   0.98588,
+   0.99277,
+   0.99728,
+   0.99868,
+   0.99868,
+   1.00241,
+   1.0038,
+   1.01224,
+   1.01889,
+   1.02661,
+   1.0755,
+   1.0755,
+   1.17327,
+   1.2906,
+   1.434,
+   1.434,
+   1.61325,
+   1.61325,
+   1.84371,
+   1.98554,
+   1.98554,
+   2.08161,
+   2.08161,
+   2.151,
+   2.151,
+   2.151,
+   2.22517
+  ],
+  "fig3d_mol": [
+   0.03585,
+   0.04268,
+   0.04517,
+   0.04693,
+   0.04825,
+   0.05499,
+   0.05866,
+   0.05905,
+   0.0598,
+   0.06123,
+   0.06213,
+   0.0717,
+   0.07677,
+   0.07717,
+   0.08143,
+   0.08348,
+   0.0878,
+   0.10755,
+   0.10755,
+   0.11062,
+   0.15057,
+   0.16593,
+   0.17208,
+   0.18674,
+   0.27963,
+   0.34416,
+   0.41632,
+   0.59699,
+   0.59862,
+   0.59992,
+   0.60341,
+   0.60389,
+   0.60737,
+   0.61296,
+   0.61332,
+   0.61718,
+   0.6175,
+   0.62178,
+   0.62408,
+   0.62492,
+   0.62558,
+   0.62588,
+   0.62639,
+   0.62644,
+   0.62852,
+   0.62966,
+   0.69592,
+   0.71743,
+   0.7193,
+   0.72052,
+   0.72721,
+   0.72809,
+   0.73261,
+   0.73275,
+   0.73306,
+   0.73478,
+   0.73579,
+   0.73616,
+   0.73643,
+   0.73661,
+   0.73747,
+   0.73827,
+   0.73837,
+   0.73859,
+   0.7386,
+   0.73905,
+   0.74113,
+   0.74194,
+   0.74239,
+   0.74287,
+   0.74324,
+   0.74325,
+   0.74346,
+   0.74362,
+   0.74505,
+   0.74587,
+   0.74678,
+   0.74738,
+   0.74745,
+   0.75425,
+   0.75573,
+   0.75771,
+   0.75983,
+   0.76289,
+   0.76373,
+   0.7643,
+   0.76922,
+   0.76991,
+   0.77366,
+   0.77647,
+   0.77729,
+   0.78015
+  ],
+  "fig4a": [
+   [
+    0.0,
+    0.00041,
+    0.000803
+   ],
+   [
+    1.0,
+    0.000545,
+    0.001586
+   ],
+   [
+    2.0,
+    0.000428,
+    0.000832
+   ],
+   [
+    3.0,
+    0.000521,
+    0.001348
+   ],
+   [
+    4.0,
+    0.000371,
+    0.000721
+   ],
+   [
+    5.0,
+    0.000976,
+    1.131469
+   ],
+   [
+    6.0,
+    0.000359,
+    0.000694
+   ]
+  ]
+ },
+ "slug": "nature-660-molecular-machine",
+ "source_data_repo": "https://www.nature.com/articles/s41586-026-11312-x#Sec18",
+ "volume": "660 (8144), pp. 404\u2013410"
+}

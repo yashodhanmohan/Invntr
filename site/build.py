@@ -1488,14 +1488,17 @@ def build():
              "write.html": write_page(), "registry.html": registry_page(), "agents.html": agents_page(),
              "instruments/index.html": catalogue_page(insts),
              "papers/index.html": P.papers_index_page(page),
-             "papers/nature-659-interstitial-hydrogen.html": P.paper1_essay_page(page)}
+             "papers/nature-659-interstitial-hydrogen.html": P.paper1_essay_page(page),
+             "papers/nature-660-molecular-machine.html": P.paper2_essay_page(page)}
     for i in insts:
         pages[f"instruments/{i['name']}.html"] = inst_page(i, adms.get(i["name"]), shows.get(i["name"]))
     for p, html_ in pages.items():
         (DIST / p).write_text(html_)
-    paper_recipe = REPO / "examples" / "papers" / "nature-659-h2" / "nature-659-h2.json"
-    if paper_recipe.is_file():
-        shutil.copy(paper_recipe, DIST / "papers" / "nature-659-h2.json")
+    for rel_recipe in ("examples/papers/nature-659-h2/nature-659-h2.json",
+                       "examples/papers/nature-660-rotor/nature-660-rotor.json"):
+        rp = REPO / rel_recipe
+        if rp.is_file():
+            shutil.copy(rp, DIST / "papers" / rp.name)
     (DIST / "llms.txt").write_text(llms_txt(insts))
     (DIST / "llms-full.txt").write_text(llms_full_txt(insts))
     (DIST / "agents.md").write_text(agents_md(insts, tools))

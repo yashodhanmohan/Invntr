@@ -268,14 +268,27 @@ fn real_main() -> Result<()> {
             }
         }
         "import" => {
-            let paths: Vec<PathBuf> = args[1..].iter().filter(|a| !a.starts_with("--note=")).map(PathBuf::from).collect();
-            let note = args.iter().find_map(|a| a.strip_prefix("--note=")).unwrap_or("");
-            if paths.is_empty() {
-                bail!("invntr import <file> ... [--note=...]");
+            if args[1..].iter().any(|a| a == "--help" || a == "-h") {
+                println!("usage: invntr import <file> ... [--note=TEXT] [--study=NAME]\n\nCopies files into the lab object store with SHA-256 fingerprints and journals the import.");
+                return Ok(());
             }
-            print(&mcp::summary(&run::import(&lab, &paths, note)?));
+            let paths: Vec<PathBuf> = args[1..].iter().filter(|a| !a.starts_with("--note=") && !a.starts_with("--study=")).map(PathBuf::from).collect();
+            let note = args.iter().find_map(|a| a.strip_prefix("--note=")).unwrap_or("");
+            let study = args.iter().find_map(|a| a.strip_prefix("--study="));
+            if paths.is_empty() {
+                bail!("invntr import <file> ... [--note=...] [--study=NAME]");
+            }
+            let rec = run::import(&lab, &paths, note)?;
+            if let (Some(st), Some(id)) = (study, rec["id"].as_str()) {
+                lab.add_to_study(st, &[id.to_string()], None)?;
+            }
+            print(&mcp::summary(&rec));
         }
         "study" => {
+            if matches!(args.get(1).map(String::as_str), None | Some("--help" | "-h")) {
+                println!("usage: invntr study <name> <run>... [--note=TEXT]\n\nGroups journaled runs into a named study.");
+                return Ok(());
+            }
             let name = args.get(1).context("invntr study <name> <run>... [--note=...]")?;
             let note = args.iter().find_map(|a| a.strip_prefix("--note="));
             let runs: Vec<String> = args[2..].iter().filter(|a| !a.starts_with("--note=")).cloned().collect();

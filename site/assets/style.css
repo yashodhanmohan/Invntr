@@ -578,6 +578,7 @@ figure.code.hero-install code { font-size: 10.4px; line-height: 1.5; }
 
 .paper-index-hero { padding: 72px 0 56px; }
 .paper-index-hero h1 { max-width: 18ch; }
+.paper-stack { display: grid; gap: 28px; }
 .paper-card { background: var(--p-paper); border: 1px solid var(--line-strong); border-top: 3px solid var(--act); padding: 34px 36px; max-width: 960px; }
 .paper-card-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 18px; margin-bottom: 14px; font: 500 0.78rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .paper-badge { color: var(--act); font-weight: 600; }
