@@ -1,10 +1,13 @@
 [package]
 name = "invntr-registry-core"
-version = "0.1.0"
+version = "0.2.1"
 edition = "2021"
-description = "What an Invntr instrument package is: the kernel's fingerprint, safe archive reading, the registry's package rules, and the evidence checks behind ratings and volunteer verification. Shared by the invntr command and the registry (also as WebAssembly)."
+description = "Core package, fingerprint, signature, quorum, and evidence verification rules for the Invntr instrument registry (native + WASM)."
 license = "MIT OR Apache-2.0"
-publish = false
+homepage = "https://invntr.dev"
+repository = "https://github.com/yashodhanmohan/Invntr"
+keywords = ["invntr", "mcp", "registry", "verification", "ed25519"]
+categories = ["cryptography", "science"]
 
 [dependencies]
 serde_json = { version = "1", features = ["float_roundtrip"] }

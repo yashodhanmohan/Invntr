@@ -1,0 +1,46 @@
+{
+  "name": "invntr-mcp",
+  "version": "0.2.1",
+  "mcpName": "io.github.yashodhanmohan/invntr",
+  "description": "Sandboxed, tamper-evident scientific & engineering verification lab over MCP (110 Rust tools, Seatbelt/Landlock, blind adversarial peer review).",
+  "license": "MIT OR Apache-2.0",
+  "author": "Yashodhan Mohan",
+  "homepage": "https://invntr.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yashodhanmohan/Invntr.git",
+    "directory": "packages/invntr-mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/yashodhanmohan/Invntr/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "science",
+    "engineering",
+    "verification",
+    "sandbox",
+    "physics",
+    "rust",
+    "ai-agents"
+  ],
+  "bin": {
+    "invntr-mcp": "bin/invntr-mcp.js"
+  },
+  "files": [
+    "bin/invntr-mcp.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "cpu": [
+    "arm64",
+    "x64"
+  ]
+}

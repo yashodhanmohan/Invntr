@@ -2,8 +2,14 @@
 name = "invntr"
 version = "0.2.1"
 edition = "2021"
-description = "Invntr: the lab an AI invents in, over MCP. Instruments are plugins loaded at run time."
-publish = false
+license = "MIT OR Apache-2.0"
+description = "Sandboxed, tamper-evident scientific and engineering verification lab over MCP (110 Rust tools, Seatbelt/Landlock, blind adversarial review)."
+homepage = "https://invntr.dev"
+repository = "https://github.com/yashodhanmohan/Invntr"
+readme = "README.md"
+keywords = ["mcp", "science", "engineering", "sandbox", "verification"]
+categories = ["command-line-utilities", "science", "simulation"]
+exclude = ["site/", "docs/", "packs/", "instruments/", "examples/", "tests/", "packages/", "scratch/", "lab/", ".wrangler/"]
 
 [[bin]]
 name = "invntr"
@@ -19,7 +25,7 @@ anyhow = "1"
 serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.10"
 miniz_oxide = "=0.8.9"
-invntr-registry-core = { path = "crates/registry-core" }
+invntr-registry-core = { version = "0.2.1", path = "crates/registry-core" }
 ureq = { version = "2.12", default-features = false, features = ["tls", "json"] }
 getrandom = "0.2"
 toml_edit = "0.22"
