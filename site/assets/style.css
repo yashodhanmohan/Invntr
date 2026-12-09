@@ -605,26 +605,29 @@ figure.code.hero-install code { font-size: 10.4px; line-height: 1.5; }
 .essay-kicker a:hover { text-decoration: underline; }
 .essay-hero h1 { font-size: clamp(2.4rem, 5vw, 3.7rem); line-height: 1.03; letter-spacing: -0.03em; max-width: 18ch; }
 .essay-dek { font: 400 clamp(1.2rem, 2vw, 1.42rem)/1.45 var(--serif); color: var(--muted); margin: 18px 0 28px; max-width: 56ch; }
-.essay-byline { display: grid; gap: 7px; padding-top: 18px; border-top: 1px solid var(--line-strong); font-size: 0.88rem; color: var(--muted); }
-.essay-byline > div { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
-.essay-byline > div > span:first-child { font: 600 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink); min-width: 132px; }
+.essay-byline { display: grid; gap: 8px; padding-top: 18px; border-top: 1px solid var(--line-strong); font-size: 0.9rem; color: var(--muted); }
+.essay-byline > div { display: grid; grid-template-columns: 144px minmax(0, 1fr); gap: 4px 16px; align-items: baseline; }
+.essay-byline > div > span:first-child { font: 600 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink); }
+.essay-byline > div > div { min-width: 0; }
 
 .essay-body { background: var(--p-paper); padding: 56px 0 84px; }
 .essay-col { max-width: 780px; }
-.essay-col > p, .essay-col > ul, .essay-col > ol { font: 400 1.16rem/1.74 var(--serif); color: var(--ink); max-width: 62ch; margin: 0 0 22px; }
+.essay-col > p, .essay-col > ul, .essay-col > ol { font: 400 1.18rem/1.76 var(--serif); color: var(--ink); max-width: 62ch; margin: 0 0 22px; }
 .essay-col > p strong, .essay-col li strong { font-weight: 600; }
 .essay-col > h2 { font-family: var(--sans); font-size: clamp(1.48rem, 2.5vw, 1.9rem); line-height: 1.15; letter-spacing: -0.02em; margin: 52px 0 16px; padding-top: 20px; border-top: 1px solid var(--line); max-width: 34ch; }
 .essay-drop::first-letter { float: left; font-family: var(--sans); font-weight: 700; font-size: 3.55rem; line-height: 0.86; padding: 5px 11px 0 0; color: var(--act); }
 .essay-list { padding-left: 1.35em; }
 .essay-list li { margin-bottom: 14px; }
-.essay-col p code, .essay-col li code { font-family: var(--mono); font-size: 0.78em; background: var(--p-card); padding: 0.08em 0.34em; border: 1px solid var(--line); }
+.essay-col p code, .essay-col li code { font-family: var(--mono); font-size: 0.76em; background: var(--p-card); padding: 0.06em 0.3em; border: 1px solid var(--line); }
 
-/* Inline clickable receipt chips */
-.rchip { display: inline-block; vertical-align: baseline; font: 500 0.74rem/1.25 var(--mono); padding: 1px 6px; margin: 0 2px; background: var(--p-card); color: var(--act); border: 1px solid var(--line-strong); cursor: pointer; transition: background 0.12s, color 0.12s, border-color 0.12s; }
+/* Inline clickable receipt chips — sleek, quiet editorial citations */
+.rchip { -webkit-appearance: none; appearance: none; display: inline-block; vertical-align: 0.08em; font: 500 0.7rem/1.2 var(--mono); letter-spacing: 0.02em; padding: 2px 5px; margin: 0 2px; background: rgba(124, 45, 50, 0.07); color: var(--act); border: 1px solid rgba(124, 45, 50, 0.34); cursor: pointer; transition: background 0.12s, color 0.12s, border-color 0.12s; }
+:root[data-theme="dark"] .rchip { background: rgba(197, 123, 113, 0.12); border-color: rgba(197, 123, 113, 0.38); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rchip { background: rgba(197, 123, 113, 0.12); border-color: rgba(197, 123, 113, 0.38); } }
 .rchip:hover, .rchip[aria-expanded="true"] { background: var(--act); color: var(--act-ink); border-color: var(--act); }
-.rchip.is-disc { border-color: #C99342; color: #9C6615; }
-:root[data-theme="dark"] .rchip.is-disc { color: #E8BA6B; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rchip.is-disc { color: #E8BA6B; } }
+.rchip.is-disc { background: rgba(201, 147, 66, 0.11); border-color: rgba(166, 109, 31, 0.52); color: #8A5710; }
+:root[data-theme="dark"] .rchip.is-disc { color: #E8BA6B; border-color: rgba(232, 186, 107, 0.5); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rchip.is-disc { color: #E8BA6B; border-color: rgba(232, 186, 107, 0.5); } }
 .rchip.is-disc:hover { background: #A66D1F; color: #FAF6F2; border-color: #A66D1F; }
 .rchip.is-cav { border-style: dashed; }
 
@@ -667,6 +670,7 @@ figure.code.hero-install code { font-size: 10.4px; line-height: 1.5; }
 .colophon-links { display: flex; flex-wrap: wrap; gap: 8px 12px; font: 500 0.86rem var(--mono); margin: 0 !important; }
 
 /* Receipt Inspector Drawer (#10121E Shrine Gate dark surface) */
+.rdrawer[hidden], .rdrawer-backdrop[hidden] { display: none !important; }
 .rdrawer-backdrop { position: fixed; inset: 0; background: rgba(16, 18, 30, 0.56); z-index: 40; }
 .rdrawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(500px, 100vw); background: #10121E; color: #E2D3CE; border-left: 2px solid #7C2D32; z-index: 50; display: flex; flex-direction: column; box-shadow: -12px 0 36px rgba(0, 0, 0, 0.45); }
 .rdrawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid rgba(226, 211, 206, 0.16); background: #191524; }
@@ -693,6 +697,6 @@ figure.code.hero-install code { font-size: 10.4px; line-height: 1.5; }
   .paper-card { padding: 24px 20px; }
 }
 @media (max-width: 640px) {
-  .rdrawer { top: auto; left: 0; right: 0; width: 100%; height: 82vh; border-left: 0; border-top: 2px solid #7C2D32; }
-  .essay-byline > div > span:first-child { min-width: 100%; }
+  .rdrawer { top: auto; left: 0; right: 0; width: 100%; height: 82%; border-left: 0; border-top: 2px solid #7C2D32; }
+  .essay-byline > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }

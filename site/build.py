@@ -9,6 +9,7 @@ Everything about instruments and MCP tools is read from the repository at build 
 recorded by site/record_session.py (site/data/session.json). Nothing on the site is typed by hand
 that the repository could say instead.
 """
+import hashlib
 import html
 import json
 import re
@@ -145,6 +146,13 @@ NAV = [("papers/index.html", "Papers"), ("project.html", "Proof"), (f"{CONFIG['r
        ("registry.html", "Registry"), ("instruments/index.html", "Instruments"), ("agents.html", "For agents")]
 
 
+def asset_ver(name):
+    return hashlib.sha256((SITE / "assets" / name).read_bytes()).hexdigest()[:8]
+
+CSS_FILE = f"style.{asset_ver('style.css')}.css"
+JS_FILE = f"site.{asset_ver('site.js')}.js"
+
+
 def page(path, title, body, desc):
     up = "../" * path.count("/")
     def nav_href(h):
@@ -163,7 +171,7 @@ def page(path, title, body, desc):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{FONTS}">
-<link rel="stylesheet" href="{up}assets/style.css">
+<link rel="stylesheet" href="{up}assets/{CSS_FILE}">
 <link rel="icon" type="image/svg+xml" href="{up}favicon.svg">
 <link rel="icon" href="{up}favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="{up}apple-touch-icon.png">
@@ -183,7 +191,7 @@ def page(path, title, body, desc):
 <p>{E(CONFIG['name'])} is free software under the {E(CONFIG['license'])} licence. It runs on your machine, with your AI.</p>
 <p><a href="{up}llms.txt">llms.txt</a> <a href="{up}llms-full.txt">llms-full.txt</a> <a href="{up}agents.md">agents.md</a> <a href="{up}instruments.json">instruments.json</a> <a href="{E(CONFIG['repo_url'])}">Source code</a></p>
 </div></footer>
-<script src="{up}assets/site.js"></script>
+<script src="{up}assets/{JS_FILE}"></script>
 </body>
 </html>
 """
@@ -1467,8 +1475,9 @@ def build():
     (DIST / "instruments").mkdir(parents=True)
     (DIST / "papers").mkdir(parents=True)
     (DIST / "assets").mkdir()
-    for f in ("style.css", "site.js"):
-        shutil.copy(SITE / "assets" / f, DIST / "assets" / f)
+    for src_name, dst_name in (("style.css", "style.css"), ("style.css", CSS_FILE),
+                               ("site.js", "site.js"), ("site.js", JS_FILE)):
+        shutil.copy(SITE / "assets" / src_name, DIST / "assets" / dst_name)
     renders = json.loads((SITE / "data" / "renders.json").read_text()) if (SITE / "data" / "renders.json").exists() else {}
     for d in ("renders", "case"):
         if (SITE / "assets" / d).is_dir():

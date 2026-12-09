@@ -32,102 +32,90 @@ def svg_lattice_diagram():
     """Teaching diagram: why interstitial deuterium prefers coherent L1_2 over FCC matrix and BCT D0_22."""
     return """<figure class="paper-fig">
   <div class="paper-fig-stage">
-    <svg viewBox="0 0 760 286" width="760" height="286" role="img" aria-labelledby="lat-t lat-d" class="paper-svg">
+    <svg viewBox="0 0 780 302" width="780" height="302" role="img" aria-labelledby="lat-t lat-d" class="paper-svg">
       <title id="lat-t">Interstitial octahedral cages in FCC matrix, coherent L1₂, and coherent D0₂₂</title>
       <desc id="lat-d">Three-panel crystal diagram comparing disordered FCC matrix, ordered FCC L1₂ Ni₃(Al,Ti) with deep deuterium affinity, and ordered BCT D0₂₂ Ni₃Nb with intermediate deuterium affinity.</desc>
 
       <!-- Panel 1: Disordered FCC Matrix -->
-      <g transform="translate(18,16)">
-        <rect x="0" y="0" width="224" height="254" fill="var(--p-card)" stroke="var(--line-strong)" stroke-width="1"/>
+      <g transform="translate(14,16)">
+        <rect x="0" y="0" width="236" height="270" fill="var(--p-card, #EFE7E0)" stroke="var(--line-strong, rgba(45,24,39,0.35))" stroke-width="1"/>
         <text x="16" y="26" class="svg-kicker">PHASE 1 · HOST MATRIX</text>
-        <text x="16" y="47" class="svg-title">Disordered FCC</text>
-        <text x="16" y="64" class="svg-sub">Co–Cr–Ni–Fe–Mn solid solution</text>
+        <text x="16" y="48" class="svg-title">Disordered FCC</text>
+        <text x="16" y="66" class="svg-sub">Co–Cr–Ni–Fe–Mn solid solution</text>
 
-        <!-- Isometric/projected lattice cage -->
-        <g transform="translate(46,84)">
-          <rect x="18" y="18" width="96" height="96" fill="none" stroke="var(--line-strong)" stroke-dasharray="3 3"/>
-          <line x1="18" y1="18" x2="114" y2="114" stroke="var(--line)" stroke-width="1"/>
-          <line x1="114" y1="18" x2="18" y2="114" stroke="var(--line)" stroke-width="1"/>
-          <!-- Random alloy corner atoms -->
-          <circle cx="18" cy="18" r="10" fill="#6F7A8A" stroke="var(--ink)" stroke-width="1.2"/>
-          <circle cx="114" cy="18" r="10" fill="#8B7E74" stroke="var(--ink)" stroke-width="1.2"/>
-          <circle cx="18" cy="114" r="10" fill="#5F706A" stroke="var(--ink)" stroke-width="1.2"/>
-          <circle cx="114" cy="114" r="10" fill="#7C6E7C" stroke="var(--ink)" stroke-width="1.2"/>
-          <!-- Face-center atoms -->
-          <circle cx="66" cy="18" r="8" fill="#8B7E74" stroke="var(--ink)" stroke-width="1"/>
-          <circle cx="66" cy="114" r="8" fill="#6F7A8A" stroke="var(--ink)" stroke-width="1"/>
-          <circle cx="18" cy="66" r="8" fill="#7C6E7C" stroke="var(--ink)" stroke-width="1"/>
-          <circle cx="114" cy="66" r="8" fill="#5F706A" stroke="var(--ink)" stroke-width="1"/>
-          <!-- Escaping D atom -->
-          <circle cx="66" cy="66" r="6" fill="var(--act)" stroke="#FAF6F2" stroke-width="1.5"/>
-          <path d="M74 60 Q94 44 106 36" fill="none" stroke="var(--act)" stroke-width="1.5" stroke-dasharray="3 2"/>
-          <polygon points="109,34 101,35 105,41" fill="var(--act)"/>
+        <g transform="translate(52,88)">
+          <rect x="18" y="18" width="96" height="96" fill="none" stroke="var(--line-strong, rgba(45,24,39,0.4))" stroke-dasharray="3 3"/>
+          <line x1="18" y1="18" x2="114" y2="114" stroke="var(--line, rgba(45,24,39,0.2))" stroke-width="1"/>
+          <line x1="114" y1="18" x2="18" y2="114" stroke="var(--line, rgba(45,24,39,0.2))" stroke-width="1"/>
+          <circle cx="18" cy="18" r="10" fill="#6F7A8A" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="114" cy="18" r="10" fill="#8B7E74" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="18" cy="114" r="10" fill="#5F706A" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="114" cy="114" r="10" fill="#7C6E7C" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="66" cy="18" r="8" fill="#8B7E74" stroke="var(--ink, #10121E)" stroke-width="1"/>
+          <circle cx="66" cy="114" r="8" fill="#6F7A8A" stroke="var(--ink, #10121E)" stroke-width="1"/>
+          <circle cx="18" cy="66" r="8" fill="#7C6E7C" stroke="var(--ink, #10121E)" stroke-width="1"/>
+          <circle cx="114" cy="66" r="8" fill="#5F706A" stroke="var(--ink, #10121E)" stroke-width="1"/>
+          <circle cx="66" cy="66" r="6" fill="var(--act, #7C2D32)" stroke="#FAF6F2" stroke-width="1.5"/>
+          <path d="M74 60 Q94 44 106 36" fill="none" stroke="var(--act, #7C2D32)" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <polygon points="109,34 101,35 105,41" fill="var(--act, #7C2D32)"/>
         </g>
 
-        <text x="16" y="220" class="svg-note">Shallow interstitial sites; D diffuses</text>
-        <text x="16" y="236" class="svg-note">out during the 10 s room-temp hold.</text>
+        <text x="16" y="232" class="svg-note">Shallow interstitial sites; D leaks out</text>
+        <text x="16" y="249" class="svg-note">during the 10 s room-temp hold.</text>
       </g>
 
       <!-- Panel 2: Coherent L1_2 -->
-      <g transform="translate(268,16)">
-        <rect x="0" y="0" width="224" height="254" fill="var(--p-card)" stroke="var(--act)" stroke-width="1.8"/>
-        <rect x="0" y="0" width="224" height="4" fill="var(--act)"/>
+      <g transform="translate(272,16)">
+        <rect x="0" y="0" width="236" height="270" fill="var(--p-card, #EFE7E0)" stroke="var(--act, #7C2D32)" stroke-width="1.8"/>
+        <rect x="0" y="0" width="236" height="4" fill="var(--act, #7C2D32)"/>
         <text x="16" y="26" class="svg-kicker svg-accent">PHASE 2 · PRIMARY HOST</text>
-        <text x="16" y="47" class="svg-title">Ordered L1₂ (γ′)</text>
-        <text x="16" y="64" class="svg-sub">Coherent Ni₃(Al,Ti) · Pm-3m</text>
+        <text x="16" y="48" class="svg-title">Ordered L1₂ (γ′)</text>
+        <text x="16" y="66" class="svg-sub">Coherent Ni₃(Al,Ti) · Pm-3m</text>
 
-        <g transform="translate(46,84)">
-          <!-- Soft glowing octahedral pocket -->
-          <polygon points="66,22 110,66 66,110 22,66" fill="var(--act)" opacity="0.14"/>
-          <rect x="18" y="18" width="96" height="96" fill="none" stroke="var(--act)" stroke-opacity="0.55"/>
-          <!-- Corners: Al/Ti (warm gold/ochre) -->
-          <circle cx="18" cy="18" r="10" fill="#C99342" stroke="var(--ink)" stroke-width="1.2"/>
-          <circle cx="114" cy="18" r="10" fill="#C99342" stroke="var(--ink)" stroke-width="1.2"/>
-          <circle cx="18" cy="114" r="10" fill="#C99342" stroke="var(--ink)" stroke-width="1.2"/>
-          <circle cx="114" cy="114" r="10" fill="#C99342" stroke="var(--ink)" stroke-width="1.2"/>
-          <!-- Face centers: 6 Ni neighbors forming the Ni6 octahedron -->
-          <circle cx="66" cy="18" r="8.5" fill="#46687A" stroke="var(--ink)" stroke-width="1.2"/>
-          <circle cx="66" cy="114" r="8.5" fill="#46687A" stroke="var(--ink)" stroke-width="1.2"/>
-          <circle cx="18" cy="66" r="8.5" fill="#46687A" stroke="var(--ink)" stroke-width="1.2"/>
-          <circle cx="114" cy="66" r="8.5" fill="#46687A" stroke="var(--ink)" stroke-width="1.2"/>
-          <!-- Held D atom centered in Ni6 cage -->
-          <circle cx="66" cy="66" r="13" fill="none" stroke="var(--act)" stroke-width="1.2" stroke-dasharray="2 2"/>
-          <circle cx="66" cy="66" r="6.5" fill="var(--act)" stroke="#FAF6F2" stroke-width="1.6"/>
-          <text x="66" y="70" text-anchor="middle" font-family="var(--mono)" font-size="8.5" font-weight="700" fill="#FAF6F2">D</text>
+        <g transform="translate(52,88)">
+          <polygon points="66,22 110,66 66,110 22,66" fill="var(--act, #7C2D32)" opacity="0.14"/>
+          <rect x="18" y="18" width="96" height="96" fill="none" stroke="var(--act, #7C2D32)" stroke-opacity="0.55"/>
+          <circle cx="18" cy="18" r="10" fill="#C99342" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="114" cy="18" r="10" fill="#C99342" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="18" cy="114" r="10" fill="#C99342" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="114" cy="114" r="10" fill="#C99342" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="66" cy="18" r="8.5" fill="#46687A" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="66" cy="114" r="8.5" fill="#46687A" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="18" cy="66" r="8.5" fill="#46687A" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="114" cy="66" r="8.5" fill="#46687A" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="66" cy="66" r="13" fill="none" stroke="var(--act, #7C2D32)" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <circle cx="66" cy="66" r="6.5" fill="var(--act, #7C2D32)" stroke="#FAF6F2" stroke-width="1.6"/>
+          <text x="66" y="70" text-anchor="middle" font-family="var(--mono, monospace)" font-size="8.5" font-weight="700" fill="#FAF6F2">D</text>
         </g>
 
-        <text x="16" y="220" class="svg-note"><tspan font-weight="600" fill="var(--ink)">Deepest well (~−0.28 eV):</tspan> Ni₆ cages</text>
-        <text x="16" y="236" class="svg-note">concentrate D 4.4×–44.6× over matrix.</text>
+        <text x="16" y="232" class="svg-note"><tspan font-weight="600" fill="var(--ink, #10121E)">Deepest well (−0.28 eV):</tspan> Ni₆ cages</text>
+        <text x="16" y="249" class="svg-note">enrich D 4.4×–44.6× over matrix.</text>
       </g>
 
       <!-- Panel 3: Coherent D0_22 -->
-      <g transform="translate(518,16)">
-        <rect x="0" y="0" width="224" height="254" fill="var(--p-card)" stroke="var(--line-strong)" stroke-width="1"/>
+      <g transform="translate(530,16)">
+        <rect x="0" y="0" width="236" height="270" fill="var(--p-card, #EFE7E0)" stroke="var(--line-strong, rgba(45,24,39,0.35))" stroke-width="1"/>
         <text x="16" y="26" class="svg-kicker">PHASE 3 · INTERMEDIATE HOST</text>
-        <text x="16" y="47" class="svg-title">Ordered D0₂₂ (γ″)</text>
-        <text x="16" y="64" class="svg-sub">Coherent BCT Ni₃Nb · I4/mmm</text>
+        <text x="16" y="48" class="svg-title">Ordered D0₂₂ (γ″)</text>
+        <text x="16" y="66" class="svg-sub">Coherent BCT Ni₃Nb · I4/mmm</text>
 
-        <g transform="translate(52,80)">
-          <!-- Elongated tetragonal BCT cell (c ≈ 2a) -->
-          <rect x="20" y="6" width="80" height="118" fill="none" stroke="var(--line-strong)"/>
-          <line x1="20" y1="65" x2="100" y2="65" stroke="var(--line)" stroke-dasharray="3 2"/>
-          <!-- Nb atoms (plum/slate) + Ni -->
-          <circle cx="20" cy="6" r="9.5" fill="#7D5878" stroke="var(--ink)" stroke-width="1.2"/>
-          <circle cx="100" cy="6" r="9.5" fill="#7D5878" stroke="var(--ink)" stroke-width="1.2"/>
-          <circle cx="60" cy="65" r="9.5" fill="#7D5878" stroke="var(--ink)" stroke-width="1.2"/>
-          <circle cx="20" cy="124" r="9.5" fill="#7D5878" stroke="var(--ink)" stroke-width="1.2"/>
-          <circle cx="100" cy="124" r="9.5" fill="#7D5878" stroke="var(--ink)" stroke-width="1.2"/>
-          <!-- Ni atoms -->
-          <circle cx="60" cy="6" r="7.5" fill="#46687A" stroke="var(--ink)" stroke-width="1"/>
-          <circle cx="20" cy="65" r="7.5" fill="#46687A" stroke="var(--ink)" stroke-width="1"/>
-          <circle cx="100" cy="65" r="7.5" fill="#46687A" stroke="var(--ink)" stroke-width="1"/>
-          <circle cx="60" cy="124" r="7.5" fill="#46687A" stroke="var(--ink)" stroke-width="1"/>
-          <!-- Moderate D atom -->
-          <circle cx="60" cy="36" r="5.5" fill="var(--act)" opacity="0.72" stroke="#FAF6F2" stroke-width="1.3"/>
+        <g transform="translate(58,84)">
+          <rect x="20" y="6" width="80" height="118" fill="none" stroke="var(--line-strong, rgba(45,24,39,0.4))"/>
+          <line x1="20" y1="65" x2="100" y2="65" stroke="var(--line, rgba(45,24,39,0.2))" stroke-dasharray="3 2"/>
+          <circle cx="20" cy="6" r="9.5" fill="#7D5878" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="100" cy="6" r="9.5" fill="#7D5878" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="60" cy="65" r="9.5" fill="#7D5878" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="20" cy="124" r="9.5" fill="#7D5878" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="100" cy="124" r="9.5" fill="#7D5878" stroke="var(--ink, #10121E)" stroke-width="1.2"/>
+          <circle cx="60" cy="6" r="7.5" fill="#46687A" stroke="var(--ink, #10121E)" stroke-width="1"/>
+          <circle cx="20" cy="65" r="7.5" fill="#46687A" stroke="var(--ink, #10121E)" stroke-width="1"/>
+          <circle cx="100" cy="65" r="7.5" fill="#46687A" stroke="var(--ink, #10121E)" stroke-width="1"/>
+          <circle cx="60" cy="124" r="7.5" fill="#46687A" stroke="var(--ink, #10121E)" stroke-width="1"/>
+          <circle cx="60" cy="36" r="5.5" fill="var(--act, #7C2D32)" opacity="0.72" stroke="#FAF6F2" stroke-width="1.3"/>
         </g>
 
-        <text x="16" y="220" class="svg-note">Less D than L1₂ (2.1×–2.8× lower),</text>
-        <text x="16" y="236" class="svg-note">yet still ~3× enriched over matrix.</text>
+        <text x="16" y="232" class="svg-note">Lower than L1₂ (2.1×–2.8× less),</text>
+        <text x="16" y="249" class="svg-note">yet still ~3× enriched over matrix.</text>
       </g>
     </svg>
   </div>
@@ -416,10 +404,10 @@ def paper1_essay_page(page_fn):
     <p class="essay-dek">{E(d['essay_subtitle'])}</p>
 
     <div class="essay-byline">
-      <div><span>Paper</span><a href="{E(d['paper_url'])}">{E(d['paper_title'])}</a> <span class="muted">({E(d['doi'])})</span></div>
-      <div><span>Authors</span>{E(d['authors'])}</div>
-      <div><span>Source data</span><a href="{E(d['source_data_repo'])}">Authors’ public GitHub dataset</a> · Fingerprinted {c('r0109')} {c('r0110')} {c('r0111')} {c('r0112')}</div>
-      <div><span>Independent check</span>{d['replay']['instruments_count']} compiled Rust instruments · {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} exact replay · Click any <code>[rNNNN]</code> chip to inspect its sandboxed receipt</div>
+      <div><span>Paper</span> <div><a href="{E(d['paper_url'])}">{E(d['paper_title'])}</a> <span class="muted">({E(d['doi'])})</span></div></div>
+      <div><span>Authors</span> <div>{E(d['authors'])}</div></div>
+      <div><span>Source data</span> <div><a href="{E(d['source_data_repo'])}">Authors’ public GitHub dataset</a> · Fingerprinted {c('r0109')} {c('r0110')} {c('r0111')} {c('r0112')}</div></div>
+      <div><span>Independent check</span> <div>{d['replay']['instruments_count']} compiled Rust instruments · {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} exact replay · Click any <code>[rNNNN]</code> chip to inspect its sandboxed receipt</div></div>
     </div>
   </div></header>
 
@@ -429,62 +417,62 @@ def paper1_essay_page(page_fn):
 
     <p>Part of the reason the debate lingered so long is embarrassingly basic: nobody could reliably photograph dissolved hydrogen where it actually lives. Researchers have imaged bulky metal hydrides and hydrogen piled up inside microscopic cracks or grain boundaries. What eluded direct observation was <strong>interstitial hydrogen in solid solution</strong> — lone hydrogen atoms tucked quietly inside the empty pockets between intact metal atoms, long before a crack forms.</p>
 
-    <p>In November 2026, a team led by Chao Huang, Julie Cairney, and Yi-Sheng Chen reported in <em>Nature</em> a cryo-microscopy workflow that finally catches those lone atoms inside solid metallic lattices. Their headline claim is striking: inside modern multi-element alloys strengthened by nanoscale precipitates, dissolved hydrogen doesn’t spread evenly. It overwhelmingly chooses one coherent crystal phase (ordered L1₂ <code>Ni₃(Al,Ti)</code>) over the surrounding matrix — and even over a neighbouring precipitate of nearly identical chemistry.</p>
+    <p>In November 2026, a team led by Chao Huang, Julie Cairney, and Yi-Sheng Chen reported in <em>Nature</em> a cryo-microscopy workflow that finally catches those lone atoms inside solid metallic lattices. Their headline claim is striking: inside modern multi-element alloys strengthened by nanoscale precipitates, dissolved hydrogen doesn’t spread evenly. It overwhelmingly chooses one coherent crystal phase (ordered L1₂ Ni₃(Al,Ti)) over the surrounding matrix — and even over a neighbouring precipitate of nearly identical chemistry.</p>
 
     <p>To teach how the experiment works — and test how firmly each number holds up — we walked through the team’s public GitHub raw data from scratch, checking their conversions, distributions, crystal densities, diffusion timers, and mass-spectrometer windows one calculation at a time.</p>
 
     <h2>1. Freezing a ghost at −190 °C</h2>
 
-    <p>Catching interstitial hydrogen in a microscope fails for four reasons at once. First, most structural metals hold almost none of it in solution. Second, at room temperature hydrogen hops through metal so fast that a microscope sample loses its atoms before you can bolt the vacuum flange shut. Third, every ultra-high-vacuum chamber leaks trace amounts of ordinary hydrogen (<code>¹H</code>), creating a fog that mimics the signal. Fourth, forcing hydrogen into a sample electrochemically can punch out vacancies and dislocations — so you never know whether you are seeing true lattice solution or hydrogen trapped inside fresh damage.</p>
+    <p>Catching interstitial hydrogen in a microscope fails for four reasons at once. First, most structural metals hold almost none of it in solution. Second, at room temperature hydrogen hops through metal so fast that a microscope sample loses its atoms before you can bolt the vacuum flange shut. Third, every ultra-high-vacuum chamber leaks trace amounts of ordinary hydrogen (¹H), creating a fog that mimics the signal. Fourth, forcing hydrogen into a sample electrochemically can punch out vacancies and dislocations — so you never know whether you are seeing true lattice solution or hydrogen trapped inside fresh damage.</p>
 
     <p>Huang and colleagues attacked all four obstacles in a tight relay race:</p>
 
     <ul class="essay-list">
-      <li><strong>Swap protium for deuterium (<code>²H</code> / D):</strong> They charged their alloys electrochemically in heavy water (<code>0.1 M NaOH</code> in <code>D₂O</code>) at <code>1.6 V</code> for <code>90 seconds</code>. Thermodynamically, <code>1.6 V</code> sits <code>+0.371 V</code> past water’s reversible splitting threshold (<code>E⁰ = 1.229 V</code>), generating high cathodic deuterium fugacity at the metal surface {c('r0149')}.</li>
-      <li><strong>Plunge-freeze and carve cold:</strong> Seconds after charging, specimens were plunged into liquid nitrogen and sharpened into ~100 nm needles inside a cryo-plasma focused ion beam held at <strong>−190 °C (83.15 K)</strong>. Does −190 °C actually stop deuterium dead? Solving Fickian solid diffusion at <code>83.15 K</code> for a full hour gives a characteristic diffusion length of <code>0.61 femtometres</code> — smaller than an atomic nucleus {c('r0140')}. Cryo-PFIB locks every atom in place.</li>
-      <li><strong>Evaporate atom by atom:</strong> Each frozen needle was transferred under cryogenic vacuum into a CAMECA LEAP 4000X atom probe operating in voltage-pulsing mode at <code>50 K</code> (yielding 8 clean datasets out of 68 delicate attempts).</li>
+      <li><strong>Swap protium for deuterium (²H / D):</strong> They charged their alloys electrochemically in heavy water (0.1 M NaOH in D₂O) at 1.6 V for 90 seconds. Thermodynamically, 1.6 V sits +0.371 V past water’s reversible splitting threshold (<em>E</em>⁰ = 1.229 V), generating high cathodic deuterium fugacity at the metal surface {c('r0149')}.</li>
+      <li><strong>Plunge-freeze and carve cold:</strong> Seconds after charging, specimens were plunged into liquid nitrogen and sharpened into ~100 nm needles inside a cryo-plasma focused ion beam held at <strong>−190 °C (83.15 K)</strong>. Does −190 °C actually stop deuterium dead? Solving Fickian solid diffusion at 83.15 K for a full hour gives a characteristic diffusion length of <strong>0.61 femtometres</strong> — smaller than an atomic nucleus {c('r0140')}. Cryo-PFIB locks every atom in place.</li>
+      <li><strong>Evaporate atom by atom:</strong> Each frozen needle was transferred under cryogenic vacuum into a CAMECA LEAP 4000X atom probe operating in voltage-pulsing mode at 50 K (yielding 8 clean datasets out of 68 delicate attempts).</li>
     </ul>
 
     {svg_lattice_diagram()}
 
     <h2>2. First proof: randomly dissolved in Cantor alloy — and two quiet catches</h2>
 
-    <p>Before testing multi-phase alloys, the team needed a clean baseline: a single-phase face-centered-cubic (FCC) alloy — equiatomic <code>CoCrNiFeMn</code>, the famous “Cantor” multi-principal-element alloy — quenched within <strong>3 seconds</strong> of leaving the heavy-water cell. Because this alloy has no precipitates, truly dissolved interstitial deuterium should appear completely uniform in 3D space, with no nanoscale clusters or hydrides.</p>
+    <p>Before testing multi-phase alloys, the team needed a clean baseline: a single-phase face-centered-cubic (FCC) alloy — equiatomic CoCrNiFeMn, the famous “Cantor” multi-principal-element alloy — quenched within <strong>3 seconds</strong> of leaving the heavy-water cell. Because this alloy has no precipitates, truly dissolved interstitial deuterium should appear completely uniform in 3D space, with no nanoscale clusters or hydrides.</p>
 
-    <p>Atom probe analysts test spatial randomness using a <strong>nearest-neighbor distribution</strong>: measure the distance from every detected deuterium atom to its closest deuterium neighbor (<code>NN1</code>) and its fifth-closest neighbor (<code>NN5</code>), then compare that curve to a control dataset where the exact same deuterium labels are shuffled randomly across the measured atomic positions. If deuterium clumped into clusters, the observed curve would shift sharply to shorter distances than the randomized control.</p>
+    <p>Atom probe analysts test spatial randomness using a <strong>nearest-neighbor distribution</strong>: measure the distance from every detected deuterium atom to its closest deuterium neighbor (NN1) and its fifth-closest neighbor (NN5), then compare that curve to a control dataset where the exact same deuterium labels are shuffled randomly across the measured atomic positions. If deuterium clumped into clusters, the observed curve would shift sharply to shorter distances than the randomized control.</p>
 
-    <p>In the authors’ deposited dataset (<code>R18_60357</code>, over half a million pairs), the observed and randomized <code>NN1</code> curves lie virtually on top of each other — mean separation shifts by just <code>−1.8 picometres</code> (Cohen’s <em>w</em> = <code>0.0375</code>) {c('r0118')}, with only slight mesoscale variation at fifth-nearest neighbors (<em>w</em> = <code>0.1143</code>) {c('r0119')} and clean agreement in a second replicate tip {c('r0120')}. The physical conclusion holds: deuterium really is sitting in random solid solution.</p>
+    <p>In the authors’ deposited dataset (<code>R18_60357</code>, over half a million pairs), the observed and randomized NN1 curves lie virtually on top of each other — mean separation shifts by just −1.8 picometres (Cohen’s <em>w</em> = 0.0375) {c('r0118')}, with only slight mesoscale variation at fifth-nearest neighbors (<em>w</em> = 0.1143) {c('r0119')} and clean agreement in a second replicate tip {c('r0120')}. The physical conclusion holds: deuterium really is sitting in random solid solution.</p>
 
     <p>Yet comparing the published manuscript text word-for-word against the authors’ own deposited CSVs surfaced <strong>two concrete numerical discrepancies</strong> in Figure 1 {c('r0117')}:</p>
 
     <ol class="essay-list">
-      <li><strong>The “0.8 nm” peak typo:</strong> The published text states that both the observed and randomized <code>NN1</code> curves peak at <em>“approximately 0.8 nm.”</em> In <code>fig1_nn1.csv</code>, however, the curves actually peak at <strong>0.575 nm</strong> (observed) and <strong>0.625 nm</strong> (randomized) — a <code>+39.1%</code> gap. Which one obeys physics? A first-principles 3D Poisson nearest-neighbor model for an FCC lattice (<code>a = 0.359 nm</code>) at <code>1.443 at.% D</code> and typical LEAP detection efficiency (<code>η = 0.50 ± 0.07</code>) predicts a peak at <strong>0.634 nm</strong> (95% Monte Carlo interval <code>[0.583, 0.708] nm</code>) {c('r0121')}. The raw CSV matches physics; “0.8 nm” is almost certainly a manuscript typo.</li>
-      <li><strong>Bulk concentration drift:</strong> The paper reports <code>1.3 at.% D</code> (<code>473 wt. ppm</code>). That atomic-to-weight conversion itself is spot-on (<code>472.81 ± 18.42 wt. ppm</code>) {c('r0114')}, but the deposited <code>Top Level ROI</code> bulk file contains <strong>1.443 at.%</strong> (<code>525.0 wt. ppm</code>) uncorrected {c('r0115')} and <strong>1.610 at.%</strong> (<code>588.6 wt. ppm</code>) background-corrected {c('r0116')} — likely reflecting an unannotated interior sub-volume quoted in the prose.</li>
+      <li><strong>The “0.8 nm” peak typo:</strong> The published text states that both the observed and randomized NN1 curves peak at <em>“approximately 0.8 nm.”</em> In <code>fig1_nn1.csv</code>, however, the curves actually peak at <strong>0.575 nm</strong> (observed) and <strong>0.625 nm</strong> (randomized) — a +39.1% gap. Which one obeys physics? A first-principles 3D Poisson nearest-neighbor model for an FCC lattice (<em>a</em> = 0.359 nm) at 1.443 at.% D and typical LEAP detection efficiency (<em>η</em> = 0.50 ± 0.07) predicts a peak at <strong>0.634 nm</strong> (95% Monte Carlo interval [0.583, 0.708] nm) {c('r0121')}. The raw CSV matches physics; “0.8 nm” is almost certainly a manuscript typo.</li>
+      <li><strong>Bulk concentration drift:</strong> The paper reports 1.3 at.% D (473 wt. ppm). That atomic-to-weight conversion itself is spot-on (472.81 ± 18.42 wt. ppm) {c('r0114')}, but the deposited <code>Top Level ROI</code> bulk file contains <strong>1.443 at.%</strong> (525.0 wt. ppm) uncorrected {c('r0115')} and <strong>1.610 at.%</strong> (588.6 wt. ppm) background-corrected {c('r0116')} — likely reflecting an unannotated interior sub-volume quoted in the prose.</li>
     </ol>
 
     {svg_fig1_nn1(d['series']['fig1_nn1'], R)}
 
     <h2>3. Watching deuterium choose a home — and a 2.21 nm kinetic shadow</h2>
 
-    <p>Next came the centerpiece experiment (Figures 2 and 3): a dual-phase alloy, <code>(CoCrNi)₉₄Al₃Ti₃</code>, aged to grow coherent <code>18.5 nm</code> spheres of ordered <strong>L1₂ <code>Ni₃(Al,Ti)</code></strong> inside the disordered FCC matrix. Here the researchers did something clever. Instead of plunging the sample into liquid nitrogen after 3 seconds, they waited <strong>10 seconds at room temperature</strong> — long enough for weakly held deuterium in the matrix to start leaking out, sharpening the contrast of whichever phase clung harder.</p>
+    <p>Next came the centerpiece experiment (Figures 2 and 3): a dual-phase alloy, (CoCrNi)₉₄Al₃Ti₃, aged to grow coherent 18.5 nm spheres of ordered <strong>L1₂ Ni₃(Al,Ti)</strong> inside the disordered FCC matrix. Here the researchers did something clever. Instead of plunging the sample into liquid nitrogen after 3 seconds, they waited <strong>10 seconds at room temperature</strong> — long enough for weakly held deuterium in the matrix to start leaking out, sharpening the contrast of whichever phase clung harder.</p>
 
-    <p>Across the resulting 3D map, deuterium lights up almost exclusively inside the L1₂ precipitates. Checking the authors’ raw 1D depth profile confirms this isn’t subtle: pooling ion counts gives <code>144</code> deuterium ions out of <code>107,855</code> inside L1₂ versus just <code>1</code> out of <code>33,399</code> in the FCC matrix — a <strong>44.6× enrichment</strong> (<em>p</em> = <code>1.45 × 10⁻¹⁰</code>) {c('r0123')} {c('r0128')}, with a Welch <em>t</em>-statistic of <code>9.39</code> (Cohen’s <em>d</em> = <code>2.69</code>) {c('r0122')}. A second independent needle reproduces the pattern cleanly at <strong>4.36×</strong> (<em>p</em> = <code>3.43 × 10⁻³²</code>) {c('r0127')}.</p>
+    <p>Across the resulting 3D map, deuterium lights up almost exclusively inside the L1₂ precipitates. Checking the authors’ raw 1D depth profile confirms this isn’t subtle: pooling ion counts gives 144 deuterium ions out of 107,855 inside L1₂ versus just 1 out of 33,399 in the FCC matrix — a <strong>44.6× enrichment</strong> (<em>p</em> = 1.45 × 10⁻¹⁰) {c('r0123')} {c('r0128')}, with a Welch <em>t</em>-statistic of 9.39 (Cohen’s <em>d</em> = 2.69) {c('r0122')}. A second independent needle reproduces the pattern cleanly at <strong>4.36×</strong> (<em>p</em> = 3.43 × 10⁻³²) {c('r0127')}.</p>
 
-    <p>Even better is the built-in negative control: ambient protium (<code>¹H</code> at <code>1 Da</code>) coming from the vacuum chamber shows zero preference for the precipitate (Welch <em>t</em> = <code>−0.37</code>, <em>p</em> = <code>0.715</code>) {c('r0124')}. And because the coherent lattice boundary carries almost no structural mismatch, transmission microscopy and positron annihilation spectroscopy detect no charging-induced dislocations or vacancies — though our lattice calculation notes one small Methods footnote: the theoretical crystal density of <code>(CoCrNi)₉₄Al₃Ti₃</code> is <code>8.155 g/cm³</code>, <code>5.0%</code> lighter than the <code>8.58 g/cm³</code> assumed in the PAS depth estimate {c('r0155')}.</p>
+    <p>Even better is the built-in negative control: ambient protium (¹H at 1 Da) coming from the vacuum chamber shows zero preference for the precipitate (Welch <em>t</em> = −0.37, <em>p</em> = 0.715) {c('r0124')}. And because the coherent lattice boundary carries almost no structural mismatch, transmission microscopy and positron annihilation spectroscopy detect no charging-induced dislocations or vacancies — though our lattice calculation notes one small Methods footnote: the theoretical crystal density of (CoCrNi)₉₄Al₃Ti₃ is 8.155 g/cm³, 5.0% lighter than the 8.58 g/cm³ assumed in the PAS depth estimate {c('r0155')}.</p>
 
-    <p>Then, fitting smooth sigmoidal step curves to the nickel and deuterium profiles turned up a striking physical detail the paper didn’t quantify. Nickel marks the chemical wall of the L1₂ precipitate sharply at <code>z₀ = 5.55 ± 0.06 nm</code> {c('r0125')}. Deuterium doesn’t rise until <strong><code>z₀ = 7.76 ± 0.42 nm</code></strong> — a <strong><code>+2.21 nm</code> lag</strong> deeper inside the particle {c('r0126')}. Rather than piling up at the interface like a classical defect trap, deuterium actually appears slightly depleted along the outer 2 nm rim of the precipitate — an exact kinetic fingerprint of outer-shell outgassing during that 10-second room-temperature hold.</p>
+    <p>Then, fitting smooth sigmoidal step curves to the nickel and deuterium profiles turned up a striking physical detail the paper didn’t quantify. Nickel marks the chemical wall of the L1₂ precipitate sharply at <em>z</em>₀ = 5.55 ± 0.06 nm {c('r0125')}. Deuterium doesn’t rise until <strong><em>z</em>₀ = 7.76 ± 0.42 nm</strong> — a <strong>+2.21 nm lag</strong> deeper inside the particle {c('r0126')}. Rather than piling up at the interface like a classical defect trap, deuterium actually appears slightly depleted along the outer 2 nm rim of the precipitate — an exact kinetic fingerprint of outer-shell outgassing during that 10-second room-temperature hold.</p>
 
     {svg_fig3_profile(d['series']['fig3_z'], R)}
 
     <h2>4. Not empty, just second place: L1₂ vs D0₂₂ in Inconel 718</h2>
 
-    <p>To test whether real engineering alloys show the same chemical selectivity, the team turned to 3D-printed <strong>Inconel 718</strong>, the workhorse nickel superalloy of jet engines and rocket turbopumps. Two-step heat treatment gives Inconel 718 two different coherent precipitates side by side in the same crystal: cubic <strong>L1₂ (γ′, <code>Ni₃(Al,Ti)</code>)</strong> and tetragonal <strong>D0₂₂ (γ″, <code>Ni₃Nb</code>)</strong>.</p>
+    <p>To test whether real engineering alloys show the same chemical selectivity, the team turned to 3D-printed <strong>Inconel 718</strong>, the workhorse nickel superalloy of jet engines and rocket turbopumps. Two-step heat treatment gives Inconel 718 two different coherent precipitates side by side in the same crystal: cubic <strong>L1₂ (γ′, Ni₃(Al,Ti))</strong> and tetragonal <strong>D0₂₂ (γ″, Ni₃Nb)</strong>.</p>
 
-    <p>Once again, L1₂ wins hands down. In the primary tip’s aluminum proxigram, L1₂ holds <code>0.0917 at.% D</code> — <strong>7.41×</strong> the surrounding matrix (<em>p</em> = <code>2.59 × 10⁻⁶³</code>) {c('r0129')} — and <strong>2.08×</strong> more than D0₂₂ (95% Monte Carlo CI <code>[1.45, 3.10]</code>) {c('r0131')} {c('r0135')}. A second Inconel 718 tip replicates the gap even more sharply at <strong>2.79×</strong> (<em>p</em> = <code>2.61 × 10⁻¹¹</code>) {c('r0132')}. (Note that the raw 1D cylinder line-scan in Fig. 4e contains only <code>7</code> deuterium ions in L1₂ and <code>1</code> in D0₂₂ {c('r0134')}, so the full 3D proxigrams are what give the conclusion statistical power.)</p>
+    <p>Once again, L1₂ wins hands down. In the primary tip’s aluminum proxigram, L1₂ holds 0.0917 at.% D — <strong>7.41×</strong> the surrounding matrix (<em>p</em> = 2.59 × 10⁻⁶³) {c('r0129')} — and <strong>2.08×</strong> more than D0₂₂ (95% Monte Carlo CI [1.45, 3.10]) {c('r0131')} {c('r0135')}. A second Inconel 718 tip replicates the gap even more sharply at <strong>2.79×</strong> (<em>p</em> = 2.61 × 10⁻¹¹) {c('r0132')}. (Note that the raw 1D cylinder line-scan in Fig. 4e contains only 7 deuterium ions in L1₂ and 1 in D0₂₂ {c('r0134')}, so the full 3D proxigrams are what give the conclusion statistical power.)</p>
 
-    <p>Where the raw numbers sharpen the prose is on D0₂₂. The Figure 4k caption refers to <em>“the lack of D in D0₂₂ precipitates.”</em> In the raw niobium proxigrams, however, D0₂₂ is decidedly not empty: it sits at <code>0.0441 at.% D</code>, a highly significant <strong>3.06× enrichment over the matrix</strong> (<em>p</em> = <code>2.38 × 10⁻¹²</code>) {c('r0130')}, replicated at <strong>2.90×</strong> in the second tip (<em>p</em> = <code>1.98 × 10⁻¹⁵</code>) {c('r0133')}.</p>
+    <p>Where the raw numbers sharpen the prose is on D0₂₂. The Figure 4k caption refers to <em>“the lack of D in D0₂₂ precipitates.”</em> In the raw niobium proxigrams, however, D0₂₂ is decidedly not empty: it sits at 0.0441 at.% D, a highly significant <strong>3.06× enrichment over the matrix</strong> (<em>p</em> = 2.38 × 10⁻¹²) {c('r0130')}, replicated at <strong>2.90×</strong> in the second tip (<em>p</em> = 1.98 × 10⁻¹⁵) {c('r0133')}.</p>
 
-    <p>Could that signal just be chemical spillover from neighboring L1₂ shells? Restricting the contingency test strictly to the <strong>deep D0₂₂ core</strong> (<code>d ≥ +1.5 nm</code> inside the niobium isosurface, where <code>Nb = 20.0%</code> and <code>Al = 1.16%</code>) rules out interface bleed: deep-core D0₂₂ still sits <strong>2.77× above the matrix</strong> (<em>p</em> = <code>4.87 × 10⁻⁴</code>) {c('r0184')}, while staying <strong>2.40× below deep-core L1₂</strong> (<em>p</em> = <code>0.0160</code>) {c('r0183')}. The real physics is a clean three-tier solubility ladder: <strong>L1₂ &gt; D0₂₂ &gt; FCC matrix</strong>.</p>
+    <p>Could that signal just be chemical spillover from neighboring L1₂ shells? Restricting the contingency test strictly to the <strong>deep D0₂₂ core</strong> (<em>d</em> ≥ +1.5 nm inside the niobium isosurface, where Nb = 20.0% and Al = 1.16%) rules out interface bleed: deep-core D0₂₂ still sits <strong>2.77× above the matrix</strong> (<em>p</em> = 4.87 × 10⁻⁴) {c('r0184')}, while staying <strong>2.40× below deep-core L1₂</strong> (<em>p</em> = 0.0160) {c('r0183')}. The real physics is a clean three-tier solubility ladder: <strong>L1₂ &gt; D0₂₂ &gt; FCC matrix</strong>.</p>
 
     {svg_fig4_tiers(d['series']['fig4_tiers'], R)}
 
@@ -496,18 +484,18 @@ def paper1_essay_page(page_fn):
       <div class="essay-mini">
         <p class="essay-mini-kicker">MARGIN 1 · DIFFUSION CLOCK {c('r0144')} {c('r0160')}</p>
         <h3>Why sluggish alloys made this possible</h3>
-        <p>At room temperature (<code>298 K</code>), a 100 nm needle with typical pure-nickel hydrogen diffusion barriers (<code>Q ≈ 45 kJ/mol</code>) dumps <code>99%</code> of its deuterium in just <strong>0.71 seconds</strong>. Sweeping activation energy from <code>42</code> to <code>62 kJ/mol</code> across the <code>3 s</code> and <code>10 s</code> holds shows only barriers of <strong><code>Q ≥ 54 kJ/mol</code></strong> retain <code>≥ 10%</code> deuterium. The experiment only works because multi-element alloys inherently slow hydrogen down — trying the exact same 10-second transfer on pure BCC iron would yield an empty needle.</p>
+        <p>At room temperature (298 K), a 100 nm needle with typical pure-nickel hydrogen diffusion barriers (<em>Q</em> ≈ 45 kJ/mol) dumps 99% of its deuterium in just <strong>0.71 seconds</strong>. Sweeping activation energy from 42 to 62 kJ/mol across the 3 s and 10 s holds shows only barriers of <strong><em>Q</em> ≥ 54 kJ/mol</strong> retain ≥ 10% deuterium. The experiment only works because multi-element alloys inherently slow hydrogen down — trying the exact same 10-second transfer on pure BCC iron would yield an empty needle.</p>
       </div>
       <div class="essay-mini">
         <p class="essay-mini-kicker">MARGIN 2 · MASS OVERLAP {c('r0136')} {c('r0137')} {c('r0139')} {c('r0173')}</p>
         <h3>Why the uncharged controls carry the proof</h3>
-        <p>Singly ionized deuterium (<code>D⁺</code>, <code>2.013553 Da</code>) and molecular hydrogen (<code>H₂⁺</code>, <code>2.015102 Da</code>) sit just <strong><code>1.549 mDa</code></strong> apart. Splitting them cleanly takes mass resolving power <code>R = 1,300</code> (FWHM) or <code>2,703</code> (10% valley). Even at <code>R = 1,000</code>, they fuse into one peak — and the authors’ actual <code>.RRNG</code> integration windows are <code>0.074–0.248 Da</code> wide (<code>48×–160×</code> broader). Mass spectrometry alone cannot separate <code>D⁺</code> from <code>H₂⁺</code> here; the uncharged voltage-pulsing controls and flat <code>¹H</code> spatial profile are what make the assignment airtight.</p>
+        <p>Singly ionized deuterium (D⁺, 2.013553 Da) and molecular hydrogen (H₂⁺, 2.015102 Da) sit just <strong>1.549 mDa</strong> apart. Splitting them cleanly takes mass resolving power <em>R</em> = 1,300 (FWHM) or 2,703 (10% valley). Even at <em>R</em> = 1,000, they fuse into one peak — and the authors’ actual <code>.RRNG</code> integration windows are 0.074–0.248 Da wide (48×–160× broader). Mass spectrometry alone cannot separate D⁺ from H₂⁺ here; the uncharged voltage-pulsing controls and flat ¹H spatial profile are what make the assignment airtight.</p>
       </div>
     </div>
 
     <h2>The takeaway</h2>
 
-    <p>Huang et al. have opened a genuine experimental window onto one of materials science’s quietest variables: how interstitial hydrogen chooses between coherent phases inside an undamaged metal crystal. Even after holding every figure against the raw deposited CSVs, the core discovery survives across four independent tips — while the audit adds a sharper lens: a corrected <code>0.575–0.625 nm</code> nearest-neighbor peak that aligns with 3D Poisson physics, a <code>+2.21 nm</code> interface outgassing signature, and a three-tier <code>L1₂ &gt; D0₂₂ &gt; Matrix</code> solubility ranking that alloy designers can actually model.</p>
+    <p>Huang et al. have opened a genuine experimental window onto one of materials science’s quietest variables: how interstitial hydrogen chooses between coherent phases inside an undamaged metal crystal. Even after holding every figure against the raw deposited CSVs, the core discovery survives across four independent tips — while the audit adds a sharper lens: a corrected 0.575–0.625 nm nearest-neighbor peak that aligns with 3D Poisson physics, a +2.21 nm interface outgassing signature, and a three-tier L1₂ &gt; D0₂₂ &gt; Matrix solubility ranking that alloy designers can actually model.</p>
 
     <aside class="colophon" aria-label="Verification colophon">
       <div class="colophon-top">
