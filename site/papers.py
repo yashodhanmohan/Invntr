@@ -186,23 +186,23 @@ def svg_fig1_nn1(series, receipts):
 
       <!-- Annotations -->
       <g class="svg-callout">
-        <line x1="{x_peak:.1f}" y1="{sy(44498)-6:.1f}" x2="{x_peak-24:.1f}" y2="{pad_t+14}" stroke="var(--act)" stroke-width="1"/>
-        <text x="{x_peak-28:.1f}" y="{pad_t+12}" text-anchor="end" class="svg-ann-bold" fill="var(--act)">CSV peak: 0.575 nm</text>
-        <text x="{x_peak-28:.1f}" y="{pad_t+26}" text-anchor="end" class="svg-ann">Randomized: 0.625 nm</text>
+        <line x1="{x_peak:.1f}" y1="{sy(44498)-6:.1f}" x2="{x_peak-24:.1f}" y2="{pad_t+14}" stroke="var(--act, #7C2D32)" stroke-width="1"/>
+        <text x="{x_peak-28:.1f}" y="{pad_t+12}" text-anchor="end" class="svg-ann-bold" fill="var(--act, #7C2D32)">CSV peak: ~0.6 nm</text>
+        <text x="{x_peak-28:.1f}" y="{pad_t+26}" text-anchor="end" class="svg-ann">(0.575 obs / 0.625 rand)</text>
 
-        <text x="{ci_x2+8:.1f}" y="{pad_t+14}" class="svg-ann-bold" fill="#46687A">3D Poisson physics: 0.634 nm</text>
-        <text x="{ci_x2+8:.1f}" y="{pad_t+28}" class="svg-ann">95% MC CI [0.583, 0.708] nm</text>
+        <text x="{ci_x2+8:.1f}" y="{pad_t+14}" class="svg-ann-bold" fill="#46687A">η-free check: NN5/NN1 = 1.92–1.96</text>
+        <text x="{ci_x2+8:.1f}" y="{pad_t+28}" class="svg-ann">3D Poisson exact 7^(1/3) = 1.913</text>
 
         <text x="{x_paper+8:.1f}" y="{pad_t+70}" class="svg-ann-bold" fill="#A66D1F">Paper text: “approx. 0.8 nm”</text>
-        <text x="{x_paper+8:.1f}" y="{pad_t+84}" class="svg-ann">+39.1% above raw CSV peak</text>
+        <text x="{x_paper+8:.1f}" y="{pad_t+84}" class="svg-ann">~+33% above CSV (gives ratio 1.50)</text>
       </g>
 
       <!-- Legend -->
       <g transform="translate({w-pad_r-215},{pad_t+118})">
-        <rect x="0" y="0" width="206" height="58" fill="var(--p-card)" stroke="var(--line)" stroke-width="1"/>
-        <line x1="12" y1="18" x2="34" y2="18" stroke="var(--act)" stroke-width="2.4"/>
+        <rect x="0" y="0" width="206" height="58" fill="var(--p-card, #EFE7E0)" stroke="var(--line, rgba(45,24,39,0.2))" stroke-width="1"/>
+        <line x1="12" y1="18" x2="34" y2="18" stroke="var(--act, #7C2D32)" stroke-width="2.4"/>
         <text x="42" y="22" class="svg-axis">Observed D–D NN1</text>
-        <line x1="12" y1="39" x2="34" y2="39" stroke="var(--muted)" stroke-width="1.8" stroke-dasharray="5 3"/>
+        <line x1="12" y1="39" x2="34" y2="39" stroke="var(--muted, #55424C)" stroke-width="1.8" stroke-dasharray="5 3"/>
         <text x="42" y="43" class="svg-axis">Randomized control</text>
       </g>
 
@@ -211,7 +211,7 @@ def svg_fig1_nn1(series, receipts):
       <text x="18" y="{pad_t + ph/2:.1f}" text-anchor="middle" transform="rotate(-90 18 {pad_t + ph/2:.1f})" class="svg-axis-lbl">Ion pairs per 0.05 nm bin</text>
     </svg>
   </div>
-  <figcaption><strong>The raw data is right; the sentence in the text slipped.</strong> Both curves plotted straight from the authors' <code>fig1_nn1.csv</code> overlap cleanly (confirming random solid solution) and peak at 0.575–0.625 nm — dead center inside the independent 3D Poisson prediction for 1.443 at.% D. The text’s “0.8 nm” sits well outside the physical 95% confidence band.</figcaption>
+  <figcaption><strong>The text disagrees with the deposited CSV.</strong> Both curves plotted straight from <code>fig1_nn1.csv</code> peak near 0.6 nm (parabolic modes 0.589 and 0.602 nm). An efficiency-independent 3D Poisson check settles which figure is consistent: the exact NN5/NN1 mode ratio is 7<sup>1/3</sup> = 1.913; the CSV gives 1.92–1.96, whereas the paper’s text (1.2 / 0.8 nm) gives 1.50.</figcaption>
 </figure>"""
 
 
@@ -280,12 +280,12 @@ def svg_fig3_profile(series, receipts):
 
       <!-- Lag callout bracket -->
       <line x1="{x_ni:.1f}" y1="{pad_t+42}" x2="{x_d:.1f}" y2="{pad_t+42}" stroke="#A66D1F" stroke-width="1.6"/>
-      <text x="{(x_ni+x_d)/2:.1f}" y="{pad_t+35}" text-anchor="middle" class="svg-ann-bold" fill="#A66D1F">+2.21 nm lag</text>
+      <text x="{(x_ni+x_d)/2:.1f}" y="{pad_t+35}" text-anchor="middle" class="svg-ann-bold" fill="#A66D1F">~1–2 nm lag</text>
 
       <!-- Endpoint labels -->
       <text x="{w-pad_r-8}" y="{syni(58.8)-9:.1f}" text-anchor="end" class="svg-ann-bold" fill="#46687A">Ni (right axis, z₀ = 5.55 nm)</text>
-      <text x="{w-pad_r-8}" y="{syd(0.155)-22:.1f}" text-anchor="end" class="svg-ann-bold" fill="var(--act)">Deuterium D (z₀ = 7.76 nm)</text>
-      <text x="{sx(14.5):.1f}" y="{syd(0.035)-6:.1f}" text-anchor="middle" class="svg-ann">Ambient H control (flat, p = 0.715)</text>
+      <text x="{w-pad_r-8}" y="{syd(0.155)-22:.1f}" text-anchor="end" class="svg-ann-bold" fill="var(--act, #7C2D32)">Deuterium D (tanh 7.76 / Poisson 6.42 nm)</text>
+      <text x="{sx(14.5):.1f}" y="{syd(0.035)-6:.1f}" text-anchor="middle" class="svg-ann">1 Da H in this profile (p = 0.715)</text>
 
       <!-- Axis labels -->
       <text x="{pad_l + pw/2:.1f}" y="{h-8}" text-anchor="middle" class="svg-axis-lbl">Distance across interface z (nm)</text>
@@ -293,7 +293,7 @@ def svg_fig3_profile(series, receipts):
       <text x="{w-14}" y="{pad_t + ph/2:.1f}" text-anchor="middle" transform="rotate(90 {w-14} {pad_t + ph/2:.1f})" class="svg-axis-lbl">Ni concentration (at.%)</text>
     </svg>
   </div>
-  <figcaption><strong>A 2.21 nm outgassing shadow hiding in plain sight.</strong> Sigmoidal fits show the nickel boundary of the L1₂ precipitate at 5.55 ± 0.06 nm, but deuterium does not climb until 7.76 ± 0.42 nm — consistent with shallow outer-rim depletion during the deliberate 10-second room-temperature hold. Meanwhile, ambient protium (1 Da) stays flat across the boundary.</figcaption>
+  <figcaption><strong>Deuterium rises with nickel, just more slowly.</strong> In this single line profile across one precipitate, 16 deuterium ions already appear between 4.0 and 7.5 nm, but the 5.5–7.5 nm boundary zone holds about half the deuterium its nickel content predicts (10 ions vs ~20 expected), fitting a lag of roughly 1–2 nm depending on the estimator (unweighted tanh 7.76 nm; Poisson-likelihood 6.42 nm).</figcaption>
 </figure>"""
 
 
@@ -335,11 +335,11 @@ def svg_fig4_tiers(tiers, receipts):
     <svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-labelledby="f4-t f4-d" class="paper-svg">
       <title id="f4-t">Deuterium concentration across L1₂, D0₂₂, and FCC matrix in Inconel 718</title>
       <desc id="f4-d">L1₂ holds 0.0917% D (7.41x matrix), D0₂₂ holds 0.0441% D (3.06x matrix), and FCC matrix holds 0.0124% D; strictly inside deep cores (d at least 1.5 nm), D0₂₂ remains 2.77x above matrix while staying 2.40x below L1₂.</desc>
-      <text x="16" y="20" class="svg-kicker">WHOLE-PHASE PROXIGRAM COUNTS (FIG. 4J &amp; 4K)</text>
+      <text x="16" y="20" class="svg-kicker">PROXIGRAM CORE (d ≥ +0.5 nm) VS MATRIX (d &lt; −1.0 nm) · PLAIN INSIDE/OUTSIDE: 5.34× &amp; 2.79×</text>
       {''.join(rows_svg)}
     </svg>
   </div>
-  <figcaption><strong>Not empty — second place.</strong> L1₂ clearly dominates deuterium uptake (2.08× above D0₂₂; 2.79× in the second tip). Yet D0₂₂ is not devoid of deuterium: even strictly inside its deep core (<em>d</em> ≥ 1.5 nm, away from any Al spillover), D0₂₂ retains 2.77× more deuterium than the surrounding FCC matrix.</figcaption>
+  <figcaption><strong>Not empty — intermediate retention.</strong> L1₂ clearly dominates deuterium retention (2.08× above D0₂₂ on core bins; 1.75× plain inside/outside; 2.79× in the second tip). Yet D0₂₂ still retains ~3× more deuterium than the matrix across thresholds from 0 to 2.0 nm; strictly inside its deep core (<em>d</em> ≥ 1.5 nm), estimated L1₂ Al bleed explains about a fifth of the excess, leaving a statistically significant residual (2.77×, Fisher <em>p</em> = 0.0014).</figcaption>
 </figure>"""
 
 
@@ -385,10 +385,10 @@ def papers_index_page(page_fn):
     <p class="paper-card-sub">{E(d1['essay_subtitle'])}</p>
     <p class="paper-card-cite">Paper: <em>{E(d1['paper_title'])}</em> — {E(d1['authors'])} (DOI: <code>{E(d1['doi'])}</code>)</p>
     <dl class="paper-card-stats">
-      <div><dt>Core L1₂ enrichment</dt><dd><strong>44.6×</strong> verified (<em>p</em> = 1.45 × 10⁻¹⁰)</dd></div>
-      <div><dt>Fig. 1 raw CSV catch</dt><dd><strong>0.575 nm</strong> peak vs “0.8 nm” text</dd></div>
-      <div><dt>Hidden kinetic lag</dt><dd><strong>+2.21 nm</strong> D offset behind Ni</dd></div>
-      <div><dt>Independent replay</dt><dd><strong>50 / 50</strong> exact in clean lab</dd></div>
+      <div><dt>Core L1₂ retention</dt><dd><strong>≥8×</strong> (best est. 45×; Fisher <em>p</em> = 7.9 × 10⁻¹⁶)</dd></div>
+      <div><dt>Fig. 1 raw CSV catch</dt><dd><strong>~0.6 nm</strong> peak vs “0.8 nm” text</dd></div>
+      <div><dt>Interface profile</dt><dd><strong>~1–2 nm</strong> D lag inside L1₂ rim</dd></div>
+      <div><dt>Cross-model replay</dt><dd><strong>50 / 50</strong> steps (1,174/1,174 exact)</dd></div>
     </dl>
     <div class="paper-card-actions">
       <a class="btn" href="{E(d1['slug'])}.html">Read the essay</a>
@@ -428,7 +428,7 @@ def paper1_essay_page(page_fn):
       <div><span>Paper</span> <div><a href="{E(d['paper_url'])}">{E(d['paper_title'])}</a> <span class="muted">({E(d['doi'])})</span></div></div>
       <div><span>Authors</span> <div>{E(d['authors'])}</div></div>
       <div><span>Source data</span> <div><a href="{E(d['source_data_repo'])}">Authors’ public GitHub dataset</a> · Fingerprinted {c('r0109')} {c('r0110')} {c('r0111')} {c('r0112')}</div></div>
-      <div><span>Independent check</span> <div>{d['replay']['instruments_count']} compiled Rust instruments · {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} exact replay · Click any <code>[rNNNN]</code> chip to inspect its sandboxed receipt</div></div>
+      <div><span>Cross-model check</span> <div>{d['replay']['instruments_count']} compiled Rust instruments · {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} steps (1,174/1,174 readings exact) · Audited independently by Gemini 4 Neon &amp; Claude Fable 5.2</div></div>
     </div>
   </div></header>
 
@@ -436,94 +436,94 @@ def paper1_essay_page(page_fn):
 
     <p class="essay-drop">Hydrogen is the smallest atom in the periodic table, and one of the most expensive headaches in heavy engineering. Slip a few parts per million of hydrogen into high-strength steel, a pipeline weld, or a turbine disk, and a tough, ductile metal can suddenly snap like chalk. Metallurgists call this <em>hydrogen embrittlement</em>, and they have argued about its atomic-scale choreography for more than a century.</p>
 
-    <p>Part of the reason the debate lingered so long is embarrassingly basic: nobody could reliably photograph dissolved hydrogen where it actually lives. Researchers have imaged bulky metal hydrides and hydrogen piled up inside microscopic cracks or grain boundaries. What eluded direct observation was <strong>interstitial hydrogen in solid solution</strong> — lone hydrogen atoms tucked quietly inside the empty pockets between intact metal atoms, long before a crack forms.</p>
+    <p>Part of the reason the debate lingered so long is embarrassingly basic: nobody could reliably map dissolved hydrogen where it actually lives. Researchers have imaged bulky metal hydrides and hydrogen piled up inside microscopic cracks or grain boundaries. What remained elusive was direct observation of <strong>interstitial hydrogen in solid solution</strong> — lone hydrogen atoms tucked quietly inside the empty pockets between intact metal atoms, long before a crack forms.</p>
 
-    <p>In November 2026, a team led by Chao Huang, Julie Cairney, and Yi-Sheng Chen reported in <em>Nature</em> a cryo-microscopy workflow that finally catches those lone atoms inside solid metallic lattices. Their headline claim is striking: inside modern multi-element alloys strengthened by nanoscale precipitates, dissolved hydrogen doesn’t spread evenly. It overwhelmingly chooses one coherent crystal phase (ordered L1₂ Ni₃(Al,Ti)) over the surrounding matrix — and even over a neighbouring precipitate of nearly identical chemistry.</p>
+    <p>In November 2026, a team led by Chao Huang, Julie Cairney, and Yi-Sheng Chen reported in <em>Nature</em> (“Towards observing interstitial hydrogen in solution in metal lattices”) a cryo-microscopy workflow moving sharply closer to catching those lone atoms inside solid metallic lattices. Their headline finding is striking: inside modern multi-element alloys strengthened by nanoscale precipitates, dissolved deuterium doesn’t stay evenly distributed. After a timed hold, it is strongly retained inside one coherent crystal phase (ordered L1₂ Ni₃(Al,Ti)) over the surrounding matrix — and more strongly than in a neighbouring precipitate of nearly identical chemistry.</p>
 
-    <p>To teach how the experiment works — and test how firmly each number holds up — we walked through the team’s public GitHub raw data from scratch, checking their conversions, distributions, crystal densities, diffusion timers, and mass-spectrometer windows one calculation at a time.</p>
+    <p>To teach how the experiment works — and test how firmly each number holds up — we walked through the team’s public GitHub raw data from scratch, checking their conversions, distributions, crystal densities, diffusion timers, and mass-spectrometer windows, and then had a second independent AI model cross-examine every finding against the raw files.</p>
 
     <h2>1. Freezing a ghost at −190 °C</h2>
 
-    <p>Catching interstitial hydrogen in a microscope fails for four reasons at once. First, most structural metals hold almost none of it in solution. Second, at room temperature hydrogen hops through metal so fast that a microscope sample loses its atoms before you can bolt the vacuum flange shut. Third, every ultra-high-vacuum chamber leaks trace amounts of ordinary hydrogen (¹H), creating a fog that mimics the signal. Fourth, forcing hydrogen into a sample electrochemically can punch out vacancies and dislocations — so you never know whether you are seeing true lattice solution or hydrogen trapped inside fresh damage.</p>
+    <p>Mapping interstitial hydrogen in a microscope fails for four reasons at once. First, most structural metals hold almost none of it in solution. Second, at room temperature hydrogen hops through metal so fast that a microscope specimen loses its atoms before you can bolt the vacuum flange shut. Third, every ultra-high-vacuum chamber leaks trace amounts of ordinary hydrogen (¹H), creating a fog that mimics the signal. Fourth, forcing hydrogen into a sample electrochemically can punch out vacancies and dislocations — so you never know whether you are seeing true lattice solution or hydrogen trapped inside fresh damage.</p>
 
     <p>Huang and colleagues attacked all four obstacles in a tight relay race:</p>
 
     <ul class="essay-list">
-      <li><strong>Swap protium for deuterium (²H / D):</strong> They charged their alloys electrochemically in heavy water (0.1 M NaOH in D₂O) at 1.6 V for 90 seconds. Thermodynamically, 1.6 V sits +0.371 V past water’s reversible splitting threshold (<em>E</em>⁰ = 1.229 V), generating high cathodic deuterium fugacity at the metal surface {c('r0149')}.</li>
-      <li><strong>Plunge-freeze and carve cold:</strong> Seconds after charging, specimens were plunged into liquid nitrogen and sharpened into ~100 nm needles inside a cryo-plasma focused ion beam held at <strong>−190 °C (83.15 K)</strong>. Does −190 °C actually stop deuterium dead? Solving Fickian solid diffusion at 83.15 K for a full hour gives a characteristic diffusion length of <strong>0.61 femtometres</strong> — smaller than an atomic nucleus {c('r0140')}. Cryo-PFIB locks every atom in place.</li>
+      <li><strong>Carve first, then swap protium for deuterium (²H / D):</strong> Tips were FIB-sharpened into atom-probe needles and charged electrochemically in heavy water (0.1 M NaOH in D₂O) at a two-electrode cell voltage of 1.6 V for 90 seconds {c('r0140')} — well past water’s reversible splitting threshold (1.229 V for H₂O; slightly higher for D₂O), driving high cathodic deuterium fugacity at the surface {c('r0149')}.</li>
+      <li><strong>Plunge-freeze and finish cold:</strong> Seconds after charging, specimens were plunged into liquid nitrogen and final-cleaned inside a cryo-plasma focused ion beam held at <strong>−190 °C (83.15 K)</strong>. Does −190 °C stop deuterium dead? Solving classical Fickian solid diffusion at 83.15 K for a full hour gives a diffusion length of <strong>0.61 femtometres</strong> — classically smaller than an atomic nucleus {c('r0144')}. Cryo-PFIB locks every atom in place.</li>
       <li><strong>Evaporate atom by atom:</strong> Each frozen needle was transferred under cryogenic vacuum into a CAMECA LEAP 4000X atom probe operating in voltage-pulsing mode at 50 K (yielding 8 clean datasets out of 68 delicate attempts).</li>
     </ul>
 
     {svg_lattice_diagram()}
 
-    <h2>2. First proof: randomly dissolved in Cantor alloy — and two quiet catches</h2>
+    <h2>2. First proof: near-random solution in Cantor alloy — and two quiet catches</h2>
 
-    <p>Before testing multi-phase alloys, the team needed a clean baseline: a single-phase face-centered-cubic (FCC) alloy — equiatomic CoCrNiFeMn, the famous “Cantor” multi-principal-element alloy — quenched within <strong>3 seconds</strong> of leaving the heavy-water cell. Because this alloy has no precipitates, truly dissolved interstitial deuterium should appear completely uniform in 3D space, with no nanoscale clusters or hydrides.</p>
+    <p>Before testing multi-phase alloys, the team needed a clean baseline: a single-phase face-centered-cubic (FCC) alloy — equiatomic CoCrNiFeMn, the famous “Cantor” multi-principal-element alloy — quenched within <strong>3 seconds</strong> of leaving the heavy-water cell. Because this alloy has no precipitates, truly dissolved interstitial deuterium should appear close to uniform in 3D space, without nanoscale clusters or hydrides.</p>
 
     <p>Atom probe analysts test spatial randomness using a <strong>nearest-neighbor distribution</strong>: measure the distance from every detected deuterium atom to its closest deuterium neighbor (NN1) and its fifth-closest neighbor (NN5), then compare that curve to a control dataset where the exact same deuterium labels are shuffled randomly across the measured atomic positions. If deuterium clumped into clusters, the observed curve would shift sharply to shorter distances than the randomized control.</p>
 
-    <p>In the authors’ deposited dataset (<code>R18_60357</code>, over half a million pairs), the observed and randomized NN1 curves lie virtually on top of each other — mean separation shifts by just −1.8 picometres (Cohen’s <em>w</em> = 0.0375) {c('r0118')}, with only slight mesoscale variation at fifth-nearest neighbors (<em>w</em> = 0.1143) {c('r0119')} and clean agreement in a second replicate tip {c('r0120')}. The physical conclusion holds: deuterium really is sitting in random solid solution.</p>
+    <p>In the authors’ deposited dataset (<code>R18_60357</code>, over half a million pairs), the observed and randomized NN1 curves lie virtually on top of each other — mean separation shifts by just −1.8 picometres (Cohen’s <em>w</em> = 0.0375) {c('r0118')}, with modest mesoscale variation at fifth-nearest neighbors (<em>w</em> = 0.1143) {c('r0119')} and clean agreement in a second replicate tip {c('r0120')}. The physical conclusion holds: deuterium is distributed nearly randomly rather than clustered into hydrides.</p>
 
     <p>Yet comparing the published manuscript text word-for-word against the authors’ own deposited CSVs surfaced <strong>two concrete numerical discrepancies</strong> in Figure 1 {c('r0117')}:</p>
 
     <ol class="essay-list">
-      <li><strong>The “0.8 nm” peak typo:</strong> The published text states that both the observed and randomized NN1 curves peak at <em>“approximately 0.8 nm.”</em> In <code>fig1_nn1.csv</code>, however, the curves actually peak at <strong>0.575 nm</strong> (observed) and <strong>0.625 nm</strong> (randomized) — a +39.1% gap. Which one obeys physics? A first-principles 3D Poisson nearest-neighbor model for an FCC lattice (<em>a</em> = 0.359 nm) at 1.443 at.% D and typical LEAP detection efficiency (<em>η</em> = 0.50 ± 0.07) predicts a peak at <strong>0.634 nm</strong> (95% Monte Carlo interval [0.583, 0.708] nm) {c('r0121')}. The raw CSV matches physics; “0.8 nm” is almost certainly a manuscript typo.</li>
-      <li><strong>Bulk concentration drift:</strong> The paper reports 1.3 at.% D (473 wt. ppm). That atomic-to-weight conversion itself is spot-on (472.81 ± 18.42 wt. ppm) {c('r0114')}, but the deposited <code>Top Level ROI</code> bulk file contains <strong>1.443 at.%</strong> (525.0 wt. ppm) uncorrected {c('r0115')} and <strong>1.610 at.%</strong> (588.6 wt. ppm) background-corrected {c('r0116')} — likely reflecting an unannotated interior sub-volume quoted in the prose.</li>
+      <li><strong>The “0.8 nm” peak disagreement:</strong> The published text states that both the observed and randomized NN1 curves peak at <em>“approximately 0.8 nm.”</em> In <code>fig1_nn1.csv</code>, however, both curves actually peak near <strong>0.6 nm</strong> (argmax 0.575 nm observed and 0.625 nm randomized — a noise-level 46-count difference; parabolic modes 0.589 and 0.602 nm), roughly +33% below the text. Which figure is internally consistent? Because the 3D Poisson mode formula (2π<em>n</em>)<sup>−1/3</sup> depends on assumed detection efficiency {c('r0121')}, an efficiency-free test is cleaner: for any random 3D Poisson distribution, the exact NN5/NN1 mode ratio is <strong>7<sup>1/3</sup> = 1.913</strong>. The deposited CSV gives <strong>1.92–1.96</strong>; the paper’s text (1.2 nm / 0.8 nm) gives <strong>1.50</strong>. The NN5 figure matches the CSV; the NN1 figure in the text disagrees with the deposited data.</li>
+      <li><strong>Bulk concentration difference:</strong> The paper reports 1.3 at.% D (473 wt. ppm). That atomic-to-weight conversion itself is spot-on (472.81 ± 18.42 wt. ppm) {c('r0114')}, while the deposited <code>Top Level ROI</code> bulk file contains <strong>1.443 at.%</strong> (525.0 wt. ppm) uncorrected {c('r0115')} and <strong>1.610 at.%</strong> (588.6 wt. ppm) background-corrected {c('r0116')} (where the corrected percentage rises only because 4.05 million background ions leave the denominator while the D count itself drops slightly).</li>
     </ol>
 
     {svg_fig1_nn1(d['series']['fig1_nn1'], R)}
 
-    <h2>3. Watching deuterium choose a home — and a 2.21 nm kinetic shadow</h2>
+    <h2>3. Watching deuterium stay behind in L1₂ — and a ~1–2 nm interface lag</h2>
 
     <p>Next came the centerpiece experiment (Figures 2 and 3): a dual-phase alloy, (CoCrNi)₉₄Al₃Ti₃, aged to grow coherent 18.5 nm spheres of ordered <strong>L1₂ Ni₃(Al,Ti)</strong> inside the disordered FCC matrix. Here the researchers did something clever. Instead of plunging the sample into liquid nitrogen after 3 seconds, they waited <strong>10 seconds at room temperature</strong> — long enough for weakly held deuterium in the matrix to start leaking out, sharpening the contrast of whichever phase clung harder.</p>
 
-    <p>Across the resulting 3D map, deuterium lights up almost exclusively inside the L1₂ precipitates. Checking the authors’ raw 1D depth profile confirms this isn’t subtle: pooling ion counts gives 144 deuterium ions out of 107,855 inside L1₂ versus just 1 out of 33,399 in the FCC matrix — a <strong>44.6× enrichment</strong> (<em>p</em> = 1.45 × 10⁻¹⁰) {c('r0123')} {c('r0128')}, with a Welch <em>t</em>-statistic of 9.39 (Cohen’s <em>d</em> = 2.69) {c('r0122')}. A second independent needle reproduces the pattern cleanly at <strong>4.36×</strong> (<em>p</em> = 3.43 × 10⁻³²) {c('r0127')}.</p>
+    <p>Across the resulting 3D map, deuterium lights up strongly inside the L1₂ precipitates. Checking the authors’ raw 1D depth profile confirms the enrichment is overwhelming: pooling ion counts gives 144 deuterium ions out of 107,855 inside L1₂ (<em>z</em> ≥ 8.0 nm) versus just 1 out of 33,399 in the FCC matrix (<em>z</em> ≤ 3.5 nm) — a best estimate of <strong>45×</strong> (exact Fisher <em>p</em> = 7.9 × 10⁻¹⁶; exact 95% CI [7.9, 1,773], so at least ~8× even accounting for the single matrix ion) {c('r0123')} {c('r0128')}, with a Welch <em>t</em>-statistic of 9.39 {c('r0122')}. A second independent needle (ED Fig. 4, measured by proxigram) reproduces the same direction at <strong>4.36×</strong> (<em>p</em> = 3.43 × 10⁻³²) {c('r0127')}.</p>
 
-    <p>Even better is the built-in negative control: ambient protium (¹H at 1 Da) coming from the vacuum chamber shows zero preference for the precipitate (Welch <em>t</em> = −0.37, <em>p</em> = 0.715) {c('r0124')}. And because the coherent lattice boundary carries almost no structural mismatch, transmission microscopy and positron annihilation spectroscopy detect no charging-induced dislocations or vacancies — though our lattice calculation notes one small Methods footnote: the theoretical crystal density of (CoCrNi)₉₄Al₃Ti₃ is 8.155 g/cm³, 5.0% lighter than the 8.58 g/cm³ assumed in the PAS depth estimate {c('r0155')}.</p>
+    <p>Crucially, deuterium does not simply track ambient vacuum-chamber protium (¹H at 1 Da): in Fig. 3c, 1 Da H is statistically flat across the interface (Welch <em>t</em> = −0.37, <em>p</em> = 0.715) {c('r0124')}, and in the replicate tip (ED Fig. 4) 1 Da H is actually depleted inside L1₂ (0.60×) while D enriches. Meanwhile, transmission microscopy and positron annihilation spectroscopy detect no charging-induced dislocations or vacancies — with one small Methods footnote: assuming a lattice parameter of <em>a</em> = 3.56 Å, the theoretical crystal density of (CoCrNi)₉₄Al₃Ti₃ is 8.155 g/cm³, 5.0% lighter than the 8.58 g/cm³ assumed in the PAS depth estimate {c('r0151')}.</p>
 
-    <p>Then, fitting smooth sigmoidal step curves to the nickel and deuterium profiles turned up a striking physical detail the paper didn’t quantify. Nickel marks the chemical wall of the L1₂ precipitate sharply at <em>z</em>₀ = 5.55 ± 0.06 nm {c('r0125')}. Deuterium doesn’t rise until <strong><em>z</em>₀ = 7.76 ± 0.42 nm</strong> — a <strong>+2.21 nm lag</strong> deeper inside the particle {c('r0126')}. Rather than piling up at the interface like a classical defect trap, deuterium actually appears slightly depleted along the outer 2 nm rim of the precipitate — an exact kinetic fingerprint of outer-shell outgassing during that 10-second room-temperature hold.</p>
+    <p>Looking closely at the interface profile also reveals an intriguing detail: while nickel marks the chemical wall sharply at <em>z</em>₀ = 5.55 ± 0.06 nm {c('r0125')}, deuterium rises with nickel — 16 D ions already appear between 4.0 and 7.5 nm — just more slowly. Specifically, the 5.5–7.5 nm zone holds about half the deuterium its nickel content predicts (10 ions versus ~20 expected), fitting a lag of roughly <strong>1–2 nm</strong> depending on the estimator (unweighted tanh 7.76 nm {c('r0126')}; Poisson-likelihood 6.42 nm, CI [5.15, 7.65] nm). It is only one line profile through one precipitate, so it warrants caution, but the dip aligns qualitatively with outer-rim outgassing during the 10-second hold.</p>
 
     {svg_fig3_profile(d['series']['fig3_z'], R)}
 
-    <h2>4. Not empty, just second place: L1₂ vs D0₂₂ in Inconel 718</h2>
+    <h2>4. Not empty, just intermediate: L1₂ vs D0₂₂ in Inconel 718</h2>
 
     <p>To test whether real engineering alloys show the same chemical selectivity, the team turned to 3D-printed <strong>Inconel 718</strong>, the workhorse nickel superalloy of jet engines and rocket turbopumps. Two-step heat treatment gives Inconel 718 two different coherent precipitates side by side in the same crystal: cubic <strong>L1₂ (γ′, Ni₃(Al,Ti))</strong> and tetragonal <strong>D0₂₂ (γ″, Ni₃Nb)</strong>.</p>
 
-    <p>Once again, L1₂ wins hands down. In the primary tip’s aluminum proxigram, L1₂ holds 0.0917 at.% D — <strong>7.41×</strong> the surrounding matrix (<em>p</em> = 2.59 × 10⁻⁶³) {c('r0129')} — and <strong>2.08×</strong> more than D0₂₂ (95% Monte Carlo CI [1.45, 3.10]) {c('r0131')} {c('r0135')}. A second Inconel 718 tip replicates the gap even more sharply at <strong>2.79×</strong> (<em>p</em> = 2.61 × 10⁻¹¹) {c('r0132')}. (Note that the raw 1D cylinder line-scan in Fig. 4e contains only 7 deuterium ions in L1₂ and 1 in D0₂₂ {c('r0134')}, so the full 3D proxigrams are what give the conclusion statistical power.)</p>
+    <p>Once again, L1₂ wins hands down. Comparing proxigram cores (<em>d</em> ≥ +0.5 nm) against matrix (<em>d</em> &lt; −1.0 nm, excluding the 1.5 nm transition zone), L1₂ holds 0.0917 at.% D — <strong>7.41×</strong> the matrix (<em>p</em> = 2.59 × 10⁻⁶³; plain inside/outside gives 5.34×) {c('r0129')} — and <strong>2.08×</strong> more than D0₂₂ (95% Monte Carlo CI [1.45, 3.10]; plain inside/outside 1.75×) {c('r0131')} {c('r0135')}. A second Inconel 718 tip replicates the gap at <strong>2.79×</strong> (<em>p</em> = 2.61 × 10⁻¹¹) {c('r0132')}. (By contrast, the raw 1D cylinder line-scan in Fig. 4e contains only 7 deuterium ions in L1₂ and 1 in D0₂₂ — Fisher <em>p</em> = 0.07 — showing why the 3D proxigrams carry the statistical power {c('r0134')}.)</p>
 
-    <p>Where the raw numbers sharpen the prose is on D0₂₂. The Figure 4k caption refers to <em>“the lack of D in D0₂₂ precipitates.”</em> In the raw niobium proxigrams, however, D0₂₂ is decidedly not empty: it sits at 0.0441 at.% D, a highly significant <strong>3.06× enrichment over the matrix</strong> (<em>p</em> = 2.38 × 10⁻¹²) {c('r0130')}, replicated at <strong>2.90×</strong> in the second tip (<em>p</em> = 1.98 × 10⁻¹⁵) {c('r0133')}.</p>
+    <p>Where the raw counts sharpen the picture is on D0₂₂. While the main text carefully writes <em>“only a low D concentration”</em> in D0₂₂, the Figure 4k caption calls it <em>“the lack of D in D0₂₂ precipitates.”</em> In the raw niobium proxigrams, however, D0₂₂ is decidedly not empty: it sits at 0.0441 at.% D — <strong>3.06× above the matrix</strong> on core bins (<em>p</em> = 2.38 × 10⁻¹²; 2.79× plain inside/outside) {c('r0130')}, replicated at <strong>2.90×</strong> in the second tip (<em>p</em> = 1.98 × 10⁻¹⁵) {c('r0133')} across every threshold from 0 to 2.0 nm.</p>
 
-    <p>Could that signal just be chemical spillover from neighboring L1₂ shells? Restricting the contingency test strictly to the <strong>deep D0₂₂ core</strong> (<em>d</em> ≥ +1.5 nm inside the niobium isosurface, where Nb = 20.0% and Al = 1.16%) rules out interface bleed: deep-core D0₂₂ still sits <strong>2.77× above the matrix</strong> (<em>p</em> = 4.87 × 10⁻⁴) {c('r0184')}, while staying <strong>2.40× below deep-core L1₂</strong> (<em>p</em> = 0.0160) {c('r0183')}. The real physics is a clean three-tier solubility ladder: <strong>L1₂ &gt; D0₂₂ &gt; FCC matrix</strong>.</p>
+    <p>Could that signal just be chemical bleed from neighboring L1₂ shells? Restricting strictly to the <strong>deep D0₂₂ core</strong> (<em>d</em> ≥ +1.5 nm, where Nb = 20.0% and Al = 1.16%) shows that an ~8% L1₂ admixture explains roughly a fifth of the excess, leaving a still-significant <strong>2.77×</strong> enrichment over matrix (exact Fisher <em>p</em> = 0.0014; residual 13 observed vs 5.6 expected, <em>p</em> = 0.005) {c('r0184')} while staying <strong>2.40× below deep-core L1₂</strong> (Fisher <em>p</em> = 0.015) {c('r0183')}. Because these counts follow a timed 10-second hold, the result is a clear three-tier <strong>retention ranking</strong> reflecting both thermodynamics and kinetics: <strong>L1₂ &gt; D0₂₂ &gt; FCC matrix</strong>.</p>
 
     {svg_fig4_tiers(d['series']['fig4_tiers'], R)}
 
-    <h2>5. Two physical knife-edges behind the curtain</h2>
+    <h2>5. Two physical margins that make the experiment work</h2>
 
     <p>Whenever a landmark measurement succeeds on 8 tries out of 68, the physics of the margins tells you more about how to reproduce it than the headline chart does. Two independent parameter sweeps illuminate the tightrope Huang’s team walked:</p>
 
     <div class="essay-two-cards">
       <div class="essay-mini">
-        <p class="essay-mini-kicker">MARGIN 1 · DIFFUSION CLOCK {c('r0144')} {c('r0160')}</p>
-        <h3>Why sluggish alloys made this possible</h3>
-        <p>At room temperature (298 K), a 100 nm needle with typical pure-nickel hydrogen diffusion barriers (<em>Q</em> ≈ 45 kJ/mol) dumps 99% of its deuterium in just <strong>0.71 seconds</strong>. Sweeping activation energy from 42 to 62 kJ/mol across the 3 s and 10 s holds shows only barriers of <strong><em>Q</em> ≥ 54 kJ/mol</strong> retain ≥ 10% deuterium. The experiment only works because multi-element alloys inherently slow hydrogen down — trying the exact same 10-second transfer on pure BCC iron would yield an empty needle.</p>
+        <p class="essay-mini-kicker">MARGIN 1 · DIFFUSION CLOCK {c('r0141')} {c('r0160')}</p>
+        <h3>Why slow room-temp outgassing is load-bearing</h3>
+        <p>At room temperature (298 K), an idealized 100 nm slab with a perfect-sink surface and a 45 kJ/mol diffusion barrier dumps 99% of its deuterium in <strong>0.71 seconds</strong> (a cylinder empties in 0.29 s). Sweeping activation energy from 42 to 62 kJ/mol across the 3 s and 10 s holds shows only barriers of <strong><em>Q</em> ≥ 54 kJ/mol</strong> — or a significant surface desorption barrier — retain ≥ 10% deuterium in both the Cantor MPEA and Inconel 718 needles.</p>
       </div>
       <div class="essay-mini">
         <p class="essay-mini-kicker">MARGIN 2 · MASS OVERLAP {c('r0136')} {c('r0137')} {c('r0139')} {c('r0173')}</p>
-        <h3>Why the uncharged controls carry the proof</h3>
-        <p>Singly ionized deuterium (D⁺, 2.013553 Da) and molecular hydrogen (H₂⁺, 2.015102 Da) sit just <strong>1.549 mDa</strong> apart. Splitting them cleanly takes mass resolving power <em>R</em> = 1,300 (FWHM) or 2,703 (10% valley). Even at <em>R</em> = 1,000, they fuse into one peak — and the authors’ actual <code>.RRNG</code> integration windows are 0.074–0.248 Da wide (48×–160× broader). Mass spectrometry alone cannot separate D⁺ from H₂⁺ here; the uncharged voltage-pulsing controls and flat ¹H spatial profile are what make the assignment airtight.</p>
+        <h3>Why the authors’ uncharged controls carry the proof</h3>
+        <p>As the authors explicitly note as a systematic uncertainty, singly ionized deuterium (D⁺, 2.013553 Da) and molecular hydrogen (H₂⁺, 2.015102 Da) sit just <strong>1.548 mDa</strong> apart. Splitting them requires mass resolving power <em>R</em> = 1,301 (FWHM) or 2,704 (10% valley); even at <em>R</em> = 1,000 they merge into one peak, and the authors’ <code>.RRNG</code> integration windows (0.074–0.248 Da wide) enclose both ions. The uncharged voltage-pulsing controls and decoupling from ¹H are therefore what carry the mass-assignment evidence.</p>
       </div>
     </div>
 
     <h2>The takeaway</h2>
 
-    <p>Huang et al. have opened a genuine experimental window onto one of materials science’s quietest variables: how interstitial hydrogen chooses between coherent phases inside an undamaged metal crystal. Even after holding every figure against the raw deposited CSVs, the core discovery survives across four independent tips — while the audit adds a sharper lens: a corrected 0.575–0.625 nm nearest-neighbor peak that aligns with 3D Poisson physics, a +2.21 nm interface outgassing signature, and a three-tier L1₂ &gt; D0₂₂ &gt; Matrix solubility ranking that alloy designers can actually model.</p>
+    <p>Huang et al. have opened a genuine experimental window onto one of materials science’s quietest variables: how interstitial hydrogen partitions across coherent phases inside an undamaged metal crystal. Even after two independent AI models held every figure against the authors’ raw CSVs, the core discovery survives across four independent tips — while the audit adds sharper guardrails: an efficiency-free Poisson check resolving the 0.6 vs 0.8 nm NN1 discrepancy, an honest ~1–2 nm interface-lag envelope, and a three-tier L1₂ &gt; D0₂₂ &gt; Matrix retention ranking.</p>
 
     <aside class="colophon" aria-label="Verification colophon">
       <div class="colophon-top">
         <p class="eyebrow">Colophon · How this page was checked</p>
-        <span class="colophon-pill">50 / 50 exact replay</span>
+        <span class="colophon-pill">50 / 50 steps · 2-model corroborated</span>
       </div>
-      <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a real sandboxed computation run by an independent agent using <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>, {d['replay']['claims_holding']}/{d['replay']['claims_holding']} claims holding). Re-run all 50 checks on your own machine or let your AI inspect them over MCP:</p>
+      <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a real sandboxed computation run by an independent agent using <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>), then adversarially corroborated against the raw GitHub CSVs and <code>.RRNG</code> files by a second independent model (Claude Fable 5.2). Replaying the recipe verifies all 1,174 recomputed readings bit-for-bit on your own machine:</p>
       <figure class="code colophon-code"><pre><code>curl -fsSLO https://invntr.dev/papers/{E(d['replay']['recipe_file'])}
 invntr recipe run {E(d['replay']['recipe_file'])}</code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
