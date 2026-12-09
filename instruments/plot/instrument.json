@@ -1,7 +1,7 @@
 {
  "name": "plot",
- "version": "0.2.1",
- "summary": "Line plot of columns from a CSV (a file from an earlier run, or inline text), optionally one line per value of a group column, and a second CSV overlaid dashed (theory against simulation). Writes plot.png: the lines on a frame, with no title, axis numbers or legend drawn yet (read the numbers from the readings and the CSV). Readings: point count, series drawn, the range of each y column.",
+ "version": "0.2.2",
+ "summary": "Line plot of columns from a CSV (a file from an earlier run, or inline text, with optional skip_rows for instrument metadata headers), optionally one line per value of a group column, and a second CSV overlaid dashed (theory against simulation). Writes plot.png with deterministic numeric axis ticks, title, axis labels, and legend. Readings: point count, series drawn, the range of each y column.",
  "command": [
   "{dir}/bin/bench-plot"
  ],
@@ -30,23 +30,29 @@
    "title": {
     "type": "string",
     "default": "",
-    "description": "Kept with the run's inputs as a label. Not drawn: the picture has no text yet."
+    "description": "Plot title drawn at the top of plot.png."
    },
    "xlabel": {
     "type": "string",
-    "description": "Kept with the run's inputs as a label. Not drawn: the picture has no text yet."
+    "description": "X-axis label drawn below the ticks (defaults to the x column name)."
    },
    "ylabel": {
     "type": "string",
-    "description": "Kept with the run's inputs as a label. Not drawn: the picture has no text yet."
+    "description": "Y-axis label drawn along the left axis (defaults to the y column names)."
    },
    "label": {
     "type": "string",
-    "description": "Name of the first CSV's lines. Kept with the run's inputs as a label. Not drawn: the picture has no text yet."
+    "description": "Legend prefix for the first CSV's lines."
    },
    "overlay_label": {
     "type": "string",
-    "description": "Name of the overlay's lines. Kept with the run's inputs as a label. Not drawn: the picture has no text yet."
+    "description": "Legend prefix for the overlay CSV's dashed lines."
+   },
+   "skip_rows": {
+    "type": "integer",
+    "minimum": 0,
+    "default": 0,
+    "description": "Leading metadata lines to skip before the CSV header row (e.g. instrument export banners)."
    },
    "logy": {
     "type": "boolean",
@@ -108,6 +114,29 @@
     },
     "y_max": {
      "value": 3,
+     "abs_tol": 0
+    }
+   }
+  },
+  {
+   "name": "metadata header lines skipped via skip_rows: parses real instrument export cleanly",
+   "inputs": {
+    "data": "# AP Suite Export\n,Cylinder ID: 0\nx,y\n0,1\n1,5\n2,9\n",
+    "skip_rows": 2,
+    "title": "Depth profile",
+    "xlabel": "z (nm)",
+    "ylabel": "D (at.%)"
+   },
+   "expect": {
+    "points": {
+     "equals": 3
+    },
+    "y_min": {
+     "value": 1,
+     "abs_tol": 0
+    },
+    "y_max": {
+     "value": 9,
      "abs_tol": 0
     }
    }

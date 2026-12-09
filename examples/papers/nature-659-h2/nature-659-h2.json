@@ -1,0 +1,6048 @@
+{
+  "format": "invntr-recipe-1",
+  "instruments": {
+    "arrhenius_fit": "0.1.2",
+    "compare": "0.1.2",
+    "crystal_lattice": "0.1.2",
+    "diffusion_solid": "0.1.2",
+    "fit": "0.3.0",
+    "hypothesis_test": "0.1.2",
+    "isotope_pattern": "0.1.2",
+    "nernst_cell": "0.1.2",
+    "plot": "0.2.1",
+    "resolving_power": "0.1.2",
+    "uncertainty": "0.1.2",
+    "xrd_powder": "0.1.0"
+  },
+  "made": {
+    "date": "2026-12-09",
+    "kernel": "0.2.1",
+    "platform": "macos-aarch64"
+  },
+  "name": "nature-2026-interstitial-hydrogen",
+  "note": "Independent black-box reproduction and quantitative audit of Huang et al., Nature 659, 357-364 (2026): Towards observing interstitial hydrogen in solution in metal lattices (DOI: 10.1038/s41586-026-11238-4).",
+  "steps": [
+    {
+      "id": "files",
+      "import": {
+        "files": [
+          "fig1_R18_60357.rrng",
+          "fig1_bulk.csv",
+          "fig1_nn1.csv",
+          "fig1_nn5.csv"
+        ],
+        "note": "Fig. 1 CoCrNiFeMn MPEA (R18_60357) raw CSVs and RRNG"
+      }
+    },
+    {
+      "id": "files_2",
+      "import": {
+        "files": [
+          "fig3_R18_63173.rrng",
+          "fig3_bulk.csv",
+          "fig3_zprofile.csv"
+        ],
+        "note": "Fig. 3 (CoCrNi)94Al3Ti3 L12 MPEA (R18_63173) raw CSVs and RRNG"
+      }
+    },
+    {
+      "id": "files_3",
+      "import": {
+        "files": [
+          "fig4_R18_64108.rrng",
+          "fig4_bulk.csv",
+          "fig4_prox_al.csv",
+          "fig4_prox_nb.csv",
+          "fig4_zprofile.csv"
+        ],
+        "note": "Fig. 4 Inconel 718 dual-precipitate (R18_64108) raw CSVs and RRNG"
+      }
+    },
+    {
+      "id": "files_4",
+      "import": {
+        "files": [
+          "ed1_bulk.csv",
+          "ed1_nn1.csv",
+          "ed4_prox_ni.csv",
+          "ed9_prox_al.csv",
+          "ed9_prox_nb.csv"
+        ],
+        "note": "Extended Data replicates (ED1 R18_60355, ED4 R18_63174, ED9 R18_64128)"
+      }
+    },
+    {
+      "id": "files_5",
+      "import": {
+        "files": [
+          "fig1_nn1_clean.csv",
+          "fig1_nn5_clean.csv",
+          "fig3_zprofile_clean.csv",
+          "fig4_prox_al_clean.csv",
+          "fig4_prox_nb_clean.csv"
+        ],
+        "note": "Header-normalized CSVs derived 1:1 from r0109-r0111 for Invntr fit and plot"
+      }
+    },
+    {
+      "id": "uncertainty",
+      "inputs": {
+        "correlations": [],
+        "coverage_p": 0.95,
+        "formula": "1e6 * x_D * M_D / (x_D * M_D + (1 - x_D) * M_alloy)",
+        "mc_samples": 100000,
+        "quantities": {
+          "M_D": {
+            "u": 1e-6,
+            "value": 2.014102
+          },
+          "M_alloy": {
+            "u": 0.05,
+            "value": 56.08114
+          },
+          "x_D": {
+            "u": 0.0005,
+            "value": 0.013
+          }
+        },
+        "seed": 42,
+        "y_unit": "1"
+      },
+      "instrument": "uncertainty",
+      "readings": {
+        "/contributions/M_D/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 0.9995271913190895
+        },
+        "/contributions/M_D/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 234.63813220776913
+        },
+        "/contributions/M_D/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 1.622522774437439e-8
+        },
+        "/contributions/M_D/u": {
+          "rel_tol": 1e-9,
+          "value": 1e-6
+        },
+        "/contributions/M_D/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.00023463813220776913
+        },
+        "/contributions/M_D/value": {
+          "rel_tol": 1e-9,
+          "value": 2.014102
+        },
+        "/contributions/M_alloy/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -0.999527191319891
+        },
+        "/contributions/M_alloy/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -8.426810356499727
+        },
+        "/contributions/M_alloy/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.05231907596267045
+        },
+        "/contributions/M_alloy/u": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "/contributions/M_alloy/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.4213405178249864
+        },
+        "/contributions/M_alloy/value": {
+          "rel_tol": 1e-9,
+          "value": 56.08114
+        },
+        "/contributions/x_D/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 1.01269218978712
+        },
+        "/contributions/x_D/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 36831.51206891976
+        },
+        "/contributions/x_D/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 99.9476809078121
+        },
+        "/contributions/x_D/u": {
+          "rel_tol": 1e-9,
+          "value": 0.0005
+        },
+        "/contributions/x_D/u_y": {
+          "rel_tol": 1e-9,
+          "value": 18.41575603445988
+        },
+        "/contributions/x_D/value": {
+          "rel_tol": 1e-9,
+          "value": 0.013
+        },
+        "U": {
+          "rel_tol": 1e-9,
+          "value": 36.103664365988536
+        },
+        "correlation_share_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "coverage_p": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "high": {
+          "rel_tol": 1e-9,
+          "value": 508.9123437699527
+        },
+        "k": {
+          "rel_tol": 1e-9,
+          "value": 1.959963984540054
+        },
+        "low": {
+          "rel_tol": 1e-9,
+          "value": 436.7050150379756
+        },
+        "mc_agrees": {
+          "equals": true
+        },
+        "mc_check_delta": {
+          "rel_tol": 1e-9,
+          "value": 0.5
+        },
+        "mc_check_tol": {
+          "rel_tol": 1e-9,
+          "value": 0.9666807751860588
+        },
+        "mc_d_high": {
+          "rel_tol": 1e-9,
+          "value": 0.11797184325246235
+        },
+        "mc_d_low": {
+          "rel_tol": 1e-9,
+          "value": 0.1369046536397036
+        },
+        "mc_high": {
+          "rel_tol": 1e-9,
+          "value": 508.79437192670025
+        },
+        "mc_low": {
+          "rel_tol": 1e-9,
+          "value": 436.8419196916153
+        },
+        "mc_mean": {
+          "rel_tol": 1e-9,
+          "value": 472.89142921687284
+        },
+        "mc_mean_se": {
+          "rel_tol": 1e-9,
+          "value": 0.058233678560457115
+        },
+        "mc_nonfinite": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "mc_samples": {
+          "rel_tol": 1e-9,
+          "value": 100000
+        },
+        "mc_seed": {
+          "rel_tol": 1e-9,
+          "value": 42.0
+        },
+        "mc_u": {
+          "rel_tol": 1e-9,
+          "value": 18.415106078115986
+        },
+        "mc_u_rel_diff": {
+          "rel_tol": 1e-9,
+          "value": -0.0002969139444654474
+        },
+        "mc_u_se": {
+          "rel_tol": 1e-9,
+          "value": 0.04086702097804411
+        },
+        "u_c": {
+          "rel_tol": 1e-9,
+          "value": 18.420575403818457
+        },
+        "u_rel": {
+          "rel_tol": 1e-9,
+          "value": 0.03895989267168266
+        },
+        "y": {
+          "rel_tol": 1e-9,
+          "value": 472.80867940396416
+        },
+        "y_unit": {
+          "equals": "1"
+        }
+      }
+    },
+    {
+      "id": "uncertainty_2",
+      "inputs": {
+        "correlations": [],
+        "coverage_p": 0.95,
+        "formula": "1e6 * x_D * M_D / (x_D * M_D + (1 - x_D) * M_alloy)",
+        "mc_samples": 100000,
+        "quantities": {
+          "M_D": {
+            "u": 1e-6,
+            "value": 2.014102
+          },
+          "M_alloy": {
+            "u": 0.05,
+            "value": 56.1476
+          },
+          "x_D": {
+            "u": 0.00002033552,
+            "value": 0.014432565
+          }
+        },
+        "seed": 42,
+        "y_unit": "1"
+      },
+      "instrument": "uncertainty",
+      "readings": {
+        "/contributions/M_D/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 0.9994749757442727
+        },
+        "/contributions/M_D/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 260.53725289197325
+        },
+        "/contributions/M_D/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 8.689566798762204e-6
+        },
+        "/contributions/M_D/u": {
+          "rel_tol": 1e-9,
+          "value": 1e-6
+        },
+        "/contributions/M_D/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.00026053725289197323
+        },
+        "/contributions/M_D/value": {
+          "rel_tol": 1e-9,
+          "value": 2.014102
+        },
+        "/contributions/M_alloy/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -0.9994749757475209
+        },
+        "/contributions/M_alloy/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -9.345877688911626
+        },
+        "/contributions/M_alloy/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 27.95365890865922
+        },
+        "/contributions/M_alloy/u": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "/contributions/M_alloy/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.46729388444558134
+        },
+        "/contributions/M_alloy/value": {
+          "rel_tol": 1e-9,
+          "value": 56.1476
+        },
+        "/contributions/x_D/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 1.0141112015799139
+        },
+        "/contributions/x_D/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 36891.08454764276
+        },
+        "/contributions/x_D/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 72.04633240177397
+        },
+        "/contributions/x_D/u": {
+          "rel_tol": 1e-9,
+          "value": 0.00002033552
+        },
+        "/contributions/x_D/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.7501993876402803
+        },
+        "/contributions/x_D/value": {
+          "rel_tol": 1e-9,
+          "value": 0.014432565
+        },
+        "U": {
+          "rel_tol": 1e-9,
+          "value": 1.7322830566573737
+        },
+        "correlation_share_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "coverage_p": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "high": {
+          "rel_tol": 1e-9,
+          "value": 526.7565356483422
+        },
+        "k": {
+          "rel_tol": 1e-9,
+          "value": 1.959963984540054
+        },
+        "low": {
+          "rel_tol": 1e-9,
+          "value": 523.2919695350274
+        },
+        "mc_agrees": {
+          "equals": true
+        },
+        "mc_check_delta": {
+          "rel_tol": 1e-9,
+          "value": 0.005
+        },
+        "mc_check_tol": {
+          "rel_tol": 1e-9,
+          "value": 0.027343782805309448
+        },
+        "mc_d_high": {
+          "rel_tol": 1e-9,
+          "value": 0.00444457481421523
+        },
+        "mc_d_low": {
+          "rel_tol": 1e-9,
+          "value": 0.014597565158283032
+        },
+        "mc_high": {
+          "rel_tol": 1e-9,
+          "value": 526.7520910735279
+        },
+        "mc_low": {
+          "rel_tol": 1e-9,
+          "value": 523.3065671001857
+        },
+        "mc_mean": {
+          "rel_tol": 1e-9,
+          "value": 525.0289810027153
+        },
+        "mc_mean_se": {
+          "rel_tol": 1e-9,
+          "value": 0.0027881170719628373
+        },
+        "mc_nonfinite": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "mc_samples": {
+          "rel_tol": 1e-9,
+          "value": 100000
+        },
+        "mc_seed": {
+          "rel_tol": 1e-9,
+          "value": 42.0
+        },
+        "mc_u": {
+          "rel_tol": 1e-9,
+          "value": 0.8816800330602155
+        },
+        "mc_u_rel_diff": {
+          "rel_tol": 1e-9,
+          "value": -0.0024372148391348437
+        },
+        "mc_u_se": {
+          "rel_tol": 1e-9,
+          "value": 0.0019637810621675653
+        },
+        "u_c": {
+          "rel_tol": 1e-9,
+          "value": 0.8838341267091648
+        },
+        "u_rel": {
+          "rel_tol": 1e-9,
+          "value": 0.0016834158085960442
+        },
+        "y": {
+          "rel_tol": 1e-9,
+          "value": 525.0242525916848
+        },
+        "y_unit": {
+          "equals": "1"
+        }
+      }
+    },
+    {
+      "id": "uncertainty_3",
+      "inputs": {
+        "correlations": [],
+        "coverage_p": 0.95,
+        "formula": "1e6 * x_D * M_D / (x_D * M_D + (1 - x_D) * M_alloy)",
+        "mc_samples": 100000,
+        "quantities": {
+          "M_D": {
+            "u": 1e-6,
+            "value": 2.014102
+          },
+          "M_alloy": {
+            "u": 0.05,
+            "value": 55.9739
+          },
+          "x_D": {
+            "u": 0.000248603,
+            "value": 0.016104466
+          }
+        },
+        "seed": 42,
+        "y_unit": "1"
+      },
+      "instrument": "uncertainty",
+      "readings": {
+        "/contributions/M_D/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 0.9994113766021286
+        },
+        "/contributions/M_D/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 292.0790111918587
+        },
+        "/contributions/M_D/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 9.981814454006149e-8
+        },
+        "/contributions/M_D/u": {
+          "rel_tol": 1e-9,
+          "value": 1e-6
+        },
+        "/contributions/M_D/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.0002920790111918587
+        },
+        "/contributions/M_D/value": {
+          "rel_tol": 1e-9,
+          "value": 2.014102
+        },
+        "/contributions/M_alloy/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -0.9994113766040599
+        },
+        "/contributions/M_alloy/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -10.509843348429923
+        },
+        "/contributions/M_alloy/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.32310322116427787
+        },
+        "/contributions/M_alloy/u": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "/contributions/M_alloy/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.5254921674214962
+        },
+        "/contributions/M_alloy/value": {
+          "rel_tol": 1e-9,
+          "value": 55.9739
+        },
+        "/contributions/x_D/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 1.0157698069181569
+        },
+        "/contributions/x_D/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 37126.71226974035
+        },
+        "/contributions/x_D/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 99.67689667901757
+        },
+        "/contributions/x_D/u": {
+          "rel_tol": 1e-9,
+          "value": 0.000248603
+        },
+        "/contributions/x_D/u_y": {
+          "rel_tol": 1e-9,
+          "value": 9.22981205039426
+        },
+        "/contributions/x_D/value": {
+          "rel_tol": 1e-9,
+          "value": 0.016104466
+        },
+        "U": {
+          "rel_tol": 1e-9,
+          "value": 18.119395069577703
+        },
+        "correlation_share_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "coverage_p": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "high": {
+          "rel_tol": 1e-9,
+          "value": 606.7427931737813
+        },
+        "k": {
+          "rel_tol": 1e-9,
+          "value": 1.959963984540054
+        },
+        "low": {
+          "rel_tol": 1e-9,
+          "value": 570.504003034626
+        },
+        "mc_agrees": {
+          "equals": true
+        },
+        "mc_check_delta": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "mc_check_tol": {
+          "rel_tol": 1e-9,
+          "value": 0.2841908548879023
+        },
+        "mc_d_high": {
+          "rel_tol": 1e-9,
+          "value": 0.07128641679832981
+        },
+        "mc_d_low": {
+          "rel_tol": 1e-9,
+          "value": 0.07310897158833995
+        },
+        "mc_high": {
+          "rel_tol": 1e-9,
+          "value": 606.6715067569829
+        },
+        "mc_low": {
+          "rel_tol": 1e-9,
+          "value": 570.5771120062143
+        },
+        "mc_mean": {
+          "rel_tol": 1e-9,
+          "value": 588.6638081148707
+        },
+        "mc_mean_se": {
+          "rel_tol": 1e-9,
+          "value": 0.029222962826018894
+        },
+        "mc_nonfinite": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "mc_samples": {
+          "rel_tol": 1e-9,
+          "value": 100000
+        },
+        "mc_seed": {
+          "rel_tol": 1e-9,
+          "value": 42.0
+        },
+        "mc_u": {
+          "rel_tol": 1e-9,
+          "value": 9.241112250865056
+        },
+        "mc_u_rel_diff": {
+          "rel_tol": 1e-9,
+          "value": -0.0003944878271527593
+        },
+        "mc_u_se": {
+          "rel_tol": 1e-9,
+          "value": 0.020509703519249908
+        },
+        "u_c": {
+          "rel_tol": 1e-9,
+          "value": 9.24475919583277
+        },
+        "u_rel": {
+          "rel_tol": 1e-9,
+          "value": 0.015705728358076886
+        },
+        "y": {
+          "rel_tol": 1e-9,
+          "value": 588.6233981042036
+        },
+        "y_unit": {
+          "equals": "1"
+        }
+      }
+    },
+    {
+      "id": "compare",
+      "inputs": {
+        "measured": {
+          "fig1_bulk_D_atpct": {
+            "value": 1.3
+          },
+          "fig1_bulk_D_wtppm": {
+            "value": 473.0
+          },
+          "fig1_nn1_mode_nm": {
+            "value": 0.8
+          },
+          "fig1_nn5_mode_nm": {
+            "value": 1.2
+          }
+        },
+        "reference": {
+          "fig1_bulk_D_atpct": {
+            "value": 1.4432565
+          },
+          "fig1_bulk_D_wtppm": {
+            "value": 525.05
+          },
+          "fig1_nn1_mode_nm": {
+            "value": 0.575
+          },
+          "fig1_nn5_mode_nm": {
+            "value": 1.125
+          }
+        },
+        "tolerance_rel": 0.05
+      },
+      "instrument": "compare",
+      "readings": {
+        "/cells/fig1_bulk_D_atpct value/error_pct": {
+          "rel_tol": 1e-9,
+          "value": -9.925920998796812
+        },
+        "/cells/fig1_bulk_D_atpct value/measured": {
+          "rel_tol": 1e-9,
+          "value": 1.3
+        },
+        "/cells/fig1_bulk_D_atpct value/reference": {
+          "rel_tol": 1e-9,
+          "value": 1.4432565
+        },
+        "/cells/fig1_bulk_D_wtppm value/error_pct": {
+          "rel_tol": 1e-9,
+          "value": -9.913341586515562
+        },
+        "/cells/fig1_bulk_D_wtppm value/measured": {
+          "rel_tol": 1e-9,
+          "value": 473.0
+        },
+        "/cells/fig1_bulk_D_wtppm value/reference": {
+          "rel_tol": 1e-9,
+          "value": 525.05
+        },
+        "/cells/fig1_nn1_mode_nm value/error_pct": {
+          "rel_tol": 1e-9,
+          "value": 39.13043478260872
+        },
+        "/cells/fig1_nn1_mode_nm value/measured": {
+          "rel_tol": 1e-9,
+          "value": 0.8
+        },
+        "/cells/fig1_nn1_mode_nm value/reference": {
+          "rel_tol": 1e-9,
+          "value": 0.575
+        },
+        "/cells/fig1_nn5_mode_nm value/error_pct": {
+          "rel_tol": 1e-9,
+          "value": 6.6666666666666625
+        },
+        "/cells/fig1_nn5_mode_nm value/measured": {
+          "rel_tol": 1e-9,
+          "value": 1.2
+        },
+        "/cells/fig1_nn5_mode_nm value/reference": {
+          "rel_tol": 1e-9,
+          "value": 1.125
+        },
+        "all_within": {
+          "equals": false
+        },
+        "compared": {
+          "rel_tol": 1e-9,
+          "value": 4
+        },
+        "max_abs_error_pct": {
+          "rel_tol": 1e-9,
+          "value": 39.13043478260872
+        },
+        "tolerance_pct": {
+          "rel_tol": 1e-9,
+          "value": 5.0
+        },
+        "worst": {
+          "equals": "fig1_nn1_mode_nm value"
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "expected": [
+          322,
+          1657,
+          4025,
+          7666,
+          11850,
+          16949,
+          22660,
+          28202,
+          33620,
+          37534,
+          40391,
+          42526,
+          42572,
+          40753,
+          37502,
+          33540,
+          28303,
+          23018,
+          17815,
+          13276,
+          9725,
+          6576,
+          4187,
+          2665,
+          1526,
+          936,
+          535,
+          286,
+          140,
+          95,
+          57,
+          28,
+          17,
+          10,
+          5
+        ],
+        "mu0": 0.0,
+        "observed": [
+          270,
+          1606,
+          4127,
+          7697,
+          11993,
+          17669,
+          23266,
+          28291,
+          34149,
+          38410,
+          41756,
+          42262,
+          42167,
+          40611,
+          36641,
+          31759,
+          27567,
+          22130,
+          17415,
+          13372,
+          9345,
+          6589,
+          4328,
+          2927,
+          1828,
+          1104,
+          679,
+          415,
+          242,
+          153,
+          95,
+          42,
+          31,
+          12,
+          13
+        ],
+        "test": "chi2_gof",
+        "yates": false
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "cohens_w": {
+          "rel_tol": 1e-9,
+          "value": 0.03750724317677897
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 48.602367367294164
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 34.0
+        },
+        "distribution": {
+          "equals": "chi2"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 0.03750724317677897
+        },
+        "effect_size_name": {
+          "equals": "Cohen's w"
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 510961.0
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 3.158542544534746e-129
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 3.158542544534746e-129
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 718.8165066206203
+        },
+        "test": {
+          "equals": "chi2_gof"
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test_2",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "expected": [
+          12,
+          31,
+          91,
+          297,
+          712,
+          1527,
+          3284,
+          6098,
+          10761,
+          17264,
+          25196,
+          34395,
+          43020,
+          50308,
+          54658,
+          54768,
+          50609,
+          43988,
+          35071,
+          26765,
+          19112,
+          12757,
+          8169,
+          4854,
+          2893,
+          1698,
+          1021,
+          649,
+          379,
+          248,
+          159,
+          71,
+          56,
+          23,
+          16,
+          6
+        ],
+        "mu0": 0.0,
+        "observed": [
+          8,
+          34,
+          135,
+          368,
+          933,
+          2181,
+          4149,
+          7641,
+          13228,
+          20018,
+          28091,
+          36371,
+          44099,
+          49191,
+          51682,
+          50788,
+          46298,
+          40419,
+          32793,
+          25252,
+          18515,
+          13018,
+          8989,
+          5947,
+          3789,
+          2517,
+          1538,
+          1023,
+          655,
+          420,
+          304,
+          224,
+          119,
+          83,
+          63,
+          38
+        ],
+        "test": "chi2_gof",
+        "yates": false
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "cohens_w": {
+          "rel_tol": 1e-9,
+          "value": 0.11427926913814014
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 49.80184956820183
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 35.0
+        },
+        "distribution": {
+          "equals": "chi2"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 0.11427926913814014
+        },
+        "effect_size_name": {
+          "equals": "Cohen's w"
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 510921.0
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 6672.501221918932
+        },
+        "test": {
+          "equals": "chi2_gof"
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test_3",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "expected": [
+          234,
+          1421,
+          3674,
+          6994,
+          10619,
+          14495,
+          18886,
+          21001,
+          22218,
+          21833,
+          19265,
+          16392,
+          12290,
+          8696,
+          5648,
+          3408,
+          1927,
+          1007,
+          472,
+          253,
+          97,
+          34,
+          15,
+          10
+        ],
+        "mu0": 0.0,
+        "observed": [
+          180,
+          1406,
+          3887,
+          7130,
+          11071,
+          15295,
+          18745,
+          21263,
+          22374,
+          21305,
+          18809,
+          15680,
+          12071,
+          8368,
+          5554,
+          3444,
+          2012,
+          1099,
+          578,
+          312,
+          151,
+          80,
+          45,
+          15
+        ],
+        "test": "chi2_gof",
+        "yates": false
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "cohens_w": {
+          "rel_tol": 1e-9,
+          "value": 0.044245884465805005
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 35.172461626908074
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 23.0
+        },
+        "distribution": {
+          "equals": "chi2"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 0.044245884465805005
+        },
+        "effect_size_name": {
+          "equals": "Cohen's w"
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 190874.0
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 4.545603338047813e-65
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 4.545603338047813e-65
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 373.6737038180083
+        },
+        "test": {
+          "equals": "chi2_gof"
+        }
+      }
+    },
+    {
+      "id": "uncertainty_4",
+      "inputs": {
+        "correlations": [],
+        "coverage_p": 0.95,
+        "formula": "(2 * pi * eta * x_D * 4 / (a^3))^(-1/3)",
+        "mc_samples": 100000,
+        "quantities": {
+          "a": {
+            "u": 0.002,
+            "value": 0.359
+          },
+          "eta": {
+            "u": 0.07,
+            "value": 0.5
+          },
+          "x_D": {
+            "u": 0.0005,
+            "value": 0.0144326
+          }
+        },
+        "seed": 42,
+        "y_unit": "1"
+      },
+      "instrument": "uncertainty",
+      "readings": {
+        "/contributions/a/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 1.000000000000465
+        },
+        "/contributions/a/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 1.76664187438808
+        },
+        "/contributions/a/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 1.3251129257755228
+        },
+        "/contributions/a/u": {
+          "rel_tol": 1e-9,
+          "value": 0.002
+        },
+        "/contributions/a/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.0035332837487761603
+        },
+        "/contributions/a/value": {
+          "rel_tol": 1e-9,
+          "value": 0.359
+        },
+        "/contributions/eta/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -0.33333333333591963
+        },
+        "/contributions/eta/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -0.4228162886066311
+        },
+        "/contributions/eta/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 92.98124522754398
+        },
+        "/contributions/eta/u": {
+          "rel_tol": 1e-9,
+          "value": 0.07
+        },
+        "/contributions/eta/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.029597140202464182
+        },
+        "/contributions/eta/value": {
+          "rel_tol": 1e-9,
+          "value": 0.5
+        },
+        "/contributions/x_D/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -0.33333333333591963
+        },
+        "/contributions/x_D/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -14.647959778786605
+        },
+        "/contributions/x_D/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 5.693641846680502
+        },
+        "/contributions/x_D/u": {
+          "rel_tol": 1e-9,
+          "value": 0.0005
+        },
+        "/contributions/x_D/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.0073239798893933025
+        },
+        "/contributions/x_D/value": {
+          "rel_tol": 1e-9,
+          "value": 0.0144326
+        },
+        "U": {
+          "rel_tol": 1e-9,
+          "value": 0.06015893811162272
+        },
+        "correlation_share_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "coverage_p": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "formula": {
+          "equals": "(2 * pi * eta * x_D * 4 / (a^3))^(-1/3)"
+        },
+        "high": {
+          "rel_tol": 1e-9,
+          "value": 0.6943833710166486
+        },
+        "k": {
+          "rel_tol": 1e-9,
+          "value": 1.959963984540054
+        },
+        "low": {
+          "rel_tol": 1e-9,
+          "value": 0.5740654947934031
+        },
+        "mc_agrees": {
+          "equals": false
+        },
+        "mc_check_delta": {
+          "rel_tol": 1e-9,
+          "value": 0.0005
+        },
+        "mc_check_tol": {
+          "rel_tol": 1e-9,
+          "value": 0.0013076571187558355
+        },
+        "mc_d_high": {
+          "rel_tol": 1e-9,
+          "value": 0.01319819300347047
+        },
+        "mc_d_low": {
+          "rel_tol": 1e-9,
+          "value": 0.008832778923580031
+        },
+        "mc_high": {
+          "rel_tol": 1e-9,
+          "value": 0.7075815640201191
+        },
+        "mc_low": {
+          "rel_tol": 1e-9,
+          "value": 0.5828982737169831
+        },
+        "mc_mean": {
+          "rel_tol": 1e-9,
+          "value": 0.6373051351942729
+        },
+        "mc_mean_se": {
+          "rel_tol": 1e-9,
+          "value": 0.00010078162108290662
+        },
+        "mc_nonfinite": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "mc_samples": {
+          "rel_tol": 1e-9,
+          "value": 100000
+        },
+        "mc_seed": {
+          "rel_tol": 1e-9,
+          "value": 42.0
+        },
+        "mc_u": {
+          "rel_tol": 1e-9,
+          "value": 0.03186994689060302
+        },
+        "mc_u_rel_diff": {
+          "rel_tol": 1e-9,
+          "value": 0.03831533693109106
+        },
+        "mc_u_se": {
+          "rel_tol": 1e-9,
+          "value": 0.00008333862731259835
+        },
+        "u_c": {
+          "rel_tol": 1e-9,
+          "value": 0.03069389977884734
+        },
+        "u_rel": {
+          "rel_tol": 1e-9,
+          "value": 0.04839595920052438
+        },
+        "y": {
+          "rel_tol": 1e-9,
+          "value": 0.6342244329050258
+        },
+        "y_unit": {
+          "equals": "1"
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test_4",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "greater",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "mu0": 0.0,
+        "test": "welch_t",
+        "x": [
+          0.099651221,
+          0.189663348,
+          0.09449563,
+          0.277456647,
+          0.19365771,
+          0.050263885,
+          0.188590288,
+          0.232774674,
+          0.045495905,
+          0.047675805,
+          0.022872827,
+          0.115580213,
+          0.114810563,
+          0.133333333,
+          0.138408304,
+          0.152571927,
+          0.137709433,
+          0.260787103,
+          0.137899333,
+          0.185960019,
+          0.183402109,
+          0.093305342,
+          0.087032202,
+          0.043544524,
+          0.116713352
+        ],
+        "y": [
+          0.0,
+          0.0,
+          0.0,
+          0.022331398,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yates": false
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "ci_high": {
+          "rel_tol": 1e-9,
+          "value": 0.15962697498014
+        },
+        "ci_low": {
+          "rel_tol": 1e-9,
+          "value": 0.10228263127986002
+        },
+        "cohen_d": {
+          "rel_tol": 1e-9,
+          "value": 2.692879299968436
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 1.705884262254107
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 25.890525585612966
+        },
+        "distribution": {
+          "equals": "t"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 2.692879299968436
+        },
+        "effect_size_name": {
+          "equals": "Cohen's d"
+        },
+        "estimate": {
+          "rel_tol": 1e-9,
+          "value": 0.13095480313000002
+        },
+        "hedges_g": {
+          "rel_tol": 1e-9,
+          "value": 2.627109754729452
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 33
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "null_value": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 0.9999999995976196
+        },
+        "p_two_sided": {
+          "rel_tol": 1e-9,
+          "value": 8.047607904937335e-10
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 4.0238039524686674e-10
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 4.0238039524686674e-10
+        },
+        "pooled_sd": {
+          "rel_tol": 1e-9,
+          "value": 0.0602292704554249
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "se": {
+          "rel_tol": 1e-9,
+          "value": 0.013945930826395605
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 9.390180172279395
+        },
+        "test": {
+          "equals": "welch_t"
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test_5",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "mu0": 0.0,
+        "table": [
+          [
+            144,
+            107711
+          ],
+          [
+            1,
+            33398
+          ]
+        ],
+        "test": "chi2_independence",
+        "yates": true
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "cramers_v": {
+          "rel_tol": 1e-9,
+          "value": 0.017057842928829295
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 3.8414588206941174
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "distribution": {
+          "equals": "chi2"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 0.017057842928829295
+        },
+        "effect_size_name": {
+          "equals": "Cramer's V"
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 141254.0
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 0.9999999998554138
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 1.4458623520815736e-10
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 1.4458623520815736e-10
+        },
+        "phi": {
+          "rel_tol": 1e-9,
+          "value": 0.017057842928829295
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 41.100677140597924
+        },
+        "test": {
+          "equals": "chi2_independence"
+        },
+        "yates_applied": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test_6",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "mu0": 0.0,
+        "test": "welch_t",
+        "x": [
+          0.024912805,
+          0.047415837,
+          0.047247815,
+          0.023121387,
+          0.024207214,
+          0.100527771,
+          0.0,
+          0.046554935,
+          0.068243858,
+          0.071513707,
+          0.0,
+          0.046232085,
+          0.022962113,
+          0.044444444,
+          0.138408304,
+          0.043591979,
+          0.045903144,
+          0.071123755,
+          0.114916111,
+          0.139470014,
+          0.045850527,
+          0.046652671,
+          0.195822454,
+          0.065316786,
+          0.233426704
+        ],
+        "y": [
+          0.0,
+          0.048274197,
+          0.137899333,
+          0.089325592,
+          0.064697002,
+          0.089405454,
+          0.063789071,
+          0.108436348
+        ],
+        "yates": false
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "two_sided"
+        },
+        "ci_high": {
+          "rel_tol": 1e-9,
+          "value": 0.032461760367815846
+        },
+        "ci_low": {
+          "rel_tol": 1e-9,
+          "value": -0.04628919601781587
+        },
+        "cohen_d": {
+          "rel_tol": 1e-9,
+          "value": -0.13836959383814296
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 2.1164099730046457
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 16.33184088342636
+        },
+        "distribution": {
+          "equals": "t"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": -0.13836959383814296
+        },
+        "effect_size_name": {
+          "equals": "Cohen's d"
+        },
+        "estimate": {
+          "rel_tol": 1e-9,
+          "value": -0.0069137178250000125
+        },
+        "hedges_g": {
+          "rel_tol": 1e-9,
+          "value": -0.1349901236696344
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 33
+        },
+        "null_retained": {
+          "equals": true
+        },
+        "null_value": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 0.3574807500514153
+        },
+        "p_two_sided": {
+          "rel_tol": 1e-9,
+          "value": 0.7149615001028305
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 0.6425192499485848
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 0.7149615001028305
+        },
+        "pooled_sd": {
+          "rel_tol": 1e-9,
+          "value": 0.05404650882080647
+        },
+        "reject_null": {
+          "equals": false
+        },
+        "se": {
+          "rel_tol": 1e-9,
+          "value": 0.01860484438037064
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": -0.37160847377441375
+        },
+        "test": {
+          "equals": "welch_t"
+        }
+      }
+    },
+    {
+      "id": "fit",
+      "inputs": {
+        "csv": "@files_5/fig3_zprofile_clean.csv",
+        "max_evaluations": 20000,
+        "method": "lm",
+        "model": "c0 + 0.5*(c1 - c0)*(1 + tanh((x - z0)/w))",
+        "params": {
+          "c0": 26.0,
+          "c1": 61.0,
+          "w": 1.5,
+          "z0": 5.5
+        },
+        "x": "z_nm",
+        "y": "Ni_pct"
+      },
+      "instrument": "fit",
+      "readings": {
+        "/params/c0": {
+          "rel_tol": 1e-9,
+          "value": 25.324639839734406
+        },
+        "/params/c1": {
+          "rel_tol": 1e-9,
+          "value": 60.8534318208792
+        },
+        "/params/w": {
+          "rel_tol": 1e-9,
+          "value": 1.715689663381393
+        },
+        "/params/z0": {
+          "rel_tol": 1e-9,
+          "value": 5.5525055490168365
+        },
+        "/std_errors/c0": {
+          "rel_tol": 1e-9,
+          "value": 0.4237098353560527
+        },
+        "/std_errors/c1": {
+          "rel_tol": 1e-9,
+          "value": 0.2049255877866643
+        },
+        "/std_errors/w": {
+          "rel_tol": 1e-9,
+          "value": 0.09489833463119297
+        },
+        "/std_errors/z0": {
+          "rel_tol": 1e-9,
+          "value": 0.05502148993691247
+        },
+        "condition": {
+          "rel_tol": 1e-9,
+          "value": 2.7738419332515627
+        },
+        "converged": {
+          "equals": true
+        },
+        "derivatives": {
+          "equals": "exact (complex step)"
+        },
+        "dof": {
+          "rel_tol": 1e-9,
+          "value": 37
+        },
+        "evaluations": {
+          "rel_tol": 1e-9,
+          "value": 46
+        },
+        "method": {
+          "equals": "lm"
+        },
+        "n": {
+          "rel_tol": 1e-9,
+          "value": 41
+        },
+        "residual_sd": {
+          "rel_tol": 1e-9,
+          "value": 0.9803062917000809
+        },
+        "rss": {
+          "rel_tol": 1e-9,
+          "value": 35.55701574523027
+        },
+        "status": {
+          "equals": "converged"
+        }
+      }
+    },
+    {
+      "id": "fit_2",
+      "inputs": {
+        "csv": "@files_5/fig3_zprofile_clean.csv",
+        "max_evaluations": 20000,
+        "method": "lm",
+        "model": "c0 + 0.5*(c1 - c0)*(1 + tanh((x - z0)/w))",
+        "params": {
+          "c0": 0.005,
+          "c1": 0.14,
+          "w": 1.5,
+          "z0": 7.0
+        },
+        "x": "z_nm",
+        "y": "D_pct"
+      },
+      "instrument": "fit",
+      "readings": {
+        "/params/c0": {
+          "rel_tol": 1e-9,
+          "value": 0.022112260016755873
+        },
+        "/params/c1": {
+          "rel_tol": 1e-9,
+          "value": 0.13493070643258753
+        },
+        "/params/w": {
+          "rel_tol": 1e-9,
+          "value": 0.38222311143618354
+        },
+        "/params/z0": {
+          "rel_tol": 1e-9,
+          "value": 7.762843249706707
+        },
+        "/std_errors/c0": {
+          "rel_tol": 1e-9,
+          "value": 0.014839576209031955
+        },
+        "/std_errors/c1": {
+          "rel_tol": 1e-9,
+          "value": 0.011678059011274972
+        },
+        "/std_errors/w": {
+          "rel_tol": 1e-9,
+          "value": 0.6009154393694023
+        },
+        "/std_errors/z0": {
+          "rel_tol": 1e-9,
+          "value": 0.41644805737291934
+        },
+        "condition": {
+          "rel_tol": 1e-9,
+          "value": 1.4375364085434248
+        },
+        "converged": {
+          "equals": true
+        },
+        "derivatives": {
+          "equals": "exact (complex step)"
+        },
+        "dof": {
+          "rel_tol": 1e-9,
+          "value": 37
+        },
+        "evaluations": {
+          "rel_tol": 1e-9,
+          "value": 481
+        },
+        "method": {
+          "equals": "lm"
+        },
+        "n": {
+          "rel_tol": 1e-9,
+          "value": 41
+        },
+        "residual_sd": {
+          "rel_tol": 1e-9,
+          "value": 0.05671605903808711
+        },
+        "rss": {
+          "rel_tol": 1e-9,
+          "value": 0.11901832005403594
+        },
+        "status": {
+          "equals": "converged"
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test_7",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "mu0": 0.0,
+        "table": [
+          [
+            175,
+            494200
+          ],
+          [
+            79,
+            973424
+          ]
+        ],
+        "test": "chi2_independence",
+        "yates": true
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "cramers_v": {
+          "rel_tol": 1e-9,
+          "value": 0.009748409345039477
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 3.8414588206941174
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "distribution": {
+          "equals": "chi2"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 0.009748409345039477
+        },
+        "effect_size_name": {
+          "equals": "Cramer's V"
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 1467878.0
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 3.43343463068042e-32
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 3.43343463068042e-32
+        },
+        "phi": {
+          "rel_tol": 1e-9,
+          "value": 0.009748409345039477
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 139.4946257842685
+        },
+        "test": {
+          "equals": "chi2_independence"
+        },
+        "yates_applied": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "id": "uncertainty_5",
+      "inputs": {
+        "correlations": [],
+        "coverage_p": 0.95,
+        "formula": "(d_ppt / n_ppt) / (d_mat / n_mat)",
+        "mc_samples": 100000,
+        "quantities": {
+          "d_mat": {
+            "u": 1.0,
+            "value": 1.0
+          },
+          "d_ppt": {
+            "u": 12.0,
+            "value": 144.0
+          },
+          "n_mat": {
+            "u": 182.75393292621638,
+            "value": 33399.0
+          },
+          "n_ppt": {
+            "u": 328.41284993130216,
+            "value": 107855.0
+          }
+        },
+        "seed": 42,
+        "y_unit": "1"
+      },
+      "instrument": "uncertainty",
+      "readings": {
+        "/contributions/d_mat/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -1.0000000000013032
+        },
+        "/contributions/d_mat/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -44.59186871268154
+        },
+        "/contributions/d_mat/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 99.30647760583679
+        },
+        "/contributions/d_mat/u": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "/contributions/d_mat/u_y": {
+          "rel_tol": 1e-9,
+          "value": 44.59186871268154
+        },
+        "/contributions/d_mat/value": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "/contributions/d_ppt/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 1.0000000000010376
+        },
+        "/contributions/d_ppt/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 0.30966575494909515
+        },
+        "/contributions/d_ppt/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.6896283167068339
+        },
+        "/contributions/d_ppt/u": {
+          "rel_tol": 1e-9,
+          "value": 12.0
+        },
+        "/contributions/d_ppt/u_y": {
+          "rel_tol": 1e-9,
+          "value": 3.715989059389142
+        },
+        "/contributions/d_ppt/value": {
+          "rel_tol": 1e-9,
+          "value": 144.0
+        },
+        "/contributions/n_mat/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 1.0000000000034277
+        },
+        "/contributions/n_mat/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 0.0013351258634323267
+        },
+        "/contributions/n_mat/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.002973336854584231
+        },
+        "/contributions/n_mat/u": {
+          "rel_tol": 1e-9,
+          "value": 182.75393292621638
+        },
+        "/contributions/n_mat/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.24399950249376814
+        },
+        "/contributions/n_mat/value": {
+          "rel_tol": 1e-9,
+          "value": 33399.0
+        },
+        "/contributions/n_ppt/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -0.9999999999991784
+        },
+        "/contributions/n_ppt/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -0.0004134427584496481
+        },
+        "/contributions/n_ppt/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.000920740601784014
+        },
+        "/contributions/n_ppt/u": {
+          "rel_tol": 1e-9,
+          "value": 328.41284993130216
+        },
+        "/contributions/n_ppt/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.1357799145859079
+        },
+        "/contributions/n_ppt/value": {
+          "rel_tol": 1e-9,
+          "value": 107855.0
+        },
+        "U": {
+          "rel_tol": 1e-9,
+          "value": 87.7031061429866
+        },
+        "correlation_share_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "coverage_p": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "formula": {
+          "equals": "(d_ppt / n_ppt) / (d_mat / n_mat)"
+        },
+        "high": {
+          "rel_tol": 1e-9,
+          "value": 132.29497485561004
+        },
+        "k": {
+          "rel_tol": 1e-9,
+          "value": 1.959963984540054
+        },
+        "low": {
+          "rel_tol": 1e-9,
+          "value": -43.11123743036317
+        },
+        "mc_agrees": {
+          "equals": false
+        },
+        "mc_check_delta": {
+          "rel_tol": 1e-9,
+          "value": 0.5
+        },
+        "mc_check_tol": {
+          "rel_tol": 1e-9,
+          "value": 117.89046983742065
+        },
+        "mc_d_high": {
+          "rel_tol": 1e-9,
+          "value": 328.3270458134366
+        },
+        "mc_d_low": {
+          "rel_tol": 1e-9,
+          "value": 356.61043107988957
+        },
+        "mc_high": {
+          "rel_tol": 1e-9,
+          "value": 460.62202066904666
+        },
+        "mc_low": {
+          "rel_tol": 1e-9,
+          "value": -399.72166851025275
+        },
+        "mc_mean": {
+          "rel_tol": 1e-9,
+          "value": 34.019509797722385
+        },
+        "mc_mean_se": {
+          "rel_tol": 1e-9,
+          "value": 14.64829763137
+        },
+        "mc_nonfinite": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "mc_samples": {
+          "rel_tol": 1e-9,
+          "value": 100000
+        },
+        "mc_seed": {
+          "rel_tol": 1e-9,
+          "value": 42.0
+        },
+        "mc_u": {
+          "rel_tol": 1e-9,
+          "value": 4632.198435917874
+        },
+        "mc_u_rel_diff": {
+          "rel_tol": 1e-9,
+          "value": 102.5190485595797
+        },
+        "mc_u_se": {
+          "rel_tol": 1e-9,
+          "value": 1133.8072986444627
+        },
+        "u_c": {
+          "rel_tol": 1e-9,
+          "value": 44.74730496824305
+        },
+        "u_rel": {
+          "rel_tol": 1e-9,
+          "value": 1.0034857533471258
+        },
+        "y": {
+          "rel_tol": 1e-9,
+          "value": 44.59186871262343
+        },
+        "y_unit": {
+          "equals": "1"
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test_8",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "mu0": 0.0,
+        "table": [
+          [
+            76,
+            82767
+          ],
+          [
+            162,
+            1307810
+          ]
+        ],
+        "test": "chi2_independence",
+        "yates": true
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "cramers_v": {
+          "rel_tol": 1e-9,
+          "value": 0.01424244220298298
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 3.8414588206941174
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "distribution": {
+          "equals": "chi2"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 0.01424244220298298
+        },
+        "effect_size_name": {
+          "equals": "Cramer's V"
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 1390815.0
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 2.588162399826571e-63
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 2.588162399826571e-63
+        },
+        "phi": {
+          "rel_tol": 1e-9,
+          "value": 0.01424244220298298
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 282.1228727037047
+        },
+        "test": {
+          "equals": "chi2_independence"
+        },
+        "yates_applied": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test_9",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "mu0": 0.0,
+        "table": [
+          [
+            45,
+            102015
+          ],
+          [
+            198,
+            1374940
+          ]
+        ],
+        "test": "chi2_independence",
+        "yates": true
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "cramers_v": {
+          "rel_tol": 1e-9,
+          "value": 0.005767721058264886
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 3.8414588206941174
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "distribution": {
+          "equals": "chi2"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 0.005767721058264886
+        },
+        "effect_size_name": {
+          "equals": "Cramer's V"
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 1477198.0
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 0.9999999999976183
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 2.381645871076632e-12
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 2.381645871076632e-12
+        },
+        "phi": {
+          "rel_tol": 1e-9,
+          "value": 0.005767721058264886
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 49.1413641542202
+        },
+        "test": {
+          "equals": "chi2_independence"
+        },
+        "yates_applied": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test_10",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "mu0": 0.0,
+        "table": [
+          [
+            76,
+            82767
+          ],
+          [
+            45,
+            102015
+          ]
+        ],
+        "test": "chi2_independence",
+        "yates": true
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "cramers_v": {
+          "rel_tol": 1e-9,
+          "value": 0.009053073065275587
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 3.8414588206941174
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "distribution": {
+          "equals": "chi2"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 0.009053073065275587
+        },
+        "effect_size_name": {
+          "equals": "Cramer's V"
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 184903.0
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 0.9999009278101837
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 0.00009907218981628386
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 0.00009907218981628386
+        },
+        "phi": {
+          "rel_tol": 1e-9,
+          "value": 0.009053073065275587
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 15.15430446736864
+        },
+        "test": {
+          "equals": "chi2_independence"
+        },
+        "yates_applied": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test_11",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "mu0": 0.0,
+        "table": [
+          [
+            110,
+            169734
+          ],
+          [
+            62,
+            266865
+          ]
+        ],
+        "test": "chi2_independence",
+        "yates": true
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "cramers_v": {
+          "rel_tol": 1e-9,
+          "value": 0.010087775602358096
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 3.8414588206941174
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "distribution": {
+          "equals": "chi2"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 0.010087775602358096
+        },
+        "effect_size_name": {
+          "equals": "Cramer's V"
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 436771.0
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 0.9999999999738692
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 2.6130751552066133e-11
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 2.6130751552066133e-11
+        },
+        "phi": {
+          "rel_tol": 1e-9,
+          "value": 0.010087775602358096
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 44.44722187914094
+        },
+        "test": {
+          "equals": "chi2_independence"
+        },
+        "yates_applied": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test_12",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "mu0": 0.0,
+        "table": [
+          [
+            62,
+            266865
+          ],
+          [
+            321,
+            4009808
+          ]
+        ],
+        "test": "chi2_independence",
+        "yates": true
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "cramers_v": {
+          "rel_tol": 1e-9,
+          "value": 0.003840379593400779
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 3.8414588206941174
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "distribution": {
+          "equals": "chi2"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 0.003840379593400779
+        },
+        "effect_size_name": {
+          "equals": "Cramer's V"
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 4277056.0
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 0.999999999999998
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 1.9845642594706164e-15
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 1.9845642594706164e-15
+        },
+        "phi": {
+          "rel_tol": 1e-9,
+          "value": 0.003840379593400779
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 63.080226374230456
+        },
+        "test": {
+          "equals": "chi2_independence"
+        },
+        "yates_applied": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test_13",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "mu0": 0.0,
+        "table": [
+          [
+            7,
+            4020
+          ],
+          [
+            3,
+            15088
+          ]
+        ],
+        "test": "chi2_independence",
+        "yates": true
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "cramers_v": {
+          "rel_tol": 1e-9,
+          "value": 0.02464939898877034
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 3.8414588206941174
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "distribution": {
+          "equals": "chi2"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 0.02464939898877034
+        },
+        "effect_size_name": {
+          "equals": "Cramer's V"
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 19118.0
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 0.9993461173870469
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 0.0006538826129530373
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 0.0006538826129530373
+        },
+        "phi": {
+          "rel_tol": 1e-9,
+          "value": 0.02464939898877034
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 11.615960498364148
+        },
+        "test": {
+          "equals": "chi2_independence"
+        },
+        "yates_applied": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "id": "uncertainty_6",
+      "inputs": {
+        "correlations": [],
+        "coverage_p": 0.95,
+        "formula": "(d_l12 / n_l12) / (d_d022 / n_d022)",
+        "mc_samples": 100000,
+        "quantities": {
+          "d_d022": {
+            "u": 6.708203932499369,
+            "value": 45.0
+          },
+          "d_l12": {
+            "u": 8.717797887081348,
+            "value": 76.0
+          },
+          "n_d022": {
+            "u": 319.4683082873793,
+            "value": 102060.0
+          },
+          "n_l12": {
+            "u": 287.82459936565533,
+            "value": 82843.0
+          }
+        },
+        "seed": 42,
+        "y_unit": "1"
+      },
+      "instrument": "uncertainty",
+      "readings": {
+        "/contributions/d_d022/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -1.000000000000619
+        },
+        "/contributions/d_d022/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -0.04623685767056204
+        },
+        "/contributions/d_d022/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 62.77111722626982
+        },
+        "/contributions/d_d022/u": {
+          "rel_tol": 1e-9,
+          "value": 6.708203932499369
+        },
+        "/contributions/d_d022/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.31016627045207795
+        },
+        "/contributions/d_d022/value": {
+          "rel_tol": 1e-9,
+          "value": 45.0
+        },
+        "/contributions/d_l12/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 1.0000000000016864
+        },
+        "/contributions/d_l12/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 0.027377086778651485
+        },
+        "/contributions/d_l12/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 37.16710888405489
+        },
+        "/contributions/d_l12/u": {
+          "rel_tol": 1e-9,
+          "value": 8.717797887081348
+        },
+        "/contributions/d_l12/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.23866790927337062
+        },
+        "/contributions/d_l12/value": {
+          "rel_tol": 1e-9,
+          "value": 76.0
+        },
+        "/contributions/n_d022/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 1.000000000000975
+        },
+        "/contributions/n_d022/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": 0.000020386621547874117
+        },
+        "/contributions/n_d022/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.027676859447228603
+        },
+        "/contributions/n_d022/u": {
+          "rel_tol": 1e-9,
+          "value": 319.4683082873793
+        },
+        "/contributions/n_d022/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.006512879497594377
+        },
+        "/contributions/n_d022/value": {
+          "rel_tol": 1e-9,
+          "value": 102060.0
+        },
+        "/contributions/n_l12/rel_sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -1.0000000000006195
+        },
+        "/contributions/n_l12/sensitivity": {
+          "rel_tol": 1e-9,
+          "value": -0.000025115683825734132
+        },
+        "/contributions/n_l12/share_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.034097030228047547
+        },
+        "/contributions/n_l12/u": {
+          "rel_tol": 1e-9,
+          "value": 287.82459936565533
+        },
+        "/contributions/n_l12/u_y": {
+          "rel_tol": 1e-9,
+          "value": 0.007228911634936396
+        },
+        "/contributions/n_l12/value": {
+          "rel_tol": 1e-9,
+          "value": 82843.0
+        },
+        "U": {
+          "rel_tol": 1e-9,
+          "value": 0.7672956388230822
+        },
+        "correlation_share_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "coverage_p": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "formula": {
+          "equals": "(d_l12 / n_l12) / (d_d022 / n_d022)"
+        },
+        "high": {
+          "rel_tol": 1e-9,
+          "value": 2.8479542339970862
+        },
+        "k": {
+          "rel_tol": 1e-9,
+          "value": 1.959963984540054
+        },
+        "low": {
+          "rel_tol": 1e-9,
+          "value": 1.3133629563509217
+        },
+        "mc_agrees": {
+          "equals": false
+        },
+        "mc_check_delta": {
+          "rel_tol": 1e-9,
+          "value": 0.005
+        },
+        "mc_check_tol": {
+          "rel_tol": 1e-9,
+          "value": 0.015767464126039327
+        },
+        "mc_d_high": {
+          "rel_tol": 1e-9,
+          "value": 0.2562202526295332
+        },
+        "mc_d_low": {
+          "rel_tol": 1e-9,
+          "value": 0.13529964954757823
+        },
+        "mc_high": {
+          "rel_tol": 1e-9,
+          "value": 3.1041744866266194
+        },
+        "mc_low": {
+          "rel_tol": 1e-9,
+          "value": 1.4486626058985
+        },
+        "mc_mean": {
+          "rel_tol": 1e-9,
+          "value": 2.129876028195229
+        },
+        "mc_mean_se": {
+          "rel_tol": 1e-9,
+          "value": 0.0013435930483596426
+        },
+        "mc_nonfinite": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "mc_samples": {
+          "rel_tol": 1e-9,
+          "value": 100000
+        },
+        "mc_seed": {
+          "rel_tol": 1e-9,
+          "value": 42.0
+        },
+        "mc_u": {
+          "rel_tol": 1e-9,
+          "value": 0.4248814281185231
+        },
+        "mc_u_rel_diff": {
+          "rel_tol": 1e-9,
+          "value": 0.08530826278325747
+        },
+        "mc_u_se": {
+          "rel_tol": 1e-9,
+          "value": 0.0013499018173093232
+        },
+        "u_c": {
+          "rel_tol": 1e-9,
+          "value": 0.39148456036713547
+        },
+        "u_rel": {
+          "rel_tol": 1e-9,
+          "value": 0.18815415526370674
+        },
+        "y": {
+          "rel_tol": 1e-9,
+          "value": 2.080658595174004
+        },
+        "y_unit": {
+          "equals": "1"
+        }
+      }
+    },
+    {
+      "id": "resolving_power",
+      "inputs": {
+        "accel_voltage_V": 6000.0,
+        "analyser": "tof",
+        "baseline": 0,
+        "charge": 0,
+        "criterion": "fwhm",
+        "flight_length_m": 0.1,
+        "mode": "separate",
+        "mz_a": 2.013553,
+        "mz_b": 2.015102,
+        "reference_mz": 200,
+        "shape": "gaussian",
+        "time_spread_ns": 0.5
+      },
+      "instrument": "resolving_power",
+      "readings": {
+        "charge": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "criterion": {
+          "equals": "fwhm"
+        },
+        "delta_mDa": {
+          "rel_tol": 1e-9,
+          "value": 1.5490000000002446
+        },
+        "delta_ppm": {
+          "rel_tol": 1e-9,
+          "value": 768.9911397229321
+        },
+        "fwhm_mDa": {
+          "rel_tol": 1e-9,
+          "value": 15.271662302831908
+        },
+        "mean_mz": {
+          "rel_tol": 1e-9,
+          "value": 2.0143275000000003
+        },
+        "mode": {
+          "equals": "separate"
+        },
+        "mz_a": {
+          "rel_tol": 1e-9,
+          "value": 2.013553
+        },
+        "mz_b": {
+          "rel_tol": 1e-9,
+          "value": 2.015102
+        },
+        "peak_pull_mDa": {
+          "rel_tol": 1e-9,
+          "value": 0.7745000000001223
+        },
+        "peak_pull_ppm": {
+          "rel_tol": 1e-9,
+          "value": 384.49556986146604
+        },
+        "required_resolving_power": {
+          "rel_tol": 1e-9,
+          "value": 1300.4051000643526
+        },
+        "required_resolving_power_10pct_valley": {
+          "rel_tol": 1e-9,
+          "value": 2703.444340895998
+        },
+        "resolved": {
+          "equals": false
+        },
+        "resolved_10pct_valley": {
+          "equals": false
+        },
+        "resolved_fwhm": {
+          "equals": false
+        },
+        "resolving_power": {
+          "rel_tol": 1e-9,
+          "value": 131.8996884593547
+        },
+        "resolving_power_margin": {
+          "rel_tol": 1e-9,
+          "value": 0.10142969175745885
+        },
+        "separation_in_fwhm": {
+          "rel_tol": 1e-9,
+          "value": 0.10142969175745885
+        },
+        "shape": {
+          "equals": "gaussian"
+        },
+        "species_a": {
+          "equals": "m/z 2.013553"
+        },
+        "species_b": {
+          "equals": "m/z 2.015102"
+        },
+        "sum_at_centre_over_single_peak": {
+          "rel_tol": 1e-9,
+          "value": 1.9718786345479855
+        },
+        "summed_maximum_over_single_peak": {
+          "rel_tol": 1e-9,
+          "value": 1.9857885597779188
+        },
+        "two_maxima": {
+          "equals": false
+        },
+        "valley_10pct_over_fwhm_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.0789247448831243
+        },
+        "valley_over_single_peak": {
+          "rel_tol": 1e-9,
+          "value": 1.9857885597779188
+        },
+        "valley_percent_of_maximum": {
+          "rel_tol": 1e-9,
+          "value": 100.0
+        }
+      }
+    },
+    {
+      "id": "resolving_power_2",
+      "inputs": {
+        "accel_voltage_V": 20000,
+        "analyser": "constant",
+        "baseline": 0,
+        "charge": 0,
+        "criterion": "valley_10pct",
+        "flight_length_m": 1.0,
+        "mode": "separate",
+        "mz_a": 2.013553,
+        "mz_b": 2.015102,
+        "reference_mz": 2.014,
+        "resolving_power": 1000.0,
+        "shape": "gaussian",
+        "time_spread_ns": 1.0
+      },
+      "instrument": "resolving_power",
+      "readings": {
+        "charge": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "criterion": {
+          "equals": "valley_10pct"
+        },
+        "delta_mDa": {
+          "rel_tol": 1e-9,
+          "value": 1.5490000000002446
+        },
+        "delta_ppm": {
+          "rel_tol": 1e-9,
+          "value": 768.9911397229321
+        },
+        "fwhm_mDa": {
+          "rel_tol": 1e-9,
+          "value": 2.0143275000000003
+        },
+        "mean_mz": {
+          "rel_tol": 1e-9,
+          "value": 2.0143275000000003
+        },
+        "mode": {
+          "equals": "separate"
+        },
+        "mz_a": {
+          "rel_tol": 1e-9,
+          "value": 2.013553
+        },
+        "mz_b": {
+          "rel_tol": 1e-9,
+          "value": 2.015102
+        },
+        "peak_pull_mDa": {
+          "rel_tol": 1e-9,
+          "value": 0.7745000000001223
+        },
+        "peak_pull_ppm": {
+          "rel_tol": 1e-9,
+          "value": 384.49556986146604
+        },
+        "required_resolving_power": {
+          "rel_tol": 1e-9,
+          "value": 1300.4051000643526
+        },
+        "required_resolving_power_10pct_valley": {
+          "rel_tol": 1e-9,
+          "value": 2703.444340895998
+        },
+        "resolved": {
+          "equals": false
+        },
+        "resolved_10pct_valley": {
+          "equals": false
+        },
+        "resolved_fwhm": {
+          "equals": false
+        },
+        "resolving_power": {
+          "rel_tol": 1e-9,
+          "value": 1000.0
+        },
+        "resolving_power_margin": {
+          "rel_tol": 1e-9,
+          "value": 0.36989849758422316
+        },
+        "separation_in_fwhm": {
+          "rel_tol": 1e-9,
+          "value": 0.768991139722932
+        },
+        "shape": {
+          "equals": "gaussian"
+        },
+        "species_a": {
+          "equals": "m/z 2.013553"
+        },
+        "species_b": {
+          "equals": "m/z 2.015102"
+        },
+        "sum_at_centre_over_single_peak": {
+          "rel_tol": 1e-9,
+          "value": 1.1940648189879597
+        },
+        "summed_maximum_over_single_peak": {
+          "rel_tol": 1e-9,
+          "value": 1.3274454967814182
+        },
+        "two_maxima": {
+          "equals": false
+        },
+        "valley_10pct_over_fwhm_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.0789247448831243
+        },
+        "valley_over_single_peak": {
+          "rel_tol": 1e-9,
+          "value": 1.3274454967814182
+        },
+        "valley_percent_of_maximum": {
+          "rel_tol": 1e-9,
+          "value": 100.0
+        }
+      }
+    },
+    {
+      "id": "resolving_power_3",
+      "inputs": {
+        "accel_voltage_V": 20000,
+        "analyser": "constant",
+        "baseline": 0,
+        "charge": 0,
+        "criterion": "fwhm",
+        "flight_length_m": 1.0,
+        "mode": "separate",
+        "mz_a": 2.013553,
+        "mz_b": 2.015102,
+        "reference_mz": 2.014,
+        "resolving_power": 27.2,
+        "shape": "gaussian",
+        "time_spread_ns": 1.0
+      },
+      "instrument": "resolving_power",
+      "readings": {
+        "charge": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "criterion": {
+          "equals": "fwhm"
+        },
+        "delta_mDa": {
+          "rel_tol": 1e-9,
+          "value": 1.5490000000002446
+        },
+        "delta_ppm": {
+          "rel_tol": 1e-9,
+          "value": 768.9911397229321
+        },
+        "fwhm_mDa": {
+          "rel_tol": 1e-9,
+          "value": 74.0561580882353
+        },
+        "mean_mz": {
+          "rel_tol": 1e-9,
+          "value": 2.0143275000000003
+        },
+        "mode": {
+          "equals": "separate"
+        },
+        "mz_a": {
+          "rel_tol": 1e-9,
+          "value": 2.013553
+        },
+        "mz_b": {
+          "rel_tol": 1e-9,
+          "value": 2.015102
+        },
+        "peak_pull_mDa": {
+          "rel_tol": 1e-9,
+          "value": 0.7745000000001223
+        },
+        "peak_pull_ppm": {
+          "rel_tol": 1e-9,
+          "value": 384.49556986146604
+        },
+        "required_resolving_power": {
+          "rel_tol": 1e-9,
+          "value": 1300.4051000643526
+        },
+        "required_resolving_power_10pct_valley": {
+          "rel_tol": 1e-9,
+          "value": 2703.444340895998
+        },
+        "resolved": {
+          "equals": false
+        },
+        "resolved_10pct_valley": {
+          "equals": false
+        },
+        "resolved_fwhm": {
+          "equals": false
+        },
+        "resolving_power": {
+          "rel_tol": 1e-9,
+          "value": 27.2
+        },
+        "resolving_power_margin": {
+          "rel_tol": 1e-9,
+          "value": 0.020916559000463752
+        },
+        "separation_in_fwhm": {
+          "rel_tol": 1e-9,
+          "value": 0.020916559000463752
+        },
+        "shape": {
+          "equals": "gaussian"
+        },
+        "species_a": {
+          "equals": "m/z 2.013553"
+        },
+        "species_b": {
+          "equals": "m/z 2.015102"
+        },
+        "sum_at_centre_over_single_peak": {
+          "rel_tol": 1e-9,
+          "value": 1.9987877210722425
+        },
+        "summed_maximum_over_single_peak": {
+          "rel_tol": 1e-9,
+          "value": 1.99939358478731
+        },
+        "two_maxima": {
+          "equals": false
+        },
+        "valley_10pct_over_fwhm_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.0789247448831243
+        },
+        "valley_over_single_peak": {
+          "rel_tol": 1e-9,
+          "value": 1.99939358478731
+        },
+        "valley_percent_of_maximum": {
+          "rel_tol": 1e-9,
+          "value": 100.0
+        }
+      }
+    },
+    {
+      "id": "isotope_pattern",
+      "inputs": {
+        "formula": "H2",
+        "max_isotopes": 3,
+        "tol_ppm": 10.0
+      },
+      "instrument": "isotope_pattern",
+      "readings": {
+        "avg_mass_Da": {
+          "rel_tol": 1e-9,
+          "value": 2.01588
+        },
+        "exact_mass_Da": {
+          "rel_tol": 1e-9,
+          "value": 2.01565006446
+        },
+        "formula": {
+          "equals": "H2"
+        },
+        "m0_rel_pct": {
+          "rel_tol": 1e-9,
+          "value": 100.0
+        },
+        "m1_rel_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.023002645304209986
+        },
+        "m2_rel_pct": {
+          "rel_tol": 1e-9,
+          "value": 1.3228042274782342e-6
+        },
+        "nitrogen_rule_even_nominal": {
+          "equals": true
+        },
+        "rdbe": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        }
+      }
+    },
+    {
+      "id": "diffusion_solid",
+      "inputs": {
+        "c_initial": 0.0,
+        "c_surface": 1.44,
+        "c_target": 0.72,
+        "d0_m2_s": 4.8e-7,
+        "d_at_t1_m2_s": null,
+        "d_at_t2_m2_s": null,
+        "depth_max_m": null,
+        "film_buried": false,
+        "film_dose": 1e-6,
+        "points": 201,
+        "probe_depth_m": 5e-8,
+        "q_kJ_per_mol": 45.0,
+        "residual_fraction": 0.01,
+        "segregation_wavelength_m": null,
+        "slab_target_fraction": 0.99,
+        "slab_thickness_m": 0.01,
+        "source": "constant_surface",
+        "temperature2_K": 77.0,
+        "temperature_K": 298.15,
+        "time_s": 90.0
+      },
+      "instrument": "diffusion_solid",
+      "readings": {
+        "all_ok": {
+          "equals": true
+        },
+        "arrhenius_from": {
+          "equals": "inputs"
+        },
+        "c_at_probe": {
+          "rel_tol": 1e-9,
+          "value": 1.385963781748568
+        },
+        "characteristic_depth_m": {
+          "rel_tol": 1e-9,
+          "value": 1.502942659762038e-6
+        },
+        "d0_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 4.8e-7
+        },
+        "depth_for_target_m": {
+          "rel_tol": 1e-9,
+          "value": 7.168078754957481e-7
+        },
+        "diffusion_length_m": {
+          "rel_tol": 1e-9,
+          "value": 7.51471329881019e-7
+        },
+        "diffusivity2_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 1.4292217229113258e-37
+        },
+        "diffusivity_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 6.274546218146081e-15
+        },
+        "erf_z_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.037525151563494494
+        },
+        "erfc_z_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.9624748484365055
+        },
+        "gas_constant_J_per_mol_K": {
+          "rel_tol": 1e-9,
+          "value": 8.31446261815324
+        },
+        "profile_csv": {
+          "equals": "profile.csv"
+        },
+        "profile_depth_max_m": {
+          "rel_tol": 1e-9,
+          "value": 6.011770639048152e-6
+        },
+        "profile_points": {
+          "rel_tol": 1e-9,
+          "value": 201
+        },
+        "q_kJ_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 45.0
+        },
+        "source": {
+          "equals": "constant_surface"
+        },
+        "surface_flux": {
+          "rel_tol": 1e-9,
+          "value": 6.783556746458411e-9
+        },
+        "time_equivalent_s": {
+          "rel_tol": 1e-9,
+          "value": 3.9511655230290944e+24
+        },
+        "time_for_target_at_probe_s": {
+          "rel_tol": 1e-9,
+          "value": 0.4379020533709605
+        },
+        "uptake_per_area": {
+          "rel_tol": 1e-9,
+          "value": 1.221040214362514e-6
+        },
+        "z_for_target": {
+          "rel_tol": 1e-9,
+          "value": 0.47693627620447
+        },
+        "z_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.03326806892813631
+        }
+      }
+    },
+    {
+      "id": "diffusion_solid_2",
+      "inputs": {
+        "c_initial": 1.44,
+        "c_surface": 0.0,
+        "c_target": null,
+        "d0_m2_s": 4.8e-7,
+        "d_at_t1_m2_s": null,
+        "d_at_t2_m2_s": null,
+        "depth_max_m": null,
+        "film_buried": false,
+        "film_dose": 1e-6,
+        "points": 201,
+        "probe_depth_m": 5e-8,
+        "q_kJ_per_mol": 45.0,
+        "residual_fraction": 0.01,
+        "segregation_wavelength_m": null,
+        "slab_target_fraction": 0.99,
+        "slab_thickness_m": 1e-7,
+        "source": "slab",
+        "temperature2_K": 77.0,
+        "temperature_K": 298.15,
+        "time_s": 3.0
+      },
+      "instrument": "diffusion_solid",
+      "readings": {
+        "all_ok": {
+          "equals": true
+        },
+        "arrhenius_from": {
+          "equals": "inputs"
+        },
+        "c_at_probe": {
+          "rel_tol": 1e-9,
+          "value": 1.5662772760844883e-8
+        },
+        "characteristic_depth_m": {
+          "rel_tol": 1e-9,
+          "value": 2.743985324628267e-7
+        },
+        "d0_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 4.8e-7
+        },
+        "diffusion_length_m": {
+          "rel_tol": 1e-9,
+          "value": 1.3719926623141334e-7
+        },
+        "diffusivity2_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 1.4292217229113258e-37
+        },
+        "diffusivity_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 6.274546218146081e-15
+        },
+        "erf_z_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.20335642420994557
+        },
+        "erfc_z_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.7966435757900544
+        },
+        "gas_constant_J_per_mol_K": {
+          "rel_tol": 1e-9,
+          "value": 8.31446261815324
+        },
+        "profile_csv": {
+          "equals": "profile.csv"
+        },
+        "profile_depth_max_m": {
+          "rel_tol": 1e-9,
+          "value": 1e-7
+        },
+        "profile_points": {
+          "rel_tol": 1e-9,
+          "value": 201
+        },
+        "q_kJ_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 45.0
+        },
+        "slab_centre_c": {
+          "rel_tol": 1e-9,
+          "value": 1.5662772760844883e-8
+        },
+        "slab_centre_fraction": {
+          "rel_tol": 1e-9,
+          "value": 0.9999999891230744
+        },
+        "slab_fourier_number": {
+          "rel_tol": 1e-9,
+          "value": 1.8823638654438244
+        },
+        "slab_fourier_number_to_fraction": {
+          "rel_tol": 1e-9,
+          "value": 0.4453219984667273
+        },
+        "slab_mean_c": {
+          "rel_tol": 1e-9,
+          "value": 9.971230829654221e-9
+        },
+        "slab_mean_fraction": {
+          "rel_tol": 1e-9,
+          "value": 0.9999999930755341
+        },
+        "slab_method": {
+          "equals": "fourier_series"
+        },
+        "slab_terms": {
+          "rel_tol": 1e-9,
+          "value": 1
+        },
+        "slab_time_to_fraction_s": {
+          "rel_tol": 1e-9,
+          "value": 0.7097278161388778
+        },
+        "source": {
+          "equals": "slab"
+        },
+        "time_equivalent_s": {
+          "rel_tol": 1e-9,
+          "value": 1.3170551743430315e+23
+        },
+        "z_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.18221671796576971
+        }
+      }
+    },
+    {
+      "id": "diffusion_solid_3",
+      "inputs": {
+        "c_initial": 1.44,
+        "c_surface": 0.0,
+        "c_target": null,
+        "d0_m2_s": 4.8e-7,
+        "d_at_t1_m2_s": null,
+        "d_at_t2_m2_s": null,
+        "depth_max_m": null,
+        "film_buried": false,
+        "film_dose": 1e-6,
+        "points": 201,
+        "probe_depth_m": 5e-8,
+        "q_kJ_per_mol": 45.0,
+        "residual_fraction": 0.01,
+        "segregation_wavelength_m": null,
+        "slab_target_fraction": 0.99,
+        "slab_thickness_m": 1e-7,
+        "source": "slab",
+        "temperature2_K": 83.15,
+        "temperature_K": 298.15,
+        "time_s": 10.0
+      },
+      "instrument": "diffusion_solid",
+      "readings": {
+        "all_ok": {
+          "equals": true
+        },
+        "arrhenius_from": {
+          "equals": "inputs"
+        },
+        "c_at_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "characteristic_depth_m": {
+          "rel_tol": 1e-9,
+          "value": 5.009808865873461e-7
+        },
+        "d0_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 4.8e-7
+        },
+        "diffusion_length_m": {
+          "rel_tol": 1e-9,
+          "value": 2.5049044329367303e-7
+        },
+        "diffusivity2_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 2.587593269113291e-35
+        },
+        "diffusivity_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 6.274546218146081e-15
+        },
+        "erf_z_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.11224418103302931
+        },
+        "erfc_z_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.8877558189669706
+        },
+        "gas_constant_J_per_mol_K": {
+          "rel_tol": 1e-9,
+          "value": 8.31446261815324
+        },
+        "profile_csv": {
+          "equals": "profile.csv"
+        },
+        "profile_depth_max_m": {
+          "rel_tol": 1e-9,
+          "value": 1e-7
+        },
+        "profile_points": {
+          "rel_tol": 1e-9,
+          "value": 201
+        },
+        "q_kJ_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 45.0
+        },
+        "slab_centre_c": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "slab_centre_fraction": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "slab_fourier_number": {
+          "rel_tol": 1e-9,
+          "value": 6.274546218146082
+        },
+        "slab_fourier_number_to_fraction": {
+          "rel_tol": 1e-9,
+          "value": 0.4453219984667273
+        },
+        "slab_mean_c": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "slab_mean_fraction": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "slab_method": {
+          "equals": "fourier_series"
+        },
+        "slab_terms": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "slab_time_to_fraction_s": {
+          "rel_tol": 1e-9,
+          "value": 0.7097278161388778
+        },
+        "source": {
+          "equals": "slab"
+        },
+        "time_equivalent_s": {
+          "rel_tol": 1e-9,
+          "value": 2.4248579918034124e+21
+        },
+        "z_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.09980420678440892
+        }
+      }
+    },
+    {
+      "id": "diffusion_solid_4",
+      "inputs": {
+        "c_initial": 1.44,
+        "c_surface": 0.0,
+        "c_target": null,
+        "d0_m2_s": 4.8e-7,
+        "d_at_t1_m2_s": null,
+        "d_at_t2_m2_s": null,
+        "depth_max_m": null,
+        "film_buried": false,
+        "film_dose": 1e-6,
+        "points": 201,
+        "probe_depth_m": 5e-8,
+        "q_kJ_per_mol": 45.0,
+        "residual_fraction": 0.01,
+        "segregation_wavelength_m": null,
+        "slab_target_fraction": 0.99,
+        "slab_thickness_m": 1e-7,
+        "source": "slab",
+        "temperature2_K": null,
+        "temperature_K": 298.15,
+        "time_s": 3600.0
+      },
+      "instrument": "diffusion_solid",
+      "readings": {
+        "all_ok": {
+          "equals": true
+        },
+        "arrhenius_from": {
+          "equals": "inputs"
+        },
+        "c_at_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "characteristic_depth_m": {
+          "rel_tol": 1e-9,
+          "value": 9.505443994959076e-6
+        },
+        "d0_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 4.8e-7
+        },
+        "diffusion_length_m": {
+          "rel_tol": 1e-9,
+          "value": 4.752721997479538e-6
+        },
+        "diffusivity_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 6.274546218146081e-15
+        },
+        "erf_z_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.005935381664958347
+        },
+        "erfc_z_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.9940646183350417
+        },
+        "gas_constant_J_per_mol_K": {
+          "rel_tol": 1e-9,
+          "value": 8.31446261815324
+        },
+        "profile_csv": {
+          "equals": "profile.csv"
+        },
+        "profile_depth_max_m": {
+          "rel_tol": 1e-9,
+          "value": 1e-7
+        },
+        "profile_points": {
+          "rel_tol": 1e-9,
+          "value": 201
+        },
+        "q_kJ_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 45.0
+        },
+        "slab_centre_c": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "slab_centre_fraction": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "slab_fourier_number": {
+          "rel_tol": 1e-9,
+          "value": 2258.8366385325894
+        },
+        "slab_fourier_number_to_fraction": {
+          "rel_tol": 1e-9,
+          "value": 0.4453219984667273
+        },
+        "slab_mean_c": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "slab_mean_fraction": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "slab_method": {
+          "equals": "fourier_series"
+        },
+        "slab_terms": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "slab_time_to_fraction_s": {
+          "rel_tol": 1e-9,
+          "value": 0.7097278161388778
+        },
+        "source": {
+          "equals": "slab"
+        },
+        "z_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.005260143558419363
+        }
+      }
+    },
+    {
+      "id": "diffusion_solid_5",
+      "inputs": {
+        "c_initial": 0.0,
+        "c_surface": 1.44,
+        "c_target": null,
+        "d0_m2_s": 4.8e-7,
+        "d_at_t1_m2_s": null,
+        "d_at_t2_m2_s": null,
+        "depth_max_m": null,
+        "film_buried": false,
+        "film_dose": 1e-6,
+        "points": 201,
+        "probe_depth_m": 1e-9,
+        "q_kJ_per_mol": 45.0,
+        "residual_fraction": 0.01,
+        "segregation_wavelength_m": null,
+        "slab_target_fraction": 0.99,
+        "slab_thickness_m": 0.01,
+        "source": "constant_surface",
+        "temperature2_K": 298.15,
+        "temperature_K": 83.15,
+        "time_s": 3600.0
+      },
+      "instrument": "diffusion_solid",
+      "readings": {
+        "all_ok": {
+          "equals": true
+        },
+        "arrhenius_from": {
+          "equals": "inputs"
+        },
+        "c_at_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "characteristic_depth_m": {
+          "rel_tol": 1e-9,
+          "value": 6.104206998065464e-16
+        },
+        "d0_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 4.8e-7
+        },
+        "diffusion_length_m": {
+          "rel_tol": 1e-9,
+          "value": 3.052103499032732e-16
+        },
+        "diffusivity2_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 6.274546218146081e-15
+        },
+        "diffusivity_m2_s": {
+          "rel_tol": 1e-9,
+          "value": 2.587593269113291e-35
+        },
+        "erf_z_probe": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "erfc_z_probe": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "gas_constant_J_per_mol_K": {
+          "rel_tol": 1e-9,
+          "value": 8.31446261815324
+        },
+        "profile_csv": {
+          "equals": "profile.csv"
+        },
+        "profile_depth_max_m": {
+          "rel_tol": 1e-9,
+          "value": 2.4416827992261856e-15
+        },
+        "profile_points": {
+          "rel_tol": 1e-9,
+          "value": 201
+        },
+        "q_kJ_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 45.0
+        },
+        "source": {
+          "equals": "constant_surface"
+        },
+        "surface_flux": {
+          "rel_tol": 1e-9,
+          "value": 6.887860008255707e-20
+        },
+        "time_equivalent_s": {
+          "rel_tol": 1e-9,
+          "value": 1.484623022118756e-17
+        },
+        "uptake_per_area": {
+          "rel_tol": 1e-9,
+          "value": 4.959259205944109e-16
+        },
+        "z_probe": {
+          "rel_tol": 1e-9,
+          "value": 1638214.431976043
+        }
+      }
+    },
+    {
+      "id": "arrhenius_fit",
+      "inputs": {
+        "initial_conc_mol_per_L": 1.0,
+        "predict_temperature_K": 83.15,
+        "r2_min": 0.98,
+        "rate_constants": [
+          2947.9640445735818,
+          97255.66086004794,
+          1431603.1511314274,
+          9892169.29903286,
+          148097590.65366378
+        ],
+        "reaction_order": 1,
+        "shelf_fraction_remaining": 0.9,
+        "temperatures_K": [
+          250.0,
+          298.15,
+          350.0,
+          400.0,
+          500.0
+        ],
+        "transmission_coefficient": 1.0
+      },
+      "instrument": "arrhenius_fit",
+      "readings": {
+        "degrees_of_freedom": {
+          "rel_tol": 1e-9,
+          "value": 3
+        },
+        "dg_kJ_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 42.828358808279525
+        },
+        "dg_se_kJ_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 0.13650168610731933
+        },
+        "dh_kJ_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 42.144498149411554
+        },
+        "dh_se_kJ_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 0.18019361124200983
+        },
+        "ds_J_per_molK": {
+          "rel_tol": 1e-9,
+          "value": -8.22442163401048
+        },
+        "ds_se_J_per_molK": {
+          "rel_tol": 1e-9,
+          "value": 0.5445467123508437
+        },
+        "ea_kJ_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 45.00000000082937
+        },
+        "ea_se_kJ_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 1.2817142680021302e-14
+        },
+        "extrapolation_K": {
+          "rel_tol": 1e-9,
+          "value": 166.85
+        },
+        "eyring_r2": {
+          "rel_tol": 1e-9,
+          "value": 0.9999451603793161
+        },
+        "fit_ok": {
+          "equals": true
+        },
+        "half_life_s": {
+          "rel_tol": 1e-9,
+          "value": 1728211465396798.8
+        },
+        "highest_temperature_K": {
+          "rel_tol": 1e-9,
+          "value": 500.0
+        },
+        "k_pred_per_s": {
+          "rel_tol": 1e-9,
+          "value": 4.010777583869334e-16
+        },
+        "k_pred_rel_se": {
+          "rel_tol": 1e-9,
+          "value": 1.404408363796946e-14
+        },
+        "ln_a": {
+          "rel_tol": 1e-9,
+          "value": 29.637893964775547
+        },
+        "ln_a_se": {
+          "rel_tol": 1e-9,
+          "value": 4.658571711693247e-15
+        },
+        "log10_a": {
+          "rel_tol": 1e-9,
+          "value": 12.871573804135709
+        },
+        "lowest_temperature_K": {
+          "rel_tol": 1e-9,
+          "value": 250.0
+        },
+        "max_abs_residual_ln_k": {
+          "rel_tol": 1e-9,
+          "value": 3.552713678800501e-15
+        },
+        "point_count": {
+          "rel_tol": 1e-9,
+          "value": 5
+        },
+        "predict_temperature_K": {
+          "rel_tol": 1e-9,
+          "value": 83.15
+        },
+        "prefactor_per_s": {
+          "rel_tol": 1e-9,
+          "value": 7440014880029.744
+        },
+        "q10": {
+          "rel_tol": 1e-9,
+          "value": 1083.209140707983
+        },
+        "r2": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "residual_sd_ln_k": {
+          "rel_tol": 1e-9,
+          "value": 2.3777096446126297e-15
+        },
+        "shelf_life_s": {
+          "rel_tol": 1e-9,
+          "value": 262693488867516.3
+        }
+      }
+    },
+    {
+      "id": "nernst_cell",
+      "inputs": {
+        "current_A": 0.001,
+        "current_efficiency": 1,
+        "e_anode_V": 1.229,
+        "e_cathode_V": 0.0,
+        "electrons_per_product": 2,
+        "molar_mass_g_per_mol": 4.0282,
+        "n_electrons": 2,
+        "ph": 0,
+        "product_activities": [],
+        "product_powers": [],
+        "protons": 0,
+        "reactant_activities": [],
+        "reactant_powers": [],
+        "reaction_quotient": 1,
+        "reference_temperature_C": 25,
+        "temperature_C": 25.0,
+        "time_s": 90.0
+      },
+      "instrument": "nernst_cell",
+      "readings": {
+        "charge_Ah": {
+          "rel_tol": 1e-9,
+          "value": 0.000024999999999999998
+        },
+        "charge_C": {
+          "rel_tol": 1e-9,
+          "value": 0.09
+        },
+        "dg_kJ_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 237.16094635909604
+        },
+        "dg_standard_kJ_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 237.16094635909604
+        },
+        "direction": {
+          "equals": "reverse"
+        },
+        "e_cell_V": {
+          "rel_tol": 1e-9,
+          "value": -1.229
+        },
+        "e_formal_at_ph_V": {
+          "rel_tol": 1e-9,
+          "value": -1.229
+        },
+        "e_standard_V": {
+          "rel_tol": 1e-9,
+          "value": -1.229
+        },
+        "electrons_mol": {
+          "rel_tol": 1e-9,
+          "value": 9.327842690635957e-7
+        },
+        "equilibrium_constant": {
+          "rel_tol": 1e-9,
+          "value": 2.826179879950854e-42
+        },
+        "faraday_C_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 96485.33212331001
+        },
+        "gas_constant_J_per_mol_K": {
+          "rel_tol": 1e-9,
+          "value": 8.31446261815324
+        },
+        "ln_k": {
+          "rel_tol": 1e-9,
+          "value": -95.66964797172601
+        },
+        "log10_k": {
+          "rel_tol": 1e-9,
+          "value": -41.54880019974723
+        },
+        "log10_q": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "mass_g": {
+          "rel_tol": 1e-9,
+          "value": 1.878720796320988e-6
+        },
+        "nernst_slope_mV": {
+          "rel_tol": 1e-9,
+          "value": 59.15934968478233
+        },
+        "nernst_slope_per_n_mV": {
+          "rel_tol": 1e-9,
+          "value": 29.579674842391164
+        },
+        "ph_slope_mV_per_pH": {
+          "rel_tol": 1e-9,
+          "value": -0.0
+        },
+        "product_mol": {
+          "rel_tol": 1e-9,
+          "value": 4.663921345317978e-7
+        },
+        "reaction_quotient": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "reversible_energy_Wh": {
+          "rel_tol": 1e-9,
+          "value": 0.000030725
+        },
+        "specific_capacity_mAh_per_g": {
+          "rel_tol": 1e-9,
+          "value": 13306.92673917079
+        },
+        "specific_energy_Wh_per_kg": {
+          "rel_tol": 1e-9,
+          "value": 16354.212962440903
+        },
+        "spontaneous": {
+          "equals": false
+        },
+        "temperature_K": {
+          "rel_tol": 1e-9,
+          "value": 298.15
+        },
+        "thermal_voltage_mV": {
+          "rel_tol": 1e-9,
+          "value": 25.692579121085842
+        }
+      }
+    },
+    {
+      "id": "crystal_lattice",
+      "inputs": {
+        "a_A": 3.59,
+        "centring": "P",
+        "formula_units": 4,
+        "hkl": [
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "molar_mass_g_per_mol": 56.08114,
+        "structure": "fcc",
+        "system": "cubic",
+        "two_theta_max_deg": 120,
+        "wavelength_A": 1.5406
+      },
+      "instrument": "crystal_lattice",
+      "readings": {
+        "/reciprocal/a_star_per_A": {
+          "rel_tol": 1e-9,
+          "value": 0.2785515320334262
+        },
+        "/reciprocal/alpha_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "/reciprocal/b_star_per_A": {
+          "rel_tol": 1e-9,
+          "value": 0.2785515320334262
+        },
+        "/reciprocal/beta_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "/reciprocal/c_star_per_A": {
+          "rel_tol": 1e-9,
+          "value": 0.2785515320334262
+        },
+        "/reciprocal/gamma_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "a_A": {
+          "rel_tol": 1e-9,
+          "value": 3.59
+        },
+        "allowed": {
+          "equals": true
+        },
+        "alpha_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "atomic_radius_A": {
+          "rel_tol": 1e-9,
+          "value": 1.2692566722298528
+        },
+        "atoms_per_cell": {
+          "rel_tol": 1e-9,
+          "value": 4.0
+        },
+        "b_A": {
+          "rel_tol": 1e-9,
+          "value": 3.59
+        },
+        "beta_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "c_A": {
+          "rel_tol": 1e-9,
+          "value": 3.59
+        },
+        "c_over_a": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "centring": {
+          "equals": "F"
+        },
+        "coordination_number": {
+          "rel_tol": 1e-9,
+          "value": 12
+        },
+        "d_A": {
+          "rel_tol": 1e-9,
+          "value": 2.0726874663907564
+        },
+        "d_min_A": {
+          "rel_tol": 1e-9,
+          "value": 0.8894658247135375
+        },
+        "density_g_per_cm3": {
+          "rel_tol": 1e-9,
+          "value": 8.050865596418307
+        },
+        "first_line": {
+          "equals": "111"
+        },
+        "first_line_two_theta_deg": {
+          "rel_tol": 1e-9,
+          "value": 43.633974789917595
+        },
+        "formula_units": {
+          "rel_tol": 1e-9,
+          "value": 4.0
+        },
+        "gamma_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "mass_per_cell_g_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 224.32456
+        },
+        "n_lines": {
+          "rel_tol": 1e-9,
+          "value": 6
+        },
+        "nearest_neighbour_A": {
+          "rel_tol": 1e-9,
+          "value": 2.5385133444597057
+        },
+        "packing_fraction": {
+          "rel_tol": 1e-9,
+          "value": 0.7404804896930611
+        },
+        "pattern_complete": {
+          "equals": true
+        },
+        "structure": {
+          "equals": "fcc"
+        },
+        "system": {
+          "equals": "cubic"
+        },
+        "two_theta_deg": {
+          "rel_tol": 1e-9,
+          "value": 43.633974789917595
+        },
+        "volume_A3": {
+          "rel_tol": 1e-9,
+          "value": 46.268279
+        },
+        "wavelength_A": {
+          "rel_tol": 1e-9,
+          "value": 1.5406
+        }
+      }
+    },
+    {
+      "id": "crystal_lattice_2",
+      "inputs": {
+        "a_A": 3.56,
+        "centring": "P",
+        "formula_units": 4,
+        "hkl": [
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "molar_mass_g_per_mol": 55.394,
+        "structure": "fcc",
+        "system": "cubic",
+        "two_theta_max_deg": 120,
+        "wavelength_A": 1.5406
+      },
+      "instrument": "crystal_lattice",
+      "readings": {
+        "/reciprocal/a_star_per_A": {
+          "rel_tol": 1e-9,
+          "value": 0.28089887640449435
+        },
+        "/reciprocal/alpha_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "/reciprocal/b_star_per_A": {
+          "rel_tol": 1e-9,
+          "value": 0.28089887640449435
+        },
+        "/reciprocal/beta_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "/reciprocal/c_star_per_A": {
+          "rel_tol": 1e-9,
+          "value": 0.28089887640449435
+        },
+        "/reciprocal/gamma_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "a_A": {
+          "rel_tol": 1e-9,
+          "value": 3.56
+        },
+        "allowed": {
+          "equals": true
+        },
+        "alpha_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "atomic_radius_A": {
+          "rel_tol": 1e-9,
+          "value": 1.2586500705120547
+        },
+        "atoms_per_cell": {
+          "rel_tol": 1e-9,
+          "value": 4.0
+        },
+        "b_A": {
+          "rel_tol": 1e-9,
+          "value": 3.56
+        },
+        "beta_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "c_A": {
+          "rel_tol": 1e-9,
+          "value": 3.56
+        },
+        "c_over_a": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "centring": {
+          "equals": "F"
+        },
+        "coordination_number": {
+          "rel_tol": 1e-9,
+          "value": 12
+        },
+        "d_A": {
+          "rel_tol": 1e-9,
+          "value": 2.0553669583150675
+        },
+        "d_min_A": {
+          "rel_tol": 1e-9,
+          "value": 0.8894658247135375
+        },
+        "density_g_per_cm3": {
+          "rel_tol": 1e-9,
+          "value": 8.154959747080019
+        },
+        "first_line": {
+          "equals": "111"
+        },
+        "first_line_two_theta_deg": {
+          "rel_tol": 1e-9,
+          "value": 44.02080516954326
+        },
+        "formula_units": {
+          "rel_tol": 1e-9,
+          "value": 4.0
+        },
+        "gamma_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "mass_per_cell_g_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 221.576
+        },
+        "n_lines": {
+          "rel_tol": 1e-9,
+          "value": 6
+        },
+        "nearest_neighbour_A": {
+          "rel_tol": 1e-9,
+          "value": 2.5173001410241094
+        },
+        "packing_fraction": {
+          "rel_tol": 1e-9,
+          "value": 0.740480489693061
+        },
+        "pattern_complete": {
+          "equals": true
+        },
+        "structure": {
+          "equals": "fcc"
+        },
+        "system": {
+          "equals": "cubic"
+        },
+        "two_theta_deg": {
+          "rel_tol": 1e-9,
+          "value": 44.02080516954326
+        },
+        "volume_A3": {
+          "rel_tol": 1e-9,
+          "value": 45.118016000000004
+        },
+        "wavelength_A": {
+          "rel_tol": 1e-9,
+          "value": 1.5406
+        }
+      }
+    },
+    {
+      "id": "crystal_lattice_3",
+      "inputs": {
+        "a_A": 3.624,
+        "c_A": 7.406,
+        "centring": "I",
+        "formula_units": 2,
+        "hkl": [
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "molar_mass_g_per_mol": 268.986,
+        "structure": "custom",
+        "system": "tetragonal",
+        "two_theta_max_deg": 120,
+        "wavelength_A": 1.5406
+      },
+      "instrument": "crystal_lattice",
+      "readings": {
+        "/reciprocal/a_star_per_A": {
+          "rel_tol": 1e-9,
+          "value": 0.27593818984547464
+        },
+        "/reciprocal/alpha_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "/reciprocal/b_star_per_A": {
+          "rel_tol": 1e-9,
+          "value": 0.27593818984547464
+        },
+        "/reciprocal/beta_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "/reciprocal/c_star_per_A": {
+          "rel_tol": 1e-9,
+          "value": 0.13502565487442617
+        },
+        "/reciprocal/gamma_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "a_A": {
+          "rel_tol": 1e-9,
+          "value": 3.624
+        },
+        "allowed": {
+          "equals": false
+        },
+        "alpha_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "b_A": {
+          "rel_tol": 1e-9,
+          "value": 3.624
+        },
+        "beta_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "c_A": {
+          "rel_tol": 1e-9,
+          "value": 7.406
+        },
+        "c_over_a": {
+          "rel_tol": 1e-9,
+          "value": 2.043598233995585
+        },
+        "centring": {
+          "equals": "I"
+        },
+        "d_A": {
+          "rel_tol": 1e-9,
+          "value": 2.42168592747378
+        },
+        "d_min_A": {
+          "rel_tol": 1e-9,
+          "value": 0.8894658247135375
+        },
+        "density_g_per_cm3": {
+          "rel_tol": 1e-9,
+          "value": 9.184355470670164
+        },
+        "first_line": {
+          "equals": "002"
+        },
+        "first_line_two_theta_deg": {
+          "rel_tol": 1e-9,
+          "value": 24.01275012074717
+        },
+        "formula_units": {
+          "rel_tol": 1e-9,
+          "value": 2.0
+        },
+        "gamma_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "mass_per_cell_g_per_mol": {
+          "rel_tol": 1e-9,
+          "value": 537.972
+        },
+        "n_lines": {
+          "rel_tol": 1e-9,
+          "value": 31
+        },
+        "pattern_complete": {
+          "equals": true
+        },
+        "reflection_rule": {
+          "equals": "I: present when h+k+l is even"
+        },
+        "structure": {
+          "equals": "custom"
+        },
+        "system": {
+          "equals": "tetragonal"
+        },
+        "two_theta_deg": {
+          "rel_tol": 1e-9,
+          "value": 37.09420829209482
+        },
+        "volume_A3": {
+          "rel_tol": 1e-9,
+          "value": 97.265782656
+        },
+        "wavelength_A": {
+          "rel_tol": 1e-9,
+          "value": 1.5406
+        }
+      }
+    },
+    {
+      "id": "xrd_powder",
+      "inputs": {
+        "a_angstrom": 3.57,
+        "alpha_deg": 90.0,
+        "anomalous_dispersion": "brennan_cowan",
+        "background": 0.0,
+        "beta_deg": 90.0,
+        "caglioti_u_deg2": 0.004,
+        "caglioti_v_deg2": -0.002,
+        "caglioti_w_deg2": 0.008,
+        "d_merge_rel_tol": 0.00001,
+        "gamma_deg": 90.0,
+        "min_rel_intensity": 0.0001,
+        "mixing_eta": 0.5,
+        "radiation": "CuKa1",
+        "scherrer_k": 0.9,
+        "site_merge_tol": 0.0001,
+        "sites": [
+          {
+            "b_iso": 0.5,
+            "occupancy": 1.0,
+            "species": "Ni",
+            "x": 0.0,
+            "y": 0.5,
+            "z": 0.5
+          },
+          {
+            "b_iso": 0.5,
+            "occupancy": 0.5,
+            "species": "Al",
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          {
+            "b_iso": 0.5,
+            "occupancy": 0.5,
+            "species": "Ti",
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        ],
+        "space_group": "Pm-3m",
+        "synthesize_profile": true,
+        "two_theta_max_deg": 100.0,
+        "two_theta_min_deg": 20.0,
+        "two_theta_step_deg": 0.05
+      },
+      "instrument": "xrd_powder",
+      "readings": {
+        "a_star_inv_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 0.2801120448179272
+        },
+        "all_ok": {
+          "equals": true
+        },
+        "alpha_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "b_star_inv_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 0.2801120448179272
+        },
+        "beta_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "c_star_inv_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 0.2801120448179272
+        },
+        "cell_volume_angstrom3": {
+          "rel_tol": 1e-9,
+          "value": 45.499293
+        },
+        "d_min_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 1.0055506007767772
+        },
+        "expanded_atom_count": {
+          "rel_tol": 1e-9,
+          "value": 5
+        },
+        "first_peak_d_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 3.569999999999999
+        },
+        "first_peak_multiplicity": {
+          "rel_tol": 1e-9,
+          "value": 6
+        },
+        "first_peak_site0_f0": {
+          "rel_tol": 1e-9,
+          "value": 24.33405797823437
+        },
+        "first_peak_two_theta_deg": {
+          "rel_tol": 1e-9,
+          "value": 24.921330306525483
+        },
+        "gamma_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "n_peaks": {
+          "rel_tol": 1e-9,
+          "value": 11
+        },
+        "n_raw_reflections": {
+          "rel_tol": 1e-9,
+          "value": 178
+        },
+        "n_systematic_absences": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "n_warnings": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "profile_area_to_sum_I_ratio": {
+          "rel_tol": 1e-9,
+          "value": 0.9992602369773552
+        },
+        "profile_integrated_area_deg": {
+          "rel_tol": 1e-9,
+          "value": 213.6114632279395
+        },
+        "profile_max_intensity": {
+          "rel_tol": 1e-9,
+          "value": 859.7254041411328
+        },
+        "profile_n_points": {
+          "rel_tol": 1e-9,
+          "value": 1601
+        },
+        "radiation_used": {
+          "equals": "CuKa1"
+        },
+        "s_max_inv_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 0.497240019163387
+        },
+        "site0_f0_at_zero": {
+          "rel_tol": 1e-9,
+          "value": 27.987499999999997
+        },
+        "space_group_order": {
+          "rel_tol": 1e-9,
+          "value": 48
+        },
+        "space_group_used": {
+          "equals": "Pm-3m"
+        },
+        "strongest_d_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 2.0611404610069646
+        },
+        "strongest_hkl": {
+          "equals": "1 1 1"
+        },
+        "strongest_two_theta_deg": {
+          "rel_tol": 1e-9,
+          "value": 43.89086798254414
+        },
+        "wavelength_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 1.5405929
+        }
+      }
+    },
+    {
+      "id": "xrd_powder_2",
+      "inputs": {
+        "a_angstrom": 3.624,
+        "alpha_deg": 90.0,
+        "anomalous_dispersion": "brennan_cowan",
+        "b_angstrom": 3.624,
+        "background": 0.0,
+        "beta_deg": 90.0,
+        "c_angstrom": 7.406,
+        "caglioti_u_deg2": 0.004,
+        "caglioti_v_deg2": -0.002,
+        "caglioti_w_deg2": 0.008,
+        "d_merge_rel_tol": 0.00001,
+        "gamma_deg": 90.0,
+        "min_rel_intensity": 0.0001,
+        "mixing_eta": 0.5,
+        "radiation": "CuKa1",
+        "scherrer_k": 0.9,
+        "site_merge_tol": 0.0001,
+        "sites": [
+          {
+            "b_iso": 0.5,
+            "occupancy": 1.0,
+            "species": "Ni",
+            "x": 0.0,
+            "y": 0.5,
+            "z": 0.25
+          },
+          {
+            "b_iso": 0.5,
+            "occupancy": 1.0,
+            "species": "Ni",
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.5
+          },
+          {
+            "b_iso": 0.5,
+            "occupancy": 1.0,
+            "species": "Nb",
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        ],
+        "space_group": "I4/mmm",
+        "synthesize_profile": true,
+        "two_theta_max_deg": 100.0,
+        "two_theta_min_deg": 20.0,
+        "two_theta_step_deg": 0.05
+      },
+      "instrument": "xrd_powder",
+      "readings": {
+        "a_star_inv_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 0.27593818984547464
+        },
+        "all_ok": {
+          "equals": true
+        },
+        "alpha_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "b_star_inv_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 0.27593818984547464
+        },
+        "beta_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "c_star_inv_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 0.13502565487442614
+        },
+        "cell_volume_angstrom3": {
+          "rel_tol": 1e-9,
+          "value": 97.265782656
+        },
+        "d_min_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 1.0055506007767772
+        },
+        "expanded_atom_count": {
+          "rel_tol": 1e-9,
+          "value": 8
+        },
+        "first_peak_d_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 3.7030000000000003
+        },
+        "first_peak_multiplicity": {
+          "rel_tol": 1e-9,
+          "value": 2
+        },
+        "first_peak_site0_f0": {
+          "rel_tol": 1e-9,
+          "value": 24.52240167141655
+        },
+        "first_peak_two_theta_deg": {
+          "rel_tol": 1e-9,
+          "value": 24.012637806951687
+        },
+        "gamma_star_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "n_peaks": {
+          "rel_tol": 1e-9,
+          "value": 25
+        },
+        "n_raw_reflections": {
+          "rel_tol": 1e-9,
+          "value": 202
+        },
+        "n_systematic_absences": {
+          "rel_tol": 1e-9,
+          "value": 190
+        },
+        "n_warnings": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "profile_area_to_sum_I_ratio": {
+          "rel_tol": 1e-9,
+          "value": 0.9983384651556103
+        },
+        "profile_integrated_area_deg": {
+          "rel_tol": 1e-9,
+          "value": 235.50387707592077
+        },
+        "profile_max_intensity": {
+          "rel_tol": 1e-9,
+          "value": 798.1042681513143
+        },
+        "profile_n_points": {
+          "rel_tol": 1e-9,
+          "value": 1601
+        },
+        "radiation_used": {
+          "equals": "CuKa1"
+        },
+        "s_max_inv_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 0.497240019163387
+        },
+        "site0_f0_at_zero": {
+          "rel_tol": 1e-9,
+          "value": 27.987499999999997
+        },
+        "space_group_order": {
+          "rel_tol": 1e-9,
+          "value": 32
+        },
+        "space_group_used": {
+          "equals": "I4/mmm"
+        },
+        "strongest_d_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 2.107195055426231
+        },
+        "strongest_hkl": {
+          "equals": "1 1 2"
+        },
+        "strongest_two_theta_deg": {
+          "rel_tol": 1e-9,
+          "value": 42.88352916733281
+        },
+        "wavelength_angstrom": {
+          "rel_tol": 1e-9,
+          "value": 1.5405929
+        }
+      }
+    },
+    {
+      "id": "plot",
+      "inputs": {
+        "csv": "@files_5/fig1_nn1_clean.csv",
+        "logy": false,
+        "title": "Fig. 1c: D-D First Nearest Neighbor (NN1) Observed vs Randomized",
+        "x": "d_pair_nm",
+        "xlabel": "d-pair (nm)",
+        "y": "observed,randomized",
+        "ylabel": "Ion Count"
+      },
+      "instrument": "plot",
+      "readings": {
+        "observed_max": {
+          "rel_tol": 1e-9,
+          "value": 42262.0
+        },
+        "observed_min": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "points": {
+          "rel_tol": 1e-9,
+          "value": 60
+        },
+        "randomized_max": {
+          "rel_tol": 1e-9,
+          "value": 42572.0
+        },
+        "randomized_min": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "series": {
+          "rel_tol": 1e-9,
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "plot_2",
+      "inputs": {
+        "csv": "@files_5/fig3_zprofile_clean.csv",
+        "logy": false,
+        "title": "Fig. 3c: 1D Z-Profile across FCC Matrix to L12 Precipitate (D vs Background H)",
+        "x": "z_nm",
+        "xlabel": "Distance Z (nm)",
+        "y": "D_pct,H_pct",
+        "ylabel": "Concentration (at.%)"
+      },
+      "instrument": "plot",
+      "readings": {
+        "D_pct_max": {
+          "rel_tol": 1e-9,
+          "value": 0.277456647
+        },
+        "D_pct_min": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "H_pct_max": {
+          "rel_tol": 1e-9,
+          "value": 0.233426704
+        },
+        "H_pct_min": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "points": {
+          "rel_tol": 1e-9,
+          "value": 41
+        },
+        "series": {
+          "rel_tol": 1e-9,
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "plot_3",
+      "inputs": {
+        "csv": "@files_5/fig4_prox_al_clean.csv",
+        "logy": false,
+        "title": "Fig. 4j: Inconel 718 Al-Isosurface (L12) Proxigram (D vs H)",
+        "x": "d_nm",
+        "xlabel": "Distance from 4 at.% Al isosurface (nm)",
+        "y": "D_pct,H_pct",
+        "ylabel": "Concentration (at.%)"
+      },
+      "instrument": "plot",
+      "readings": {
+        "D_pct_max": {
+          "rel_tol": 1e-9,
+          "value": 1.0050251256281406
+        },
+        "D_pct_min": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "H_pct_max": {
+          "rel_tol": 1e-9,
+          "value": 2.380952380952381
+        },
+        "H_pct_min": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "points": {
+          "rel_tol": 1e-9,
+          "value": 87
+        },
+        "series": {
+          "rel_tol": 1e-9,
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "sweep_diffusion_solid",
+      "readings": {
+        "/criterion/fraction": {
+          "rel_tol": 1e-9,
+          "value": 0.5
+        },
+        "/criterion/fraction_of_all": {
+          "rel_tol": 1e-9,
+          "value": 0.5
+        },
+        "/criterion/judged": {
+          "rel_tol": 1e-9,
+          "value": 12
+        },
+        "/criterion/meeting": {
+          "rel_tol": 1e-9,
+          "value": 6
+        },
+        "/input_stats/q_kJ_per_mol/count": {
+          "rel_tol": 1e-9,
+          "value": 12
+        },
+        "/input_stats/q_kJ_per_mol/max": {
+          "rel_tol": 1e-9,
+          "value": 62.0
+        },
+        "/input_stats/q_kJ_per_mol/mean": {
+          "rel_tol": 1e-9,
+          "value": 52.0
+        },
+        "/input_stats/q_kJ_per_mol/min": {
+          "rel_tol": 1e-9,
+          "value": 42.0
+        },
+        "/input_stats/q_kJ_per_mol/p5": {
+          "rel_tol": 1e-9,
+          "value": 42.0
+        },
+        "/input_stats/q_kJ_per_mol/p50": {
+          "rel_tol": 1e-9,
+          "value": 52.0
+        },
+        "/input_stats/q_kJ_per_mol/p95": {
+          "rel_tol": 1e-9,
+          "value": 62.0
+        },
+        "/input_stats/q_kJ_per_mol/sd": {
+          "rel_tol": 1e-9,
+          "value": 7.135060680126758
+        },
+        "/input_stats/time_s/count": {
+          "rel_tol": 1e-9,
+          "value": 12
+        },
+        "/input_stats/time_s/max": {
+          "rel_tol": 1e-9,
+          "value": 10.0
+        },
+        "/input_stats/time_s/mean": {
+          "rel_tol": 1e-9,
+          "value": 6.5
+        },
+        "/input_stats/time_s/min": {
+          "rel_tol": 1e-9,
+          "value": 3.0
+        },
+        "/input_stats/time_s/p5": {
+          "rel_tol": 1e-9,
+          "value": 3.0
+        },
+        "/input_stats/time_s/p50": {
+          "rel_tol": 1e-9,
+          "value": 6.5
+        },
+        "/input_stats/time_s/p95": {
+          "rel_tol": 1e-9,
+          "value": 10.0
+        },
+        "/input_stats/time_s/sd": {
+          "rel_tol": 1e-9,
+          "value": 3.6556307750696546
+        },
+        "/stats/characteristic_depth_m/count": {
+          "rel_tol": 1e-9,
+          "value": 12
+        },
+        "/stats/characteristic_depth_m/max": {
+          "rel_tol": 1e-9,
+          "value": 9.17507847485087e-7
+        },
+        "/stats/characteristic_depth_m/mean": {
+          "rel_tol": 1e-9,
+          "value": 2.1202770804715408e-7
+        },
+        "/stats/characteristic_depth_m/min": {
+          "rel_tol": 1e-9,
+          "value": 8.8970536942106e-9
+        },
+        "/stats/characteristic_depth_m/missing": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "/stats/characteristic_depth_m/p5": {
+          "rel_tol": 1e-9,
+          "value": 1.2937722002426766e-8
+        },
+        "/stats/characteristic_depth_m/p50": {
+          "rel_tol": 1e-9,
+          "value": 9.082409625526044e-8
+        },
+        "/stats/characteristic_depth_m/p95": {
+          "rel_tol": 1e-9,
+          "value": 6.892753909838643e-7
+        },
+        "/stats/characteristic_depth_m/sd": {
+          "rel_tol": 1e-9,
+          "value": 2.7419161786532217e-7
+        },
+        "/stats/diffusivity_m2_s/count": {
+          "rel_tol": 1e-9,
+          "value": 12
+        },
+        "/stats/diffusivity_m2_s/max": {
+          "rel_tol": 1e-9,
+          "value": 2.1045516254917942e-14
+        },
+        "/stats/diffusivity_m2_s/mean": {
+          "rel_tol": 1e-9,
+          "value": 4.379680974808918e-15
+        },
+        "/stats/diffusivity_m2_s/min": {
+          "rel_tol": 1e-9,
+          "value": 6.596463703138873e-18
+        },
+        "/stats/diffusivity_m2_s/missing": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "/stats/diffusivity_m2_s/p5": {
+          "rel_tol": 1e-9,
+          "value": 6.596463703138873e-18
+        },
+        "/stats/diffusivity_m2_s/p50": {
+          "rel_tol": 1e-9,
+          "value": 5.005783271785671e-16
+        },
+        "/stats/diffusivity_m2_s/p95": {
+          "rel_tol": 1e-9,
+          "value": 2.1045516254917942e-14
+        },
+        "/stats/diffusivity_m2_s/sd": {
+          "rel_tol": 1e-9,
+          "value": 7.932903289095281e-15
+        },
+        "/stats/slab_centre_c/count": {
+          "rel_tol": 1e-9,
+          "value": 12
+        },
+        "/stats/slab_centre_c/max": {
+          "rel_tol": 1e-9,
+          "value": 1.4399999999999946
+        },
+        "/stats/slab_centre_c/mean": {
+          "rel_tol": 1e-9,
+          "value": 0.6027317272909712
+        },
+        "/stats/slab_centre_c/min": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "/stats/slab_centre_c/missing": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "/stats/slab_centre_c/p5": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "/stats/slab_centre_c/p50": {
+          "rel_tol": 1e-9,
+          "value": 0.2550119038130302
+        },
+        "/stats/slab_centre_c/p95": {
+          "rel_tol": 1e-9,
+          "value": 1.4399787393723522
+        },
+        "/stats/slab_centre_c/sd": {
+          "rel_tol": 1e-9,
+          "value": 0.6682433847779004
+        },
+        "/stats/slab_mean_c/count": {
+          "rel_tol": 1e-9,
+          "value": 12
+        },
+        "/stats/slab_mean_c/max": {
+          "rel_tol": 1e-9,
+          "value": 1.2954347994660853
+        },
+        "/stats/slab_mean_c/mean": {
+          "rel_tol": 1e-9,
+          "value": 0.45634459364135355
+        },
+        "/stats/slab_mean_c/min": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "/stats/slab_mean_c/missing": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "/stats/slab_mean_c/p5": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "/stats/slab_mean_c/p50": {
+          "rel_tol": 1e-9,
+          "value": 0.16234572003559983
+        },
+        "/stats/slab_mean_c/p95": {
+          "rel_tol": 1e-9,
+          "value": 1.2297793539281525
+        },
+        "/stats/slab_mean_c/sd": {
+          "rel_tol": 1e-9,
+          "value": 0.530868914299287
+        },
+        "/stats/slab_time_to_fraction_s/count": {
+          "rel_tol": 1e-9,
+          "value": 12
+        },
+        "/stats/slab_time_to_fraction_s/max": {
+          "rel_tol": 1e-9,
+          "value": 675.0920167343974
+        },
+        "/stats/slab_time_to_fraction_s/mean": {
+          "rel_tol": 1e-9,
+          "value": 140.49014650548668
+        },
+        "/stats/slab_time_to_fraction_s/min": {
+          "rel_tol": 1e-9,
+          "value": 0.21159946521276896
+        },
+        "/stats/slab_time_to_fraction_s/missing": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "/stats/slab_time_to_fraction_s/p5": {
+          "rel_tol": 1e-9,
+          "value": 0.21159946521276896
+        },
+        "/stats/slab_time_to_fraction_s/p50": {
+          "rel_tol": 1e-9,
+          "value": 16.05740758911244
+        },
+        "/stats/slab_time_to_fraction_s/p95": {
+          "rel_tol": 1e-9,
+          "value": 675.0920167343974
+        },
+        "/stats/slab_time_to_fraction_s/sd": {
+          "rel_tol": 1e-9,
+          "value": 254.46938982752687
+        },
+        "completed": {
+          "rel_tol": 1e-9,
+          "value": 12
+        },
+        "failed": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "members": {
+          "rel_tol": 1e-9,
+          "value": 12
+        }
+      },
+      "sweep": {
+        "base": {
+          "c_initial": 1.44,
+          "c_surface": 0.0,
+          "c_target": null,
+          "d0_m2_s": 4.8e-7,
+          "d_at_t1_m2_s": null,
+          "d_at_t2_m2_s": null,
+          "depth_max_m": null,
+          "film_buried": false,
+          "film_dose": 1e-6,
+          "points": 201,
+          "probe_depth_m": 5e-8,
+          "q_kJ_per_mol": 148,
+          "residual_fraction": 0.01,
+          "segregation_wavelength_m": null,
+          "slab_target_fraction": 0.99,
+          "slab_thickness_m": 1e-7,
+          "source": "slab",
+          "temperature2_K": null,
+          "temperature_K": 298.15,
+          "time_s": 3600
+        },
+        "collect": [
+          "diffusivity_m2_s",
+          "characteristic_depth_m",
+          "slab_mean_c",
+          "slab_centre_c",
+          "slab_time_to_fraction_s"
+        ],
+        "count": 1,
+        "grid": {
+          "q_kJ_per_mol": [
+            42,
+            46,
+            50,
+            54,
+            58,
+            62
+          ],
+          "time_s": [
+            3,
+            10
+          ]
+        },
+        "instrument": "diffusion_solid",
+        "random": {},
+        "seed": 0,
+        "within": [
+          {
+            "max": 1.44,
+            "min": 0.144,
+            "path": "slab_mean_c"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sweep_resolving_power",
+      "readings": {
+        "/criterion/fraction": {
+          "rel_tol": 1e-9,
+          "value": 0.2222222222222222
+        },
+        "/criterion/fraction_of_all": {
+          "rel_tol": 1e-9,
+          "value": 0.2222222222222222
+        },
+        "/criterion/judged": {
+          "rel_tol": 1e-9,
+          "value": 9
+        },
+        "/criterion/meeting": {
+          "rel_tol": 1e-9,
+          "value": 2
+        },
+        "/input_stats/resolving_power/count": {
+          "rel_tol": 1e-9,
+          "value": 9
+        },
+        "/input_stats/resolving_power/max": {
+          "rel_tol": 1e-9,
+          "value": 3000.0
+        },
+        "/input_stats/resolving_power/mean": {
+          "rel_tol": 1e-9,
+          "value": 1359.0222222222224
+        },
+        "/input_stats/resolving_power/min": {
+          "rel_tol": 1e-9,
+          "value": 27.2
+        },
+        "/input_stats/resolving_power/p5": {
+          "rel_tol": 1e-9,
+          "value": 96.32000000000001
+        },
+        "/input_stats/resolving_power/p50": {
+          "rel_tol": 1e-9,
+          "value": 1300.0
+        },
+        "/input_stats/resolving_power/p95": {
+          "rel_tol": 1e-9,
+          "value": 2881.6
+        },
+        "/input_stats/resolving_power/sd": {
+          "rel_tol": 1e-9,
+          "value": 1055.9286928786642
+        },
+        "/stats/resolving_power_margin/count": {
+          "rel_tol": 1e-9,
+          "value": 9
+        },
+        "/stats/resolving_power_margin/max": {
+          "rel_tol": 1e-9,
+          "value": 1.1096954927526694
+        },
+        "/stats/resolving_power_margin/mean": {
+          "rel_tol": 1e-9,
+          "value": 0.5027002781835723
+        },
+        "/stats/resolving_power_margin/min": {
+          "rel_tol": 1e-9,
+          "value": 0.01006123913429087
+        },
+        "/stats/resolving_power_margin/missing": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "/stats/resolving_power_margin/p5": {
+          "rel_tol": 1e-9,
+          "value": 0.03562862328731238
+        },
+        "/stats/resolving_power_margin/p50": {
+          "rel_tol": 1e-9,
+          "value": 0.4808680468594901
+        },
+        "/stats/resolving_power_margin/p95": {
+          "rel_tol": 1e-9,
+          "value": 1.0658995106386975
+        },
+        "/stats/resolving_power_margin/sd": {
+          "rel_tol": 1e-9,
+          "value": 0.3905864370518905
+        },
+        "/stats/separation_in_fwhm/count": {
+          "rel_tol": 1e-9,
+          "value": 9
+        },
+        "/stats/separation_in_fwhm/max": {
+          "rel_tol": 1e-9,
+          "value": 2.306973419168796
+        },
+        "/stats/separation_in_fwhm/mean": {
+          "rel_tol": 1e-9,
+          "value": 1.0450760475754584
+        },
+        "/stats/separation_in_fwhm/min": {
+          "rel_tol": 1e-9,
+          "value": 0.020916559000463752
+        },
+        "/stats/separation_in_fwhm/missing": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "/stats/separation_in_fwhm/p5": {
+          "rel_tol": 1e-9,
+          "value": 0.07406922657811282
+        },
+        "/stats/separation_in_fwhm/p50": {
+          "rel_tol": 1e-9,
+          "value": 0.9996884816398116
+        },
+        "/stats/separation_in_fwhm/p95": {
+          "rel_tol": 1e-9,
+          "value": 2.2159248682256005
+        },
+        "/stats/separation_in_fwhm/sd": {
+          "rel_tol": 1e-9,
+          "value": 0.8119998090029098
+        },
+        "/stats/valley_percent_of_maximum/count": {
+          "rel_tol": 1e-9,
+          "value": 9
+        },
+        "/stats/valley_percent_of_maximum/max": {
+          "rel_tol": 1e-9,
+          "value": 100.0
+        },
+        "/stats/valley_percent_of_maximum/mean": {
+          "rel_tol": 1e-9,
+          "value": 69.31841937284122
+        },
+        "/stats/valley_percent_of_maximum/min": {
+          "rel_tol": 1e-9,
+          "value": 4.999310972157542
+        },
+        "/stats/valley_percent_of_maximum/missing": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "/stats/valley_percent_of_maximum/p5": {
+          "rel_tol": 1e-9,
+          "value": 6.9946383794594
+        },
+        "/stats/valley_percent_of_maximum/p50": {
+          "rel_tol": 1e-9,
+          "value": 92.74587366845344
+        },
+        "/stats/valley_percent_of_maximum/p95": {
+          "rel_tol": 1e-9,
+          "value": 100.0
+        },
+        "/stats/valley_percent_of_maximum/sd": {
+          "rel_tol": 1e-9,
+          "value": 40.26515463699286
+        },
+        "completed": {
+          "rel_tol": 1e-9,
+          "value": 9
+        },
+        "failed": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "members": {
+          "rel_tol": 1e-9,
+          "value": 9
+        }
+      },
+      "sweep": {
+        "base": {
+          "accel_voltage_V": 20000,
+          "analyser": "constant",
+          "baseline": 0,
+          "charge": 0,
+          "criterion": "valley_10pct",
+          "flight_length_m": 1.0,
+          "mode": "separate",
+          "mz_a": 2.013553,
+          "mz_b": 2.015102,
+          "reference_mz": 2.014,
+          "shape": "gaussian",
+          "time_spread_ns": 1.0
+        },
+        "collect": [
+          "separation_in_fwhm",
+          "valley_percent_of_maximum",
+          "resolving_power_margin"
+        ],
+        "count": 1,
+        "grid": {
+          "resolving_power": [
+            27.2,
+            200,
+            500,
+            1000,
+            1300,
+            1500,
+            2000,
+            2704,
+            3000
+          ]
+        },
+        "instrument": "resolving_power",
+        "random": {},
+        "seed": 0,
+        "within": [
+          {
+            "max": 10.0,
+            "min": 0.0,
+            "path": "valley_percent_of_maximum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "hypothesis_test_14",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "mu0": 0.0,
+        "table": [
+          [
+            22,
+            22968
+          ],
+          [
+            13,
+            32565
+          ]
+        ],
+        "test": "chi2_independence",
+        "yates": true
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "cramers_v": {
+          "rel_tol": 1e-9,
+          "value": 0.010223329494041093
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 3.8414588206941174
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "distribution": {
+          "equals": "chi2"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 0.010223329494041093
+        },
+        "effect_size_name": {
+          "equals": "Cramer's V"
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 55568.0
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 0.9840444944747586
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 0.01595550552524133
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 0.01595550552524133
+        },
+        "phi": {
+          "rel_tol": 1e-9,
+          "value": 0.010223329494041093
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 5.807770979561217
+        },
+        "test": {
+          "equals": "chi2_independence"
+        },
+        "yates_applied": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "id": "hypothesis_test_15",
+      "inputs": {
+        "alpha": 0.05,
+        "alternative": "two_sided",
+        "confidence": 0.95,
+        "ddof": 0,
+        "distribution": "t",
+        "mu0": 0.0,
+        "table": [
+          [
+            13,
+            32565
+          ],
+          [
+            198,
+            1374940
+          ]
+        ],
+        "test": "chi2_independence",
+        "yates": true
+      },
+      "instrument": "hypothesis_test",
+      "readings": {
+        "alpha": {
+          "rel_tol": 1e-9,
+          "value": 0.05
+        },
+        "alternative": {
+          "equals": "greater"
+        },
+        "confidence": {
+          "rel_tol": 1e-9,
+          "value": 0.95
+        },
+        "cramers_v": {
+          "rel_tol": 1e-9,
+          "value": 0.002939640207699512
+        },
+        "critical_value": {
+          "rel_tol": 1e-9,
+          "value": 3.8414588206941174
+        },
+        "df": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "distribution": {
+          "equals": "chi2"
+        },
+        "effect_size": {
+          "rel_tol": 1e-9,
+          "value": 0.002939640207699512
+        },
+        "effect_size_name": {
+          "equals": "Cramer's V"
+        },
+        "n_total": {
+          "rel_tol": 1e-9,
+          "value": 1407716.0
+        },
+        "null_retained": {
+          "equals": false
+        },
+        "p_lower": {
+          "rel_tol": 1e-9,
+          "value": 0.9995129896606003
+        },
+        "p_upper": {
+          "rel_tol": 1e-9,
+          "value": 0.0004870103393996885
+        },
+        "p_value": {
+          "rel_tol": 1e-9,
+          "value": 0.0004870103393996885
+        },
+        "phi": {
+          "rel_tol": 1e-9,
+          "value": 0.002939640207699512
+        },
+        "reject_null": {
+          "equals": true
+        },
+        "statistic": {
+          "rel_tol": 1e-9,
+          "value": 12.164756065806465
+        },
+        "test": {
+          "equals": "chi2_independence"
+        },
+        "yates_applied": {
+          "equals": true
+        }
+      }
+    }
+  ]
+}

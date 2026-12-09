@@ -452,7 +452,7 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
 
 /// The part of a record worth reading: no hashes except where they identify outputs.
 pub fn summary(rec: &Value) -> Value {
-    let mut s = json!({"run": rec["id"], "kind": rec["kind"], "instrument": rec["instrument"], "status": rec["status"]});
+    let mut s = json!({"id": rec["id"], "run": rec["id"], "kind": rec["kind"], "instrument": rec["instrument"], "status": rec["status"]});
     for k in ["study", "inputs", "values", "duration_s", "error", "errors", "hint", "stderr_tail", "parent"] {
         if !rec[k].is_null() {
             s[k] = rec[k].clone();

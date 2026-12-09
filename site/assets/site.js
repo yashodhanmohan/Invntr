@@ -195,4 +195,74 @@
   } else {
     document.querySelectorAll(".reveal").forEach(function (el) { el.classList.add("in"); });
   }
+
+  // Papers: interactive receipt drawer backed by embedded journaled JSON.
+  var rDataEl = document.getElementById("paper-receipts");
+  var rDrawer = document.getElementById("rdrawer");
+  var rBack = document.getElementById("rdrawer-backdrop");
+  if (rDataEl && rDrawer && rBack) {
+    var receipts = {};
+    try { receipts = JSON.parse(rDataEl.textContent); } catch (e) {}
+    var activeChip = null;
+    var rdId = document.getElementById("rd-id");
+    var rdVerdict = document.getElementById("rd-verdict");
+    var rdTitle = document.getElementById("rd-title");
+    var rdTake = document.getElementById("rd-takeaway");
+    var rdMeta = document.getElementById("rd-meta");
+    var rdFilesWrap = document.getElementById("rd-files-wrap");
+    var rdFiles = document.getElementById("rd-files");
+    var rdInputs = document.getElementById("rd-inputs");
+    var rdValues = document.getElementById("rd-values");
+    var rdClose = document.getElementById("rd-close");
+
+    function closeDrawer() {
+      rDrawer.hidden = true;
+      rBack.hidden = true;
+      if (activeChip) { activeChip.setAttribute("aria-expanded", "false"); activeChip.focus(); activeChip = null; }
+    }
+    function openReceipt(rid, trigger) {
+      var r = receipts[rid];
+      if (!r) return;
+      if (activeChip) activeChip.setAttribute("aria-expanded", "false");
+      activeChip = trigger;
+      if (activeChip) activeChip.setAttribute("aria-expanded", "true");
+      rdId.textContent = r.id;
+      rdVerdict.textContent = r.verdict;
+      rdVerdict.className = "rd-verdict" + (r.verdict === "DISCREPANCY" ? " is-disc" : (r.verdict === "CAVEAT" ? " is-cav" : ""));
+      rdTitle.textContent = r.title;
+      rdTake.textContent = r.takeaway;
+
+      var metaRows = [
+        ["Instrument", r.instrument + (r.version ? " v" + r.version : "")],
+        ["Sandbox", r.sandbox || "kernel"],
+        ["Duration", r.duration_s != null ? Math.round(r.duration_s * 1000) + " ms" : "instant"],
+        ["Output SHA-256", r.output_hash ? r.output_hash.slice(0, 16) + "…" : "—"]
+      ];
+      if (r.instrument_hash) metaRows.push(["Instrument SHA-256", r.instrument_hash.slice(0, 16) + "…"]);
+      rdMeta.innerHTML = metaRows.map(function (kv) {
+        return "<div><dt>" + kv[0] + "</dt><dd>" + kv[1] + "</dd></div>";
+      }).join("");
+
+      var fileKeys = r.files ? Object.keys(r.files) : [];
+      if (fileKeys.length) {
+        rdFilesWrap.hidden = false;
+        rdFiles.textContent = fileKeys.map(function (k) { return k + "  " + r.files[k]; }).join("\n");
+      } else {
+        rdFilesWrap.hidden = true;
+      }
+      rdInputs.textContent = JSON.stringify(r.inputs || {}, null, 2);
+      rdValues.textContent = JSON.stringify(r.values || {}, null, 2);
+
+      rBack.hidden = false;
+      rDrawer.hidden = false;
+      rdClose.focus();
+    }
+    document.querySelectorAll(".rchip[data-receipt]").forEach(function (ch) {
+      ch.setAttribute("aria-expanded", "false");
+      ch.addEventListener("click", function () { openReceipt(ch.getAttribute("data-receipt"), ch); });
+    });
+    rdClose.addEventListener("click", closeDrawer);
+    rBack.addEventListener("click", closeDrawer);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !rDrawer.hidden) closeDrawer(); });
+  }
 })();

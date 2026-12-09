@@ -299,7 +299,14 @@ pub fn describe(m: &Value) -> Value {
                 .map(|(k, v)| {
                     let ty = v["type"].clone();
                     let ty = if ty.is_null() && v.get("enum").is_some() { json!("enum") } else { ty };
-                    json!({"name": k, "type": ty, "unit": v["unit"], "default": v["default"], "enum": v["enum"], "description": v["description"]})
+                    let mut rec = json!({"name": k, "type": ty, "unit": v["unit"], "default": v["default"], "enum": v["enum"], "description": v["description"]});
+                    if let Some(items) = v.get("items") {
+                        rec["items"] = items.clone();
+                    }
+                    if let Some(nested) = v.get("properties") {
+                        rec["properties"] = nested.clone();
+                    }
+                    rec
                 })
                 .collect()
         })
@@ -454,9 +461,16 @@ mod tests {
 
     #[test]
     fn describe_has_the_search_record_shape() {
-        let d = describe(&good());
+        let mut m = good();
+        m["inputs"]["properties"]["sites"] = json!({
+            "type": "array",
+            "items": {"type": "object", "properties": {"species": {"type": "string"}}}
+        });
+        let d = describe(&m);
         assert_eq!(d["runtime"], "python");
         assert_eq!(d["inputs"][0]["unit"], "m");
+        let sites = d["inputs"].as_array().unwrap().iter().find(|i| i["name"] == "sites").unwrap();
+        assert_eq!(sites["items"]["properties"]["species"]["type"], "string");
         assert_eq!(d["selftests"][0]["checks"][0], "period");
     }
 

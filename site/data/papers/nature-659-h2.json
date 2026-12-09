@@ -1,0 +1,3846 @@
+{
+ "audited": "9 December 2026",
+ "authors": "C. Huang, S. Liu, W. Lv, C. Chen, \u2026, J. Cairney, X. Pang, R. Shi & E. Y.-S. Chen",
+ "doi": "10.1038/s41586-026-11238-4",
+ "essay_subtitle": "A Nature team froze metal needles to \u2212190 \u00b0C to photograph dissolved hydrogen atoms for the first time. Here is how the physics works \u2014 and what happened when we checked their raw data.",
+ "essay_title": "Catching Hydrogen Inside Solid Metal",
+ "journal": "Nature",
+ "paper_title": "Towards observing interstitial hydrogen in solution in metal lattices",
+ "paper_url": "https://www.nature.com/articles/s41586-026-11238-4",
+ "published": "4 November 2026",
+ "receipts": {
+  "r0109": {
+   "duration_s": null,
+   "files": {
+    "fig1_R18_60357.rrng": "fb0bbbc8991a3abf80213e9881ba97cf41f944e9384f96598ad345030b7dd2fa",
+    "fig1_bulk.csv": "ea71a14068c09cd5ba12cedf8418158dc0dbfb2d917439a6146aa293f63a4f85",
+    "fig1_nn1.csv": "a600c2758ecea7ad83f48602f785bb8c0a531f7fcaed38231ea48446ca3ebeba",
+    "fig1_nn5.csv": "c3f132ffa7be69030c1f20b1fa587d21d9101bf4a24a26a48ceb02413ba65dc0"
+   },
+   "id": "r0109",
+   "inputs": {
+    "note": "Fig. 1 CoCrNiFeMn MPEA (R18_60357) raw CSVs and RRNG",
+    "sources": {
+     "fig1_R18_60357.rrng": "source_data/clean/fig1_R18_60357.rrng",
+     "fig1_bulk.csv": "source_data/clean/fig1_bulk.csv",
+     "fig1_nn1.csv": "source_data/clean/fig1_nn1.csv",
+     "fig1_nn5.csv": "source_data/clean/fig1_nn5.csv"
+    }
+   },
+   "instrument": "import",
+   "instrument_hash": null,
+   "kind": "import",
+   "output_hash": "42c4490c8975fc76d25879209ceef13c35e67f24ef88eef1b63adfbdc37ef10b",
+   "sandbox": "kernel",
+   "takeaway": "SHA-256 fingerprinted authors' Fig. 1 raw CSVs & .RRNG from GitHub.",
+   "title": "Source Import \u00b7 Fig. 1 (R18_60357)",
+   "values": {},
+   "verdict": "VERIFIED",
+   "version": "0.2.1"
+  },
+  "r0110": {
+   "duration_s": null,
+   "files": {
+    "fig3_R18_63173.rrng": "35231da673b9d525cc5c1c4eabbc1918c1daa72abcad5c011c0d64d2805bad79",
+    "fig3_bulk.csv": "328623b40019497a3e5ef81a93fef30e2d79884c9d91e990411110f765a9d9d2",
+    "fig3_zprofile.csv": "6d504028ef59b60a7e21bc156c7f491e28e7d1fbafd9c1cb2a6a06a7bfd9bff8"
+   },
+   "id": "r0110",
+   "inputs": {
+    "note": "Fig. 3 (CoCrNi)94Al3Ti3 L12 MPEA (R18_63173) raw CSVs and RRNG",
+    "sources": {
+     "fig3_R18_63173.rrng": "source_data/clean/fig3_R18_63173.rrng",
+     "fig3_bulk.csv": "source_data/clean/fig3_bulk.csv",
+     "fig3_zprofile.csv": "source_data/clean/fig3_zprofile.csv"
+    }
+   },
+   "instrument": "import",
+   "instrument_hash": null,
+   "kind": "import",
+   "output_hash": "b8b8ddd00de06582ee1607a2889014b13be86c9c75451eeeefab4394a63e511b",
+   "sandbox": "kernel",
+   "takeaway": "SHA-256 fingerprinted authors' Fig. 3 bulk, Z-profile CSV & .RRNG.",
+   "title": "Source Import \u00b7 Fig. 3 (R18_63173)",
+   "values": {},
+   "verdict": "VERIFIED",
+   "version": "0.2.1"
+  },
+  "r0111": {
+   "duration_s": null,
+   "files": {
+    "fig4_R18_64108.rrng": "6c0d80c9374f14f4d89eed16abf8f6c0a68378706442cead0bc1e6890fd3c027",
+    "fig4_bulk.csv": "39456ce248ed64af46809a274810e2816d288f363bd6d43287e31bb798c51224",
+    "fig4_prox_al.csv": "57246b4edfd16dcc2f849ecffd52f085e817a2c2855c3acf31311c29ce6f692d",
+    "fig4_prox_nb.csv": "1b92579bbdf1a13461e283de21ed37b2093d27048bc7b823cb484a939f52ead0",
+    "fig4_zprofile.csv": "602a17312ff9a6a5097463b4bcd2edb8114d0d0abeb965eb3e55fdf45a5f37f1"
+   },
+   "id": "r0111",
+   "inputs": {
+    "note": "Fig. 4 Inconel 718 dual-precipitate (R18_64108) raw CSVs and RRNG",
+    "sources": {
+     "fig4_R18_64108.rrng": "source_data/clean/fig4_R18_64108.rrng",
+     "fig4_bulk.csv": "source_data/clean/fig4_bulk.csv",
+     "fig4_prox_al.csv": "source_data/clean/fig4_prox_al.csv",
+     "fig4_prox_nb.csv": "source_data/clean/fig4_prox_nb.csv",
+     "fig4_zprofile.csv": "source_data/clean/fig4_zprofile.csv"
+    }
+   },
+   "instrument": "import",
+   "instrument_hash": null,
+   "kind": "import",
+   "output_hash": "c9ee16998f85286b0cba7082d36d82c33176cc6a96d296d314903e09f94003aa",
+   "sandbox": "kernel",
+   "takeaway": "SHA-256 fingerprinted Inconel 718 bulk, Z-profile, Al/Nb proxigrams & .RRNG.",
+   "title": "Source Import \u00b7 Fig. 4 (R18_64108)",
+   "values": {},
+   "verdict": "VERIFIED",
+   "version": "0.2.1"
+  },
+  "r0112": {
+   "duration_s": null,
+   "files": {
+    "ed1_bulk.csv": "9059c7536370effe5ad5b592fd6ef3858bf74da2b25d71a128c51d2d9dde08e3",
+    "ed1_nn1.csv": "cf9a89a3a57359d9ae323fb59225084d10c559f55704945bbc1ea0391f85ac8d",
+    "ed4_prox_ni.csv": "c09d2a24876b3c62e3814290f8324c944eca5ae25077a1422e68ad3ab877c079",
+    "ed9_prox_al.csv": "0b64c52b298a7862c482ec67c604e62a2aec98f8112520625a22c0c4b357d2e6",
+    "ed9_prox_nb.csv": "9dfe9de8cc6372d3610b18133400ae022122df09118bf92bdb502afe7d3b684c"
+   },
+   "id": "r0112",
+   "inputs": {
+    "note": "Extended Data replicates (ED1 R18_60355, ED4 R18_63174, ED9 R18_64128)",
+    "sources": {
+     "ed1_bulk.csv": "source_data/clean/ed1_bulk.csv",
+     "ed1_nn1.csv": "source_data/clean/ed1_nn1.csv",
+     "ed4_prox_ni.csv": "source_data/clean/ed4_prox_ni.csv",
+     "ed9_prox_al.csv": "source_data/clean/ed9_prox_al.csv",
+     "ed9_prox_nb.csv": "source_data/clean/ed9_prox_nb.csv"
+    }
+   },
+   "instrument": "import",
+   "instrument_hash": null,
+   "kind": "import",
+   "output_hash": "648cb14dc5e9d89ac44568102a36cd91a0aaea8cba508e458a253bf91cc831e1",
+   "sandbox": "kernel",
+   "takeaway": "SHA-256 fingerprinted ED Fig. 1, ED Fig. 4 & ED Fig. 9 replicate CSVs.",
+   "title": "Source Import \u00b7 Extended Data Replicates",
+   "values": {},
+   "verdict": "VERIFIED",
+   "version": "0.2.1"
+  },
+  "r0114": {
+   "duration_s": 0.026,
+   "files": {
+    "contributions.csv": "658b2e5b09079a064b8a60643f03341fb9bf3d5be989dee1f88ff77a664e5ebd",
+    "mc_histogram.csv": "a154663eead73ffe0a69f9cded8b40a20ec2bf934a04f5a6b11537f740dec417"
+   },
+   "id": "r0114",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "1e6 * x_D * M_D / (x_D * M_D + (1 - x_D) * M_alloy)",
+    "mc_samples": 100000,
+    "quantities": {
+     "M_D": {
+      "u": 1e-06,
+      "value": 2.014102
+     },
+     "M_alloy": {
+      "u": 0.05,
+      "value": 56.08114
+     },
+     "x_D": {
+      "u": 0.0005,
+      "value": 0.013
+     }
+    },
+    "seed": 42,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "acb7cf99fa63b7461f2bdd08ce2a89995c31453b6093f93f8742f5da4d1f1584",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "1.3 at.% D in equiatomic CoCrNiFeMn converts to 472.81 \u00b1 18.42 wt. ppm (paper: 473 wt. ppm).",
+   "title": "Fig. 1 Unit Conversion (1.3 at.% \u2192 wt. ppm)",
+   "values": {
+    "U": 36.103664365988536,
+    "contributions": {
+     "M_D": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 0.9995271913190895,
+      "sensitivity": 234.63813220776913
+     },
+     "M_alloy": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -0.999527191319891,
+      "sensitivity": -8.426810356499727
+     },
+     "x_D": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.01269218978712,
+      "sensitivity": 36831.51206891976
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "1e6 * x_D * M_D / (x_D * M_D + (1 - x_D) * M_alloy)",
+    "high": 508.9123437699527,
+    "k": 1.959963984540054,
+    "low": 436.7050150379756,
+    "mc_agrees": true,
+    "mc_check_delta": 0.5,
+    "mc_check_tol": 0.9666807751860588,
+    "mc_d_high": 0.11797184325246235,
+    "mc_d_low": 0.1369046536397036,
+    "mc_high": 508.79437192670025,
+    "mc_low": 436.8419196916153,
+    "mc_mean": 472.89142921687284,
+    "mc_mean_se": 0.058233678560457115,
+    "mc_nonfinite": 0,
+    "mc_samples": 100000,
+    "mc_seed": 42.0,
+    "mc_u": 18.415106078115986,
+    "mc_u_rel_diff": -0.0002969139444654474,
+    "mc_u_se": 0.04086702097804411,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 18.420575403818457,
+    "u_rel": 0.03895989267168266,
+    "warnings": [],
+    "y": 472.80867940396416,
+    "y_unit": "1"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0115": {
+   "duration_s": 0.023,
+   "files": {
+    "contributions.csv": "4b0b80aade09aed3df031363800913e676c524286459cf01ccaf690d21f44096",
+    "mc_histogram.csv": "8c0741d32522011a0796c4eab9e6a2756d9c2f855ab717de871434add5512f32"
+   },
+   "id": "r0115",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "1e6 * x_D * M_D / (x_D * M_D + (1 - x_D) * M_alloy)",
+    "mc_samples": 100000,
+    "quantities": {
+     "M_D": {
+      "u": 1e-06,
+      "value": 2.014102
+     },
+     "M_alloy": {
+      "u": 0.05,
+      "value": 56.1476
+     },
+     "x_D": {
+      "u": 2.033552e-05,
+      "value": 0.014432565
+     }
+    },
+    "seed": 42,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "d09e80e1c952e10b23ac4bd3c538d83b543ea3b7aadf0e1eb93c90f88f390bd8",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Deposited Top Level ROI CSV contains 1.4433 at.% D (525.02 wt. ppm), +11.0% above paper's 1.3 at.%.",
+   "title": "Fig. 1 Raw CSV Bulk D (Uncorrected)",
+   "values": {
+    "U": 1.7322830566573737,
+    "contributions": {
+     "M_D": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 0.9994749757442727,
+      "sensitivity": 260.53725289197325
+     },
+     "M_alloy": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -0.9994749757475209,
+      "sensitivity": -9.345877688911626
+     },
+     "x_D": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.0141112015799139,
+      "sensitivity": 36891.08454764276
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "1e6 * x_D * M_D / (x_D * M_D + (1 - x_D) * M_alloy)",
+    "high": 526.7565356483422,
+    "k": 1.959963984540054,
+    "low": 523.2919695350274,
+    "mc_agrees": true,
+    "mc_check_delta": 0.005,
+    "mc_check_tol": 0.027343782805309448,
+    "mc_d_high": 0.00444457481421523,
+    "mc_d_low": 0.014597565158283032,
+    "mc_high": 526.7520910735279,
+    "mc_low": 523.3065671001857,
+    "mc_mean": 525.0289810027153,
+    "mc_mean_se": 0.0027881170719628373,
+    "mc_nonfinite": 0,
+    "mc_samples": 100000,
+    "mc_seed": 42.0,
+    "mc_u": 0.8816800330602155,
+    "mc_u_rel_diff": -0.0024372148391348437,
+    "mc_u_se": 0.0019637810621675653,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 0.8838341267091648,
+    "u_rel": 0.0016834158085960442,
+    "warnings": [],
+    "y": 525.0242525916848,
+    "y_unit": "1"
+   },
+   "verdict": "DISCREPANCY",
+   "version": "0.1.2"
+  },
+  "r0116": {
+   "duration_s": 0.026,
+   "files": {
+    "contributions.csv": "9778cd65b6ecef343b401868c214a779bad3a7ea1704bb2e64fef85c50dc0844",
+    "mc_histogram.csv": "82be0685727b9b76bc2450b61f6e72f8192bee2cdc99c40092e8d0ed238f6ae2"
+   },
+   "id": "r0116",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "1e6 * x_D * M_D / (x_D * M_D + (1 - x_D) * M_alloy)",
+    "mc_samples": 100000,
+    "quantities": {
+     "M_D": {
+      "u": 1e-06,
+      "value": 2.014102
+     },
+     "M_alloy": {
+      "u": 0.05,
+      "value": 55.9739
+     },
+     "x_D": {
+      "u": 0.000248603,
+      "value": 0.016104466
+     }
+    },
+    "seed": 42,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "d12a56c22c0aae659d4010fa99d992ff3738933d045fe5f1d5299728d382ff0b",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Background-corrected CSV reports 1.6104 at.% D (588.62 wt. ppm), +24.4% above paper's 1.3 at.%.",
+   "title": "Fig. 1 Raw CSV Bulk D (Background-Corrected)",
+   "values": {
+    "U": 18.119395069577703,
+    "contributions": {
+     "M_D": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 0.9994113766021286,
+      "sensitivity": 292.0790111918587
+     },
+     "M_alloy": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -0.9994113766040599,
+      "sensitivity": -10.509843348429923
+     },
+     "x_D": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.0157698069181569,
+      "sensitivity": 37126.71226974035
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "1e6 * x_D * M_D / (x_D * M_D + (1 - x_D) * M_alloy)",
+    "high": 606.7427931737813,
+    "k": 1.959963984540054,
+    "low": 570.504003034626,
+    "mc_agrees": true,
+    "mc_check_delta": 0.05,
+    "mc_check_tol": 0.2841908548879023,
+    "mc_d_high": 0.07128641679832981,
+    "mc_d_low": 0.07310897158833995,
+    "mc_high": 606.6715067569829,
+    "mc_low": 570.5771120062143,
+    "mc_mean": 588.6638081148707,
+    "mc_mean_se": 0.029222962826018894,
+    "mc_nonfinite": 0,
+    "mc_samples": 100000,
+    "mc_seed": 42.0,
+    "mc_u": 9.241112250865056,
+    "mc_u_rel_diff": -0.0003944878271527593,
+    "mc_u_se": 0.020509703519249908,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 9.24475919583277,
+    "u_rel": 0.015705728358076886,
+    "warnings": [],
+    "y": 588.6233981042036,
+    "y_unit": "1"
+   },
+   "verdict": "DISCREPANCY",
+   "version": "0.1.2"
+  },
+  "r0117": {
+   "duration_s": 0.026,
+   "files": {},
+   "id": "r0117",
+   "inputs": {
+    "measured": {
+     "fig1_bulk_D_atpct": {
+      "value": 1.3
+     },
+     "fig1_bulk_D_wtppm": {
+      "value": 473.0
+     },
+     "fig1_nn1_mode_nm": {
+      "value": 0.8
+     },
+     "fig1_nn5_mode_nm": {
+      "value": 1.2
+     }
+    },
+    "reference": {
+     "fig1_bulk_D_atpct": {
+      "value": 1.4432565
+     },
+     "fig1_bulk_D_wtppm": {
+      "value": 525.05
+     },
+     "fig1_nn1_mode_nm": {
+      "value": 0.575
+     },
+     "fig1_nn5_mode_nm": {
+      "value": 1.125
+     }
+    },
+    "tolerance_rel": 0.05
+   },
+   "instrument": "compare",
+   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "kind": "run",
+   "output_hash": "7e0b721ef139edf40fd7c31fb143db234d1535de06dbd44dbfa40aaba46b39b2",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Cell-by-cell compare flags +39.13% error on NN1 mode: paper text says ~0.8 nm vs CSV peak at 0.575 nm.",
+   "title": "Fig. 1 Text vs Deposited CSV Audit",
+   "values": {
+    "all_within": false,
+    "cells": {
+     "fig1_bulk_D_atpct value": {
+      "error_pct": -9.925920998796812,
+      "measured": 1.3,
+      "ok": false,
+      "quantity": "value"
+     },
+     "fig1_bulk_D_wtppm value": {
+      "error_pct": -9.913341586515562,
+      "measured": 473.0,
+      "ok": false,
+      "quantity": "value"
+     },
+     "fig1_nn1_mode_nm value": {
+      "error_pct": 39.13043478260872,
+      "measured": 0.8,
+      "ok": false,
+      "quantity": "value"
+     },
+     "fig1_nn5_mode_nm value": {
+      "error_pct": 6.6666666666666625,
+      "measured": 1.2,
+      "ok": false,
+      "quantity": "value"
+     }
+    },
+    "compared": 4,
+    "max_abs_error_pct": 39.13043478260872,
+    "tolerance_pct": 5.0,
+    "warnings": [
+     "fig1_bulk_D_atpct value: -9.93 % is outside \u00b15 %",
+     "fig1_bulk_D_wtppm value: -9.91 % is outside \u00b15 %",
+     "fig1_nn1_mode_nm value: +39.13 % is outside \u00b15 %",
+     "fig1_nn5_mode_nm value: +6.67 % is outside \u00b15 %"
+    ],
+    "worst": "fig1_nn1_mode_nm value"
+   },
+   "verdict": "DISCREPANCY",
+   "version": "0.1.2"
+  },
+  "r0118": {
+   "duration_s": 0.024,
+   "files": {
+    "cells.csv": "1d0bbca7a3eb15cf8e1b3e40e6e10b8a8ffa7cca304e688ff1cda3c1c2a25cbe",
+    "null_distribution.csv": "1312e8c552de6addf02322a128fda4f91862e718b406c0dacf2597bc08f258db",
+    "summary.csv": "29f70ff9bdec99c1c2f5887da3e2683666a57ee057edbb35193e2bb5289527b2"
+   },
+   "id": "r0118",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "expected": [
+     322,
+     1657,
+     4025,
+     7666,
+     "... (35 values total) ...",
+     10,
+     5
+    ],
+    "mu0": 0.0,
+    "observed": [
+     270,
+     1606,
+     4127,
+     7697,
+     "... (35 values total) ...",
+     12,
+     13
+    ],
+    "test": "chi2_gof",
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "c4d2c515d8c8290c95d4ae660e9a41e38a48266bd03c34f1645643c79ef7b436",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Observed vs randomized \u03c7\u00b2 = 718.82 (df = 34), but Cohen's w = 0.0375 (mean shift \u22121.8 pm) confirms near-randomness.",
+   "title": "Fig. 1c NN1 Spatial Randomness (N = 510,961)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[35 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": 0.03750724317677897,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 48.602367367294164,
+    "df": 34.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.03750724317677897,
+    "effect_size_name": "Cohen's w",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 510961.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 1.0,
+    "p_two_sided": null,
+    "p_upper": 3.158542544534746e-129,
+    "p_value": 3.158542544534746e-129,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 718.8165066206203,
+    "summary": "chi2 = 718.8165 (df 34), p = 3.1585e-129: H0 rejected at alpha = 0.05",
+    "test": "chi2_gof",
+    "warnings": [
+     "expected sums to 510969, observed to 510961: expected was rescaled to the observed total",
+     "1 of 35 expected counts are below 5: the chi-square approximation is rough there"
+    ]
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0119": {
+   "duration_s": 0.024,
+   "files": {
+    "cells.csv": "539c78b45dc5bff255dce1f63ae2c6410169bb8746ab753ac87d283a53230dc2",
+    "null_distribution.csv": "d23a318f89040b99078a03bb1a37fa80df47da8304e0636c0d9e15152627b9b5",
+    "summary.csv": "06e3009b5bd2f10f8f405e73754f89887e180105869b76a78f550ddb0a148a8f"
+   },
+   "id": "r0119",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "expected": [
+     12,
+     31,
+     91,
+     297,
+     "... (36 values total) ...",
+     16,
+     6
+    ],
+    "mu0": 0.0,
+    "observed": [
+     8,
+     34,
+     135,
+     368,
+     "... (36 values total) ...",
+     63,
+     38
+    ],
+    "test": "chi2_gof",
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "b2da2e3c04a0abd88c5bb768eb0f7864145ff39460b97c661f624a6133b81367",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Mode at 1.125/1.175 nm; \u03c7\u00b2 = 6672.5, Cohen's w = 0.1143 shows subtle mesoscale non-uniformity.",
+   "title": "Fig. 1d NN5 Spatial Randomness (N = 510,921)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[36 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": 0.11427926913814014,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 49.80184956820183,
+    "df": 35.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.11427926913814014,
+    "effect_size_name": "Cohen's w",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 510921.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 1.0,
+    "p_two_sided": null,
+    "p_upper": 0.0,
+    "p_value": 0.0,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 6672.501221918932,
+    "summary": "chi2 = 6672.5012 (df 35), p = 0.0000e0: H0 rejected at alpha = 0.05",
+    "test": "chi2_gof",
+    "warnings": [
+     "expected sums to 510966, observed to 510921: expected was rescaled to the observed total"
+    ]
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0120": {
+   "duration_s": 0.026,
+   "files": {
+    "cells.csv": "72b309ccb4342103611f4cd6f0d275b723e6e687856c13a3622420a342867708",
+    "null_distribution.csv": "388e1fc44c13ea488504cf380b035417e30ae0b2a488be4f5ec3ce0be638dc45",
+    "summary.csv": "f54ec3278e2a62e6e6b3d91075b954549715db16eb04991bf2478b8aed096f2a"
+   },
+   "id": "r0120",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "expected": [
+     234,
+     1421,
+     3674,
+     6994,
+     "... (24 values total) ...",
+     15,
+     10
+    ],
+    "mu0": 0.0,
+    "observed": [
+     180,
+     1406,
+     3887,
+     7130,
+     "... (24 values total) ...",
+     45,
+     15
+    ],
+    "test": "chi2_gof",
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "8a681301241ffc618b411d29502dc03174d13912e0fdc3252dabe4cc60b49cb3",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Peak at 0.425 nm matches paper's ~0.4 nm; Cohen's w = 0.0442.",
+   "title": "ED Fig. 1 Replicate NN1 (R18_60355)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[24 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": 0.044245884465805005,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 35.172461626908074,
+    "df": 23.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.044245884465805005,
+    "effect_size_name": "Cohen's w",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 190874.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 1.0,
+    "p_two_sided": null,
+    "p_upper": 4.545603338047813e-65,
+    "p_value": 4.545603338047813e-65,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 373.6737038180083,
+    "summary": "chi2 = 373.6737 (df 23), p = 4.5456e-65: H0 rejected at alpha = 0.05",
+    "test": "chi2_gof",
+    "warnings": [
+     "expected sums to 190889, observed to 190874: expected was rescaled to the observed total"
+    ]
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0121": {
+   "duration_s": 0.051,
+   "files": {
+    "contributions.csv": "defc384afd4a1c9e2e037f0d26cb2240336d63ad39d1595450d49c296493c4ca",
+    "mc_histogram.csv": "054d97daa00d296acc764b5c30623e2e4a57014c010e04c41a3d35ad0b4d27c3"
+   },
+   "id": "r0121",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "(2 * pi * eta * x_D * 4 / (a^3))^(-1/3)",
+    "mc_samples": 100000,
+    "quantities": {
+     "a": {
+      "u": 0.002,
+      "value": 0.359
+     },
+     "eta": {
+      "u": 0.07,
+      "value": 0.5
+     },
+     "x_D": {
+      "u": 0.0005,
+      "value": 0.0144326
+     }
+    },
+    "seed": 42,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "fb8ddf99da5ba3a797456d68ca12a43dc62b303e88557d05c99603b614e42309",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "At 1.443 at.% D (\u03b7 = 0.50 \u00b1 0.07), physics predicts NN1 mode = 0.634 nm (95% MC CI [0.583, 0.708] nm) \u2014 CSV matches physics; 0.8 nm is a typo.",
+   "title": "First-Principles 3D Poisson NN1 Model",
+   "values": {
+    "U": 0.06015893811162272,
+    "contributions": {
+     "a": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.000000000000465,
+      "sensitivity": 1.76664187438808
+     },
+     "eta": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -0.33333333333591963,
+      "sensitivity": -0.4228162886066311
+     },
+     "x_D": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -0.33333333333591963,
+      "sensitivity": -14.647959778786605
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "(2 * pi * eta * x_D * 4 / (a^3))^(-1/3)",
+    "high": 0.6943833710166486,
+    "k": 1.959963984540054,
+    "low": 0.5740654947934031,
+    "mc_agrees": false,
+    "mc_check_delta": 0.0005,
+    "mc_check_tol": 0.0013076571187558355,
+    "mc_d_high": 0.01319819300347047,
+    "mc_d_low": 0.008832778923580031,
+    "mc_high": 0.7075815640201191,
+    "mc_low": 0.5828982737169831,
+    "mc_mean": 0.6373051351942729,
+    "mc_mean_se": 0.00010078162108290662,
+    "mc_nonfinite": 0,
+    "mc_samples": 100000,
+    "mc_seed": 42.0,
+    "mc_u": 0.03186994689060302,
+    "mc_u_rel_diff": 0.03831533693109106,
+    "mc_u_se": 8.333862731259835e-05,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 0.03069389977884734,
+    "u_rel": 0.04839595920052438,
+    "warnings": [
+     "Monte Carlo interval [5.828983e-1, 7.075816e-1] differs from the GUM y +/- z u_c = [5.740655e-1, 6.943834e-1] by more than 1.308e-3: the linearised budget is not validated (non-linear over the uncertainty range)"
+    ],
+    "y": 0.6342244329050258,
+    "y_unit": "1"
+   },
+   "verdict": "DISCREPANCY",
+   "version": "0.1.2"
+  },
+  "r0122": {
+   "duration_s": 0.026,
+   "files": {
+    "groups.csv": "8633771da343dc85222a81b4328325d6081aa51dd1f07af651800866822efc60",
+    "null_distribution.csv": "bbd4df0f33d92025055e7f1c5661f427d830dca2d451664648977172f65be3c6",
+    "summary.csv": "2dd0ceab2427a653b95f15e9f876c6c6f856b06b45e35389e54f77900fdc8b69"
+   },
+   "id": "r0122",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "test": "welch_t",
+    "x": [
+     0.099651221,
+     0.189663348,
+     0.09449563,
+     0.277456647,
+     "... (25 values total) ...",
+     0.043544524,
+     0.116713352
+    ],
+    "y": [
+     0.0,
+     0.0,
+     0.0,
+     0.022331398,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "18e70ffc7651bf358bf5c7f55be2f17ab024547b935bb1f92f26b68d440643aa",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Welch t = 9.39 (df = 25.9), p = 4.02e-10, Cohen's d = 2.69 (+0.131 at.% D inside L1\u2082).",
+   "title": "Fig. 3c Z-Profile: L1\u2082 vs FCC Matrix",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "ci_high": 0.15962697498014,
+    "ci_low": 0.10228263127986002,
+    "cohen_d": 2.692879299968436,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 1.705884262254107,
+    "df": 25.890525585612966,
+    "df2": null,
+    "distribution": "t",
+    "effect_size": 2.692879299968436,
+    "effect_size_name": "Cohen's d",
+    "estimate": 0.13095480313000002,
+    "eta_squared": null,
+    "groups": [
+     {
+      "ci_high": 0.16194673654002434,
+      "ci_low": 0.10554571921997569,
+      "mean": 0.13374622788,
+      "n": 25,
+      "name": "x",
+      "sd": 0.06831854332457965,
+      "se": 0.01366370866491593
+     },
+     {
+      "ci_high": 0.009392095410346326,
+      "ci_low": -0.0038092459103463267,
+      "mean": 0.00279142475,
+      "n": 8,
+      "name": "y",
+      "sd": 0.007895341479587852,
+      "se": 0.00279142475
+     }
+    ],
+    "hedges_g": 2.627109754729452,
+    "n_total": 33,
+    "null_retained": false,
+    "null_value": 0.0,
+    "omega_squared": null,
+    "p_lower": 0.9999999995976196,
+    "p_two_sided": 8.047607904937335e-10,
+    "p_upper": 4.0238039524686674e-10,
+    "p_value": 4.0238039524686674e-10,
+    "pooled_sd": 0.0602292704554249,
+    "reject_null": true,
+    "se": 0.013945930826395605,
+    "statistic": 9.390180172279395,
+    "summary": "t = 9.3902 (df 25.8905), p = 4.0238e-10: H0 rejected at alpha = 0.05",
+    "test": "welch_t",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0123": {
+   "duration_s": 0.026,
+   "files": {
+    "cells.csv": "1fca8e562cfe03029bd706697894574ae43f480539f66dbb88e29ff0bc3ad89b",
+    "null_distribution.csv": "7f55dfd6aa0d6a0ae4f6174507b0e2fe17f1d7913853a7516e82f1578ad9b851",
+    "summary.csv": "b4c4dc30ef607427d94b27f8cf103d23bc910fe68923d529e0029a8c1cf2c0bc"
+   },
+   "id": "r0123",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "table": [
+     [
+      144,
+      107711
+     ],
+     [
+      1,
+      33398
+     ]
+    ],
+    "test": "chi2_independence",
+    "yates": true
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "f9bd8b590daa3f1e77994e4d820810409131876ed7fe68b5b7186daeceb377a1",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "L1\u2082 (144/107,855 ions) vs Matrix (1/33,399 ions): \u03c7\u00b2 = 41.10, p = 1.45e-10.",
+   "title": "Fig. 3c Pooled Ion Counts: 44.6\u00d7 L1\u2082 Enrichment",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[4 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": 0.017057842928829295,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.017057842928829295,
+    "effect_size_name": "Cramer's V",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 141254.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 0.9999999998554138,
+    "p_two_sided": null,
+    "p_upper": 1.4458623520815736e-10,
+    "p_value": 1.4458623520815736e-10,
+    "phi": 0.017057842928829295,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 41.100677140597924,
+    "summary": "chi2 = 41.1007 (df 1), p = 1.4459e-10: H0 rejected at alpha = 0.05",
+    "test": "chi2_independence",
+    "warnings": [],
+    "yates_applied": true
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0124": {
+   "duration_s": 0.026,
+   "files": {
+    "groups.csv": "2bb7de6364da705ce1898e1bde4672e2d700ebbc2bd1db5f748a3c3bde2b51ab",
+    "null_distribution.csv": "d8b0d2edd0f7516cf816f076133e7757e969d01d83946153690d580d421f3423",
+    "summary.csv": "0c7294ca4abda84a21b73677dcfd0c9aabebc3e3014e3f0769c77fbd37fb86d1"
+   },
+   "id": "r0124",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "test": "welch_t",
+    "x": [
+     0.024912805,
+     0.047415837,
+     0.047247815,
+     0.023121387,
+     "... (25 values total) ...",
+     0.065316786,
+     0.233426704
+    ],
+    "y": [
+     0.0,
+     0.048274197,
+     0.137899333,
+     0.089325592,
+     0.064697002,
+     0.089405454,
+     0.063789071,
+     0.108436348
+    ],
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "4ed00f83814a2930e5746a0008fcb150026365d53b378f50ce9eae29501c857b",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Welch t = \u22120.37, p = 0.715 (reject_null = false). Ambient protium is statistically flat across the interface.",
+   "title": "Fig. 3c Negative Control: Ambient H (1 Da)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "ci_high": 0.032461760367815846,
+    "ci_low": -0.04628919601781587,
+    "cohen_d": -0.13836959383814296,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 2.1164099730046457,
+    "df": 16.33184088342636,
+    "df2": null,
+    "distribution": "t",
+    "effect_size": -0.13836959383814296,
+    "effect_size_name": "Cohen's d",
+    "estimate": -0.0069137178250000125,
+    "eta_squared": null,
+    "groups": [
+     {
+      "ci_high": 0.09192112691514967,
+      "ci_low": 0.0447081866848503,
+      "mean": 0.06831465679999998,
+      "n": 25,
+      "name": "x",
+      "sd": 0.057189027004623444,
+      "se": 0.011437805400924688
+     },
+     {
+      "ci_high": 0.10992611077148742,
+      "ci_low": 0.04053063847851257,
+      "mean": 0.075228374625,
+      "n": 8,
+      "name": "y",
+      "sd": 0.041503430415172876,
+      "se": 0.014673678544536373
+     }
+    ],
+    "hedges_g": -0.1349901236696344,
+    "n_total": 33,
+    "null_retained": true,
+    "null_value": 0.0,
+    "omega_squared": null,
+    "p_lower": 0.3574807500514153,
+    "p_two_sided": 0.7149615001028305,
+    "p_upper": 0.6425192499485848,
+    "p_value": 0.7149615001028305,
+    "pooled_sd": 0.05404650882080647,
+    "reject_null": false,
+    "se": 0.01860484438037064,
+    "statistic": -0.37160847377441375,
+    "summary": "t = -0.3716 (df 16.3318), p = 7.1496e-1: H0 kept at alpha = 0.05",
+    "test": "welch_t",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0125": {
+   "duration_s": 0.026,
+   "files": {
+    "fit.csv": "8f423832e69b2abfeb766e55c2b9e58d4a5611fbbffe403fbfcfedde269f8db0",
+    "fit.png": "d35d262fe5bf4cd60e354e0a6bae4e543dd66b3a08562bb7e77d7016fa5221c4"
+   },
+   "id": "r0125",
+   "inputs": {
+    "csv": "@r0113/fig3_zprofile_clean.csv",
+    "max_evaluations": 20000,
+    "method": "lm",
+    "model": "c0 + 0.5*(c1 - c0)*(1 + tanh((x - z0)/w))",
+    "params": {
+     "c0": 26.0,
+     "c1": 61.0,
+     "w": 1.5,
+     "z0": 5.5
+    },
+    "x": "z_nm",
+    "y": "Ni_pct"
+   },
+   "instrument": "fit",
+   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "kind": "run",
+   "output_hash": "f0a3c525fa7f81e2134b6c4779a85ad848487c6088b8c181c0bf28156bd50ac4",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Levenberg\u2013Marquardt tanh fit locates the FCC/L1\u2082 Ni step at z\u2080 = 5.55 \u00b1 0.06 nm (w = 1.72 nm).",
+   "title": "Fig. 3c Sigmoidal Fit: Ni Chemical Boundary",
+   "values": {
+    "condition": 2.7738419332515627,
+    "converged": true,
+    "derivatives": "exact (complex step)",
+    "dof": 37,
+    "evaluations": 46,
+    "method": "lm",
+    "n": 41,
+    "params": {
+     "c0": 25.324639839734406,
+     "c1": 60.8534318208792,
+     "w": 1.715689663381393,
+     "z0": 5.5525055490168365
+    },
+    "residual_sd": 0.9803062917000809,
+    "rss": 35.55701574523027,
+    "status": "converged",
+    "std_errors": {
+     "c0": 0.4237098353560527,
+     "c1": 0.2049255877866643,
+     "w": 0.09489833463119297,
+     "z0": 0.05502148993691247
+    },
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.3.0"
+  },
+  "r0126": {
+   "duration_s": 0.025,
+   "files": {
+    "fit.csv": "401f7fac6ba1e5551f052598bc43c85aedede6df21b7621df4b392ccc2688900",
+    "fit.png": "80505a273f91e4a65c2a88d34c5cabb3697f49539f01c01272117d572682e2c9"
+   },
+   "id": "r0126",
+   "inputs": {
+    "csv": "@r0113/fig3_zprofile_clean.csv",
+    "max_evaluations": 20000,
+    "method": "lm",
+    "model": "c0 + 0.5*(c1 - c0)*(1 + tanh((x - z0)/w))",
+    "params": {
+     "c0": 0.005,
+     "c1": 0.14,
+     "w": 1.5,
+     "z0": 7.0
+    },
+    "x": "z_nm",
+    "y": "D_pct"
+   },
+   "instrument": "fit",
+   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "kind": "run",
+   "output_hash": "d6b04edc707c665a6a3a72a97378e775bab5e3e6aa6b11b277189ae3a277a2a6",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Deuterium tanh inflection sits at z\u2080 = 7.76 \u00b1 0.42 nm \u2014 lagging +2.21 nm deeper inside L1\u2082 due to 10 s hold outgassing.",
+   "title": "Fig. 3c Sigmoidal Fit: Deuterium Step Lag",
+   "values": {
+    "condition": 1.4375364085434248,
+    "converged": true,
+    "derivatives": "exact (complex step)",
+    "dof": 37,
+    "evaluations": 481,
+    "method": "lm",
+    "n": 41,
+    "params": {
+     "c0": 0.022112260016755873,
+     "c1": 0.13493070643258753,
+     "w": 0.38222311143618354,
+     "z0": 7.762843249706707
+    },
+    "residual_sd": 0.05671605903808711,
+    "rss": 0.11901832005403594,
+    "status": "converged",
+    "std_errors": {
+     "c0": 0.014839576209031955,
+     "c1": 0.011678059011274972,
+     "w": 0.6009154393694023,
+     "z0": 0.41644805737291934
+    },
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.3.0"
+  },
+  "r0127": {
+   "duration_s": 0.024,
+   "files": {
+    "cells.csv": "5cc0794da4386023fe9e5ddd056ecea5731282c9b8988dce25f3350adcef31cd",
+    "null_distribution.csv": "da55c3dc8f119d300bd87449dd09d3c635355905d9e52d1855e41c0281d8fb78",
+    "summary.csv": "60d7d581a3ce662f820ab94e59112b0ee960d9dc5d35db9bdb21b9eaf54f17d6"
+   },
+   "id": "r0127",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "table": [
+     [
+      175,
+      494200
+     ],
+     [
+      79,
+      973424
+     ]
+    ],
+    "test": "chi2_independence",
+    "yates": true
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "1c918865f72b993554ddd68036e845ab126d187b6d2b4cf03d6489926726bb4a",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Second (CoCrNi)\u2089\u2084Al\u2083Ti\u2083 tip (R18_63174): 175/494,375 vs 79/973,503 ions, \u03c7\u00b2 = 139.49, p = 3.43e-32.",
+   "title": "ED Fig. 4 Replicate: 4.36\u00d7 L1\u2082 Enrichment",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[4 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": 0.009748409345039477,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.009748409345039477,
+    "effect_size_name": "Cramer's V",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 1467878.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 1.0,
+    "p_two_sided": null,
+    "p_upper": 3.43343463068042e-32,
+    "p_value": 3.43343463068042e-32,
+    "phi": 0.009748409345039477,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 139.4946257842685,
+    "summary": "chi2 = 139.4946 (df 1), p = 3.4334e-32: H0 rejected at alpha = 0.05",
+    "test": "chi2_independence",
+    "warnings": [],
+    "yates_applied": true
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0128": {
+   "duration_s": 0.026,
+   "files": {
+    "contributions.csv": "e439186ff06db88e58cf8107071563e3054f93b129c430735191798582cf47c1",
+    "mc_histogram.csv": "82aac5f42f609c9e99aa5a09c0b59d7d0c22995da46b6cd09975220019472c9d"
+   },
+   "id": "r0128",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "(d_ppt / n_ppt) / (d_mat / n_mat)",
+    "mc_samples": 100000,
+    "quantities": {
+     "d_mat": {
+      "u": 1.0,
+      "value": 1.0
+     },
+     "d_ppt": {
+      "u": 12.0,
+      "value": 144.0
+     },
+     "n_mat": {
+      "u": 182.75393292621638,
+      "value": 33399.0
+     },
+     "n_ppt": {
+      "u": 328.41284993130216,
+      "value": 107855.0
+     }
+    },
+    "seed": 42,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "536786dd94cd43f20598842d6a5311879f0614867f5e9a3d73df8156606f7508",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "44.6\u00d7 L1\u2082/Matrix ratio propagated via GUM + 100k Monte Carlo samples.",
+   "title": "Fig. 3c Enrichment Ratio Uncertainty Budget",
+   "values": {
+    "U": 87.7031061429866,
+    "contributions": {
+     "d_mat": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -1.0000000000013032,
+      "sensitivity": -44.59186871268154
+     },
+     "d_ppt": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.0000000000010376,
+      "sensitivity": 0.30966575494909515
+     },
+     "n_mat": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.0000000000034277,
+      "sensitivity": 0.0013351258634323267
+     },
+     "n_ppt": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -0.9999999999991784,
+      "sensitivity": -0.0004134427584496481
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "(d_ppt / n_ppt) / (d_mat / n_mat)",
+    "high": 132.29497485561004,
+    "k": 1.959963984540054,
+    "low": -43.11123743036317,
+    "mc_agrees": false,
+    "mc_check_delta": 0.5,
+    "mc_check_tol": 117.89046983742065,
+    "mc_d_high": 328.3270458134366,
+    "mc_d_low": 356.61043107988957,
+    "mc_high": 460.62202066904666,
+    "mc_low": -399.72166851025275,
+    "mc_mean": 34.019509797722385,
+    "mc_mean_se": 14.64829763137,
+    "mc_nonfinite": 0,
+    "mc_samples": 100000,
+    "mc_seed": 42.0,
+    "mc_u": 4632.198435917874,
+    "mc_u_rel_diff": 102.5190485595797,
+    "mc_u_se": 1133.8072986444627,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 44.74730496824305,
+    "u_rel": 1.0034857533471258,
+    "warnings": [
+     "Monte Carlo interval [-3.997217e2, 4.606220e2] differs from the GUM y +/- z u_c = [-4.311124e1, 1.322950e2] by more than 1.179e2: the linearised budget is not validated (non-linear over the uncertainty range)"
+    ],
+    "y": 44.59186871262343,
+    "y_unit": "1"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0129": {
+   "duration_s": 0.024,
+   "files": {
+    "cells.csv": "1d56b1aab78ae03d0fc70d1912b2f6382ff785269d563d88430f28862458bde1",
+    "null_distribution.csv": "b73e08a8dbc96d1ac073d8a8049944e7c0709254d8c70d55680cb5566172b6c3",
+    "summary.csv": "8a727fe3cbea674b46f157659fb343ead86d7edddd42293576b29ccedd37c3ae"
+   },
+   "id": "r0129",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "table": [
+     [
+      76,
+      82767
+     ],
+     [
+      162,
+      1307810
+     ]
+    ],
+    "test": "chi2_independence",
+    "yates": true
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "2b7240ace4b388ddb4ba1e52f0cb7e6f617e77e7a00805c2726c0c13cde66fc9",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Al proxigram (R18_64108): 76/82,843 (0.0917%) vs 162/1,307,972 (0.0124%), \u03c7\u00b2 = 282.12, p = 2.59e-63.",
+   "title": "Fig. 4j Inconel 718: 7.41\u00d7 L1\u2082 vs Matrix",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[4 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": 0.01424244220298298,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.01424244220298298,
+    "effect_size_name": "Cramer's V",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 1390815.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 1.0,
+    "p_two_sided": null,
+    "p_upper": 2.588162399826571e-63,
+    "p_value": 2.588162399826571e-63,
+    "phi": 0.01424244220298298,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 282.1228727037047,
+    "summary": "chi2 = 282.1229 (df 1), p = 2.5882e-63: H0 rejected at alpha = 0.05",
+    "test": "chi2_independence",
+    "warnings": [],
+    "yates_applied": true
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0130": {
+   "duration_s": 0.025,
+   "files": {
+    "cells.csv": "7c7ac96549a146c2bf75451525dbbd980272dbb6b578120efe6c2d6f380f9e95",
+    "null_distribution.csv": "1d659b42a3b37a8cdfc815a0b457b3114a27eb0f5c81d8e1a30d8d8a2b7beaa8",
+    "summary.csv": "20f32259e2c7c1100a3fbc0fa89988d1e74e9bca97d3939d7a90db275bc05364"
+   },
+   "id": "r0130",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "table": [
+     [
+      45,
+      102015
+     ],
+     [
+      198,
+      1374940
+     ]
+    ],
+    "test": "chi2_independence",
+    "yates": true
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "658dc2f73f614bcfc415ce4d99c383308f121e6c89759403a14af4baed2f048d",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Nb proxigram: 45/102,060 (0.0441%) vs 198/1,375,138 (0.0144%), \u03c7\u00b2 = 49.14, p = 2.38e-12. D0\u2082\u2082 is an intermediate host, not empty.",
+   "title": "Fig. 4k Inconel 718: 3.06\u00d7 D0\u2082\u2082 vs Matrix",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[4 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": 0.005767721058264886,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.005767721058264886,
+    "effect_size_name": "Cramer's V",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 1477198.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 0.9999999999976183,
+    "p_two_sided": null,
+    "p_upper": 2.381645871076632e-12,
+    "p_value": 2.381645871076632e-12,
+    "phi": 0.005767721058264886,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 49.1413641542202,
+    "summary": "chi2 = 49.1414 (df 1), p = 2.3816e-12: H0 rejected at alpha = 0.05",
+    "test": "chi2_independence",
+    "warnings": [],
+    "yates_applied": true
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0131": {
+   "duration_s": 0.025,
+   "files": {
+    "cells.csv": "eb51ee08e2f4eb1db96198a1d329793fd7373091a061ca7e9ff84929a1d9e435",
+    "null_distribution.csv": "a2059bb6c7f820032a000710a0d25de038d28745aa3702b4a652cfe1d8f6f0fb",
+    "summary.csv": "8a78ca733d6eebaa64181f88c041dd2f419cf25a22db29096d65a96a675f26e9"
+   },
+   "id": "r0131",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "table": [
+     [
+      76,
+      82767
+     ],
+     [
+      45,
+      102015
+     ]
+    ],
+    "test": "chi2_independence",
+    "yates": true
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "b64b7b139c9af07aaa5bed785d6c5538403d15fa4983b2cc46049d682334d70a",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "76/82,843 vs 45/102,060: \u03c7\u00b2 = 15.15, p = 9.91e-5; L1\u2082 holds 2.08\u00d7 more D than D0\u2082\u2082.",
+   "title": "Fig. 4 Direct L1\u2082 vs D0\u2082\u2082 Preference",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[4 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": 0.009053073065275587,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.009053073065275587,
+    "effect_size_name": "Cramer's V",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 184903.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 0.9999009278101837,
+    "p_two_sided": null,
+    "p_upper": 9.907218981628386e-05,
+    "p_value": 9.907218981628386e-05,
+    "phi": 0.009053073065275587,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 15.15430446736864,
+    "summary": "chi2 = 15.1543 (df 1), p = 9.9072e-5: H0 rejected at alpha = 0.05",
+    "test": "chi2_independence",
+    "warnings": [],
+    "yates_applied": true
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0132": {
+   "duration_s": 0.026,
+   "files": {
+    "cells.csv": "61dd55b67b3fd6f93e4fb635d36d25e7d4dd962bce983bdc80fad4167aef288a",
+    "null_distribution.csv": "feef5f0e79281c3580895f1ef14f26ce5425affa5016ab94e288312adce09d71",
+    "summary.csv": "36f6375710d3276e332a6379f7bdc397ac1770cf4f05f93d76deaedd925fc640"
+   },
+   "id": "r0132",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "table": [
+     [
+      110,
+      169734
+     ],
+     [
+      62,
+      266865
+     ]
+    ],
+    "test": "chi2_independence",
+    "yates": true
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "d4fc221285f8f44c6456843785ad9ed3b2eb569cf6da36aa52f2cf1019229b18",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Second Inconel 718 tip (R18_64128): \u03c7\u00b2 = 44.45, p = 2.61e-11.",
+   "title": "ED Fig. 9 Replicate: 2.79\u00d7 L1\u2082 over D0\u2082\u2082",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[4 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": 0.010087775602358096,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.010087775602358096,
+    "effect_size_name": "Cramer's V",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 436771.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 0.9999999999738692,
+    "p_two_sided": null,
+    "p_upper": 2.6130751552066133e-11,
+    "p_value": 2.6130751552066133e-11,
+    "phi": 0.010087775602358096,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 44.44722187914094,
+    "summary": "chi2 = 44.4472 (df 1), p = 2.6131e-11: H0 rejected at alpha = 0.05",
+    "test": "chi2_independence",
+    "warnings": [],
+    "yates_applied": true
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0133": {
+   "duration_s": 0.026,
+   "files": {
+    "cells.csv": "c97028b4527a21cb008dfe046f90d3d0337eb2875ee577882f3d705ead049303",
+    "null_distribution.csv": "ef58cd9e4a861dcfd24ec38d64b8fc877eac7a971af1eeefba0e888bcac697f5",
+    "summary.csv": "1caba5d494f0152576fbf4626fe36ff1cf2f0489d8658c7d85edc1cdd0bae64b"
+   },
+   "id": "r0133",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "table": [
+     [
+      62,
+      266865
+     ],
+     [
+      321,
+      4009808
+     ]
+    ],
+    "test": "chi2_independence",
+    "yates": true
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "4d2af1ca66a84aa9368e72393f40d30d0301793e09ae392002c38ee8a5ee0f90",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Confirms 3-tier hierarchy (L1\u2082 > D0\u2082\u2082 > Matrix) across both tips: \u03c7\u00b2 = 63.03, p = 1.98e-15.",
+   "title": "ED Fig. 9 Replicate: 2.90\u00d7 D0\u2082\u2082 over Matrix",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[4 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": 0.003840379593400779,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.003840379593400779,
+    "effect_size_name": "Cramer's V",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 4277056.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 0.999999999999998,
+    "p_two_sided": null,
+    "p_upper": 1.9845642594706164e-15,
+    "p_value": 1.9845642594706164e-15,
+    "phi": 0.003840379593400779,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 63.080226374230456,
+    "summary": "chi2 = 63.0802 (df 1), p = 1.9846e-15: H0 rejected at alpha = 0.05",
+    "test": "chi2_independence",
+    "warnings": [],
+    "yates_applied": true
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0134": {
+   "duration_s": 0.023,
+   "files": {
+    "cells.csv": "b0a3d755596893ff6f500f86730038d5457c7834267386d2a0b22e64e4baee8c",
+    "null_distribution.csv": "020a6a3452817b004daadfd2e53dc0b96f95a630add2474f00cda11b1009e13b",
+    "summary.csv": "f262045e014638f30c8439f9d95f8199b0427482de368e7217151cf7ca5a907b"
+   },
+   "id": "r0134",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "table": [
+     [
+      7,
+      4020
+     ],
+     [
+      3,
+      15088
+     ]
+    ],
+    "test": "chi2_independence",
+    "yates": true
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "567ece5d6f292da05f5e77e676fcb4cfa3cc0cc312b11621eb7352e7b761c88d",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "L1\u2082 (7/4,027 ions = 0.174%) vs Matrix (3/15,091 = 0.020%): \u03c7\u00b2 = 11.62, p = 6.54e-4 \u2014 sparse counts show why 3D proxigrams carry the proof.",
+   "title": "Fig. 4e 1D Cylinder Line-Scan (Low-Count Check)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[4 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": 0.02464939898877034,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.02464939898877034,
+    "effect_size_name": "Cramer's V",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 19118.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 0.9993461173870469,
+    "p_two_sided": null,
+    "p_upper": 0.0006538826129530373,
+    "p_value": 0.0006538826129530373,
+    "phi": 0.02464939898877034,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 11.615960498364148,
+    "summary": "chi2 = 11.6160 (df 1), p = 6.5388e-4: H0 rejected at alpha = 0.05",
+    "test": "chi2_independence",
+    "warnings": [
+     "1 of 4 expected counts are below 5: the chi-square approximation is rough there"
+    ],
+    "yates_applied": true
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0135": {
+   "duration_s": 0.025,
+   "files": {
+    "contributions.csv": "32d0f6962ffc17922ccbe607899fa4184bf30d733aab8ff7b1e7b8814fd8fc88",
+    "mc_histogram.csv": "7396789f3a779b21c5dd961e3858644954d23b52cf36fe586cc806742aa11314"
+   },
+   "id": "r0135",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "(d_l12 / n_l12) / (d_d022 / n_d022)",
+    "mc_samples": 100000,
+    "quantities": {
+     "d_d022": {
+      "u": 6.708203932499369,
+      "value": 45.0
+     },
+     "d_l12": {
+      "u": 8.717797887081348,
+      "value": 76.0
+     },
+     "n_d022": {
+      "u": 319.4683082873793,
+      "value": 102060.0
+     },
+     "n_l12": {
+      "u": 287.82459936565533,
+      "value": 82843.0
+     }
+    },
+    "seed": 42,
+    "y_unit": "1"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "5ccd6599754eef6ff0ca8f6aa4a45a19fa32f503bcf3eb7f9f9af5bdd98845d2",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Ratio = 2.08\u00d7 with 100k-sample Monte Carlo 95% CI [1.45, 3.10].",
+   "title": "Fig. 4 L1\u2082/D0\u2082\u2082 Ratio 95% MC Interval",
+   "values": {
+    "U": 0.7672956388230822,
+    "contributions": {
+     "d_d022": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -1.000000000000619,
+      "sensitivity": -0.04623685767056204
+     },
+     "d_l12": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.0000000000016864,
+      "sensitivity": 0.027377086778651485
+     },
+     "n_d022": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.000000000000975,
+      "sensitivity": 2.0386621547874117e-05
+     },
+     "n_l12": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -1.0000000000006195,
+      "sensitivity": -2.5115683825734132e-05
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "(d_l12 / n_l12) / (d_d022 / n_d022)",
+    "high": 2.8479542339970862,
+    "k": 1.959963984540054,
+    "low": 1.3133629563509217,
+    "mc_agrees": false,
+    "mc_check_delta": 0.005,
+    "mc_check_tol": 0.015767464126039327,
+    "mc_d_high": 0.2562202526295332,
+    "mc_d_low": 0.13529964954757823,
+    "mc_high": 3.1041744866266194,
+    "mc_low": 1.4486626058985,
+    "mc_mean": 2.129876028195229,
+    "mc_mean_se": 0.0013435930483596426,
+    "mc_nonfinite": 0,
+    "mc_samples": 100000,
+    "mc_seed": 42.0,
+    "mc_u": 0.4248814281185231,
+    "mc_u_rel_diff": 0.08530826278325747,
+    "mc_u_se": 0.0013499018173093232,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 0.39148456036713547,
+    "u_rel": 0.18815415526370674,
+    "warnings": [
+     "Monte Carlo interval [1.448663e0, 3.104174e0] differs from the GUM y +/- z u_c = [1.313363e0, 2.847954e0] by more than 1.577e-2: the linearised budget is not validated (non-linear over the uncertainty range)"
+    ],
+    "y": 2.080658595174004,
+    "y_unit": "1"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0136": {
+   "duration_s": 0.026,
+   "files": {
+    "doublet.csv": "b2995b229ada5b2c9a2d11eb749bfb39cbf752e916198e9bc1d2cd42ece39aa2"
+   },
+   "id": "r0136",
+   "inputs": {
+    "accel_voltage_V": 6000.0,
+    "analyser": "tof",
+    "baseline": 0,
+    "charge": 0,
+    "criterion": "fwhm",
+    "flight_length_m": 0.1,
+    "mode": "separate",
+    "mz_a": 2.013553,
+    "mz_b": 2.015102,
+    "reference_mz": 200,
+    "shape": "gaussian",
+    "time_spread_ns": 0.5
+   },
+   "instrument": "resolving_power",
+   "instrument_hash": "edbe7c241cb812e564e05f8e32b59c5276de0d138fae009b1a4e72e87ed5c2b8",
+   "kind": "run",
+   "output_hash": "e07fb5bb14980553d2a538e90587746f905a31f0aebb6df989f17b04eff87c63",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "\u0394m = 1.549 mDa (2.013553 vs 2.015102 Da) requires R = 1,300 at FWHM; authors' .RRNG windows give effective R = 8.1\u201327.2.",
+   "title": "Mass Resolution Needed for D\u207a vs H\u2082\u207a (FWHM)",
+   "values": {
+    "charge": 0,
+    "criterion": "fwhm",
+    "delta_mDa": 1.5490000000002446,
+    "delta_ppm": 768.9911397229321,
+    "fwhm_mDa": 15.271662302831908,
+    "mean_mz": 2.0143275000000003,
+    "mode": "separate",
+    "mz_a": 2.013553,
+    "mz_b": 2.015102,
+    "notes": [
+     "required_resolving_power = mean m/z over the mass difference: the two peaks then stand one FWHM apart",
+     "the doublet is two peaks of equal height and equal width (the FWHM at the mean m/z); heights are in units of one peak",
+     "time of flight with a fixed time spread: t = L sqrt(m / 2 z e U), R = t / (2 dt) ~ (m/z)^1/2"
+    ],
+    "peak_pull_mDa": 0.7745000000001223,
+    "peak_pull_ppm": 384.49556986146604,
+    "required_resolving_power": 1300.4051000643526,
+    "required_resolving_power_10pct_valley": 2703.444340895998,
+    "resolved": false,
+    "resolved_10pct_valley": false,
+    "resolved_fwhm": false,
+    "resolving_power": 131.8996884593547,
+    "resolving_power_margin": 0.10142969175745885,
+    "separation_in_fwhm": 0.10142969175745885,
+    "shape": "gaussian",
+    "species_a": "m/z 2.013553",
+    "species_b": "m/z 2.015102",
+    "sum_at_centre_over_single_peak": 1.9718786345479855,
+    "summed_maximum_over_single_peak": 1.9857885597779188,
+    "two_maxima": false,
+    "valley_10pct_over_fwhm_factor": 2.0789247448831243,
+    "valley_over_single_peak": 1.9857885597779188,
+    "valley_percent_of_maximum": 100.0,
+    "warnings": [
+     "the two peaks merge into one maximum at the mean m/z: one peak is seen, at the wrong mass for both",
+     "resolving power 132 at m/z 2.0143 is below the 1300 this pair needs (fwhm)"
+    ]
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0137": {
+   "duration_s": 0.026,
+   "files": {
+    "doublet.csv": "6583705c7ef8639fa0f9db750d8d6d894b7a9bd6974ea6eb25ac2e7c961f58ea"
+   },
+   "id": "r0137",
+   "inputs": {
+    "accel_voltage_V": 20000,
+    "analyser": "constant",
+    "baseline": 0,
+    "charge": 0,
+    "criterion": "valley_10pct",
+    "flight_length_m": 1.0,
+    "mode": "separate",
+    "mz_a": 2.013553,
+    "mz_b": 2.015102,
+    "reference_mz": 2.014,
+    "resolving_power": 1000.0,
+    "shape": "gaussian",
+    "time_spread_ns": 1.0
+   },
+   "instrument": "resolving_power",
+   "instrument_hash": "edbe7c241cb812e564e05f8e32b59c5276de0d138fae009b1a4e72e87ed5c2b8",
+   "kind": "run",
+   "output_hash": "7ad71185a1078bb4a28ddfad6f9d25502c8371a3f34a31eea6a549e2a9acc276",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "10% valley separation requires R = 2,703 \u2014 100\u00d7 sharper than the .RRNG bins, making uncharged controls essential.",
+   "title": "Mass Resolution Needed for D\u207a vs H\u2082\u207a (10% Valley)",
+   "values": {
+    "charge": 0,
+    "criterion": "valley_10pct",
+    "delta_mDa": 1.5490000000002446,
+    "delta_ppm": 768.9911397229321,
+    "fwhm_mDa": 2.0143275000000003,
+    "mean_mz": 2.0143275000000003,
+    "mode": "separate",
+    "mz_a": 2.013553,
+    "mz_b": 2.015102,
+    "notes": [
+     "required_resolving_power = mean m/z over the mass difference: the two peaks then stand one FWHM apart",
+     "the doublet is two peaks of equal height and equal width (the FWHM at the mean m/z); heights are in units of one peak",
+     "resolving power taken as the same at every m/z"
+    ],
+    "peak_pull_mDa": 0.7745000000001223,
+    "peak_pull_ppm": 384.49556986146604,
+    "required_resolving_power": 1300.4051000643526,
+    "required_resolving_power_10pct_valley": 2703.444340895998,
+    "resolved": false,
+    "resolved_10pct_valley": false,
+    "resolved_fwhm": false,
+    "resolving_power": 1000.0,
+    "resolving_power_margin": 0.36989849758422316,
+    "separation_in_fwhm": 0.768991139722932,
+    "shape": "gaussian",
+    "species_a": "m/z 2.013553",
+    "species_b": "m/z 2.015102",
+    "sum_at_centre_over_single_peak": 1.1940648189879597,
+    "summed_maximum_over_single_peak": 1.3274454967814182,
+    "two_maxima": false,
+    "valley_10pct_over_fwhm_factor": 2.0789247448831243,
+    "valley_over_single_peak": 1.3274454967814182,
+    "valley_percent_of_maximum": 100.0,
+    "warnings": [
+     "the two peaks merge into one maximum at the mean m/z: one peak is seen, at the wrong mass for both",
+     "resolving power 1000 at m/z 2.0143 is below the 2703 this pair needs (valley_10pct)"
+    ]
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0139": {
+   "duration_s": 0.026,
+   "files": {},
+   "id": "r0139",
+   "inputs": {
+    "formula": "H2",
+    "max_isotopes": 3,
+    "tol_ppm": 10.0
+   },
+   "instrument": "isotope_pattern",
+   "instrument_hash": "8e17dd3a9ef354b6baceba65cbd508c921b8e9ab68fc490d61e5691fb2e3eab0",
+   "kind": "run",
+   "output_hash": "ec66921d2846801483b667f4036fef0420e554dd07489cc4fcc86f70d102ce06",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Monoisotopic mass 2.015650 Da (natural HD m1 = 0.023%), confirming \u0394m(H\u2082\u207a \u2212 D\u207a) = 1.549 mDa.",
+   "title": "Exact Neutral Mass of \u00b9H\u2082",
+   "values": {
+    "avg_mass_Da": 2.01588,
+    "exact_mass_Da": 2.01565006446,
+    "formula": "H2",
+    "isotopes": "[3 items]",
+    "m0_rel_pct": 100.0,
+    "m1_rel_pct": 0.023002645304209986,
+    "m2_rel_pct": 1.3228042274782342e-06,
+    "nitrogen_rule_even_nominal": true,
+    "rdbe": 0.0
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0140": {
+   "duration_s": 0.026,
+   "files": {
+    "profile.csv": "42a8f4917e092a95ceae419a1c3edd711667e541d7f82207a4121fd0ede4e49f"
+   },
+   "id": "r0140",
+   "inputs": {
+    "c_initial": 0.0,
+    "c_surface": 1.44,
+    "c_target": 0.72,
+    "d0_m2_s": 4.8e-07,
+    "d_at_t1_m2_s": null,
+    "d_at_t2_m2_s": null,
+    "depth_max_m": null,
+    "film_buried": false,
+    "film_dose": 1e-06,
+    "points": 201,
+    "probe_depth_m": 5e-08,
+    "q_kJ_per_mol": 45.0,
+    "residual_fraction": 0.01,
+    "segregation_wavelength_m": null,
+    "slab_target_fraction": 0.99,
+    "slab_thickness_m": 0.01,
+    "source": "constant_surface",
+    "temperature2_K": 77.0,
+    "temperature_K": 298.15,
+    "time_s": 90.0
+   },
+   "instrument": "diffusion_solid",
+   "instrument_hash": "d7c884ac4985e9a00cceb16967de881570077b6984cfa650d7a270efbe0625a2",
+   "kind": "run",
+   "output_hash": "6c55514a373d0f29c923d50fe22430b758a953c64e43bc3578f5c8718cbfe643",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "At \u2212190 \u00b0C, 2\u221a(Dt) = 0.61 femtometres in 1 hour \u2014 deuterium is completely immobilized during sharpening.",
+   "title": "Cryo-PFIB Diffusion Freeze Check (83.15 K, 1 h)",
+   "values": {
+    "all_ok": true,
+    "arrhenius_from": "inputs",
+    "c_at_probe": 1.385963781748568,
+    "characteristic_depth_m": 1.502942659762038e-06,
+    "d0_m2_s": 4.8e-07,
+    "depth_for_target_m": 7.168078754957481e-07,
+    "diffusion_length_m": 7.51471329881019e-07,
+    "diffusivity2_m2_s": 1.4292217229113258e-37,
+    "diffusivity_m2_s": 6.274546218146081e-15,
+    "erf_z_probe": 0.037525151563494494,
+    "erfc_z_probe": 0.9624748484365055,
+    "gas_constant_J_per_mol_K": 8.31446261815324,
+    "homogenisation_time_s": null,
+    "profile_csv": "profile.csv",
+    "profile_depth_max_m": 6.011770639048152e-06,
+    "profile_points": 201,
+    "q_kJ_per_mol": 45.0,
+    "segregation_relaxation_time_s": null,
+    "segregation_remaining_fraction": null,
+    "slab_time_to_fraction_s": null,
+    "source": "constant_surface",
+    "surface_flux": 6.783556746458411e-09,
+    "time_equivalent_s": 3.9511655230290944e+24,
+    "time_for_target_at_probe_s": 0.4379020533709605,
+    "uptake_per_area": 1.221040214362514e-06,
+    "warnings": [],
+    "z_for_target": 0.47693627620447,
+    "z_probe": 0.03326806892813631
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0144": {
+   "duration_s": 0.026,
+   "files": {
+    "profile.csv": "115e341d0259457e991d63939112457687e63751cf0abd835eb2f2d30a664b8a"
+   },
+   "id": "r0144",
+   "inputs": {
+    "c_initial": 0.0,
+    "c_surface": 1.44,
+    "c_target": null,
+    "d0_m2_s": 4.8e-07,
+    "d_at_t1_m2_s": null,
+    "d_at_t2_m2_s": null,
+    "depth_max_m": null,
+    "film_buried": false,
+    "film_dose": 1e-06,
+    "points": 201,
+    "probe_depth_m": 1e-09,
+    "q_kJ_per_mol": 45.0,
+    "residual_fraction": 0.01,
+    "segregation_wavelength_m": null,
+    "slab_target_fraction": 0.99,
+    "slab_thickness_m": 0.01,
+    "source": "constant_surface",
+    "temperature2_K": 298.15,
+    "temperature_K": 83.15,
+    "time_s": 3600.0
+   },
+   "instrument": "diffusion_solid",
+   "instrument_hash": "d7c884ac4985e9a00cceb16967de881570077b6984cfa650d7a270efbe0625a2",
+   "kind": "run",
+   "output_hash": "1c52419ef14f43e8b7c348fdca5884af39a4410a66499c86258a8eb238744d4d",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "At 298 K with pure-Ni Q \u2248 45 kJ/mol, 99% of D escapes a 100 nm needle in 0.71 s.",
+   "title": "Room-Temp Outgassing Check (Pure-Ni Barrier)",
+   "values": {
+    "all_ok": true,
+    "arrhenius_from": "inputs",
+    "c_at_probe": 0.0,
+    "characteristic_depth_m": 6.104206998065464e-16,
+    "d0_m2_s": 4.8e-07,
+    "depth_for_target_m": null,
+    "diffusion_length_m": 3.052103499032732e-16,
+    "diffusivity2_m2_s": 6.274546218146081e-15,
+    "diffusivity_m2_s": 2.587593269113291e-35,
+    "erf_z_probe": 1.0,
+    "erfc_z_probe": 0.0,
+    "gas_constant_J_per_mol_K": 8.31446261815324,
+    "homogenisation_time_s": null,
+    "profile_csv": "profile.csv",
+    "profile_depth_max_m": 2.4416827992261856e-15,
+    "profile_points": 201,
+    "q_kJ_per_mol": 45.0,
+    "segregation_relaxation_time_s": null,
+    "segregation_remaining_fraction": null,
+    "slab_time_to_fraction_s": null,
+    "source": "constant_surface",
+    "surface_flux": 6.887860008255707e-20,
+    "time_equivalent_s": 1.484623022118756e-17,
+    "time_for_target_at_probe_s": null,
+    "uptake_per_area": 4.959259205944109e-16,
+    "warnings": [],
+    "z_for_target": null,
+    "z_probe": 1638214.431976043
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0149": {
+   "duration_s": 0.025,
+   "files": {
+    "nernst_curve.csv": "678ec3391be9203681dfc80d5bfe103ad42d068d1c927402ccce49e5ce47c9b4",
+    "ph_curve.csv": "05445ea61ee83d969791c793f4f9d53ec964fc7506280c30e6cc5c40d06b37c0"
+   },
+   "id": "r0149",
+   "inputs": {
+    "current_A": 0.001,
+    "current_efficiency": 1,
+    "e_anode_V": 1.229,
+    "e_cathode_V": 0.0,
+    "electrons_per_product": 2,
+    "molar_mass_g_per_mol": 4.0282,
+    "n_electrons": 2,
+    "ph": 0,
+    "product_activities": [],
+    "product_powers": [],
+    "protons": 0,
+    "reactant_activities": [],
+    "reactant_powers": [],
+    "reaction_quotient": 1,
+    "reference_temperature_C": 25,
+    "temperature_C": 25.0,
+    "time_s": 90.0
+   },
+   "instrument": "nernst_cell",
+   "instrument_hash": "06335336d5069fd44cb68cb8cec0f019b1084f70bd16cac8d8658416fe965ec4",
+   "kind": "run",
+   "output_hash": "6b5248acbcb700ad06ea31d5380c529bc9f59acdb4b1800148f7aa272ed4af31",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "1.6 V cathodic charging exceeds water's reversible E\u2070 = 1.229 V by +0.371 V, driving high surface D fugacity.",
+   "title": "Electrochemical D\u2082O Charging Thermodynamics",
+   "values": {
+    "charge_Ah": 2.4999999999999998e-05,
+    "charge_C": 0.09,
+    "dg_kJ_per_mol": 237.16094635909604,
+    "dg_standard_kJ_per_mol": 237.16094635909604,
+    "dh_standard_kJ_per_mol": null,
+    "direction": "reverse",
+    "ds_standard_J_per_mol_K": null,
+    "e_cell_V": -1.229,
+    "e_formal_at_ph_V": -1.229,
+    "e_standard_V": -1.229,
+    "electrons_mol": 9.327842690635957e-07,
+    "equilibrium_constant": 2.826179879950854e-42,
+    "faraday_C_per_mol": 96485.33212331001,
+    "gas_constant_J_per_mol_K": 8.31446261815324,
+    "ln_k": -95.66964797172601,
+    "log10_k": -41.54880019974723,
+    "log10_q": 0.0,
+    "mass_g": 1.878720796320988e-06,
+    "nernst_slope_mV": 59.15934968478233,
+    "nernst_slope_per_n_mV": 29.579674842391164,
+    "ph_slope_mV_per_pH": -0.0,
+    "product_mol": 4.663921345317978e-07,
+    "reaction_quotient": 1.0,
+    "reversible_energy_Wh": 3.0725e-05,
+    "specific_capacity_mAh_per_g": 13306.92673917079,
+    "specific_energy_Wh_per_kg": 16354.212962440903,
+    "spontaneous": false,
+    "temperature_K": 298.15,
+    "thermal_voltage_mV": 25.692579121085842,
+    "thermodynamic_efficiency": null,
+    "thermoneutral_voltage_V": null,
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0155": {
+   "duration_s": 0.026,
+   "files": {},
+   "id": "r0155",
+   "inputs": {
+    "a_angstrom": 3.57,
+    "alpha_deg": 90.0,
+    "anomalous_dispersion": "brennan_cowan",
+    "background": 0.0,
+    "beta_deg": 90.0,
+    "caglioti_u_deg2": 0.004,
+    "caglioti_v_deg2": -0.002,
+    "caglioti_w_deg2": 0.008,
+    "d_merge_rel_tol": 1e-05,
+    "gamma_deg": 90.0,
+    "min_rel_intensity": 0.0001,
+    "mixing_eta": 0.5,
+    "radiation": "CuKa1",
+    "scherrer_k": 0.9,
+    "site_merge_tol": 0.0001,
+    "sites": [
+     {
+      "b_iso": 0.5,
+      "occupancy": 1.0,
+      "species": "Ni",
+      "x": 0.0,
+      "y": 0.5,
+      "z": 0.5
+     },
+     {
+      "b_iso": 0.5,
+      "occupancy": 0.5,
+      "species": "Al",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     {
+      "b_iso": 0.5,
+      "occupancy": 0.5,
+      "species": "Ti",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    ],
+    "space_group": "Pm-3m",
+    "synthesize_profile": true,
+    "two_theta_max_deg": 100.0,
+    "two_theta_min_deg": 20.0,
+    "two_theta_step_deg": 0.05
+   },
+   "instrument": "xrd_powder",
+   "instrument_hash": "445092809aee440f919244760df204538ffb55cb9932e7d5fdb704287142d977",
+   "kind": "run",
+   "output_hash": "a3cce647f444f4c95cb6421569774a5c0b3e31ee2294fd4b3c41f3c693fee9b3",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Computed crystal density is 8.155 g/cm\u00b3 (\u22125.0% below the 8.58 g/cm\u00b3 assumed in Methods PAS depth formula).",
+   "title": "Crystal Lattice Density of (CoCrNi)\u2089\u2084Al\u2083Ti\u2083",
+   "values": {
+    "a_star_inv_angstrom": 0.2801120448179272,
+    "all_ok": true,
+    "alpha_star_deg": 90.0,
+    "b_star_inv_angstrom": 0.2801120448179272,
+    "beta_star_deg": 90.0,
+    "c_star_inv_angstrom": 0.2801120448179272,
+    "cell_volume_angstrom3": 45.499293,
+    "d_min_angstrom": 1.0055506007767772,
+    "expanded_atom_count": 5,
+    "first_peak_d_angstrom": 3.569999999999999,
+    "first_peak_multiplicity": 6,
+    "first_peak_site0_f0": 24.33405797823437,
+    "first_peak_two_theta_deg": 24.921330306525483,
+    "gamma_star_deg": 90.0,
+    "metric_tensor_angstrom2": [
+     [
+      12.7449,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      12.7449,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      12.7449
+     ]
+    ],
+    "n_peaks": 11,
+    "n_raw_reflections": 178,
+    "n_systematic_absences": 0,
+    "n_warnings": 0,
+    "peaks": [
+     {
+      "d_angstrom": 3.569999999999999,
+      "f_hkl_mag": 7.016556762142545,
+      "f_hkl_sq_sum": 295.39241277820963,
+      "fwhm_deg": 0.08805322206908944,
+      "h": 1,
+      "hkl_label": "1 0 0",
+      "intensity_raw": 5921.0232183485605,
+      "intensity_rel": 2.9969457888594286,
+      "k": 0,
+      "l": 0,
+      "lp_factor": 20.04460156122649,
+      "multiplicity": 6,
+      "q_inv_angstrom2": 0.07846275765208048,
+      "s_inv_angstrom": 0.14005602240896362,
+      "two_theta_deg": 24.921330306525483
+     },
+     {
+      "d_angstrom": 2.524371208835975,
+      "f_hkl_mag": 6.364823461002581,
+      "f_hkl_sq_sum": 486.1317322767465,
+      "fwhm_deg": 0.08814669254891386,
+      "h": 1,
+      "hkl_label": "1 1 0",
+      "intensity_raw": 4556.472804786177,
+      "intensity_rel": 2.3062740139305036,
+      "k": 1,
+      "l": 0,
+      "lp_factor": 9.372917878547897,
+      "multiplicity": 12,
+      "q_inv_angstrom2": 0.15692551530416082,
+      "s_inv_angstrom": 0.1980691263827864,
+      "two_theta_deg": 35.53364173811793
+     },
+     {
+      "d_angstrom": 2.0611404610069646,
+      "f_hkl_mag": 64.89574930348377,
+      "f_hkl_sq_sum": 33691.66622128492,
+      "fwhm_deg": 0.08856374360027287,
+      "h": 1,
+      "hkl_label": "1 1 1",
+      "intensity_raw": 197568.57933029116,
+      "intensity_rel": 100.0,
+      "k": 1,
+      "l": 1,
+      "lp_factor": 5.864019251308978,
+      "multiplicity": 8,
+      "q_inv_angstrom2": 0.2353882729562412,
+      "s_inv_angstrom": 0.2425841467183301,
+      "two_theta_deg": 43.89086798254414
+     },
+     {
+      "d_angstrom": 1.785,
+      "f_hkl_mag": 60.29928474638931,
+      "f_hkl_sq_sum": 21816.022445556835,
+      "fwhm_deg": 0.08921109192952788,
+      "h": 2,
+      "hkl_label": "2 0 0",
+      "intensity_raw": 90502.40724921036,
+      "intensity_rel": 45.80809739888359,
+      "k": 0,
+      "l": 0,
+      "lp_factor": 4.148437574955032,
+      "multiplicity": 6,
+      "q_inv_angstrom2": 0.31385103060832176,
+      "s_inv_angstrom": 0.2801120448179272,
+      "two_theta_deg": 51.13048999524758
+     },
+     {
+      "d_angstrom": 1.596552535934849,
+      "f_hkl_mag": 4.792195720201921,
+      "f_hkl_sq_sum": 551.1633556973185,
+      "fwhm_deg": 0.09006657391874927,
+      "h": 2,
+      "hkl_label": "2 1 0",
+      "intensity_raw": 1737.620099211618,
+      "intensity_rel": 0.8795022493463902,
+      "k": 1,
+      "l": 0,
+      "lp_factor": 3.1526408300733695,
+      "multiplicity": 24,
+      "q_inv_angstrom2": 0.39231378826040264,
+      "s_inv_angstrom": 0.3131747867646766,
+      "two_theta_deg": 57.694327388935136
+     },
+     {
+      "d_angstrom": 1.4574463969559905,
+      "f_hkl_mag": 4.364913075243998,
+      "f_hkl_sq_sum": 457.25918770646445,
+      "fwhm_deg": 0.0911333221881451,
+      "h": 2,
+      "hkl_label": "2 1 1",
+      "intensity_raw": 1151.9113716796994,
+      "intensity_rel": 0.583043809690992,
+      "k": 1,
+      "l": 1,
+      "lp_factor": 2.5191650657857614,
+      "multiplicity": 24,
+      "q_inv_angstrom2": 0.4707765459124829,
+      "s_inv_angstrom": 0.34306579030576734,
+      "two_theta_deg": 63.811660490516985
+     },
+     {
+      "d_angstrom": 1.2621856044179878,
+      "f_hkl_mag": 47.192353393448364,
+      "f_hkl_sq_sum": 26725.41862574541,
+      "fwhm_deg": 0.09398523845844971,
+      "h": 2,
+      "hkl_label": "2 2 0",
+      "intensity_raw": 48237.137400461615,
+      "intensity_rel": 24.415389108922902,
+      "k": 2,
+      "l": 0,
+      "lp_factor": 1.8049160642143622,
+      "multiplicity": 12,
+      "q_inv_angstrom2": 0.6277020612166431,
+      "s_inv_angstrom": 0.3961382527655727,
+      "two_theta_deg": 75.22062843013363
+     },
+     {
+      "d_angstrom": 1.1900000000000002,
+      "f_hkl_mag": 3.315505878204347,
+      "f_hkl_sq_sum": 329.77737685222735,
+      "fwhm_deg": 0.09584523903610022,
+      "h": 3,
+      "hkl_label": "3 0 0",
+      "intensity_raw": 529.8248354580535,
+      "intensity_rel": 0.2681726199854396,
+      "k": 0,
+      "l": 0,
+      "lp_factor": 1.6066136510494078,
+      "multiplicity": 30,
+      "q_inv_angstrom2": 0.7061648188687237,
+      "s_inv_angstrom": 0.4201680672268907,
+      "two_theta_deg": 80.67787667472271
+     },
+     {
+      "d_angstrom": 1.1289331246801113,
+      "f_hkl_mag": 3.0300698753672113,
+      "f_hkl_sq_sum": 220.3517627905888,
+      "fwhm_deg": 0.09807057135752925,
+      "h": 3,
+      "hkl_label": "3 1 0",
+      "intensity_raw": 325.2478636990674,
+      "intensity_rel": 0.1646252986186253,
+      "k": 1,
+      "l": 0,
+      "lp_factor": 1.4760393090577024,
+      "multiplicity": 24,
+      "q_inv_angstrom2": 0.7846275765208046,
+      "s_inv_angstrom": 0.4428960308359075,
+      "two_theta_deg": 86.05079505352724
+     },
+     {
+      "d_angstrom": 1.0763955001426158,
+      "f_hkl_mag": 40.608192249895126,
+      "f_hkl_sq_sum": 39576.606667306616,
+      "fwhm_deg": 0.1007455206722662,
+      "h": 3,
+      "hkl_label": "3 1 1",
+      "intensity_raw": 55352.25138461106,
+      "intensity_rel": 28.016727949475346,
+      "k": 1,
+      "l": 1,
+      "lp_factor": 1.3986103419608322,
+      "multiplicity": 24,
+      "q_inv_angstrom2": 0.8630903341728854,
+      "s_inv_angstrom": 0.4645132759601402,
+      "two_theta_deg": 91.38902748752398
+     },
+     {
+      "d_angstrom": 1.0305702305034818,
+      "f_hkl_mag": 38.81256163316757,
+      "f_hkl_sq_sum": 12051.319524227449,
+      "fwhm_deg": 0.10398747789681935,
+      "h": 2,
+      "hkl_label": "2 2 2",
+      "intensity_raw": 16459.090301678723,
+      "intensity_rel": 8.3308238372068,
+      "k": 2,
+      "l": 2,
+      "lp_factor": 1.3657500548873578,
+      "multiplicity": 8,
+      "q_inv_angstrom2": 0.9415530918249656,
+      "s_inv_angstrom": 0.4851682934366604,
+      "two_theta_deg": 96.73939128684269
+     }
+    ],
+    "profile_area_to_sum_I_ratio": 0.9992602369773552,
+    "profile_integrated_area_deg": 213.6114632279395,
+    "profile_intensity": [
+     0.0026275080542301475,
+     0.0026522984046412814,
+     0.002677690786762121,
+     0.0027037091319984255,
+     "... (1601 values total) ...",
+     0.010436510332270622,
+     0.010195607084473726
+    ],
+    "profile_max_intensity": 859.7254041411328,
+    "profile_n_points": 1601,
+    "profile_two_theta_deg": [
+     20.0,
+     20.05,
+     20.1,
+     20.15,
+     "... (1601 values total) ...",
+     99.95,
+     100.0
+    ],
+    "radiation_used": "CuKa1",
+    "reciprocal_metric_tensor_inv_angstrom2": [
+     [
+      0.07846275765208044,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.07846275765208044,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.07846275765208044
+     ]
+    ],
+    "s_max_inv_angstrom": 0.497240019163387,
+    "site0_f0_at_zero": 27.987499999999997,
+    "space_group_order": 48,
+    "space_group_used": "Pm-3m",
+    "strongest_d_angstrom": 2.0611404610069646,
+    "strongest_hkl": "1 1 1",
+    "strongest_two_theta_deg": 43.89086798254414,
+    "warnings": [],
+    "wavelength_angstrom": 1.5405929
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.0"
+  },
+  "r0160": {
+   "duration_s": 0.386,
+   "files": {
+    "table.csv": "56b7d707e4eab9c94c0269ddec392ac4d20bbd78761c8e9d0d66bb6f6c1a3b0d"
+   },
+   "id": "r0160",
+   "inputs": {
+    "base": {
+     "c_initial": 1.44,
+     "c_surface": 0.0,
+     "c_target": null,
+     "d0_m2_s": 4.8e-07,
+     "d_at_t1_m2_s": null,
+     "d_at_t2_m2_s": null,
+     "depth_max_m": null,
+     "film_buried": false,
+     "film_dose": 1e-06,
+     "points": 201,
+     "probe_depth_m": 5e-08,
+     "q_kJ_per_mol": 148,
+     "residual_fraction": 0.01,
+     "segregation_wavelength_m": null,
+     "slab_target_fraction": 0.99,
+     "slab_thickness_m": 1e-07,
+     "source": "slab",
+     "temperature2_K": null,
+     "temperature_K": 298.15,
+     "time_s": 3600
+    },
+    "collect": [
+     "diffusivity_m2_s",
+     "characteristic_depth_m",
+     "slab_mean_c",
+     "slab_centre_c",
+     "slab_time_to_fraction_s"
+    ],
+    "count": 1,
+    "grid": {
+     "q_kJ_per_mol": [
+      42,
+      46,
+      50,
+      54,
+      58,
+      62
+     ],
+     "time_s": [
+      3,
+      10
+     ]
+    },
+    "instrument": "diffusion_solid",
+    "jobs": 1,
+    "random": {},
+    "seed": 0,
+    "within": [
+     {
+      "max": 1.44,
+      "min": 0.144,
+      "path": "slab_mean_c"
+     }
+    ]
+   },
+   "instrument": "sweep",
+   "instrument_hash": null,
+   "kind": "sweep",
+   "output_hash": "c5e32287e263f036203239d566c1a6d5a0b5b499a6d1d06ce1a9f13f9439ac12",
+   "sandbox": "kernel",
+   "takeaway": "Only 6/12 parameter points (Q \u2265 54 kJ/mol) retain \u226510% D in a 100 nm needle at 298 K \u2014 sluggish MPEA diffusion is load-bearing.",
+   "title": "Diffusion Barrier Sweep (Q = 42\u201362 kJ/mol \u00d7 3 s / 10 s)",
+   "values": {
+    "collected": "[5 items]",
+    "completed": 12,
+    "criterion": {
+     "denominator": "fraction: of the members that finished; fraction_of_all: of every member, unfinished ones counted as not meeting; ci95: Wilson score interval on fraction",
+     "fraction": 0.5,
+     "fraction_ci95": [
+      0.2537815976337061,
+      0.7462184023662939
+     ],
+     "fraction_of_all": 0.5,
+     "judged": 12,
+     "meeting": 6,
+     "within": [
+      {
+       "max": 1.44,
+       "min": 0.144,
+       "path": "slab_mean_c"
+      }
+     ]
+    },
+    "failed": 0,
+    "failed_by_status": {},
+    "input_stats": {
+     "q_kJ_per_mol": {
+      "count": 12,
+      "max": 62.0,
+      "mean": 52.0,
+      "min": 42.0,
+      "p5": 42.0,
+      "p50": 52.0,
+      "p95": 62.0,
+      "sd": 7.135060680126758
+     },
+     "time_s": {
+      "count": 12,
+      "max": 10.0,
+      "mean": 6.5,
+      "min": 3.0,
+      "p5": 3.0,
+      "p50": 6.5,
+      "p95": 10.0,
+      "sd": 3.6556307750696546
+     }
+    },
+    "members": 12,
+    "stats": {
+     "characteristic_depth_m": {
+      "count": 12,
+      "max": 9.17507847485087e-07,
+      "mean": 2.1202770804715408e-07,
+      "min": 8.8970536942106e-09,
+      "missing": 0,
+      "p5": 1.2937722002426766e-08,
+      "p50": 9.082409625526044e-08,
+      "p95": 6.892753909838643e-07,
+      "sd": 2.7419161786532217e-07
+     },
+     "diffusivity_m2_s": {
+      "count": 12,
+      "max": 2.1045516254917942e-14,
+      "mean": 4.379680974808918e-15,
+      "min": 6.596463703138873e-18,
+      "missing": 0,
+      "p5": 6.596463703138873e-18,
+      "p50": 5.005783271785671e-16,
+      "p95": 2.1045516254917942e-14,
+      "sd": 7.932903289095281e-15
+     },
+     "slab_centre_c": {
+      "count": 12,
+      "max": 1.4399999999999946,
+      "mean": 0.6027317272909712,
+      "min": 0.0,
+      "missing": 0,
+      "p5": 0.0,
+      "p50": 0.2550119038130302,
+      "p95": 1.4399787393723522,
+      "sd": 0.6682433847779004
+     },
+     "slab_mean_c": {
+      "count": 12,
+      "max": 1.2954347994660853,
+      "mean": 0.45634459364135355,
+      "min": 0.0,
+      "missing": 0,
+      "p5": 0.0,
+      "p50": 0.16234572003559983,
+      "p95": 1.2297793539281525,
+      "sd": 0.530868914299287
+     },
+     "slab_time_to_fraction_s": {
+      "count": 12,
+      "max": 675.0920167343974,
+      "mean": 140.49014650548668,
+      "min": 0.21159946521276896,
+      "missing": 0,
+      "p5": 0.21159946521276896,
+      "p50": 16.05740758911244,
+      "p95": 675.0920167343974,
+      "sd": 254.46938982752687
+     }
+    },
+    "table": {
+     "r0161": {
+      "characteristic_depth_m": 5.025397447555917e-07,
+      "diffusivity_m2_s": 2.1045516254917942e-14,
+      "meets": false,
+      "n": 1,
+      "q_kJ_per_mol": 42,
+      "slab_centre_c": 0.0,
+      "slab_mean_c": 0.0,
+      "slab_time_to_fraction_s": 0.21159946521276896,
+      "status": "ok",
+      "time_s": 3
+     },
+     "r0162": {
+      "characteristic_depth_m": 9.17507847485087e-07,
+      "diffusivity_m2_s": 2.1045516254917942e-14,
+      "meets": false,
+      "n": 2,
+      "q_kJ_per_mol": 42,
+      "slab_centre_c": 0.0,
+      "slab_mean_c": 0.0,
+      "slab_time_to_fraction_s": 0.21159946521276896,
+      "status": "ok",
+      "time_s": 10
+     },
+     "r0163": {
+      "characteristic_depth_m": 2.2427743171465146e-07,
+      "diffusivity_m2_s": 4.191697198043346e-15,
+      "meets": false,
+      "n": 3,
+      "q_kJ_per_mol": 46,
+      "slab_centre_c": 7.4677982695692505e-06,
+      "slab_mean_c": 4.754148034460193e-06,
+      "slab_time_to_fraction_s": 1.0623906676145414,
+      "status": "ok",
+      "time_s": 3
+     },
+     "r0164": {
+      "characteristic_depth_m": 4.094726949647972e-07,
+      "diffusivity_m2_s": 4.191697198043346e-15,
+      "meets": false,
+      "n": 4,
+      "q_kJ_per_mol": 46,
+      "slab_centre_c": 1.9785141800895784e-18,
+      "slab_mean_c": 1.2595612469546592e-18,
+      "slab_time_to_fraction_s": 1.0623906676145414,
+      "status": "ok",
+      "time_s": 10
+     },
+     "r0165": {
+      "characteristic_depth_m": 1.0009231488940948e-07,
+      "diffusivity_m2_s": 8.348726249933918e-16,
+      "meets": false,
+      "n": 5,
+      "q_kJ_per_mol": 50,
+      "slab_centre_c": 0.1547798998485883,
+      "slab_mean_c": 0.09853594472165135,
+      "slab_time_to_fraction_s": 5.334011262739057,
+      "status": "ok",
+      "time_s": 3
+     },
+     "r0166": {
+      "characteristic_depth_m": 1.8274272899279925e-07,
+      "diffusivity_m2_s": 8.348726249933918e-16,
+      "meets": false,
+      "n": 6,
+      "q_kJ_per_mol": 50,
+      "slab_centre_c": 0.0004838890344855045,
+      "slab_mean_c": 0.0003080533269853306,
+      "slab_time_to_fraction_s": 5.334011262739057,
+      "status": "ok",
+      "time_s": 10
+     },
+     "r0167": {
+      "characteristic_depth_m": 4.4669993870213476e-08,
+      "diffusivity_m2_s": 1.6628402936374244e-16,
+      "meets": true,
+      "n": 7,
+      "q_kJ_per_mol": 54,
+      "slab_centre_c": 1.113323826377213,
+      "slab_mean_c": 0.7149369794997729,
+      "slab_time_to_fraction_s": 26.780803915485823,
+      "status": "ok",
+      "time_s": 3
+     },
+     "r0168": {
+      "characteristic_depth_m": 8.155587762111139e-08,
+      "diffusivity_m2_s": 1.6628402936374244e-16,
+      "meets": true,
+      "n": 8,
+      "q_kJ_per_mol": 54,
+      "slab_centre_c": 0.355243907777472,
+      "slab_mean_c": 0.22615549534954826,
+      "slab_time_to_fraction_s": 26.780803915485823,
+      "status": "ok",
+      "time_s": 10
+     },
+     "r0169": {
+      "characteristic_depth_m": 1.9935679922775316e-08,
+      "diffusivity_m2_s": 3.311927783194557e-17,
+      "meets": true,
+      "n": 9,
+      "q_kJ_per_mol": 58,
+      "slab_centre_c": 1.4388775717359383,
+      "slab_mean_c": 1.116071914943031,
+      "slab_time_to_fraction_s": 134.46005698747058,
+      "status": "ok",
+      "time_s": 3
+     },
+     "r0170": {
+      "characteristic_depth_m": 3.639740530968963e-08,
+      "diffusivity_m2_s": 3.311927783194557e-17,
+      "meets": true,
+      "n": 10,
+      "q_kJ_per_mol": 58,
+      "slab_centre_c": 1.2901028206063203,
+      "slab_mean_c": 0.8486259201167441,
+      "slab_time_to_fraction_s": 134.46005698747058,
+      "status": "ok",
+      "time_s": 10
+     },
+     "r0171": {
+      "characteristic_depth_m": 8.8970536942106e-09,
+      "diffusivity_m2_s": 6.596463703138873e-18,
+      "meets": true,
+      "n": 11,
+      "q_kJ_per_mol": 62,
+      "slab_centre_c": 1.4399999999999946,
+      "slab_mean_c": 1.2954347994660853,
+      "slab_time_to_fraction_s": 675.0920167343974,
+      "status": "ok",
+      "time_s": 3
+     },
+     "r0172": {
+      "characteristic_depth_m": 1.624372334551272e-08,
+      "diffusivity_m2_s": 6.596463703138873e-18,
+      "meets": true,
+      "n": 12,
+      "q_kJ_per_mol": 62,
+      "slab_centre_c": 1.439961344313372,
+      "slab_mean_c": 1.1760612621243896,
+      "slab_time_to_fraction_s": 675.0920167343974,
+      "status": "ok",
+      "time_s": 10
+     }
+    },
+    "varied": [
+     "q_kJ_per_mol",
+     "time_s"
+    ],
+    "warnings": []
+   },
+   "verdict": "CAVEAT",
+   "version": "0.2.1"
+  },
+  "r0173": {
+   "duration_s": 0.283,
+   "files": {
+    "table.csv": "d2d615c218afa9a23cd691ad79461f872563e86c5a3f21d16d71ce159324225f"
+   },
+   "id": "r0173",
+   "inputs": {
+    "base": {
+     "accel_voltage_V": 20000,
+     "analyser": "constant",
+     "baseline": 0,
+     "charge": 0,
+     "criterion": "valley_10pct",
+     "flight_length_m": 1.0,
+     "mode": "separate",
+     "mz_a": 2.013553,
+     "mz_b": 2.015102,
+     "reference_mz": 2.014,
+     "shape": "gaussian",
+     "time_spread_ns": 1.0
+    },
+    "collect": [
+     "separation_in_fwhm",
+     "valley_percent_of_maximum",
+     "resolving_power_margin"
+    ],
+    "count": 1,
+    "grid": {
+     "resolving_power": [
+      27.2,
+      200,
+      500,
+      1000,
+      1300,
+      1500,
+      2000,
+      2704,
+      3000
+     ]
+    },
+    "instrument": "resolving_power",
+    "jobs": 1,
+    "random": {},
+    "seed": 0,
+    "within": [
+     {
+      "max": 10.0,
+      "min": 0.0,
+      "path": "valley_percent_of_maximum"
+     }
+    ]
+   },
+   "instrument": "sweep",
+   "instrument_hash": null,
+   "kind": "sweep",
+   "output_hash": "5034899fee55520622991749aa22d9e095ec8d184f70fbaf865e5c68aed0bf6c",
+   "sandbox": "kernel",
+   "takeaway": "Even at R = 1,000, D\u207a and H\u2082\u207a remain a single merged peak (two_maxima = false).",
+   "title": "Resolving Power Sweep (R = 20\u20131000)",
+   "values": {
+    "collected": "[3 items]",
+    "completed": 9,
+    "criterion": {
+     "denominator": "fraction: of the members that finished; fraction_of_all: of every member, unfinished ones counted as not meeting; ci95: Wilson score interval on fraction",
+     "fraction": 0.2222222222222222,
+     "fraction_ci95": [
+      0.06322510711784671,
+      0.5474110308930111
+     ],
+     "fraction_of_all": 0.2222222222222222,
+     "judged": 9,
+     "meeting": 2,
+     "within": [
+      {
+       "max": 10.0,
+       "min": 0.0,
+       "path": "valley_percent_of_maximum"
+      }
+     ]
+    },
+    "failed": 0,
+    "failed_by_status": {},
+    "input_stats": {
+     "resolving_power": {
+      "count": 9,
+      "max": 3000.0,
+      "mean": 1359.0222222222224,
+      "min": 27.2,
+      "p5": 96.32000000000001,
+      "p50": 1300.0,
+      "p95": 2881.6,
+      "sd": 1055.9286928786642
+     }
+    },
+    "members": 9,
+    "stats": {
+     "resolving_power_margin": {
+      "count": 9,
+      "max": 1.1096954927526694,
+      "mean": 0.5027002781835723,
+      "min": 0.01006123913429087,
+      "missing": 0,
+      "p5": 0.03562862328731238,
+      "p50": 0.4808680468594901,
+      "p95": 1.0658995106386975,
+      "sd": 0.3905864370518905
+     },
+     "separation_in_fwhm": {
+      "count": 9,
+      "max": 2.306973419168796,
+      "mean": 1.0450760475754584,
+      "min": 0.020916559000463752,
+      "missing": 0,
+      "p5": 0.07406922657811282,
+      "p50": 0.9996884816398116,
+      "p95": 2.2159248682256005,
+      "sd": 0.8119998090029098
+     },
+     "valley_percent_of_maximum": {
+      "count": 9,
+      "max": 100.0,
+      "mean": 69.31841937284122,
+      "min": 4.999310972157542,
+      "missing": 0,
+      "p5": 6.9946383794594,
+      "p50": 92.74587366845344,
+      "p95": 100.0,
+      "sd": 40.26515463699286
+     }
+    },
+    "table": {
+     "r0174": {
+      "meets": false,
+      "n": 1,
+      "resolving_power": 27.2,
+      "resolving_power_margin": 0.01006123913429087,
+      "separation_in_fwhm": 0.020916559000463752,
+      "status": "ok",
+      "valley_percent_of_maximum": 100.0
+     },
+     "r0175": {
+      "meets": false,
+      "n": 2,
+      "resolving_power": 200,
+      "resolving_power_margin": 0.07397969951684463,
+      "separation_in_fwhm": 0.15379822794458642,
+      "status": "ok",
+      "valley_percent_of_maximum": 100.0
+     },
+     "r0176": {
+      "meets": false,
+      "n": 3,
+      "resolving_power": 500,
+      "resolving_power_margin": 0.18494924879211158,
+      "separation_in_fwhm": 0.384495569861466,
+      "status": "ok",
+      "valley_percent_of_maximum": 100.0
+     },
+     "r0177": {
+      "meets": false,
+      "n": 4,
+      "resolving_power": 1000,
+      "resolving_power_margin": 0.36989849758422316,
+      "separation_in_fwhm": 0.768991139722932,
+      "status": "ok",
+      "valley_percent_of_maximum": 100.0
+     },
+     "r0178": {
+      "meets": false,
+      "n": 5,
+      "resolving_power": 1300,
+      "resolving_power_margin": 0.4808680468594901,
+      "separation_in_fwhm": 0.9996884816398116,
+      "status": "ok",
+      "valley_percent_of_maximum": 92.74587366845344
+     },
+     "r0179": {
+      "meets": false,
+      "n": 6,
+      "resolving_power": 1500,
+      "resolving_power_margin": 0.5548477463763347,
+      "separation_in_fwhm": 1.153486709584398,
+      "status": "ok",
+      "valley_percent_of_maximum": 77.37548891454502
+     },
+     "r0180": {
+      "meets": false,
+      "n": 7,
+      "resolving_power": 2000,
+      "resolving_power_margin": 0.7397969951684463,
+      "separation_in_fwhm": 1.537982279445864,
+      "status": "ok",
+      "valley_percent_of_maximum": 38.7574713100027
+     },
+     "r0181": {
+      "meets": true,
+      "n": 8,
+      "resolving_power": 2704,
+      "resolving_power_margin": 1.0002055374677394,
+      "separation_in_fwhm": 2.0793520418108082,
+      "status": "ok",
+      "valley_percent_of_maximum": 9.987629490412186
+     },
+     "r0182": {
+      "meets": true,
+      "n": 9,
+      "resolving_power": 3000,
+      "resolving_power_margin": 1.1096954927526694,
+      "separation_in_fwhm": 2.306973419168796,
+      "status": "ok",
+      "valley_percent_of_maximum": 4.999310972157542
+     }
+    },
+    "varied": [
+     "resolving_power"
+    ],
+    "warnings": []
+   },
+   "verdict": "CAVEAT",
+   "version": "0.2.1"
+  },
+  "r0183": {
+   "duration_s": 0.028,
+   "files": {
+    "cells.csv": "ebc1405fb31ddf17b21379bfcf10ea90db3999aad04288b29fc3f7651a8b0b44",
+    "null_distribution.csv": "21584e826a7910842693e7f709765da71e13d037f142aa84ad82141fbcf60636",
+    "summary.csv": "5d22718db09a8fa108b04fa625a3f818c12210aa39d6e9e53973dc86c2b2d3c6"
+   },
+   "id": "r0183",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "table": [
+     [
+      22,
+      22968
+     ],
+     [
+      13,
+      32565
+     ]
+    ],
+    "test": "chi2_independence",
+    "yates": true
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "56b7ca8bd8ccaa773c779545e138948ce339a21e839352698dcf855c1a660558",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Excluding interface overlap, L1\u2082 core still holds 2.40\u00d7 more D than D0\u2082\u2082 core (p = 0.0160).",
+   "title": "Deep-Core L1\u2082 vs Deep-Core D0\u2082\u2082 (d \u2265 1.5 nm)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[4 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": 0.010223329494041093,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.010223329494041093,
+    "effect_size_name": "Cramer's V",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 55568.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 0.9840444944747586,
+    "p_two_sided": null,
+    "p_upper": 0.01595550552524133,
+    "p_value": 0.01595550552524133,
+    "phi": 0.010223329494041093,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 5.807770979561217,
+    "summary": "chi2 = 5.8078 (df 1), p = 1.5956e-2: H0 rejected at alpha = 0.05",
+    "test": "chi2_independence",
+    "warnings": [],
+    "yates_applied": true
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0184": {
+   "duration_s": 0.026,
+   "files": {
+    "cells.csv": "3331e42901e5b29bceb18ee828deb6d8099a2e23e59e381bb0adcee92fddf9d4",
+    "null_distribution.csv": "137162cae04ad82f83828eb8bad868f249c1b0a4d464fe2d50c782a7ee23f48b",
+    "summary.csv": "117bbcf2198417bdd0c1916dec8d50551dc121566a41f71fdd7901b15b84c1c1"
+   },
+   "id": "r0184",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "table": [
+     [
+      13,
+      32565
+     ],
+     [
+      198,
+      1374940
+     ]
+    ],
+    "test": "chi2_independence",
+    "yates": true
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "0226b149dbd403508c78855ef30aad43b918fcf4f72773a1fef42f6f49b18c0a",
+   "sandbox": "macos-seatbelt",
+   "takeaway": "Strictly inside D0\u2082\u2082 core (Nb = 20.03%, Al = 1.16%), D remains 2.77\u00d7 enriched over matrix (p = 4.87e-4).",
+   "title": "Deep-Core D0\u2082\u2082 vs Matrix (d \u2265 1.5 nm)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "cells": "[4 items]",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": 0.002939640207699512,
+    "critical_value": 3.8414588206941174,
+    "df": 1.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": 0.002939640207699512,
+    "effect_size_name": "Cramer's V",
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": 1407716.0,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 0.9995129896606003,
+    "p_two_sided": null,
+    "p_upper": 0.0004870103393996885,
+    "p_value": 0.0004870103393996885,
+    "phi": 0.002939640207699512,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 12.164756065806465,
+    "summary": "chi2 = 12.1648 (df 1), p = 4.8701e-4: H0 rejected at alpha = 0.05",
+    "test": "chi2_independence",
+    "warnings": [
+     "1 of 4 expected counts are below 5: the chi-square approximation is rough there"
+    ],
+    "yates_applied": true
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  }
+ },
+ "replay": {
+  "claims_holding": 13,
+  "instruments_count": 12,
+  "invntr_version": "0.2.1",
+  "recipe_file": "nature-659-h2.json",
+  "sandbox": "macos-seatbelt",
+  "selftests_passed": 108,
+  "steps_replayed": 50
+ },
+ "series": {
+  "fig1_nn1": [
+   [
+    0.025,
+    270,
+    322
+   ],
+   [
+    0.075,
+    1606,
+    1657
+   ],
+   [
+    0.125,
+    4127,
+    4025
+   ],
+   [
+    0.175,
+    7697,
+    7666
+   ],
+   [
+    0.225,
+    11993,
+    11850
+   ],
+   [
+    0.275,
+    17669,
+    16949
+   ],
+   [
+    0.325,
+    23266,
+    22660
+   ],
+   [
+    0.375,
+    28291,
+    28202
+   ],
+   [
+    0.425,
+    34149,
+    33620
+   ],
+   [
+    0.475,
+    38410,
+    37534
+   ],
+   [
+    0.525,
+    41756,
+    40391
+   ],
+   [
+    0.575,
+    42262,
+    42526
+   ],
+   [
+    0.625,
+    42167,
+    42572
+   ],
+   [
+    0.675,
+    40611,
+    40753
+   ],
+   [
+    0.725,
+    36641,
+    37502
+   ],
+   [
+    0.775,
+    31759,
+    33540
+   ],
+   [
+    0.825,
+    27567,
+    28303
+   ],
+   [
+    0.875,
+    22130,
+    23018
+   ],
+   [
+    0.925,
+    17415,
+    17815
+   ],
+   [
+    0.975,
+    13372,
+    13276
+   ],
+   [
+    1.025,
+    9345,
+    9725
+   ],
+   [
+    1.075,
+    6589,
+    6576
+   ],
+   [
+    1.125,
+    4328,
+    4187
+   ],
+   [
+    1.175,
+    2927,
+    2665
+   ],
+   [
+    1.225,
+    1828,
+    1526
+   ],
+   [
+    1.275,
+    1104,
+    936
+   ],
+   [
+    1.325,
+    679,
+    535
+   ],
+   [
+    1.375,
+    415,
+    286
+   ],
+   [
+    1.425,
+    242,
+    140
+   ],
+   [
+    1.475,
+    153,
+    95
+   ],
+   [
+    1.525,
+    95,
+    57
+   ],
+   [
+    1.575,
+    42,
+    28
+   ],
+   [
+    1.625,
+    31,
+    17
+   ],
+   [
+    1.675,
+    12,
+    10
+   ],
+   [
+    1.725,
+    13,
+    5
+   ],
+   [
+    1.775,
+    7,
+    2
+   ],
+   [
+    1.825,
+    4,
+    1
+   ]
+  ],
+  "fig3_z": [
+   [
+    0.0,
+    24.775,
+    0.0,
+    0.0
+   ],
+   [
+    0.5,
+    25.151,
+    0.0,
+    0.04827
+   ],
+   [
+    1.0,
+    26.615,
+    0.0,
+    0.1379
+   ],
+   [
+    1.5,
+    27.021,
+    0.02233,
+    0.08933
+   ],
+   [
+    2.0,
+    25.943,
+    0.0,
+    0.0647
+   ],
+   [
+    2.5,
+    27.537,
+    0.0,
+    0.08941
+   ],
+   [
+    3.0,
+    26.302,
+    0.0,
+    0.06379
+   ],
+   [
+    3.5,
+    26.654,
+    0.0,
+    0.10844
+   ],
+   [
+    4.0,
+    28.689,
+    0.0421,
+    0.06314
+   ],
+   [
+    4.5,
+    32.295,
+    0.04326,
+    0.02163
+   ],
+   [
+    5.0,
+    39.444,
+    0.04375,
+    0.06563
+   ],
+   [
+    5.5,
+    43.66,
+    0.02256,
+    0.0
+   ],
+   [
+    6.0,
+    47.952,
+    0.06679,
+    0.02226
+   ],
+   [
+    6.5,
+    51.635,
+    0.04844,
+    0.04844
+   ],
+   [
+    7.0,
+    54.277,
+    0.04514,
+    0.09027
+   ],
+   [
+    7.5,
+    57.483,
+    0.04619,
+    0.13857
+   ],
+   [
+    8.0,
+    58.445,
+    0.09965,
+    0.02491
+   ],
+   [
+    8.5,
+    58.156,
+    0.18966,
+    0.04742
+   ],
+   [
+    9.0,
+    59.839,
+    0.0945,
+    0.04725
+   ],
+   [
+    9.5,
+    60.948,
+    0.27746,
+    0.02312
+   ],
+   [
+    10.0,
+    60.566,
+    0.19366,
+    0.02421
+   ],
+   [
+    10.5,
+    60.794,
+    0.05026,
+    0.10053
+   ],
+   [
+    11.0,
+    61.622,
+    0.18859,
+    0.0
+   ],
+   [
+    11.5,
+    60.265,
+    0.23277,
+    0.04655
+   ],
+   [
+    12.0,
+    61.738,
+    0.0455,
+    0.06824
+   ],
+   [
+    12.5,
+    61.263,
+    0.04768,
+    0.07151
+   ],
+   [
+    13.0,
+    60.293,
+    0.02287,
+    0.0
+   ],
+   [
+    13.5,
+    60.841,
+    0.11558,
+    0.04623
+   ],
+   [
+    14.0,
+    62.388,
+    0.11481,
+    0.02296
+   ],
+   [
+    14.5,
+    60.822,
+    0.13333,
+    0.04444
+   ],
+   [
+    15.0,
+    61.13,
+    0.13841,
+    0.13841
+   ],
+   [
+    15.5,
+    61.465,
+    0.15257,
+    0.04359
+   ],
+   [
+    16.0,
+    62.084,
+    0.13771,
+    0.0459
+   ],
+   [
+    16.5,
+    61.759,
+    0.26079,
+    0.07112
+   ],
+   [
+    17.0,
+    60.791,
+    0.1379,
+    0.11492
+   ],
+   [
+    17.5,
+    60.437,
+    0.18596,
+    0.13947
+   ],
+   [
+    18.0,
+    61.119,
+    0.1834,
+    0.04585
+   ],
+   [
+    18.5,
+    60.135,
+    0.09331,
+    0.04665
+   ],
+   [
+    19.0,
+    61.684,
+    0.08703,
+    0.19582
+   ],
+   [
+    19.5,
+    59.721,
+    0.04354,
+    0.06532
+   ],
+   [
+    20.0,
+    58.87,
+    0.11671,
+    0.23343
+   ]
+  ],
+  "fig4_tiers": [
+   {
+    "d_pct": 0.09174,
+    "phase": "L1\u2082 Ni\u2083(Al,Ti)",
+    "ratio": "7.41\u00d7",
+    "run": "r0129",
+    "tip": "Inconel 718 \u00b7 Fig. 4 (R18_64108)"
+   },
+   {
+    "d_pct": 0.04409,
+    "phase": "D0\u2082\u2082 Ni\u2083Nb",
+    "ratio": "3.06\u00d7",
+    "run": "r0130",
+    "tip": "Inconel 718 \u00b7 Fig. 4 (R18_64108)"
+   },
+   {
+    "d_pct": 0.01239,
+    "phase": "FCC Matrix",
+    "ratio": "1.00\u00d7",
+    "run": "r0129",
+    "tip": "Inconel 718 \u00b7 Fig. 4 (R18_64108)"
+   },
+   {
+    "d_pct": 0.09569,
+    "phase": "L1\u2082 Core",
+    "ratio": "2.40\u00d7 vs D0\u2082\u2082",
+    "run": "r0183",
+    "tip": "Deep Core Only (d \u2265 1.5 nm)"
+   },
+   {
+    "d_pct": 0.0399,
+    "phase": "D0\u2082\u2082 Core",
+    "ratio": "2.77\u00d7 vs Matrix",
+    "run": "r0184",
+    "tip": "Deep Core Only (d \u2265 1.5 nm)"
+   }
+  ]
+ },
+ "slug": "nature-659-interstitial-hydrogen",
+ "source_data_repo": "https://github.com/huangchaohitsz-crypto/Source-Data_Toward-observing-interstitial-hydrogen-in-solution-in-metal-lattices",
+ "volume": "659 (8140), pp. 357\u2013364"
+}

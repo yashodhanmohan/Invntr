@@ -90,8 +90,16 @@ fn real_main() -> Result<()> {
         println!("invntr {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
+    if matches!(args.first().map(String::as_str), None | Some("--help" | "-h" | "help")) {
+        println!("usage: invntr init [--dir=PATH] | list | schema <name> | registry join|search|install|submit|verify ... | build <name> | admit <name>|--all [--summary] | run <name> [k=v ...] | sweep <name> ... | calibrate SPEC.json ... | stale [run ...] | report <study> <folder> | publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]] | claim <study> ... | claims <study> | review <study> ... | import <files> [--note=..] | journal [n] | show <run> | replay <run>|--all | file <run> <name> [out] | export <folder> | runlog [file] | view | mcp\n  {}\n  {}\n  {}\n  {}", sweep::USAGE, calibrate::USAGE, claim::USAGE, review::USAGE);
+        return Ok(());
+    }
     // The registry needs no lab: answer it before one is opened (and created).
     if args.first().map(String::as_str) == Some("registry") {
+        if matches!(args.get(1).map(String::as_str), None | Some("--help" | "-h" | "help")) {
+            println!("usage: invntr registry join --name=NAME | whoami | search WORDS [--full] | install NAME[@VERSION] [--into=DIR] [--replace] | vote NAME helpful|thin [--reason=TEXT] | submit FOLDER [--base=V] [--description=TEXT] [--dry-run] | export FOLDER --out=DIR | verify [NAME] [--loop] [--max-jobs=N] [--keep] | review PR --verdict=V [--comment=T] | attack PR ... | attacks PR | repro PR ATTACK --confirmed=true|false | merge PR [--override] | rate NAME@VERSION --trust=1..5   (all take --registry=URL)");
+            return Ok(());
+        }
         println!("{}", serde_json::to_string_pretty(&registry::main(&args[1..])?).unwrap());
         return Ok(());
     }
@@ -124,6 +132,10 @@ fn real_main() -> Result<()> {
     }
     // `invntr init` creates a fresh lab + empty instruments folder and emits ready-to-paste MCP configs.
     if args.first().map(String::as_str) == Some("init") {
+        if args[1..].iter().any(|a| a == "--help" || a == "-h") {
+            println!("usage: invntr init [--dir=PATH] [--client=all|claude-code|codex|openclaw|antigravity]\n\nScaffolds ./lab and empty ./instruments, writes .mcp.json if absent, and prints MCP configs.");
+            return Ok(());
+        }
         println!("{}", serde_json::to_string_pretty(&init_lab(&args[1..])?).unwrap());
         return Ok(());
     }
@@ -170,18 +182,37 @@ fn real_main() -> Result<()> {
             print(&build::build(&i)?);
         }
         "admit" => {
+            if args[1..].iter().any(|a| a == "--help" || a == "-h") {
+                println!("usage: invntr admit <name>|--all [--summary]\n\nBuilds (if needed) and runs every known-answer selftest inside the sandbox. Streams progress to stderr; emits JSON to stdout.");
+                return Ok(());
+            }
             // `--summary`: print the count and what was not admitted, not every case of every instrument.
             let summary_only = args[1..].iter().any(|a| a == "--summary");
             let which = args[1..].iter().find(|a| *a != "--summary").context("invntr admit <name>|--all [--summary]")?;
             let (good, _) = instrument::scan(&lab.instruments);
+            let targets: Vec<&instrument::Instrument> = good.iter().filter(|i| which == "--all" || i.name == *which).collect();
+            if targets.is_empty() {
+                bail!("no instrument called {which}");
+            }
+            let total = targets.len();
             let mut reports = vec![];
-            for i in good.iter().filter(|i| which == "--all" || i.name == *which) {
+            for (idx, i) in targets.iter().enumerate() {
+                use std::io::Write as _;
+                let t0 = std::time::Instant::now();
+                let _ = write!(std::io::stderr(), "[{}/{}] admitting {}... ", idx + 1, total, i.name);
+                let _ = std::io::stderr().flush();
                 // One instrument that cannot be admitted (not built, a broken folder) must not stop the rest.
                 let r = run::admit(&lab, i).unwrap_or_else(|e| json!({"instrument": i.name, "admitted": false, "error": format!("{e:#}")}));
+                let dt = t0.elapsed().as_secs_f64();
+                if r["admitted"] == true {
+                    let n = r["cases"].as_array().map(|c| c.len()).unwrap_or(0);
+                    let _ = writeln!(std::io::stderr(), "ok ({n} cases, {dt:.1}s)");
+                } else {
+                    let err = r["error"].as_str().unwrap_or("failed");
+                    let _ = writeln!(std::io::stderr(), "FAIL ({dt:.1}s): {err}");
+                }
+                let _ = std::io::stderr().flush();
                 reports.push(r);
-            }
-            if reports.is_empty() {
-                bail!("no instrument called {which}");
             }
             let summary = admit_summary(&reports);
             if which == "--all" {
@@ -193,15 +224,32 @@ fn real_main() -> Result<()> {
                 std::process::exit(2);
             }
         }
+        "schema" => {
+            let name = args.get(1).context("invntr schema <name>")?;
+            if name == "--help" || name == "-h" {
+                println!("usage: invntr schema <name>\n\nPrints the full input/output schema (including nested properties) and CLI usage for an installed instrument.");
+                return Ok(());
+            }
+            let i = instrument::find(&lab.instruments, name)?;
+            print(&instrument_help(&i));
+        }
         "run" => {
+            if matches!(args.get(1).map(String::as_str), None | Some("--help" | "-h")) {
+                println!("usage: invntr run <name> [key=value ...] [--study=NAME]\n       invntr run <name> --help   (print full input/output schema for <name>)");
+                return Ok(());
+            }
             let name = args.get(1).context("invntr run <name> [key=value ...]")?;
+            let i = instrument::find(&lab.instruments, name)?;
+            if args[2..].iter().any(|a| a == "--help" || a == "-h") {
+                print(&instrument_help(&i));
+                return Ok(());
+            }
             let mut m = Map::new();
             let study = args[2..].iter().find_map(|a| a.strip_prefix("--study="));
             for kv in args[2..].iter().filter(|a| !a.starts_with("--study=")) {
-                let (k, v) = kv.split_once('=').with_context(|| format!("{kv:?} is not key=value"))?;
+                let (k, v) = kv.split_once('=').with_context(|| format!("{kv:?} is not key=value (pass --help to see {}'s input schema)", i.name))?;
                 m.insert(k.into(), serde_json::from_str(v).unwrap_or_else(|_| json!(v)));
             }
-            let i = instrument::find(&lab.instruments, name)?;
             let rec = run::execute(&lab, &i, &Value::Object(m), run::Plan::default())?;
             if let (Some(st), Some(id)) = (study, rec["id"].as_str()) {
                 lab.add_to_study(st, &[id.to_string()], None)?;
@@ -512,6 +560,50 @@ fn admit_summary(reports: &[Value]) -> Value {
         line += &format!("; not admitted: {}", names.join(", "));
     }
     json!({"admitted": of - not.len(), "of": of, "known_answers_run": ran, "not_admitted": not, "line": line})
+}
+
+/// Full human/agent-readable schema for `invntr run <name> --help` and `invntr schema <name>`.
+fn instrument_help(i: &instrument::Instrument) -> Value {
+    let required: Vec<String> = i.manifest["inputs"]["required"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+        .unwrap_or_default();
+    let example_args: Vec<String> = i.manifest["inputs"]["properties"]
+        .as_object()
+        .map(|props| {
+            let keys: Vec<&String> = if !required.is_empty() {
+                required.iter().filter(|k| props.contains_key(*k)).collect()
+            } else {
+                props.keys().take(3).collect()
+            };
+            keys.into_iter()
+                .map(|k| {
+                    let p = &props[k];
+                    if let Some(def) = p.get("default") {
+                        format!("{k}={def}")
+                    } else if let Some(en) = p.get("enum").and_then(|e| e.as_array()).and_then(|a| a.first()) {
+                        format!("{k}={en}")
+                    } else {
+                        format!("{k}=<{}>", p["type"].as_str().unwrap_or("value"))
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let example = if example_args.is_empty() {
+        format!("invntr run {}", i.name)
+    } else {
+        format!("invntr run {} {}", i.name, example_args.join(" "))
+    };
+    json!({
+        "name": i.name,
+        "version": i.version(),
+        "summary": i.summary(),
+        "usage": format!("invntr run {} [key=value ...] [--study=NAME]", i.name),
+        "example": example,
+        "inputs": i.manifest["inputs"],
+        "outputs": i.manifest["outputs"],
+    })
 }
 
 /// Scaffold a fresh zero-bloat Invntr lab (`./lab` + empty `./instruments`) and emit ready-to-paste

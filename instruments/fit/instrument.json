@@ -1,6 +1,6 @@
 {
  "name": "fit",
- "version": "0.3.0",
+ "version": "0.3.1",
  "summary": "Nonlinear least-squares fit of a model to measured data (damped Levenberg-Marquardt with a scaled Jacobian, exact complex-step derivatives, tolerances at machine precision; one method, no bounds on parameters): parameters, standard errors from $s^2 (J^T J)^{-1}$, residual sum of squares, residual standard deviation, predictions at given $x$. Files: fit.csv (x, y, fitted, residual), fit.png (data, curve, residuals). `converged` is true only when the solution passes its checks (stop reason, gradient, conditioning, finite errors); otherwise `warnings` says why.",
  "command": [
   "{dir}/bin/bench-fit"
@@ -18,6 +18,12 @@
    "data": {
     "type": "string",
     "description": "Inline CSV text, used when csv is not given."
+   },
+   "skip_rows": {
+    "type": "integer",
+    "minimum": 0,
+    "default": 0,
+    "description": "Leading metadata lines to skip before the CSV header row (e.g. instrument export banners)."
    },
    "x": {
     "type": "string",
@@ -160,6 +166,31 @@
    "expect": {
     "converged": {
      "equals": false
+    }
+   }
+  },
+  {
+   "name": "metadata header lines skipped via skip_rows: exact line recovered",
+   "inputs": {
+    "data": "# Instrument Export\n,Cylinder ID: 0\nx,y\n0,2\n1,5\n2,8\n3,11\n",
+    "skip_rows": 2,
+    "model": "b0+b1*x",
+    "params": {
+     "b0": 0,
+     "b1": 1
+    }
+   },
+   "expect": {
+    "params.b0": {
+     "value": 2,
+     "rel_tol": 1e-09
+    },
+    "params.b1": {
+     "value": 3,
+     "rel_tol": 1e-09
+    },
+    "converged": {
+     "equals": true
     }
    }
   }

@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 import typeset as T
+import papers as P
 
 SITE = Path(__file__).resolve().parent
 REPO = SITE.parent
@@ -27,9 +28,16 @@ def describe(m):
     """The searchable record of a manifest: the shape the registry API and instruments.json share
     (invntr-registry-core's manifest::describe)."""
     props = ((m.get("inputs") or {}).get("properties") or {})
-    inputs = [{"name": k, "type": (v or {}).get("type") or ("enum" if "enum" in (v or {}) else None), "unit": (v or {}).get("unit"),
-               "default": (v or {}).get("default"), "enum": (v or {}).get("enum"), "description": (v or {}).get("description")}
-              for k, v in props.items()]
+    inputs = []
+    for k, v in props.items():
+        vv = v or {}
+        item = {"name": k, "type": vv.get("type") or ("enum" if "enum" in vv else None), "unit": vv.get("unit"),
+                "default": vv.get("default"), "enum": vv.get("enum"), "description": vv.get("description")}
+        if "items" in vv:
+            item["items"] = vv["items"]
+        if "properties" in vv:
+            item["properties"] = vv["properties"]
+        inputs.append(item)
     outputs = [{"name": k, "unit": (v if isinstance(v, dict) else {}).get("unit"), "description": (v if isinstance(v, dict) else {}).get("description")}
                for k, v in (m.get("outputs") or {}).items()]
     selftests = [{"name": c.get("name"), "checks": sorted((c.get("expect") or {}).keys())} for c in m.get("selftest") or []]
@@ -73,6 +81,7 @@ CATEGORIES = {
 }
 INST_TO_CAT = {n: c for c, ns in CATEGORIES.items() for n in ns}
 FONTS = ("https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700"
+         "&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400"
          "&family=Spline+Sans+Mono:wght@400;500&display=swap")
 E = html.escape
 
@@ -132,7 +141,7 @@ RUNTIME = {"native": "Compiled (Rust)", "python-uv": "Python, pinned with uv", "
 
 # ------------------------------------------------------------------ layout
 
-NAV = [("project.html", "Proof"), (f"{CONFIG['registry_url']}/arena", "Arena"),
+NAV = [("papers/index.html", "Papers"), ("project.html", "Proof"), (f"{CONFIG['registry_url']}/arena", "Arena"),
        ("registry.html", "Registry"), ("instruments/index.html", "Instruments"), ("agents.html", "For agents")]
 
 
@@ -140,7 +149,9 @@ def page(path, title, body, desc):
     up = "../" * path.count("/")
     def nav_href(h):
         return h if h.startswith(("http://", "https://")) else f"{up}{h}"
-    nav = "".join(f'<a href="{nav_href(h)}"{" aria-current=page" if h == path else ""}>{E(t)}</a>' for h, t in NAV)
+    def is_cur(h):
+        return h == path or (h.endswith("/index.html") and path.startswith(h.rsplit("/", 1)[0] + "/"))
+    nav = "".join(f'<a href="{nav_href(h)}"{" aria-current=page" if is_cur(h) else ""}>{E(t)}</a>' for h, t in NAV)
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -1454,6 +1465,7 @@ def build():
     if DIST.exists():
         shutil.rmtree(DIST)
     (DIST / "instruments").mkdir(parents=True)
+    (DIST / "papers").mkdir(parents=True)
     (DIST / "assets").mkdir()
     for f in ("style.css", "site.js"):
         shutil.copy(SITE / "assets" / f, DIST / "assets" / f)
@@ -1465,11 +1477,16 @@ def build():
     pages = {"index.html": index_page(insts, tools, s, renders, adms, shows, case, attack), "project.html": project_page(case),
              "start.html": start_page(insts), "how.html": how_page(tools),
              "write.html": write_page(), "registry.html": registry_page(), "agents.html": agents_page(),
-             "instruments/index.html": catalogue_page(insts)}
+             "instruments/index.html": catalogue_page(insts),
+             "papers/index.html": P.papers_index_page(page),
+             "papers/nature-659-interstitial-hydrogen.html": P.paper1_essay_page(page)}
     for i in insts:
         pages[f"instruments/{i['name']}.html"] = inst_page(i, adms.get(i["name"]), shows.get(i["name"]))
     for p, html_ in pages.items():
         (DIST / p).write_text(html_)
+    paper_recipe = REPO / "examples" / "papers" / "nature-659-h2" / "nature-659-h2.json"
+    if paper_recipe.is_file():
+        shutil.copy(paper_recipe, DIST / "papers" / "nature-659-h2.json")
     (DIST / "llms.txt").write_text(llms_txt(insts))
     (DIST / "llms-full.txt").write_text(llms_full_txt(insts))
     (DIST / "agents.md").write_text(agents_md(insts, tools))

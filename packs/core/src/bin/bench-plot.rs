@@ -1,11 +1,11 @@
 #![forbid(unsafe_code)]
 
-use bench_core_instruments::{LineSeries, PALETTE, write_line_plot};
+use bench_core_instruments::{LineSeries, PALETTE, PlotLabels, write_line_plot_labeled};
 use bench_protocol::{Request, done, fail, out};
 use serde_json::{Map, Value, json};
 
-fn parse_csv(text: &str) -> (Vec<String>, Vec<Vec<String>>) {
-    let mut lines = text.lines().filter(|l| !l.trim().is_empty());
+fn parse_csv(text: &str, skip_rows: usize) -> (Vec<String>, Vec<Vec<String>>) {
+    let mut lines = text.lines().skip(skip_rows).filter(|l| !l.trim().is_empty());
     let header: Vec<String> = lines
         .next()
         .map(|h| h.split(',').map(|s| s.trim().trim_matches('"').to_string()).collect())
@@ -86,7 +86,8 @@ fn main() {
             Some("for example csv=\"@r0003/deflection.csv\""),
         )
     };
-    let (header, rows) = parse_csv(&text);
+    let skip_rows = req.inputs.get("skip_rows").and_then(Value::as_u64).unwrap_or(0) as usize;
+    let (header, rows) = parse_csv(&text, skip_rows);
     if header.is_empty() {
         fail("empty CSV", None);
     }
@@ -122,9 +123,20 @@ fn main() {
 
     let main_ser = extract_series(&header, &rows, &x_col, &ys, group);
     let mut plot_lines = Vec::new();
-    for (i, (_, xs, yv)) in main_ser.iter().enumerate() {
+    let mut legend: Vec<(String, [u8; 3], bool)> = Vec::new();
+    let main_prefix = req.str("label").filter(|s| !s.is_empty());
+    for (i, (grp, xs, yv)) in main_ser.iter().enumerate() {
         for (j, yvals) in yv.iter().enumerate() {
             let k = (i * ys.len() + j) % PALETTE.len();
+            let lname = match (main_prefix, grp.is_empty()) {
+                (Some(p), true) if ys.len() == 1 => p.to_string(),
+                (Some(p), true) => format!("{p}: {}", ys[j]),
+                (Some(p), false) => format!("{p} ({grp})"),
+                (None, true) => ys[j].clone(),
+                (None, false) if ys.len() == 1 => grp.clone(),
+                (None, false) => format!("{} ({grp})", ys[j]),
+            };
+            legend.push((lname, PALETTE[k], false));
             plot_lines.push(LineSeries {
                 xs: xs.clone(),
                 ys: yvals.clone(),
@@ -136,15 +148,22 @@ fn main() {
 
     if let Some(op) = req.str("overlay_csv") {
         let otxt = std::fs::read_to_string(op).unwrap_or_else(|e| fail(&format!("cannot read overlay_csv: {e}"), None));
-        let (oh, orows) = parse_csv(&otxt);
+        let (oh, orows) = parse_csv(&otxt, skip_rows);
         for c in std::iter::once(&x_col).chain(ys.iter()) {
             if col_idx(&oh, c).is_none() {
                 fail(&format!("the overlay has no column {c}; it has: {}", oh.join(", ")), None);
             }
         }
         let over_ser = extract_series(&oh, &orows, &x_col, &ys, group);
-        for (_, xs, yv) in over_ser {
-            for yvals in yv {
+        let over_prefix = req.str("overlay_label").filter(|s| !s.is_empty()).unwrap_or("overlay");
+        for (grp, xs, yv) in over_ser {
+            for (j, yvals) in yv.into_iter().enumerate() {
+                let lname = if grp.is_empty() {
+                    if ys.len() == 1 { over_prefix.to_string() } else { format!("{over_prefix}: {}", ys[j]) }
+                } else {
+                    format!("{over_prefix} ({grp})")
+                };
+                legend.push((lname, [20, 20, 20], true));
                 plot_lines.push(LineSeries {
                     xs: xs.clone(),
                     ys: yvals,
@@ -156,7 +175,13 @@ fn main() {
     }
 
     let logy = req.bool("logy").unwrap_or(false);
-    write_line_plot(&out("plot.png"), 700, 400, &plot_lines, logy);
+    let labels = PlotLabels {
+        title: req.str("title").filter(|s| !s.is_empty()).map(String::from),
+        xlabel: req.str("xlabel").filter(|s| !s.is_empty()).map(String::from).or_else(|| Some(x_col.clone())),
+        ylabel: req.str("ylabel").filter(|s| !s.is_empty()).map(String::from).or_else(|| Some(ys.join(", "))),
+        legend,
+    };
+    write_line_plot_labeled(&out("plot.png"), 720, 420, &plot_lines, logy, Some(&labels));
 
     let mut values = Map::new();
     values.insert("points".into(), json!(rows.len()));

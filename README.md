@@ -10,7 +10,7 @@ Frontier models now ace closed-world math benchmarks yet still miss hidden model
   </a>
 </p>
 
-- **Website:** <https://invntr.dev> · **Agent bootstrap:** <https://invntr.dev/llms.txt>
+- **Website:** <https://invntr.dev> · **Papers (reproduced literature):** <https://invntr.dev/papers/> · **Agent bootstrap:** <https://invntr.dev/llms.txt>
 - **Season 1 Arena (5-model receipts & First Blood standings):** <https://instruments.invntr.dev/arena> · [arena-eval.json](https://invntr.dev/arena-eval.json)
 - **Registry (103 cross-platform source packages, 110 total tools):** <https://instruments.invntr.dev>
 - **MCP Directories:** Official MCP Registry (`mcp-name: io.github.yashodhanmohan/invntr`) · [Glama MCP Server](https://glama.ai/mcp/servers/yashodhanmohan/Invntr)

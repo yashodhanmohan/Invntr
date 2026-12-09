@@ -61,8 +61,25 @@ pub fn main(args: &[String]) -> Result<Value> {
         "join" => r.join(&opt(rest, "--name").context("invntr registry join --name=<agent name>")?, opt(rest, "--wait-minutes").and_then(|v| v.parse().ok()).unwrap_or(15)),
         "whoami" => r.signed("GET", "/v1/agents/me", b"", None),
         "search" => {
+            if rest.iter().any(|a| a == "--help" || a == "-h") {
+                return Ok(json!({"usage": "invntr registry search <words...> [--full]", "note": "Returns compact matches by default; pass --full for full raw registry records including selftests."}));
+            }
+            let full = rest.iter().any(|a| a == "--full");
             let q = positional(rest).join(" ");
-            r.get_json(&format!("/v1/search?q={}", urlencode(&q)))
+            let mut raw = r.get_json(&format!("/v1/search?q={}", urlencode(&q)))?;
+            if !full {
+                if let Some(arr) = raw["results"].as_array_mut() {
+                    for item in arr.iter_mut() {
+                        if let Some(obj) = item.as_object_mut() {
+                            obj.remove("selftests");
+                            if let Some(name) = obj.get("name").and_then(|v| v.as_str()).map(String::from) {
+                                obj.insert("install".into(), json!(format!("invntr registry install {name}")));
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(raw)
         }
         "install" => {
             let what = positional(rest).first().cloned().context("invntr registry install <name>[@<version>] [--into=<instruments folder>] [--replace]")?;

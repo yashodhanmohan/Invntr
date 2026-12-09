@@ -260,18 +260,19 @@ fn main() {
     } else {
         fail("no data", Some("pass csv or data"))
     };
-    let mut lines = text.lines().filter(|l| !l.trim().is_empty());
-    let header: Vec<String> = lines.next().unwrap_or("").split(',').map(|s| s.trim().to_string()).collect();
+    let skip_rows = req.inputs.get("skip_rows").and_then(Value::as_u64).unwrap_or(0) as usize;
+    let mut lines = text.lines().skip(skip_rows).filter(|l| !l.trim().is_empty());
+    let header: Vec<String> = lines.next().unwrap_or("").split(',').map(|s| s.trim().trim_matches('"').to_string()).collect();
     let xc = req.str("x").unwrap_or(&header[0]).to_string();
     let yc = req.str("y").unwrap_or(header.get(1).map(String::as_str).unwrap_or("")).to_string();
-    let xi = header.iter().position(|h| h == &xc).unwrap_or_else(|| fail(&format!("no column '{xc}'"), None));
-    let yi = header.iter().position(|h| h == &yc).unwrap_or_else(|| fail(&format!("no column '{yc}'"), None));
+    let xi = header.iter().position(|h| h == &xc).unwrap_or_else(|| fail(&format!("no column '{xc}'; header has: {}", header.join(", ")), Some("if the CSV starts with metadata rows before the header, pass skip_rows=<N>")));
+    let yi = header.iter().position(|h| h == &yc).unwrap_or_else(|| fail(&format!("no column '{yc}'; header has: {}", header.join(", ")), Some("if the CSV starts with metadata rows before the header, pass skip_rows=<N>")));
 
     let mut x = Vec::new();
     let mut y = Vec::new();
     for l in lines {
         let cols: Vec<&str> = l.split(',').collect();
-        if let (Some(Ok(xv)), Some(Ok(yv))) = (cols.get(xi).map(|s| s.trim().parse::<f64>()), cols.get(yi).map(|s| s.trim().parse::<f64>())) {
+        if let (Some(Ok(xv)), Some(Ok(yv))) = (cols.get(xi).map(|s| s.trim().trim_matches('"').parse::<f64>()), cols.get(yi).map(|s| s.trim().trim_matches('"').parse::<f64>())) {
             x.push(xv);
             y.push(yv);
         }
