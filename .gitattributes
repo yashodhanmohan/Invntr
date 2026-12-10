@@ -2,3 +2,5 @@
 *.dwg binary
 *.stp binary
 *.gb -text
+# Recipe data files are checked by SHA-256: store them byte for byte, never convert line endings.
+examples/**/*.files/** -text

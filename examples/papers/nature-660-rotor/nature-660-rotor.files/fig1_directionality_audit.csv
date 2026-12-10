@@ -1,0 +1,7 @@
+sheet,voltage_V,expected_cycle,total_jumps,abca_jumps,acba_jumps,raw_directionality_pct,resolved_C_fwd_jumps,resolved_C_bwd_jumps,resolved_C_dir_pct,cycles_in_10s,cycle_rate_Hz,mean_abs_I_uA,mean_dwell_A_ms,mean_dwell_B_ms,mean_dwell_C_ms
+Fig1d,0.42,ABCA,27,27,0,100.0,18,0,100.0,9,0.9,0.16961,362.56,562.11,96.72
+Fig1e,0.54,ABCA,93,90,3,96.774,58,0,100.0,32,3.2,0.24451,227.66,56.97,16.5
+Fig1f,0.66,ABCA,1101,625,476,56.767,108,8,93.103,520,52.0,0.32353,14.95,4.09,0.61
+Fig1g,-0.42,ACBA,15,0,15,100.0,10,0,100.0,5,0.5,0.18216,1230.12,567.9,227.9
+Fig1h,-0.54,ACBA,79,2,77,97.468,50,0,100.0,27,2.7,0.26132,302.54,46.87,19.54
+Fig1i,-0.66,ACBA,1058,316,742,70.132,296,12,96.104,452,45.2,0.34675,17.6,4.14,0.51

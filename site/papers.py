@@ -346,6 +346,7 @@ def svg_fig4_tiers(tiers, receipts):
 # ------------------------------------------------------------------ pages
 
 def papers_index_page(page_fn):
+    d4 = load_paper("nature-660-rarefaction-shock")
     d3 = load_paper("nature-659-m87")
     d2 = load_paper("nature-660-rotor")
     d1 = load_paper("nature-659-h2")
@@ -357,6 +358,26 @@ def papers_index_page(page_fn):
 </div></section>
 
 <section class="band"><div class="wrap paper-stack">
+  <article class="paper-card">
+    <div class="paper-card-meta">
+      <span class="paper-badge">ISSUE 04 · NATURE 660 (8144)</span>
+      <span class="paper-date">Published {E(d4['published'])} · Checked {E(d4['audited'])}</span>
+    </div>
+    <h2><a href="{E(d4['slug'])}.html">{E(d4['essay_title'])}</a></h2>
+    <p class="paper-card-sub">{E(d4['essay_subtitle'])}</p>
+    <p class="paper-card-cite">Paper: <em>{E(d4['paper_title'])}</em> — {E(d4['authors'])} (DOI: <code>{E(d4['doi'])}</code>)</p>
+    <dl class="paper-card-stats">
+      <div><dt>Mach number, Fig. 4 run</dt><dd><strong>1.081</strong> reproduced (paper: 1.08)</dd></div>
+      <div><dt>Slowest run, upper-bound c</dt><dd><strong>1.005</strong>: above 1, inside the 1 % spacing uncertainty</dd></div>
+      <div><dt>Public-dataset slips</dt><dd><strong>5</strong> found; none changes the result</dd></div>
+      <div><dt>Recipe replay</dt><dd><strong>{d4['replay']['steps_agreed']} / {d4['replay']['steps_replayed']}</strong> steps ({d4['replay']['readings_agreed']:,}/{d4['replay']['readings_agreed']:,} exact)</dd></div>
+    </dl>
+    <div class="paper-card-actions">
+      <a class="btn" href="{E(d4['slug'])}.html">Read the essay</a>
+      <a class="paper-ghost-link" href="{E(d4['replay']['recipe_file'])}" download>Download {d4['replay']['steps_replayed']}-step recipe (.json)</a>
+    </div>
+  </article>
+
   <article class="paper-card">
     <div class="paper-card-meta">
       <span class="paper-badge">ISSUE 03 · NATURE 659 (8140)</span>
@@ -545,8 +566,9 @@ def paper1_essay_page(page_fn):
         <span class="colophon-pill">50 / 50 steps · 2-model corroborated</span>
       </div>
       <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a real sandboxed computation run by an independent agent using <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>), then adversarially corroborated against the raw GitHub CSVs and <code>.RRNG</code> files by a second independent model (Claude Fable 5.2). Replaying the recipe verifies all 1,174 recomputed readings bit-for-bit on your own machine:</p>
-      <figure class="code colophon-code"><pre><code>curl -fsSLO https://invntr.dev/papers/{E(d['replay']['recipe_file'])}
-invntr recipe run {E(d['replay']['recipe_file'])}</code></pre><button type="button" class="copy">Copy</button></figure>
+      <figure class="code colophon-code"><pre><code>git clone --depth 1 https://github.com/yashodhanmohan/invntr
+cd invntr/examples/papers/{E(d['replay']['recipe_file'][:-5])}
+invntr recipe run {E(d['replay']['recipe_file'])} --admit</code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(d['replay']['recipe_file'])}" download>Download {E(d['replay']['recipe_file'])}</a>
         <span aria-hidden="true">·</span>
@@ -1003,8 +1025,9 @@ def paper2_essay_page(page_fn):
         <span class="colophon-pill">53 / 53 steps · 2-model corroborated</span>
       </div>
       <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a real sandboxed computation run by an independent agent using <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>, {d['replay']['claims_holding']}/{d['replay']['claims_holding']} claims holding), then adversarially corroborated against the raw Springer XML spreadsheets by a second independent model (Claude Fable 5.2). Replaying the recipe verifies all {d['replay']['readings_agreed']:,} recomputed readings bit-for-bit on your own machine:</p>
-      <figure class="code colophon-code"><pre><code>curl -fsSLO https://invntr.dev/papers/{E(d['replay']['recipe_file'])}
-invntr recipe run {E(d['replay']['recipe_file'])}</code></pre><button type="button" class="copy">Copy</button></figure>
+      <figure class="code colophon-code"><pre><code>git clone --depth 1 https://github.com/yashodhanmohan/invntr
+cd invntr/examples/papers/{E(d['replay']['recipe_file'][:-5])}
+invntr recipe run {E(d['replay']['recipe_file'])} --admit</code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(d['replay']['recipe_file'])}" download>Download {E(d['replay']['recipe_file'])}</a>
         <span aria-hidden="true">·</span>
@@ -1501,8 +1524,9 @@ def paper3_essay_page(page_fn):
         <span class="colophon-pill">39 / 39 steps · 2-model corroborated</span>
       </div>
       <p>Every bracketed <code>[rNNNN]</code> citation links to a sandboxed run executed with <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>). Because UVFITS parsing, closure-invariant stress tests, and <code>RingFit</code> execution ran outside the kernel before feeding derived CSVs into the recipe, a second independent model (Claude Fable 5.2) re-derived those raw-file calculations from scratch — including multi-start Nelder–Mead rival tuning — alongside replaying all {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} recipe steps ({d['replay']['readings_agreed']:,}/{d['replay']['readings_agreed']:,} readings exact):</p>
-      <figure class="code colophon-code"><pre><code>curl -fsSLO https://invntr.dev/papers/{E(d['replay']['recipe_file'])}
-invntr recipe run {E(d['replay']['recipe_file'])}</code></pre><button type="button" class="copy">Copy</button></figure>
+      <figure class="code colophon-code"><pre><code>git clone --depth 1 https://github.com/yashodhanmohan/invntr
+cd invntr/examples/papers/{E(d['replay']['recipe_file'][:-5])}
+invntr recipe run {E(d['replay']['recipe_file'])} --admit</code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(d['replay']['recipe_file'])}" download>Download {E(d['replay']['recipe_file'])}</a>
         <span aria-hidden="true">·</span>
@@ -1550,3 +1574,427 @@ invntr recipe run {E(d['replay']['recipe_file'])}</code></pre><button type="butt
     return page_fn(f"papers/{d['slug']}.html", f"{d['essay_title']} — Papers — Invntr", body,
                    d["essay_subtitle"])
 
+
+
+# ------------------------------------------------------------------ Paper #4 SVGs & Essay (Nature 660, Dec 10 2026)
+
+RSW_C1, RSW_C2, RSW_C3 = "var(--act, #7C2D32)", "#C99342", "#2F6E72"
+
+
+def svg_rsw_tube(receipts):
+    """Teaching diagram: the Ludwieg tube and why an expansion spreads (Γ > 0) or steepens (Γ < 0)."""
+    # tube: 130 px per metre, glass disc at x = 420; sensors 1.2 m and 1.8 m from the disc
+    disc = 420
+    x1, x3 = disc - 1.2 * 130, disc - 1.8 * 130
+    x2 = (x1 + x3) / 2 + 13
+    return f"""<figure class="paper-fig">
+  <div class="paper-fig-head">
+    <span>HOW THE EXPERIMENT WORKS · LUDWIEG TUBE WITH THREE PRESSURE SENSORS</span>
+    <span>{chip('r0056', receipts)} {chip('r0059', receipts)} {chip('r0172', receipts)}</span>
+  </div>
+  <div class="paper-fig-stage">
+    <svg viewBox="0 0 780 300" width="780" height="300" role="img" aria-labelledby="lt-t lt-d" class="paper-svg">
+      <title id="lt-t">A Ludwieg tube and the two ways an expansion wave can evolve</title>
+      <desc id="lt-d">Left: a heated tube of dense D6 vapour closed by a nozzle and, just beyond it, a glass disc. When the disc breaks the vapour flows out and an expansion wave runs back up the tube past pressure sensors 1.2 and 1.8 metres from the disc. Right: with a positive fundamental derivative the pressure drop spreads into a widening ramp; with a negative one it steepens into a sharp step, a rarefaction shock.</desc>
+
+      <g transform="translate(14,14)">
+        <rect x="0" y="0" width="470" height="272" fill="var(--p-card, #EFE7E0)" stroke="var(--line-strong, rgba(45,24,39,0.35))" stroke-width="1"/>
+        <text x="16" y="25" class="svg-kicker">THE RIG · A LUDWIEG TUBE</text>
+        <text x="16" y="46" class="svg-title">Break the disc, time the wave</text>
+        <text x="16" y="64" class="svg-sub">heated D6 vapour at 9.30 bar, just below its critical point</text>
+
+        <rect x="26" y="118" width="{disc-26}" height="34" rx="6" fill="#C99342" opacity="0.16" stroke="var(--ink, #10121E)" stroke-width="1.3"/>
+        <line x1="{disc+42}" y1="112" x2="{disc+42}" y2="158" stroke="#46687A" stroke-width="3"/>
+        <path d="M{disc+4},118 L{disc+22},128 L{disc+22},142 L{disc+4},152" fill="none" stroke="var(--ink, #10121E)" stroke-width="1.3"/>
+        <path d="M{disc+22},128 L{disc+40},112 M{disc+22},142 L{disc+40},158" fill="none" stroke="var(--ink, #10121E)" stroke-width="1.3"/>
+        <text x="{disc+46}" y="104" text-anchor="end" class="svg-ann">glass disc</text>
+        <text x="{disc+24}" y="176" text-anchor="middle" class="svg-ann">nozzle</text>
+
+        <g>
+          <line x1="{x1:.1f}" y1="104" x2="{x1:.1f}" y2="118" stroke="{RSW_C1}" stroke-width="3"/>
+          <circle cx="{x1:.1f}" cy="100" r="4.5" fill="{RSW_C1}"/>
+          <text x="{x1+8:.1f}" y="92" text-anchor="start" class="svg-ann-bold" fill="{RSW_C1}">PT1 · 1.2 m</text>
+          <line x1="{x2:.1f}" y1="104" x2="{x2:.1f}" y2="118" stroke="{RSW_C2}" stroke-width="3"/>
+          <circle cx="{x2:.1f}" cy="100" r="4.5" fill="{RSW_C2}"/>
+          <text x="{x2:.1f}" y="84" text-anchor="middle" class="svg-ann-bold" fill="#A66D1F">PT2</text>
+          <line x1="{x3:.1f}" y1="104" x2="{x3:.1f}" y2="118" stroke="{RSW_C3}" stroke-width="3"/>
+          <circle cx="{x3:.1f}" cy="100" r="4.5" fill="{RSW_C3}"/>
+          <text x="{x3-8:.1f}" y="92" text-anchor="end" class="svg-ann-bold" fill="{RSW_C3}">PT3 · 1.8 m</text>
+        </g>
+
+        <line x1="{disc-30}" y1="135" x2="{x3-40:.1f}" y2="135" stroke="var(--act, #7C2D32)" stroke-width="2" stroke-dasharray="6 4"/>
+        <polygon points="{x3-48:.1f},135 {x3-38:.1f},130 {x3-38:.1f},140" fill="var(--act, #7C2D32)"/>
+        <text x="{(x3+disc)/2:.1f}" y="198" text-anchor="middle" class="svg-ann-bold" fill="var(--act, #7C2D32)">the expansion wave runs back up the tube</text>
+        <text x="{(x3+disc)/2:.1f}" y="214" text-anchor="middle" class="svg-ann">into vapour that has not moved yet</text>
+
+        <text x="16" y="246" class="svg-note"><tspan font-weight="600" fill="var(--ink, #10121E)">Wave speed:</tspan> W = (1.8 m − 1.2 m) / (t₃ − t₁), the time the</text>
+        <text x="16" y="262" class="svg-note">same pressure drop takes to pass PT1 and then PT3. Mach number M = W / c.</text>
+      </g>
+
+      <g transform="translate(498,14)">
+        <rect x="0" y="0" width="268" height="272" fill="var(--p-card, #EFE7E0)" stroke="var(--act, #7C2D32)" stroke-width="1.6"/>
+        <rect x="0" y="0" width="268" height="4" fill="var(--act, #7C2D32)"/>
+        <text x="16" y="25" class="svg-kicker svg-accent">WHAT THE WAVE DOES ON ITS WAY</text>
+
+        <text x="16" y="50" class="svg-ann-bold" fill="var(--ink, #10121E)">Γ &gt; 0 · air, steam, most gases</text>
+        <line x1="16" y1="66" x2="252" y2="66" stroke="var(--line, rgba(45,24,39,0.2))"/>
+        <path d="M16,68 L120,68 L150,112 L252,112" fill="none" stroke="var(--muted, #55424C)" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <path d="M16,68 L96,68 L164,112 L252,112" fill="none" stroke="var(--ink, #10121E)" stroke-width="2"/>
+        <text x="16" y="132" class="svg-note">The ramp widens as it travels: a fan.</text>
+
+        <text x="16" y="164" class="svg-ann-bold" fill="var(--act, #7C2D32)">Γ &lt; 0 · dense D6 near its critical point</text>
+        <line x1="16" y1="180" x2="252" y2="180" stroke="var(--line, rgba(45,24,39,0.2))"/>
+        <path d="M16,182 L118,182 L132,214 L252,224" fill="none" stroke="var(--muted, #55424C)" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <path d="M16,182 L86,182 L92,214 L252,226" fill="none" stroke="var(--act, #7C2D32)" stroke-width="2.2"/>
+        <text x="16" y="248" class="svg-note">The front stays a cliff: a rarefaction</text>
+        <text x="16" y="263" class="svg-note">shock, faster than sound (M &gt; 1).</text>
+      </g>
+    </svg>
+  </div>
+  <figcaption><strong>Pressure along the tube, at two moments (dashed: earlier, solid: later).</strong> In a fluid with a positive fundamental derivative Γ, every further drop in pressure travels a little slower than the one before it, so the drop spreads out. Where Γ is negative the order flips: the later, deeper drops travel faster, catch up, and pile into one steep front. Air has Γ = 1.2.</figcaption>
+</figure>"""
+
+
+def svg_rsw_traces(trace1, trace7, receipts):
+    """Exact pressure traces: classical test 1 (Fig. 4a raw) vs the Fig. 4 dense-vapour run (Fig. 4b), p - p0 at each sensor."""
+    W, H = 780, 330
+    panels = []
+    for i, (rows, tmax, kicker, title, sub) in enumerate((
+            (trace1, 16.0, "CLASSICAL · TEST 1 · FIG. 4A RAW DATA", "Ordinary expansion", "classical test · unfiltered record"),
+            (trace7, 22.0, "DENSE VAPOUR · FIG. 4 RUN (TEST #7) · FIG. 4B", "Rarefaction shock", "dense D6 vapour · filtered record"))):
+        px = 14 + i * 384
+        x0, x1, y0, y1 = px + 50, px + 356, 84, 278
+        ymax, ymin = 0.03, -0.40
+
+        def sx(t, x0=x0, x1=x1, tmax=tmax): return x0 + t / tmax * (x1 - x0)
+        def sy(v, y0=y0, y1=y1): return y0 + (ymax - v) / (ymax - ymin) * (y1 - y0)
+        grid = []
+        for v in (0.0, -0.1, -0.2, -0.3, -0.4):
+            grid.append(f'<line x1="{x0}" y1="{sy(v):.1f}" x2="{x1}" y2="{sy(v):.1f}" stroke="var(--line, rgba(45,24,39,0.16))"/>'
+                        f'<text x="{x0-6}" y="{sy(v)+4:.1f}" text-anchor="end" class="svg-axis">{"0" if v == 0 else f"−{abs(v):.1f}"}</text>')
+        for t in range(0, int(tmax) + 1, 4):
+            grid.append(f'<line x1="{sx(t):.1f}" y1="{y1}" x2="{sx(t):.1f}" y2="{y1+4}" stroke="var(--line-strong, rgba(45,24,39,0.4))"/>'
+                        f'<text x="{sx(t):.1f}" y="{y1+16}" text-anchor="middle" class="svg-axis">{t}</text>')
+        cid = f"rsw-clip-{i}"
+        lines = []
+        for k, col in ((3, RSW_C3), (2, RSW_C2), (1, RSW_C1)):
+            pts = " ".join(f"{sx(r[0]):.1f},{sy(r[k]):.1f}" for r in rows if r[0] <= tmax)
+            lines.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="1.5" clip-path="url(#{cid})"/>')
+        panels.append(f"""
+      <g>
+        <rect x="{px}" y="14" width="368" height="302" fill="var(--p-card, #EFE7E0)" stroke="{'var(--act, #7C2D32)' if i else 'var(--line-strong, rgba(45,24,39,0.35))'}" stroke-width="{1.6 if i else 1}"/>
+        <text x="{px+14}" y="36" class="svg-kicker{' svg-accent' if i else ''}">{kicker}</text>
+        <text x="{px+14}" y="56" class="svg-title">{title}</text>
+        <text x="{px+14}" y="73" class="svg-sub">{sub}</text>
+        <clipPath id="{cid}"><rect x="{x0}" y="{y0}" width="{x1-x0}" height="{y1-y0}"/></clipPath>
+        {''.join(grid)}
+        {''.join(lines)}
+        <text x="{(x0+x1)/2:.1f}" y="{y1+32}" text-anchor="middle" class="svg-axis-lbl">time in the record (ms)</text>
+      </g>""")
+    return f"""<figure class="paper-fig">
+  <div class="paper-fig-head">
+    <span>PRESSURE AT THE THREE SENSORS · STRAIGHT FROM THE 4TU FILES (EVERY 3RD SAMPLE)</span>
+    <span>{chip('r0054', receipts)} {chip('r0056', receipts)}</span>
+  </div>
+  <div class="paper-fig-stage">
+    <svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-labelledby="tr-t tr-d" class="paper-svg">
+      <title id="tr-t">Pressure drop at PT1, PT2 and PT3 for the classical test 1 and the dense-vapour Fig. 4 run</title>
+      <desc id="tr-d">Pressure minus its starting value, in bar, against time in the record. In test 1 each sensor sees a ramp. In the Fig. 4 run each sensor sees a steep drop followed by a slow ramp, arriving later at sensors further from the disc.</desc>
+      {''.join(panels)}
+      <text x="22" y="{H/2:.1f}" text-anchor="middle" transform="rotate(-90 22 {H/2:.1f})" class="svg-axis-lbl">p − p₀ (bar)</text>
+      <g transform="translate(470,236)">
+        <line x1="0" y1="0" x2="16" y2="0" stroke="{RSW_C1}" stroke-width="2.2"/><text x="21" y="4" class="svg-axis">PT1 1.2 m</text>
+        <line x1="0" y1="15" x2="16" y2="15" stroke="{RSW_C2}" stroke-width="2.2"/><text x="21" y="19" class="svg-axis">PT2</text>
+        <line x1="0" y1="30" x2="16" y2="30" stroke="{RSW_C3}" stroke-width="2.2"/><text x="21" y="34" class="svg-axis">PT3 1.8 m</text>
+      </g>
+    </svg>
+  </div>
+  <figcaption><strong>A ramp on the left, a cliff on the right.</strong> Each line is one sensor's pressure minus its mean over the first 3 ms, read row by row from the archived files (the recipe carries these rows). In the classical test the drop arrives as a ramp. In the dense-vapour run each sensor first sees a steep drop, then a slow ramp; the drop reaches the sensors further from the disc later, nearly keeping its shape. The test 1 record is unfiltered, so it is noisier.</figcaption>
+</figure>"""
+
+
+def svg_rsw_speeds(s, receipts):
+    """Exact scatter of the authors' own wave speeds w13 against pressure drop: test 1 and the three runs at the test 2 state."""
+    w, h = 760, 360
+    pl, pr, pt, pb = 62, 24, 40, 50
+    pw, ph = w - pl - pr, h - pt - pb
+    xmin, xmax, ymin, ymax = 0.02, 0.30, 20.0, 110.0
+
+    def sx(x): return pl + (x - xmin) / (xmax - xmin) * pw
+    def sy(y): return pt + ph - (y - ymin) / (ymax - ymin) * ph
+    grid = []
+    for y in (20, 40, 60, 80, 100):
+        grid.append(f'<line x1="{pl}" y1="{sy(y):.1f}" x2="{w-pr}" y2="{sy(y):.1f}" stroke="var(--line, rgba(45,24,39,0.16))"/>'
+                    f'<text x="{pl-8}" y="{sy(y)+4:.1f}" text-anchor="end" class="svg-axis">{y}</text>')
+    for x in (0.05, 0.10, 0.15, 0.20, 0.25, 0.30):
+        grid.append(f'<line x1="{sx(x):.1f}" y1="{pt+ph}" x2="{sx(x):.1f}" y2="{pt+ph+5}" stroke="var(--line-strong, rgba(45,24,39,0.4))"/>'
+                    f'<text x="{sx(x):.1f}" y="{pt+ph+19}" text-anchor="middle" class="svg-axis">{x:.2f}</text>')
+    dots = []
+    for key, col, r in (("w13_test1", "var(--muted, #55424C)", 1.4), ("w13_test8", RSW_C2, 1.6), ("w13_test6", RSW_C3, 1.5), ("w13_test7", RSW_C1, 1.5)):
+        dots.append("".join(f'<circle cx="{sx(x):.1f}" cy="{sy(y):.1f}" r="{r}" fill="{col}" opacity="0.8"/>' for x, y in s[key]))
+    ends = []
+    for x, col, lbl, dy in ((0.128, RSW_C3, "0.128", 0), (0.143, RSW_C1, "0.143", 14), (0.183, "#A66D1F", "0.183", 0)):
+        ends.append(f'<line x1="{sx(x):.1f}" y1="{sy(53):.1f}" x2="{sx(x):.1f}" y2="{sy(44):.1f}" stroke="{col}" stroke-width="1.6"/>'
+                    f'<text x="{sx(x):.1f}" y="{sy(56)-dy:.1f}" text-anchor="middle" class="svg-ann-bold" fill="{col}">{lbl}</text>')
+    return f"""<figure class="paper-fig">
+  <div class="paper-fig-head">
+    <span>THE AUTHORS' OWN WAVE SPEEDS (FIG. 4C, FIG. 4D, EXT. DATA FIG. 7 FILES E AND F)</span>
+    <span>{chip('r0138', receipts)} {chip('r0142', receipts)} {chip('r0145', receipts)} {chip('r0155', receipts)} {chip('r0157', receipts)} {chip('r0143', receipts)} {chip('r0139', receipts)} {chip('r0146', receipts)}</span>
+  </div>
+  <div class="paper-fig-stage">
+    <svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-labelledby="ws-t ws-d" class="paper-svg">
+      <title id="ws-t">Wave speed between sensors 1 and 3 against pressure drop</title>
+      <desc id="ws-d">Classical test 1 starts at the sound speed near 100 metres per second and slows steadily as the pressure drop grows. The three dense-vapour runs hold a nearly flat plateau above the sound-speed band of Table 2, until the plateau ends at 0.128, 0.143 and 0.183 bar.</desc>
+      {''.join(grid)}
+      <rect x="{pl}" y="{sy(47.7):.1f}" width="{pw}" height="{sy(45.7)-sy(47.7):.1f}" fill="{RSW_C3}" opacity="0.16"/>
+      <text x="{pl+8}" y="{sy(45.7)+14:.1f}" text-anchor="start" class="svg-ann-bold" fill="{RSW_C3}">test 2 sound speed (Table 2 range)</text>
+      <line x1="{pl}" y1="{sy(100):.1f}" x2="{w-pr}" y2="{sy(100):.1f}" stroke="var(--muted, #55424C)" stroke-width="1.2" stroke-dasharray="5 4"/>
+      <text x="{w-pr-6}" y="{sy(100)-6:.1f}" text-anchor="end" class="svg-ann">sound speed at the test 1 state (Table 2)</text>
+      {''.join(dots)}
+      {''.join(ends)}
+      <text x="{sx(0.192):.1f}" y="{sy(56)+4:.1f}" class="svg-ann">← where each plateau ends (bar)</text>
+      <g transform="translate({pl+14},{sy(80):.1f})">
+        <rect x="0" y="-14" width="262" height="72" fill="var(--p-card, #EFE7E0)" stroke="var(--line, rgba(45,24,39,0.2))"/>
+        <circle cx="12" cy="0" r="3.5" fill="var(--muted, #55424C)"/><text x="22" y="4" class="svg-axis">test 1, classical (Fig. 4c)</text>
+        <circle cx="12" cy="15" r="3.5" fill="{RSW_C3}"/><text x="22" y="19" class="svg-axis">Test #6 (file 7e = panel d)</text>
+        <circle cx="12" cy="30" r="3.5" fill="{RSW_C1}"/><text x="22" y="34" class="svg-axis">Test #7 = Fig. 4 (Fig. 4d = file 7d)</text>
+        <circle cx="12" cy="45" r="3.5" fill="{RSW_C2}"/><text x="22" y="49" class="svg-axis">Test #8 (file 7f)</text>
+      </g>
+      <text x="{pl + pw/2:.1f}" y="{h-8}" text-anchor="middle" class="svg-axis-lbl">Pressure drop ∆P (bar)</text>
+      <text x="18" y="{pt + ph/2:.1f}" text-anchor="middle" transform="rotate(-90 18 {pt + ph/2:.1f})" class="svg-axis-lbl">Wave speed w13 (m/s)</text>
+    </svg>
+  </div>
+  <figcaption><strong>Flat in the dense vapour, sloping in the classical test.</strong> Every dot is a row of the authors’ archived speed files (spikes outside the frame are not drawn). The classical wave starts at its sound speed and slows by 57 m/s per bar. In the dense vapour the speed holds a plateau of 48.5–49.6 m/s, 1.1 % from end to end in the Fig. 4 run, above the sound-speed band, until the front has passed; the three runs leave the plateau at different pressure drops.</figcaption>
+</figure>"""
+
+
+def svg_rsw_mach(rows, receipts):
+    """Exact dot plot of Mach numbers: each run against the nominal and the upper-bound sound speed."""
+    w = 760
+    pl, pr, pt = 250, 118, 64
+    rh = 36
+    h = pt + rh * len(rows) + 56
+    xmin, xmax = 0.98, 1.10
+
+    def sx(m): return pl + (m - xmin) / (xmax - xmin) * (w - pl - pr)
+    grid = []
+    for m in (0.98, 1.00, 1.02, 1.04, 1.06, 1.08, 1.10):
+        grid.append(f'<line x1="{sx(m):.1f}" y1="{pt-8}" x2="{sx(m):.1f}" y2="{pt + rh*len(rows):.1f}" stroke="var(--line, rgba(45,24,39,0.14))"/>'
+                    f'<text x="{sx(m):.1f}" y="{pt + rh*len(rows) + 16:.1f}" text-anchor="middle" class="svg-axis">{m:.2f}</text>')
+    marks = []
+    for i, r in enumerate(rows):
+        y = pt + rh * i + rh / 2
+        col = RSW_C1 if r["ours"] else RSW_C3
+        up, mn = r["m"], r["mn"]
+        marks.append(
+            f'<text x="{pl-14}" y="{y+4:.1f}" text-anchor="end" class="{"svg-bar-lbl" if r["ours"] else "svg-bar-lbl"}">{E(r["label"])}</text>'
+            f'<line x1="{sx(up):.1f}" y1="{y:.1f}" x2="{sx(mn):.1f}" y2="{y:.1f}" stroke="{col}" stroke-width="2" opacity="0.6"/>'
+            f'<line x1="{sx(up*0.99):.1f}" y1="{y:.1f}" x2="{sx(up*1.01):.1f}" y2="{y:.1f}" stroke="{col}" stroke-width="1"/>'
+            f'<line x1="{sx(up*0.99):.1f}" y1="{y-5:.1f}" x2="{sx(up*0.99):.1f}" y2="{y+5:.1f}" stroke="{col}" stroke-width="1"/>'
+            f'<line x1="{sx(up*1.01):.1f}" y1="{y-5:.1f}" x2="{sx(up*1.01):.1f}" y2="{y+5:.1f}" stroke="{col}" stroke-width="1"/>'
+            f'<circle cx="{sx(up):.1f}" cy="{y:.1f}" r="5" fill="var(--bg, #FAF6F2)" stroke="{col}" stroke-width="2"/>'
+            f'<circle cx="{sx(mn):.1f}" cy="{y:.1f}" r="5" fill="{col}"/>'
+            f'<text x="{w-pr+8}" y="{y+4:.1f}" class="svg-bar-val">{up:.3f} · {mn:.3f}</text>')
+    return f"""<figure class="paper-fig">
+  <div class="paper-fig-head">
+    <span>MACH NUMBER OF THE FRONT · THREE RUNS AT THE TEST 2 STATE</span>
+    <span>{' '.join(chip(r[k], receipts) for r in rows for k in ('rid_up', 'rid_nom'))}</span>
+  </div>
+  <div class="paper-fig-stage">
+    <svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-labelledby="mn-t mn-d" class="paper-svg">
+      <title id="mn-t">Mach number of the front for the three runs, against the nominal and the upper-bound sound speed</title>
+      <desc id="mn-d">Against the upper-bound sound speed of 47.7 metres per second the authors' speeds give 1.016, 1.036 and 1.040; our own timing gives 1.005 for the slowest run and 1.028 for the Fig. 4 run. Against the nominal 45.7 metres per second the values are 1.049 to 1.086. A bar of plus or minus 1 percent, the sensor-spacing uncertainty, is drawn around each upper-bound value.</desc>
+      <text x="16" y="24" class="svg-kicker">○ AGAINST THE UPPER-BOUND SOUND SPEED (47.7 m/s) · ● AGAINST THE NOMINAL VALUE (45.7 m/s)</text>
+      <text x="16" y="42" class="svg-note">Whiskers: ± 1 %, the stated uncertainty of the sensor spacing.</text>
+      {''.join(grid)}
+      <line x1="{sx(1.0):.1f}" y1="{pt-14}" x2="{sx(1.0):.1f}" y2="{pt + rh*len(rows):.1f}" stroke="var(--ink, #10121E)" stroke-width="1.4" stroke-dasharray="5 3"/>
+      <text x="{sx(1.0)+5:.1f}" y="{pt-4}" class="svg-ann-bold" fill="var(--ink, #10121E)">M = 1</text>
+      {''.join(marks)}
+      <text x="{(pl + w - pr)/2:.1f}" y="{h-10}" text-anchor="middle" class="svg-axis-lbl">Mach number M = W / c</text>
+    </svg>
+  </div>
+  <figcaption><strong>Above 1 on every run’s average, by a thin margin for the slowest run.</strong> Teal rows use the authors’ own wave speeds; red rows use our time of flight on the archived pressure records, averaged over ten levels from 0.03 to 0.12 bar below the start. Against the nominal sound speed the runs sit at 1.049 to 1.086. Against the upper bound, the slowest run (Test #6) is above 1 by less than the 1 % spacing uncertainty.</figcaption>
+</figure>"""
+
+
+def paper4_essay_page(page_fn):
+    d = load_paper("nature-660-rarefaction-shock")
+    R = d["receipts"]
+    c = lambda rid: chip(rid, R)
+    s = d["series"]
+    rp = d["replay"]
+    receipts_json = json.dumps(R, separators=(",", ":"), sort_keys=True, ensure_ascii=False).replace("</", "<\\/")
+
+    body = f"""
+<article class="essay">
+  <header class="essay-hero"><div class="wrap essay-head-wrap">
+    <p class="essay-kicker">
+      <a href="index.html">Papers</a>
+      <span aria-hidden="true">/</span>
+      <span>{E(d['journal'])} {E(d['volume'])} · Fluid Dynamics · {E(d['published'])}</span>
+    </p>
+    <h1>{E(d['essay_title'])}</h1>
+    <p class="essay-dek">{E(d['essay_subtitle'])}</p>
+
+    <div class="essay-byline">
+      <div><span>Paper</span> <div><a href="{E(d['paper_url'])}">{E(d['paper_title'])}</a> <span class="muted">({E(d['doi'])})</span></div></div>
+      <div><span>Authors</span> <div>{E(d['authors'])}</div></div>
+      <div><span>Source data</span> <div><a href="{E(d['source_data_repo'])}">4TU.ResearchData, version 2</a> · 22 slices fingerprinted {c('r0054')} {c('r0055')}</div></div>
+      <div><span>Checks</span> <div>Findings reproduced by Claude Opus 5.5 and checked adversarially against the raw files by Claude Fable 5.2 · this page’s recipe: {rp['instruments_count']} compiled Rust instruments, {rp['steps_agreed']}/{rp['steps_replayed']} steps replayed ({rp['readings_agreed']:,}/{rp['readings_agreed']:,} readings exact)</div></div>
+    </div>
+  </div></header>
+
+  <div class="essay-body"><div class="wrap essay-col">
+
+    <p class="essay-drop">Every shock wave you have met is a compression. A thunderclap, a sonic boom, the crack of a whip: in each, pressure jumps up across a front thinner than a hair. The reverse, a sudden <em>drop</em> in pressure that stays sharp as it travels, does not happen in air or in steam. Open a valve on a tank of compressed air and the pressure inside drains away as a smooth ramp that gets wider the further it goes.</p>
+
+    <p>Fluid dynamicists have long predicted that a few unusual fluids should break this rule. In the right conditions, a dense vapour of large molecules should let a fall in pressure steepen into a cliff, a <strong>rarefaction shock wave</strong>, and that cliff should travel faster than sound. In <em>Nature</em> (vol. 660, published 2 December 2026), Piero Colonna, Chandrasekhar Medipati and Bertrand Mercier of TU Delft (Mercier is also at LEGI, Grenoble) report generating and measuring such waves in a hot siloxane vapour called D6.</p>
+
+    <p>The authors put their raw pressure records and wave-speed files in a public archive. We replayed them inside Invntr’s sandboxed lab, then had a second model try to break every finding against the raw files. The main result holds. Along the way we found five slips in the public dataset and one figure that lags behind the final text; none of them changes the paper’s conclusion.</p>
+
+    <h2>1. Why a falling pressure normally spreads out</h2>
+
+    <p>A pressure drop moves through a gas as a sound-like wave. Each small step down in pressure travels at the local speed of sound, carried along by whatever the gas itself is doing. In an ordinary gas, each deeper step travels a little slower than the one before it: the gas behind the front has cooled, so sound is slower there, and it has started to flow back towards the opening. So the first, shallowest part of the drop is the fastest, and every deeper part lags a little more. The drop smears out into a widening ramp, called an <strong>expansion fan</strong>. Compressions do the opposite, which is why they, and only they, steepen into shocks.</p>
+
+    <p>One property decides which way a fluid goes: the <strong>fundamental derivative</strong> Γ, which says how the speed of sound responds when the fluid is squeezed. For air, treated as an ideal gas, Γ = 1.2 {c('r0172')}; steam is positive too. As long as Γ is positive, expansions fan out.</p>
+
+    <p>Γ can turn negative in a small region near the critical point of fluids made of big, floppy molecules, which store a lot of energy in internal vibrations. D6 (dodecamethylcyclohexasiloxane) is one. The authors filled their tube at 9.30 bar, just under D6’s critical pressure (9.30 / 9.61 = 0.968) {c('r0169')}, and about 372 °C. There, their thermodynamic model gives Γ = −0.02, and for two further tests −0.12 and −0.21 {c('r0209')} {c('r0211')} {c('r0213')}. With Γ below zero the order flips: deeper parts of the drop travel faster than shallower ones, catch up, and pile into a single steep front.</p>
+
+    <h2>2. A tube, a glass disc and three pressure sensors</h2>
+
+    <p>The experiment uses a <strong>Ludwieg tube</strong>: a long, heated steel tube full of vapour, closed at one end by a nozzle and, just beyond it, a glass disc. When the disc breaks, vapour rushes out through the nozzle, and an expansion wave runs back up the tube into vapour that has not moved yet. Three pressure sensors sit along the tube, the first 1.2 m and the third 1.8 m from the disc. Timing the same pressure drop as it passes the first and the third sensor gives the wave speed W {c('r0059')}.</p>
+
+    <p>Speed alone is not proof. The leading edge of an ordinary fan moves at exactly the speed of sound in the undisturbed gas. A shock is faster than that. So the test is the <strong>Mach number</strong>: wave speed divided by the sound speed of the vapour ahead of it. M &gt; 1 means a shock. The classical control run shows the other case cleanly: in test 1, at a lower pressure where Γ is positive, the front moves at 99.56 m/s {c('r0151')} against a sound speed of 100 m/s, a Mach number of 0.996 {c('r0152')}, exactly what a fan should do.</p>
+
+    {svg_rsw_tube(R)}
+
+    <h2>3. What the raw data show: the cliff is real</h2>
+
+    <p>The run shown in the paper’s Fig. 4 starts at 9.298, 9.294 and 9.297 bar at the three sensors {c('r0056')}. Plotted straight from the archived file, each sensor sees a steep drop followed by a slow ramp, and the drop reaches the sensors further from the disc later with little spreading. The classical test, by contrast, arrives as a ramp.</p>
+
+    {svg_rsw_traces(s['trace_test1'], s['trace_test7'], R)}
+
+    <p>We timed that front ourselves at ten pressure levels, from 0.03 to 0.12 bar below the start. Every level crosses the 0.6 m between sensors 1 and 3 at between 48.66 and 49.34 m/s {c('r0086')} {c('r0062')}, with a mean of 49.02 m/s {c('r0087')}. The authors’ own speed file for the same run gives 49.39 m/s from 0.035 to 0.12 bar {c('r0138')}. The speed falls by 6.6 m/s per bar across the front {c('r0156')}, a change of 1.1 % from end to end in the Fig. 4 run {c('r0157')}; the classical wave in test 1 slows by 57 m/s per bar {c('r0155')}. “Constant” holds to about 1 %.</p>
+
+    <p>The archive holds three runs at the test 2 state. The paper calls them Test #6, #7 and #8; the archive’s README lists them as Test #2 on day 1, day 2 and day 3. The run in Fig. 4 is Test #7 (section 6 explains how we know). The authors’ plateau speeds are 48.45 {c('r0142')}, 49.39 {c('r0138')} and 49.62 m/s {c('r0145')}: a standard deviation of 0.62 m/s {c('r0148')}, below the 1 m/s the paper states.</p>
+
+    {svg_rsw_speeds(s, R)}
+
+    <p>Now the Mach numbers. The paper’s Table 2 gives a sound speed of 45.7 m/s at this state, with an upper bound of 47.7 m/s. With the authors’ speed for the Fig. 4 run, M2 = 49.39 / 45.7 = <strong>1.081</strong> {c('r0158')}, the paper’s 1.08. Against the upper bound the three runs give <strong>1.016, 1.036 and 1.040</strong> {c('r0160')} {c('r0159')} {c('r0161')}. Our own timing of the Fig. 4 run gives 1.073 and 1.028 {c('r0162')} {c('r0163')}.</p>
+
+    <p>One margin is thin, and we want to say so plainly. For the slowest run, Test #6, our own timing gives 47.95 m/s averaged over the front {c('r0130')}, with single levels between 47.66 and 48.47 m/s {c('r0129')} {c('r0102')}. Against the upper-bound sound speed the average is <strong>1.005</strong> {c('r0165')}: above 1, but by less than the 1 % uncertainty in the sensor spacing. One of the ten levels, the deepest, falls a hair below: 47.66 / 47.7 = 0.999, a shortfall of 0.04 m/s on a reading that is itself uncertain by ± 0.54 m/s {c('r0129')}. So our timing cannot tell this run’s margin over the upper bound from zero. Three things put that in proportion. The slowest of the authors’ own speeds for this run, from 0.035 to 0.12 bar, is 48.02 m/s {c('r0142')}, which is 1.007 against the upper bound, with a median of 1.016 {c('r0160')}. Our timing is the cruder of the two: it reads 0.8 % and 1.0 % below the authors’ speeds on the two runs where we have both. And against the nominal sound speed the run is at 1.049 {c('r0164')}, with every level above 1.04. The second dense test reproduces too: from the archived test 3 record, at one level, we get 52.72 m/s {c('r0137')} and M3 = <strong>1.110</strong> {c('r0166')}, the paper’s 1.11 (1.065 against its upper bound {c('r0167')}).</p>
+
+    {svg_rsw_mach(s['mach'], R)}
+
+    <h2>4. How fast is sound in that vapour?</h2>
+
+    <p>Every Mach number above rests on a sound speed that nobody measured at 9.30 bar, and the paper says so. The authors measured the speed of sound in D6 along an isotherm, but the 13 measured points stop at 0.881 of the critical pressure {c('r0168')}. The value at the test state is an extrapolation. A cubic through those points, extended to 0.968, gives 45.09 m/s {c('r0170')}; the paper’s 45.7 m/s comes from two isotherms and an interpolation. The thermodynamic model in the same workbook gives 39.27 m/s {c('r0171')}, which would make every Mach number larger.</p>
+
+
+    <h2>5. Five slips in the public dataset</h2>
+
+    <p>Reading the archive file by file turned up five places where the public data do not match their labels or their figures. <strong>None of them changes the paper’s main result.</strong> Each comes with what would settle it.</p>
+
+    <ol class="essay-list">
+      <li><strong>A duplicated pressure file.</strong> The file for the third repeat’s pressure record (Extended Data Fig. 7c) is a copy of the first repeat’s file (7a): in the rows the recipe carries, every column agrees exactly {c('r0175')}, and our rebuild script finds all 50,001 rows identical. The published panel c shows a different trace, so the figure is not affected; only the third pressure record cannot be checked. <em>The authors could replace the file.</em></li>
+      <li><strong>Two interchanged speed files.</strong> The wave-speed files for Extended Data Fig. 7d and 7e are swapped relative to the published panels. File 7e holds the run whose plateau sits near 48.5 m/s and ends at 0.128 bar {c('r0142')} {c('r0143')}, which is what published panel d shows; file 7d, identical to Fig. 4d {c('r0181')}, ends at 0.143 bar {c('r0139')}, as panel e does. The panels were compared by eye. <em>The authors could rename the two files.</em></li>
+      <li><strong>Interchanged column headers.</strong> In one wave-speed file (archived as panel e), the w13 and w23 headers are interchanged. Two checks agree. The column labelled w23, divided by the archived Mach numbers M13, gives a constant 45.100 m/s in its sum, minimum, maximum and median {c('r0185')} {c('r0186')} {c('r0187')} {c('r0188')}; the column labelled w13 gives the same constant against M23 {c('r0189')}. Read as labelled, the two do not fit: the ratio of sums is 38.34 m/s {c('r0190')}, and it is not constant from row to row. That alone shows only that this file and the Mach files disagree. The second check says which one: the time from sensor 1 to sensor 3 is the time from 1 to 2 plus the time from 2 to 3, so w13 must lie between w12 and w23. On the plateau, the column labelled w23 lies between the other two in all 144 rows, and the column labelled w13 in none (checked on the archived file, outside the recipe). <em>The authors could correct the two headers.</em></li>
+      <li><strong>A copied error-bar block.</strong> Two w23 error-bar values in the source data of Extended Data Fig. 7f repeat the w12 values exactly {c('r0199')}, while the w13 block differs {c('r0200')}. In the same file, w12 and w23 at that pressure drop are 49.90 and 49.60 m/s {c('r0201')}, so the two blocks should not match. <em>The authors could recompute the w23 values.</em></li>
+      <li><strong>A block labelled test 2 that holds test 1.</strong> In the raw-data file added for Extended Data Fig. 6a, the block labelled Test #2 contains the classical test 1 recording divided by 2.67 bar: the ratio is 2.6700 for every sensor’s sum, and for sensor 1’s minimum and maximum {c('r0204')} {c('r0205')} {c('r0206')} {c('r0207')} {c('r0208')}. Two blocks in the same file, this one and the test 3 block, are labelled “bar” but hold values divided by the starting pressure; the test 3 block starts at 1.0013 {c('r0131')}. The real unfiltered test 2 record is elsewhere in the archive. <em>The authors could replace the block and fix the labels.</em></li>
+    </ol>
+
+    <h2>6. Four smaller notes on figures and tables</h2>
+
+    <div class="essay-two-cards">
+      <div class="essay-mini">
+        <p class="essay-mini-kicker">EXT. DATA FIG. 6 {c('r0185')} {c('r0193')} {c('r0194')} {c('r0195')}</p>
+        <h3>Fig. 6 appears to predate the revised sound speeds</h3>
+        <p>Extended Data Fig. 6 and its source data appear to use the sound speeds of the submitted manuscript: its test 2 Mach numbers are wave speeds divided by exactly <strong>45.1 m/s</strong>, the value the peer-review file quotes, where Table 2 now gives 45.7. The archived plateaus sit at 1.074, 1.148 and 1.203. With the revised sound speed, test 3 sits near 1.11 {c('r0166')}, as the text says, rather than near 1.15. <strong>The text’s numbers are the right ones, and the conclusion does not change.</strong> <em>The authors could archive the test 3 and test 4 wave speeds with the sound speed used.</em></p>
+      </div>
+      <div class="essay-mini">
+        <p class="essay-mini-kicker">FIG. 4 = TEST #7 {c('r0178')} {c('r0181')} {c('r0054')}</p>
+        <h3>The dataset holds three runs at the test 2 state</h3>
+        <p>The test 2 recording in Fig. 4 is the same recording shown as Test #7 in Extended Data Fig. 7. The slices of Fig. 4b and Ext. Data Fig. 7b that the recipe carries are byte-identical, and our rebuild script finds all 10,000 rows of Fig. 4b inside the Test #7 file, shifted by 60 ms. Fig. 4d and file 7d are one file. So the dataset documents <strong>three runs</strong> at this state. The text says test 2 was repeated three times. <em>The authors could confirm whether a fourth run exists.</em></p>
+      </div>
+      <div class="essay-mini">
+        <p class="essay-mini-kicker">EXT. DATA FIG. 7F {c('r0143')} {c('r0139')} {c('r0146')} {c('r0149')} {c('r0150')}</p>
+        <h3>Plateaus end at different pressure drops</h3>
+        <p>In the archived speed files the plateau ends at <strong>0.128, 0.143 and 0.183 bar</strong> in the three runs; the paper’s 0.13 bar is the smallest. The archived error bar at 0.15 bar is 0.62 m/s, but at that pressure drop two of the three runs have already left their plateau (37.10 and 44.06 m/s, against 49.40 {c('r0144')} {c('r0140')} {c('r0147')}), so three runs give a spread of 6.17 m/s there. We could not rebuild that error bar from the archived runs. <em>The authors could say how it was computed.</em></p>
+      </div>
+      <div class="essay-mini">
+        <p class="essay-mini-kicker">TABLE 2 · EQ. 2 {c('r0209')} {c('r0211')} {c('r0213')} {c('r0210')} {c('r0212')} {c('r0214')}</p>
+        <h3>The entropy rise needs a different sound speed</h3>
+        <p>Table 2’s entropy values are not what Eq. 2 gives with the sound speed printed in the same table: we get 0.045, 1.45 and 3.56 × 10⁻⁵ J/(kg K) against 0.07, 2.66 and 6.91. They match if a sound speed of 40.9, 40.8 and 39.3 m/s was used, close to what the thermodynamic model gives (39.27 m/s at the test 2 state {c('r0171')}). The paper calls these values qualitative. <em>The authors could state which sound speed went into Eq. 2.</em></p>
+      </div>
+    </div>
+
+    <h2>7. What Invntr could not do</h2>
+
+    <ul class="essay-list">
+      <li><strong>Test 4 is not in this recipe.</strong> The archive holds its pressure record and its Mach curve, but not its wave speeds or the sound speed used.</li>
+      <li><strong>No equation of state for D6.</strong> Invntr has no real-fluid model for siloxanes, and its cubic equation of state gives neither a sound speed nor Γ. So we did not compute Γ; every Γ on this page is the paper’s own model value, entered as an input.</li>
+      <li><strong>No time-of-flight instrument.</strong> We built every wave speed from table queries (“first sample below this level”) and an uncertainty budget, one run per sensor and level. A dedicated instrument with interpolation would be cleaner.</li>
+      <li><strong>A plotting bug.</strong> In the first-stage lab, Invntr’s plot instrument dropped one of two overlaid curves. The figures on this page are drawn by the site builder directly from the CSV slices the recipe imports.</li>
+      <li><strong>No figure reading.</strong> Matching archive files to published panels (the duplicated 7c file, the swapped 7d and 7e files) was done by eye from the published images. Those steps have no receipt beyond the file values they compare against.</li>
+      <li><strong>Whole files are too big to replay.</strong> The recipe carries small slices of the archive. The two whole-file identity checks run in <code>rebuild_files.py</code>, next to the recipe, which rebuilds every slice from the public archive and checks its SHA-256.</li>
+    </ul>
+
+    <h2>The takeaway</h2>
+
+    <p>Colonna, Medipati and Mercier’s archived data show what the paper says they show: in dense D6 vapour near its critical point, a fall in pressure arrives as a steep front that nearly keeps its shape and moves faster than the best estimate of the sound speed. M2 = 1.08 and M3 = 1.11 reproduce from the raw records. The honest caveats are about margins and bookkeeping: the sound speed is an extrapolation, the slowest run clears the upper-bound sound speed by less than the sensor-spacing uncertainty, and the public archive has five slips and a figure that appears to predate the final sound speeds. None of that changes the main result.</p>
+
+    <aside class="colophon" aria-label="Verification colophon">
+      <div class="colophon-top">
+        <p class="eyebrow">Colophon · How this page was checked</p>
+        <span class="colophon-pill">{rp['steps_agreed']} / {rp['steps_replayed']} steps replayed</span>
+      </div>
+      <p>Every bracketed <code>[rNNNN]</code> citation opens a sandboxed run made with <strong>Invntr {E(rp['invntr_version'])}</strong> and {rp['instruments_count']} compiled Rust instruments ({rp['selftests_passed']} known-answer selftests passed in <code>{E(rp['sandbox'])}</code>). Stage 1 (Claude Opus 5.5) reproduced the paper from the full 4TU archive. Stage 2 (Claude Fable 5.2) tried to break every finding with its own scripts on the raw files; this page reports only the findings that survived, worded as Stage 2 proposed, then checked once more against the raw files before publication. The recipe behind the receipts was then rebuilt for this page from 22 small slices of the archive (each import note names the source workbook, its SHA-256 and the rows) and replayed once in a fresh lab, which printed: “{E(rp['verdict'])}” ({rp['readings_agreed']:,} readings). The recipe needs its folder of slices, so fetch the folder, not just the file:</p>
+      <figure class="code colophon-code"><pre><code>git clone --depth 1 https://github.com/yashodhanmohan/invntr
+cd invntr/examples/papers/nature-660-rarefaction-shock
+invntr recipe run {E(rp['recipe_file'])} --admit</code></pre><button type="button" class="copy">Copy</button></figure>
+      <p class="colophon-links">
+        <a href="{E(rp['recipe_file'])}" download>Download {E(rp['recipe_file'])}</a>
+        <span aria-hidden="true">·</span>
+        <a href="../start.html">Install Invntr</a>
+        <span aria-hidden="true">·</span>
+        <a href="../agents.html">Connect over MCP</a>
+        <span aria-hidden="true">·</span>
+        <a href="index.html">All papers</a>
+      </p>
+    </aside>
+
+  </div></div>
+</article>
+
+<!-- Receipt Inspector Drawer (populated from real journal.jsonl bundle) -->
+<div class="rdrawer-backdrop" id="rdrawer-backdrop" hidden></div>
+<aside class="rdrawer" id="rdrawer" role="dialog" aria-modal="true" aria-labelledby="rd-title" hidden>
+  <div class="rdrawer-head">
+    <div>
+      <span class="rd-id" id="rd-id">r0000</span>
+      <span class="rd-verdict" id="rd-verdict">VERIFIED</span>
+    </div>
+    <button type="button" class="rd-close" id="rd-close" aria-label="Close receipt">Close ×</button>
+  </div>
+  <div class="rdrawer-body">
+    <h2 id="rd-title">Receipt</h2>
+    <p class="rd-takeaway" id="rd-takeaway"></p>
+    <dl class="rd-meta" id="rd-meta"></dl>
+    <div class="rd-block" id="rd-files-wrap" hidden>
+      <h3>Source SHA-256 Fingerprints</h3>
+      <pre><code id="rd-files"></code></pre>
+    </div>
+    <div class="rd-block">
+      <h3>Inputs</h3>
+      <pre><code id="rd-inputs"></code></pre>
+    </div>
+    <div class="rd-block">
+      <h3>Journaled Output</h3>
+      <pre><code id="rd-values"></code></pre>
+    </div>
+  </div>
+</aside>
+<script type="application/json" id="paper-receipts">{receipts_json}</script>
+"""
+    return page_fn(f"papers/{d['slug']}.html", f"{d['essay_title']} — Papers — Invntr", body,
+                   d["essay_subtitle"])

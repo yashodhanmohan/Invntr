@@ -1490,14 +1490,16 @@ def build():
              "papers/index.html": P.papers_index_page(page),
              "papers/nature-659-interstitial-hydrogen.html": P.paper1_essay_page(page),
              "papers/nature-660-molecular-machine.html": P.paper2_essay_page(page),
-             "papers/nature-659-m87-shadow.html": P.paper3_essay_page(page)}
+             "papers/nature-659-m87-shadow.html": P.paper3_essay_page(page),
+             "papers/nature-660-rarefaction-shock.html": P.paper4_essay_page(page)}
     for i in insts:
         pages[f"instruments/{i['name']}.html"] = inst_page(i, adms.get(i["name"]), shows.get(i["name"]))
     for p, html_ in pages.items():
         (DIST / p).write_text(html_)
     for rel_recipe in ("examples/papers/nature-659-h2/nature-659-h2.json",
                        "examples/papers/nature-660-rotor/nature-660-rotor.json",
-                       "examples/papers/nature-659-m87/nature-659-m87.json"):
+                       "examples/papers/nature-659-m87/nature-659-m87.json",
+                       "examples/papers/nature-660-rarefaction-shock/nature-660-rarefaction-shock.json"):
         rp = REPO / rel_recipe
         if rp.is_file():
             shutil.copy(rp, DIST / "papers" / rp.name)
