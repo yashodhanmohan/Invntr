@@ -1,0 +1,506 @@
+[
+ {
+  "name": "D-T ignition triple product at $T = 14\\,\\mathrm{keV}$: published minimum $n T \\tau_E = 2.9\\times10^{21}\\,\\mathrm{m^{-3}\\,keV\\,s}$ at $14\\,\\mathrm{keV}$ (Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022), Table III, Eq. 22); Bosch-Hale $\\langle\\sigma v\\rangle(14\\,\\mathrm{keV}) = 2.4058419276e-22\\,\\mathrm{m^3/s}$ given as input; tolerance $3\\,\\%$ = two-figure rounding plus their numerically integrated reactivity",
+  "inputs": {
+   "mode": "point",
+   "temperature_keV": 14.0,
+   "reactivity_m3_s": 2.405841927609959e-22,
+   "electron_density_m3": 1e+20,
+   "energy_confinement_time_s": 1.0
+  },
+  "expect": {
+   "triple_required_ignition_keV_s_m3": {
+    "value": 2.9e+21,
+    "rel_tol": 0.03
+   },
+   "triple_required_Q1_keV_s_m3": {
+    "value": 4.6e+20,
+    "rel_tol": 0.03
+   }
+  }
+ },
+ {
+  "name": "D-T Lawson parameter at $T = 26\\,\\mathrm{keV}$: published minima $n\\tau_E = 1.6\\times10^{20}\\,\\mathrm{m^{-3}\\,s}$ (ignition) and $2.5\\times10^{19}\\,\\mathrm{m^{-3}\\,s}$ ($Q = 1$) at $26\\,\\mathrm{keV}$ (Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022), Table II, Eq. 16); $\\langle\\sigma v\\rangle(26\\,\\mathrm{keV}) = 5.8835066215e-22\\,\\mathrm{m^3/s}$ (Bosch-Hale); tolerance $3\\,\\%$",
+  "inputs": {
+   "mode": "point",
+   "temperature_keV": 26.0,
+   "reactivity_m3_s": 5.88350662147487e-22,
+   "electron_density_m3": 1e+20,
+   "energy_confinement_time_s": 1.0
+  },
+  "expect": {
+   "n_tauE_required_ignition_s_m3": {
+    "value": 1.6e+20,
+    "rel_tol": 0.03
+   },
+   "n_tauE_required_Q1_s_m3": {
+    "value": 2.5e+19,
+    "rel_tol": 0.03
+   }
+  }
+ },
+ {
+  "name": "Ideal ignition temperature: alpha heating exceeds bremsstrahlung only above $4.3\\,\\mathrm{keV}$ in D-T (Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022), Sec. II A, Fig. 6), so at $T = 4.2\\,\\mathrm{keV}$ ignition is unreachable at any confinement time; $\\langle\\sigma v\\rangle = 7.1986586886e-24\\,\\mathrm{m^3/s}$ (Bosch-Hale)",
+  "inputs": {
+   "mode": "point",
+   "temperature_keV": 4.2,
+   "reactivity_m3_s": 7.19865868862765e-24,
+   "electron_density_m3": 1e+20,
+   "energy_confinement_time_s": 1.0
+  },
+  "expect": {
+   "reachable_ignition": {
+    "equals": false
+   }
+  }
+ },
+ {
+  "name": "Ideal ignition temperature: alpha heating exceeds bremsstrahlung only above $4.3\\,\\mathrm{keV}$ in D-T (Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022), Sec. II A, Fig. 6), so at $T = 4.4\\,\\mathrm{keV}$ ignition is reachable; $\\langle\\sigma v\\rangle = 8.5737328195e-24\\,\\mathrm{m^3/s}$ (Bosch-Hale)",
+  "inputs": {
+   "mode": "point",
+   "temperature_keV": 4.4,
+   "reactivity_m3_s": 8.573732819482696e-24,
+   "electron_density_m3": 1e+20,
+   "energy_confinement_time_s": 1.0
+  },
+  "expect": {
+   "reachable_ignition": {
+    "equals": true
+   }
+  }
+ },
+ {
+  "name": "Conduction-only ignition $n T \\tau_E = 12 T^2/(\\langle\\sigma v\\rangle E_\\alpha)$ with $\\langle\\sigma v\\rangle \\approx 1.1\\times10^{-24} T^2\\,\\mathrm{m^3/s}$ and $E_\\alpha = 3.5\\,\\mathrm{MeV}$, which gives $n T \\tau_E \\gtrsim 3\\times10^{21}\\,\\mathrm{m^{-3}\\,keV\\,s}$ (Wesson, Tokamaks, 3rd ed., pp. 10-11, as quoted in the MIT MFE Formulary 2014, Sec. 12.3): closed form $3.1169\\times10^{21}$ at $T = 10\\,\\mathrm{keV}$",
+  "inputs": {
+   "mode": "point",
+   "temperature_keV": 10.0,
+   "reactivity_m3_s": 1.1e-22,
+   "electron_density_m3": 1e+20,
+   "energy_confinement_time_s": 1.0
+  },
+  "expect": {
+   "triple_required_ignition_no_radiation_keV_s_m3": {
+    "value": 3.1168831168831166e+21,
+    "rel_tol": 1e-09
+   }
+  }
+ },
+ {
+  "name": "Closed form at $T = 15\\,\\mathrm{keV}$, $n_e = 10^{20}\\,\\mathrm{m^{-3}}$, $\\tau_E = 1\\,\\mathrm{s}$, $Z_\\mathrm{eff} = 1.5$ from carbon ($Z = 6$), $V = 100\\,\\mathrm{m^3}$: power densities, dilution and required $n\\tau_E$ from Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022) Eqs. 6, 7, 11, 16 and the MFE Formulary dilution rule (Sec. 12.2.1), evaluated in a separate script",
+  "inputs": {
+   "mode": "point",
+   "temperature_keV": 15.0,
+   "reactivity_m3_s": 2.7399296107880726e-22,
+   "electron_density_m3": 1e+20,
+   "energy_confinement_time_s": 1.0,
+   "Z_eff": 1.5,
+   "impurity_charge": 6,
+   "plasma_volume_m3": 100.0
+  },
+  "expect": {
+   "P_fusion_W_m3": {
+    "value": 1564542.9681110177,
+    "rel_tol": 1e-09
+   },
+   "P_alpha_W_m3": {
+    "value": 311130.7038857137,
+    "rel_tol": 1e-09
+   },
+   "P_neutron_W_m3": {
+    "value": 1253412.2642253041,
+    "rel_tol": 1e-09
+   },
+   "P_brems_W_m3": {
+    "value": 31022.596603121412,
+    "rel_tol": 1e-09
+   },
+   "W_thermal_J_m3": {
+    "value": 690938.6734125,
+    "rel_tol": 1e-09
+   },
+   "P_conduction_W_m3": {
+    "value": 690938.6734125,
+    "rel_tol": 1e-09
+   },
+   "P_external_W_m3": {
+    "value": 410830.5661299076,
+    "rel_tol": 1e-09
+   },
+   "Q": {
+    "value": 3.808243828713314,
+    "rel_tol": 1e-09
+   },
+   "n_tauE_s_m3": {
+    "value": 1e+20,
+    "rel_tol": 1e-09
+   },
+   "triple_product_keV_s_m3": {
+    "value": 1.5e+21,
+    "rel_tol": 1e-09
+   },
+   "fuel_ion_fraction": {
+    "value": 0.9,
+    "rel_tol": 1e-09
+   },
+   "ion_density_ratio": {
+    "value": 0.9166666666666667,
+    "rel_tol": 1e-09
+   },
+   "n_tauE_required_Q1_s_m3": {
+    "value": 3.745633429699262e+19,
+    "rel_tol": 1e-09
+   },
+   "n_tauE_required_Q10_s_m3": {
+    "value": 1.5826802008910784e+20,
+    "rel_tol": 1e-09
+   },
+   "n_tauE_required_ignition_s_m3": {
+    "value": 2.466685738286873e+20,
+    "rel_tol": 1e-09
+   },
+   "ratio_ignition": {
+    "value": 0.4054022709412937,
+    "rel_tol": 1e-09
+   },
+   "P_fusion_MW": {
+    "value": 156.45429681110176,
+    "rel_tol": 1e-09
+   },
+   "W_thermal_MJ": {
+    "value": 69.09386734125,
+    "rel_tol": 1e-09
+   }
+  }
+ },
+ {
+  "name": "Relativistic bremsstrahlung $P_B = C_B n_e^2 T_e^{1/2} \\gamma(Z_\\mathrm{eff})$ (Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022), Eqs. D1-D2) at $T = 20\\,\\mathrm{keV}$, $Z_\\mathrm{eff} = 2$, tritium fraction 0.4: closed form from a separate script",
+  "inputs": {
+   "mode": "point",
+   "temperature_keV": 20.0,
+   "reactivity_m3_s": 4.330201895538215e-22,
+   "electron_density_m3": 5e+19,
+   "energy_confinement_time_s": 1.0,
+   "Z_eff": 2.0,
+   "tritium_fraction": 0.4,
+   "relativistic_bremsstrahlung": true
+  },
+  "expect": {
+   "P_fusion_W_m3": {
+    "value": 732626.2202195732,
+    "rel_tol": 1e-09
+   },
+   "P_brems_W_m3": {
+    "value": 12734.28966003068,
+    "rel_tol": 1e-09
+   },
+   "brems_relativistic_factor": {
+    "value": 1.0664695627341305,
+    "rel_tol": 1e-09
+   },
+   "n_tauE_required_ignition_s_m3": {
+    "value": 1.8075311575357302e+20,
+    "rel_tol": 1e-09
+   }
+  }
+ },
+ {
+  "name": "Consistency of the two directions: with $\\tau_E$ set to the required $n\\tau_E$ for $Q = 10$ at $15\\,\\mathrm{keV}$ divided by $n_e$, the plasma's own gain is $Q = 10$ and the ratio achieved/required is 1",
+  "inputs": {
+   "mode": "point",
+   "temperature_keV": 15.0,
+   "reactivity_m3_s": 2.7399296107880726e-22,
+   "electron_density_m3": 1e+20,
+   "energy_confinement_time_s": 1.2953657874842384
+  },
+  "expect": {
+   "Q": {
+    "value": 10.0,
+    "rel_tol": 1e-09
+   },
+   "ratio_Q10": {
+    "value": 1.0,
+    "rel_tol": 1e-09
+   }
+  }
+ },
+ {
+  "name": "Limit: zero reactivity gives zero fusion and alpha power, $Q = 0$, and no confinement time reaches $Q = 1$",
+  "inputs": {
+   "mode": "point",
+   "temperature_keV": 10.0,
+   "reactivity_m3_s": 0.0,
+   "electron_density_m3": 1e+20,
+   "energy_confinement_time_s": 1.0
+  },
+  "expect": {
+   "P_fusion_W_m3": {
+    "equals": 0.0
+   },
+   "P_alpha_W_m3": {
+    "equals": 0.0
+   },
+   "Q": {
+    "equals": 0.0
+   },
+   "reachable_Q1": {
+    "equals": false
+   }
+  }
+ },
+ {
+  "name": "$Q$ rises with $\\tau_E$ ($1/Q$ falls as $1/\\tau_E$ at fixed $n_e$, $T$): $\\tau_E = 0.5\\,\\mathrm{s}$ at $15\\,\\mathrm{keV}$, $10^{20}\\,\\mathrm{m^{-3}}$, closed form from a separate script",
+  "inputs": {
+   "mode": "point",
+   "temperature_keV": 15.0,
+   "reactivity_m3_s": 2.7399296107880726e-22,
+   "electron_density_m3": 1e+20,
+   "energy_confinement_time_s": 0.5
+  },
+  "expect": {
+   "Q": {
+    "value": 1.7908976274021486,
+    "rel_tol": 1e-09
+   }
+  }
+ },
+ {
+  "name": "$Q$ rises with $\\tau_E$ ($1/Q$ falls as $1/\\tau_E$ at fixed $n_e$, $T$): $\\tau_E = 1.0\\,\\mathrm{s}$ at $15\\,\\mathrm{keV}$, $10^{20}\\,\\mathrm{m^{-3}}$, closed form from a separate script",
+  "inputs": {
+   "mode": "point",
+   "temperature_keV": 15.0,
+   "reactivity_m3_s": 2.7399296107880726e-22,
+   "electron_density_m3": 1e+20,
+   "energy_confinement_time_s": 1.0
+  },
+  "expect": {
+   "Q": {
+    "value": 5.40214978144085,
+    "rel_tol": 1e-09
+   }
+  }
+ },
+ {
+  "name": "ITER 400 MW inductive design point (ITER Final Design Report, Plant Description Document ch. 4, Table 4.3.1-1: $V = 831\\,\\mathrm{m^3}$, $\\langle n_e\\rangle = 1.01\\times10^{20}\\,\\mathrm{m^{-3}}$, $\\langle T_i\\rangle = 8.0\\,\\mathrm{keV}$, $Z_\\mathrm{eff} = 1.66$, $\\tau_E = 3.7\\,\\mathrm{s}$; published $Q = 10$, $P_\\mathrm{fus} = 400\\,\\mathrm{MW}$, $W_\\mathrm{th} = 320\\,\\mathrm{MJ}$, $P_\\mathrm{brem} = 21\\,\\mathrm{MW}$): flat-profile model within the right order, $Q$ within a factor $\\sqrt{10}$ and powers and energy within a factor 2",
+  "inputs": {
+   "mode": "point",
+   "temperature_keV": 8.0,
+   "reactivity_m3_s": 6.222385609317787e-23,
+   "electron_density_m3": 1.01e+20,
+   "energy_confinement_time_s": 3.7,
+   "Z_eff": 1.66,
+   "plasma_volume_m3": 831.0
+  },
+  "expect": {
+   "Q": {
+    "min": 3.162277660168379,
+    "max": 31.622776601683796
+   },
+   "P_fusion_MW": {
+    "min": 200.0,
+    "max": 800.0
+   },
+   "W_thermal_MJ": {
+    "min": 160.0,
+    "max": 640.0
+   },
+   "P_brems_MW": {
+    "min": 10.5,
+    "max": 42.0
+   }
+  }
+ },
+ {
+  "name": "Scan over $2$-$40\\,\\mathrm{keV}$ with Bosch-Hale reactivities: the minimum ignition and $Q = 1$ triple products ($2.9\\times10^{21}$ and $4.6\\times10^{20}\\,\\mathrm{m^{-3}\\,keV\\,s}$) lie at $14\\,\\mathrm{keV}$ and the minimum Lawson parameters at $26\\,\\mathrm{keV}$ (Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022), Tables II-III, temperatures printed to the keV); the ideal ignition temperature is $4.3\\,\\mathrm{keV}$ (Sec. II A)",
+  "inputs": {
+   "mode": "scan",
+   "scan_temperature_keV": [
+    2.0,
+    2.5,
+    3.0,
+    3.5,
+    4.0,
+    4.5,
+    5.0,
+    5.5,
+    6.0,
+    6.5,
+    7.0,
+    7.5,
+    8.0,
+    8.5,
+    9.0,
+    9.5,
+    10.0,
+    10.5,
+    11.0,
+    11.5,
+    12.0,
+    12.5,
+    13.0,
+    13.5,
+    14.0,
+    14.5,
+    15.0,
+    15.5,
+    16.0,
+    16.5,
+    17.0,
+    17.5,
+    18.0,
+    18.5,
+    19.0,
+    19.5,
+    20.0,
+    20.5,
+    21.0,
+    21.5,
+    22.0,
+    22.5,
+    23.0,
+    23.5,
+    24.0,
+    24.5,
+    25.0,
+    25.5,
+    26.0,
+    26.5,
+    27.0,
+    27.5,
+    28.0,
+    28.5,
+    29.0,
+    29.5,
+    30.0,
+    30.5,
+    31.0,
+    31.5,
+    32.0,
+    32.5,
+    33.0,
+    33.5,
+    34.0,
+    34.5,
+    35.0,
+    35.5,
+    36.0,
+    36.5,
+    37.0,
+    37.5,
+    38.0,
+    38.5,
+    39.0,
+    39.5,
+    40.0
+   ],
+   "scan_reactivity_m3_s": [
+    2.977426340919893e-25,
+    8.424870128324927e-25,
+    1.866968479376403e-24,
+    3.530055424731818e-24,
+    5.974472920887915e-24,
+    9.319671259461417e-24,
+    1.3657833184867878e-23,
+    1.9052318304187256e-23,
+    2.5538034518523627e-23,
+    3.312327460121095e-23,
+    4.179257587034642e-23,
+    5.151019608079662e-23,
+    6.222385609317787e-23,
+    7.38684717523464e-23,
+    8.636967284976203e-23,
+    9.964697717470315e-23,
+    1.1361654705836232e-22,
+    1.2819350226492306e-22,
+    1.4329379669185276e-22,
+    1.5883568860070658e-22,
+    1.7474084712931176e-22,
+    1.9093514386376837e-22,
+    2.073491793063443e-22,
+    2.239185918577929e-22,
+    2.405841927609959e-22,
+    2.572919652989045e-22,
+    2.7399296107880726e-22,
+    2.906431209073305e-22,
+    3.072030428298623e-22,
+    3.2363771551169157e-22,
+    3.399162313271266e-22,
+    3.560114902929546e-22,
+    3.718999032963266e-22,
+    3.8756110086946297e-22,
+    4.029776519924835e-22,
+    4.1813479599857086e-22,
+    4.330201895538215e-22,
+    4.476236698340826e-22,
+    4.619370343763393e-22,
+    4.75953837602547e-22,
+    4.896692036656805e-22,
+    5.030796550230553e-22,
+    5.161829559778342e-22,
+    5.289779703273822e-22,
+    5.414645322018598e-22,
+    5.536433291562439e-22,
+    5.655157965844315e-22,
+    5.770840225478551e-22,
+    5.88350662147487e-22,
+    5.99318860612763e-22,
+    6.0999218433057205e-22,
+    6.2037455908953455e-22,
+    6.304702148674946e-22,
+    6.402836365421063e-22,
+    6.498195199548238e-22,
+    6.59082732806668e-22,
+    6.680782799096394e-22,
+    6.7681127236027845e-22,
+    6.852869002414466e-22,
+    6.935104084951292e-22,
+    7.014870756428051e-22,
+    7.092221950608809e-22,
+    7.167210585470291e-22,
+    7.239889419390416e-22,
+    7.310310925713157e-22,
+    7.378527183753741e-22,
+    7.444589784501428e-22,
+    7.5085497494519075e-22,
+    7.570457461158994e-22,
+    7.630362604238305e-22,
+    7.68831411568391e-22,
+    7.744360143475088e-22,
+    7.798548012554794e-22,
+    7.8509241973553425e-22,
+    7.90153430013178e-22,
+    7.950423034439223e-22,
+    7.997634213159322e-22
+   ]
+  },
+  "expect": {
+   "triple_min_ignition_temperature_keV": {
+    "min": 13.5,
+    "max": 14.5
+   },
+   "triple_min_Q1_temperature_keV": {
+    "min": 13.5,
+    "max": 14.5
+   },
+   "n_tauE_min_ignition_temperature_keV": {
+    "min": 25.5,
+    "max": 26.5
+   },
+   "n_tauE_min_Q1_temperature_keV": {
+    "min": 25.5,
+    "max": 26.5
+   },
+   "triple_min_ignition_keV_s_m3": {
+    "value": 2.9e+21,
+    "rel_tol": 0.03
+   },
+   "triple_min_Q1_keV_s_m3": {
+    "value": 4.6e+20,
+    "rel_tol": 0.03
+   },
+   "ideal_ignition_temperature_keV": {
+    "min": 4.25,
+    "max": 4.35
+   }
+  }
+ }
+]

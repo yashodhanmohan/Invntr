@@ -1,0 +1,1173 @@
+{
+ "name": "fusion_power_balance",
+ "version": "0.1.0",
+ "summary": "Zero-dimensional steady-state power balance of a D-T plasma (Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022), Eqs. 6, 7, 11, 16, 22): from the reactivity $\\langle\\sigma v\\rangle$ (an input, so it chains from a reactivity instrument), one temperature $T_i = T_e$, the electron density and the energy confinement time $\\tau_E$ (not the pulse length: refused above $10\\,\\mathrm{s}$), it gives fusion, alpha, bremsstrahlung and transport power densities, the plasma's gain $Q$, the best $Q$ with perfect confinement, and the $n\\tau_E$ and triple product $n T \\tau_E$ needed at that temperature for $Q = 1$, $Q = 10$, ignition or any target $Q$. A scan mode finds the minimum triple product and the ideal ignition temperature from a reactivity curve. Flat profiles, $Z_\\mathrm{eff}$ with optional one-impurity fuel dilution, optional relativistic bremsstrahlung. It cannot itself tell at what temperature the reactivity was evaluated: declare it (`reactivity_temperature_K`) and a mismatch is refused; otherwise it only warns when the reactivity is more than a factor 10 from the Bosch-Hale D-T value. Known answers: published numbers of Wurzel and Hsu (the D-T minimum triple products, $2.9\\times10^{21}$ for ignition and $4.6\\times10^{20}\\,\\mathrm{m^{-3}\\,keV\\,s}$ for $Q = 1$ at $14\\,\\mathrm{keV}$, and the $n\\tau_E$ minima at $26\\,\\mathrm{keV}$, each to within $3\\,\\%$; the $4.3\\,\\mathrm{keV}$ ideal ignition temperature); closed forms evaluated by the author's own separate script (Wesson's conduction-only ignition condition, the full balance, the relativistic factor, the Bosch-Hale comparison); and the ITER design point as an order-of-magnitude check only ($Q$ within a factor $\\sqrt{10}$, powers within a factor 2), not a validation.",
+ "command": [
+  "{dir}/bin/invntr-fusion-power-balance"
+ ],
+ "hash_files": [
+  "{dir}/bin/invntr-fusion-power-balance"
+ ],
+ "timeout_s": 10,
+ "estimate_s": 0.01,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "mode": {
+    "type": "string",
+    "enum": [
+     "point",
+     "scan"
+    ],
+    "default": "point",
+    "description": "`point`: one plasma (temperature, density, confinement time, reactivity) gives its powers, its gain $Q$ and what $n\\tau_E$ and $n T \\tau_E$ it would need. `scan`: a reactivity curve over temperature gives the required $n\\tau_E$ and $n T \\tau_E$ at each temperature, their minima, and the lowest temperature where $Q = 1$ and ignition become possible."
+   },
+   "temperature_keV": {
+    "type": "number",
+    "unit": "keV",
+    "description": "One temperature for ions and electrons ($T_i = T_e$ is an assumption of this model), in keV (`point`). Refused outside $0.1$-$100\\,\\mathrm{keV}$.",
+    "minimum": 0.1,
+    "maximum": 100.0
+   },
+   "reactivity_m3_s": {
+    "type": "number",
+    "unit": "m^3/s",
+    "description": "D-T reactivity $\\langle\\sigma v\\rangle$ at that temperature in $\\mathrm{m^3/s}$ (`point`), e.g. chained from a Bosch-Hale reactivity instrument with `@run:<key>`. This instrument does not compute it and cannot itself tell at what temperature it was evaluated: a reactivity from another temperature gives a wrong answer, not an approximate one. Give `reactivity_temperature_K` to have the pairing checked (refused beyond $0.1\\,\\%$); without it the value is only compared with the Bosch-Hale D-T reactivity at `temperature_keV` and warned beyond a factor 10. $0$ is allowed.",
+    "minimum": 0.0
+   },
+   "reactivity_temperature_K": {
+    "type": "number",
+    "unit": "K",
+    "description": "Optional (`point`): the ion temperature, in kelvin, at which `reactivity_m3_s` was evaluated, e.g. `@run:ion_temperature_K` from the same reactivity run. When given, it must match `temperature_keV` within $0.1\\,\\%$ or the run is refused. Kelvin, not keV, so that the kernel can check the unit of a chained value ($0.9\\,\\mathrm{keV}$ is $1.0444\\times10^{7}\\,\\mathrm{K}$).",
+    "exclusiveMinimum": 0.0
+   },
+   "electron_density_m3": {
+    "type": "number",
+    "unit": "m^-3",
+    "description": "Electron density $n_e$ in $\\mathrm{m^{-3}}$ (`point`). Tokamak cores are $10^{19}$-$10^{21}$; refused outside $10^{15}$-$10^{23}$ (inertial confinement is not steady state).",
+    "minimum": 1000000000000000.0,
+    "maximum": 1e+23
+   },
+   "energy_confinement_time_s": {
+    "type": "number",
+    "unit": "s",
+    "description": "ENERGY confinement time $\\tau_E = W/P_\\mathrm{loss}$ in seconds (`point`): how fast the plasma would lose its heat if heating stopped. It is NOT the pulse length (a 3-hour discharge can have $\\tau_E$ of a few tens of milliseconds). Published compilations top out near $1\\,\\mathrm{s}$ (Wurzel and Hsu 2022 Table VI: $\\tau_E^*$ up to 0.8 s, JET 1991) and ITER is designed for $3.7\\,\\mathrm{s}$: warned above $1\\,\\mathrm{s}$, refused above $10\\,\\mathrm{s}$.",
+    "exclusiveMinimum": 0.0
+   },
+   "pulse_length_s": {
+    "type": "number",
+    "unit": "s",
+    "description": "Optional discharge duration. Used only to guard $\\tau_E$: refused when $\\tau_E \\ge$ pulse, warned when the pulse is shorter than $10\\,\\tau_E$ (not steady state).",
+    "exclusiveMinimum": 0.0
+   },
+   "Z_eff": {
+    "type": "number",
+    "unit": "1",
+    "description": "Effective ion charge $Z_\\mathrm{eff} = \\sum n_j Z_j^2 / n_e$; multiplies bremsstrahlung. Default 1 (pure hydrogen isotopes). Without `impurity_charge` it does not dilute the fuel (warned).",
+    "default": 1.0,
+    "minimum": 1.0,
+    "maximum": 10.0
+   },
+   "impurity_charge": {
+    "type": "integer",
+    "minimum": 2,
+    "maximum": 92,
+    "description": "Optional charge of the one impurity that makes $Z_\\mathrm{eff} > 1$ (2 helium ash, 4 beryllium, 6 carbon, 18 argon). With it the fuel is diluted consistently: $n_\\mathrm{fuel}/n_e = (Z - Z_\\mathrm{eff})/(Z - 1)$.",
+    "unit": "1"
+   },
+   "tritium_fraction": {
+    "type": "number",
+    "unit": "1",
+    "description": "$n_T/(n_D + n_T)$; default $0.5$ (50:50 D-T). Fusion power scales with $f(1 - f)$.",
+    "default": 0.5,
+    "exclusiveMinimum": 0.0,
+    "exclusiveMaximum": 1.0
+   },
+   "target_Q": {
+    "type": "number",
+    "unit": "1",
+    "description": "Optional extra target gain; its required $n\\tau_E$ and triple product are reported with the suffix `target`. $Q = 1$, $Q = 10$ and ignition are always reported.",
+    "exclusiveMinimum": 0.0
+   },
+   "plasma_volume_m3": {
+    "type": "number",
+    "unit": "m^3",
+    "description": "Optional plasma volume: adds total powers in MW and thermal energy in MJ.",
+    "exclusiveMinimum": 0.0
+   },
+   "include_bremsstrahlung": {
+    "type": "boolean",
+    "default": true,
+    "description": "Default true. False gives the conduction-only (Lawson/Wesson) estimate; the conduction-only required values are reported anyway with the suffix `no_radiation`."
+   },
+   "relativistic_bremsstrahlung": {
+    "type": "boolean",
+    "default": false,
+    "description": "Default false (as in the standard D-T Lawson curves). True multiplies bremsstrahlung by the relativistic factor $\\gamma(Z_\\mathrm{eff})/Z_\\mathrm{eff}$ of Wurzel and Hsu (2022) Eq. D2, $+8\\,\\%$ at $15\\,\\mathrm{keV}$."
+   },
+   "scan_temperature_keV": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "unit": "keV",
+    "description": "`scan`: strictly increasing temperatures in keV, 3 to 5000 of them, each in $0.1$-$100\\,\\mathrm{keV}$."
+   },
+   "scan_reactivity_m3_s": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "unit": "m^3/s",
+    "description": "`scan`: D-T reactivity at each scan temperature, $\\mathrm{m^3/s}$. As in `point`, the instrument cannot itself tell at what temperature each was evaluated; give `scan_reactivity_temperature_K` to have each pairing checked."
+   },
+   "scan_reactivity_temperature_K": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "unit": "K",
+    "description": "Optional (`scan`): the ion temperature in kelvin at which each reactivity was evaluated; each must match its scan temperature within $0.1\\,\\%$ or the run is refused."
+   }
+  },
+  "required": [
+   "mode"
+  ]
+ },
+ "outputs": {
+  "mode": {
+   "description": "Mode evaluated."
+  },
+  "warnings": {
+   "description": "Validity warnings, each naming the input and the limit. Read them: an implausible $\\tau_E$, undiluted $Z_\\mathrm{eff}$, ignition and unreachable targets are reported here."
+  },
+  "all_ok": {
+   "description": "True when there are no warnings."
+  },
+  "model": {
+   "description": "The modelling assumptions in words. It always states the pairing limit: the reactivity is an input, and the instrument cannot itself tell at what temperature it was evaluated unless `reactivity_temperature_K` is given."
+  },
+  "temperature_keV": {
+   "unit": "keV",
+   "description": "Temperature used (ions and electrons)."
+  },
+  "reactivity_m3_s": {
+   "unit": "m^3/s",
+   "description": "Reactivity used."
+  },
+  "reactivity_temperature_keV": {
+   "unit": "keV",
+   "description": "Temperature at which the reactivity was declared to be evaluated (from `reactivity_temperature_K`), checked against `temperature_keV`; null when not given."
+  },
+  "reactivity_over_bosch_hale_DT": {
+   "unit": "1",
+   "description": "The reactivity over the Bosch-Hale Maxwellian D-T reactivity at `temperature_keV` (null below $0.2\\,\\mathrm{keV}$, where the fit is undefined). Used only to warn."
+  },
+  "reactivity_plausible": {
+   "description": "True when the reactivity is within a factor 10 of the Bosch-Hale D-T value at its temperature (or is 0); in `scan`, true when every point is. A false value is also a warning."
+  },
+  "electron_density_m3": {
+   "unit": "m^-3",
+   "description": "Electron density."
+  },
+  "energy_confinement_time_s": {
+   "unit": "s",
+   "description": "Energy confinement time used."
+  },
+  "Z_eff": {
+   "unit": "1",
+   "description": "Effective charge used."
+  },
+  "tritium_fraction": {
+   "unit": "1",
+   "description": "Tritium fraction used."
+  },
+  "fuel_ion_fraction": {
+   "unit": "1",
+   "description": "$(n_D + n_T)/n_e$."
+  },
+  "ion_density_ratio": {
+   "unit": "1",
+   "description": "Total ion density over $n_e$ (fuel plus impurity), used in the thermal energy."
+  },
+  "P_fusion_W_m3": {
+   "unit": "W/m^3",
+   "description": "Fusion power density $n_D n_T \\langle\\sigma v\\rangle E_F$, $E_F = 17.6\\,\\mathrm{MeV}$."
+  },
+  "P_alpha_W_m3": {
+   "unit": "W/m^3",
+   "description": "Alpha (charged-particle) heating, $3.5/17.6$ of the fusion power, all absorbed."
+  },
+  "P_neutron_W_m3": {
+   "unit": "W/m^3",
+   "description": "Neutron power density (escapes the plasma)."
+  },
+  "P_brems_W_m3": {
+   "unit": "W/m^3",
+   "description": "Bremsstrahlung loss $C_B Z_\\mathrm{eff} n_e^2 T^{1/2}$, $C_B = 5.34\\times10^{-37}\\,\\mathrm{W\\,m^3\\,keV^{-1/2}}$."
+  },
+  "W_thermal_J_m3": {
+   "unit": "J/m^3",
+   "description": "Thermal energy density $\\tfrac{3}{2}(n_e + n_i) T$."
+  },
+  "P_conduction_W_m3": {
+   "unit": "W/m^3",
+   "description": "Transport loss $W/\\tau_E$."
+  },
+  "P_external_W_m3": {
+   "unit": "W/m^3",
+   "description": "Absorbed external heating needed for steady state, $W/\\tau_E + P_B - P_\\alpha$; negative when ignited."
+  },
+  "n_tauE_s_m3": {
+   "unit": "s/m^3",
+   "description": "This plasma's $n_e \\tau_E$."
+  },
+  "triple_product_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "This plasma's $n_e T \\tau_E$."
+  },
+  "Q": {
+   "unit": "1",
+   "description": "Gain $P_\\mathrm{fus}/P_\\mathrm{ext}$ of this plasma in steady state; null when ignited, 0 with zero reactivity."
+  },
+  "ignited": {
+   "description": "True when alpha heating alone exceeds the losses."
+  },
+  "Q_inverse": {
+   "unit": "1",
+   "description": "$P_\\mathrm{ext}/P_\\mathrm{fus}$, finite through ignition (negative beyond it); null with zero reactivity."
+  },
+  "Q_ceiling_perfect_confinement": {
+   "unit": "1",
+   "description": "Highest gain reachable at this temperature with $\\tau_E \\to \\infty$, $P_\\mathrm{fus}/(P_B - P_\\alpha)$; null when unbounded (ignition possible)."
+  },
+  "Q_ceiling_unbounded": {
+   "description": "True when ignition is possible at this temperature."
+  },
+  "brems_relativistic_factor": {
+   "unit": "1",
+   "description": "$\\gamma(Z_\\mathrm{eff})/Z_\\mathrm{eff}$ of Wurzel and Hsu Eq. D2: how much the relativistic correction would raise bremsstrahlung (always reported)."
+  },
+  "target_Q": {
+   "unit": "1",
+   "description": "Extra target gain, if given."
+  },
+  "plasma_volume_m3": {
+   "unit": "m^3",
+   "description": "Plasma volume, if given."
+  },
+  "P_fusion_MW": {
+   "unit": "MW",
+   "description": "Total fusion power."
+  },
+  "P_alpha_MW": {
+   "unit": "MW",
+   "description": "Total alpha heating."
+  },
+  "P_brems_MW": {
+   "unit": "MW",
+   "description": "Total bremsstrahlung."
+  },
+  "P_conduction_MW": {
+   "unit": "MW",
+   "description": "Total transport loss."
+  },
+  "P_external_MW": {
+   "unit": "MW",
+   "description": "External heating needed."
+  },
+  "W_thermal_MJ": {
+   "unit": "MJ",
+   "description": "Thermal energy."
+  },
+  "n_tauE_required_Q1_s_m3": {
+   "unit": "s/m^3",
+   "description": "$n_e\\tau_E$ needed at this temperature for $Q = 1$ (scientific breakeven); null when no confinement time reaches it."
+  },
+  "triple_required_Q1_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "$n_e T \\tau_E$ needed for $Q = 1$ (scientific breakeven); null when unreachable."
+  },
+  "reachable_Q1": {
+   "description": "Whether $Q = 1$ (scientific breakeven) can be reached at this temperature with some $\\tau_E$."
+  },
+  "ratio_Q1": {
+   "unit": "1",
+   "description": "Achieved over required $n_e\\tau_E$ for $Q = 1$ (scientific breakeven); $\\ge 1$ means it is met."
+  },
+  "n_tauE_required_Q1_no_radiation_s_m3": {
+   "unit": "s/m^3",
+   "description": "$n_e\\tau_E$ for $Q = 1$ (scientific breakeven) with conduction losses only (no bremsstrahlung)."
+  },
+  "triple_required_Q1_no_radiation_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "$n_e T \\tau_E$ for $Q = 1$ (scientific breakeven) with conduction losses only."
+  },
+  "scan_n_tauE_required_Q1_s_m3": {
+   "unit": "s/m^3",
+   "description": "`scan`: required $n_e\\tau_E$ for $Q = 1$ (scientific breakeven) at each temperature (null where unreachable)."
+  },
+  "scan_triple_required_Q1_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "`scan`: required $n_e T\\tau_E$ for $Q = 1$ (scientific breakeven) at each temperature."
+  },
+  "triple_min_Q1_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "`scan`: minimum required triple product for $Q = 1$ (scientific breakeven) (parabola through the grid minimum and its neighbours)."
+  },
+  "triple_min_Q1_temperature_keV": {
+   "unit": "keV",
+   "description": "`scan`: temperature of that minimum."
+  },
+  "n_tauE_min_Q1_s_m3": {
+   "unit": "s/m^3",
+   "description": "`scan`: minimum required $n_e\\tau_E$ for $Q = 1$ (scientific breakeven)."
+  },
+  "n_tauE_min_Q1_temperature_keV": {
+   "unit": "keV",
+   "description": "`scan`: temperature of that minimum."
+  },
+  "lowest_temperature_Q1_keV": {
+   "unit": "keV",
+   "description": "`scan`: lowest temperature where $Q = 1$ (scientific breakeven) becomes reachable (linear interpolation)."
+  },
+  "n_tauE_required_Q10_s_m3": {
+   "unit": "s/m^3",
+   "description": "$n_e\\tau_E$ needed at this temperature for $Q = 10$; null when no confinement time reaches it."
+  },
+  "triple_required_Q10_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "$n_e T \\tau_E$ needed for $Q = 10$; null when unreachable."
+  },
+  "reachable_Q10": {
+   "description": "Whether $Q = 10$ can be reached at this temperature with some $\\tau_E$."
+  },
+  "ratio_Q10": {
+   "unit": "1",
+   "description": "Achieved over required $n_e\\tau_E$ for $Q = 10$; $\\ge 1$ means it is met."
+  },
+  "n_tauE_required_Q10_no_radiation_s_m3": {
+   "unit": "s/m^3",
+   "description": "$n_e\\tau_E$ for $Q = 10$ with conduction losses only (no bremsstrahlung)."
+  },
+  "triple_required_Q10_no_radiation_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "$n_e T \\tau_E$ for $Q = 10$ with conduction losses only."
+  },
+  "scan_n_tauE_required_Q10_s_m3": {
+   "unit": "s/m^3",
+   "description": "`scan`: required $n_e\\tau_E$ for $Q = 10$ at each temperature (null where unreachable)."
+  },
+  "scan_triple_required_Q10_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "`scan`: required $n_e T\\tau_E$ for $Q = 10$ at each temperature."
+  },
+  "triple_min_Q10_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "`scan`: minimum required triple product for $Q = 10$ (parabola through the grid minimum and its neighbours)."
+  },
+  "triple_min_Q10_temperature_keV": {
+   "unit": "keV",
+   "description": "`scan`: temperature of that minimum."
+  },
+  "n_tauE_min_Q10_s_m3": {
+   "unit": "s/m^3",
+   "description": "`scan`: minimum required $n_e\\tau_E$ for $Q = 10$."
+  },
+  "n_tauE_min_Q10_temperature_keV": {
+   "unit": "keV",
+   "description": "`scan`: temperature of that minimum."
+  },
+  "lowest_temperature_Q10_keV": {
+   "unit": "keV",
+   "description": "`scan`: lowest temperature where $Q = 10$ becomes reachable (linear interpolation)."
+  },
+  "n_tauE_required_ignition_s_m3": {
+   "unit": "s/m^3",
+   "description": "$n_e\\tau_E$ needed at this temperature for ignition ($Q \\to \\infty$); null when no confinement time reaches it."
+  },
+  "triple_required_ignition_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "$n_e T \\tau_E$ needed for ignition ($Q \\to \\infty$); null when unreachable."
+  },
+  "reachable_ignition": {
+   "description": "Whether ignition ($Q \\to \\infty$) can be reached at this temperature with some $\\tau_E$."
+  },
+  "ratio_ignition": {
+   "unit": "1",
+   "description": "Achieved over required $n_e\\tau_E$ for ignition ($Q \\to \\infty$); $\\ge 1$ means it is met."
+  },
+  "n_tauE_required_ignition_no_radiation_s_m3": {
+   "unit": "s/m^3",
+   "description": "$n_e\\tau_E$ for ignition ($Q \\to \\infty$) with conduction losses only (no bremsstrahlung)."
+  },
+  "triple_required_ignition_no_radiation_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "$n_e T \\tau_E$ for ignition ($Q \\to \\infty$) with conduction losses only."
+  },
+  "scan_n_tauE_required_ignition_s_m3": {
+   "unit": "s/m^3",
+   "description": "`scan`: required $n_e\\tau_E$ for ignition ($Q \\to \\infty$) at each temperature (null where unreachable)."
+  },
+  "scan_triple_required_ignition_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "`scan`: required $n_e T\\tau_E$ for ignition ($Q \\to \\infty$) at each temperature."
+  },
+  "triple_min_ignition_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "`scan`: minimum required triple product for ignition ($Q \\to \\infty$) (parabola through the grid minimum and its neighbours)."
+  },
+  "triple_min_ignition_temperature_keV": {
+   "unit": "keV",
+   "description": "`scan`: temperature of that minimum."
+  },
+  "n_tauE_min_ignition_s_m3": {
+   "unit": "s/m^3",
+   "description": "`scan`: minimum required $n_e\\tau_E$ for ignition ($Q \\to \\infty$)."
+  },
+  "n_tauE_min_ignition_temperature_keV": {
+   "unit": "keV",
+   "description": "`scan`: temperature of that minimum."
+  },
+  "n_tauE_required_target_s_m3": {
+   "unit": "s/m^3",
+   "description": "$n_e\\tau_E$ needed at this temperature for the extra `target_Q`; null when no confinement time reaches it."
+  },
+  "triple_required_target_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "$n_e T \\tau_E$ needed for the extra `target_Q`; null when unreachable."
+  },
+  "reachable_target": {
+   "description": "Whether the extra `target_Q` can be reached at this temperature with some $\\tau_E$."
+  },
+  "ratio_target": {
+   "unit": "1",
+   "description": "Achieved over required $n_e\\tau_E$ for the extra `target_Q`; $\\ge 1$ means it is met."
+  },
+  "n_tauE_required_target_no_radiation_s_m3": {
+   "unit": "s/m^3",
+   "description": "$n_e\\tau_E$ for the extra `target_Q` with conduction losses only (no bremsstrahlung)."
+  },
+  "triple_required_target_no_radiation_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "$n_e T \\tau_E$ for the extra `target_Q` with conduction losses only."
+  },
+  "scan_n_tauE_required_target_s_m3": {
+   "unit": "s/m^3",
+   "description": "`scan`: required $n_e\\tau_E$ for the extra `target_Q` at each temperature (null where unreachable)."
+  },
+  "scan_triple_required_target_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "`scan`: required $n_e T\\tau_E$ for the extra `target_Q` at each temperature."
+  },
+  "triple_min_target_keV_s_m3": {
+   "unit": "keV s/m^3",
+   "description": "`scan`: minimum required triple product for the extra `target_Q` (parabola through the grid minimum and its neighbours)."
+  },
+  "triple_min_target_temperature_keV": {
+   "unit": "keV",
+   "description": "`scan`: temperature of that minimum."
+  },
+  "n_tauE_min_target_s_m3": {
+   "unit": "s/m^3",
+   "description": "`scan`: minimum required $n_e\\tau_E$ for the extra `target_Q`."
+  },
+  "n_tauE_min_target_temperature_keV": {
+   "unit": "keV",
+   "description": "`scan`: temperature of that minimum."
+  },
+  "lowest_temperature_target_keV": {
+   "unit": "keV",
+   "description": "`scan`: lowest temperature where the extra `target_Q` becomes reachable (linear interpolation)."
+  },
+  "ideal_ignition_temperature_keV": {
+   "unit": "keV",
+   "description": "`scan`: lowest temperature where alpha heating can exceed bremsstrahlung (ideal ignition temperature)."
+  },
+  "scan_temperature_keV": {
+   "unit": "keV",
+   "description": "`scan`: the temperatures."
+  }
+ },
+ "replay_rel_tol": 1e-09,
+ "agreement": {
+  "near_zero": {
+   "P_external_W_m3": 1e-06,
+   "P_external_MW": 1e-12,
+   "Q_inverse": 1e-12
+  }
+ },
+ "selftest": [
+  {
+   "name": "D-T ignition triple product at $T = 14\\,\\mathrm{keV}$: published minimum $n T \\tau_E = 2.9\\times10^{21}\\,\\mathrm{m^{-3}\\,keV\\,s}$ at $14\\,\\mathrm{keV}$ (Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022), Table III, Eq. 22); Bosch-Hale $\\langle\\sigma v\\rangle(14\\,\\mathrm{keV}) = 2.4058419276e-22\\,\\mathrm{m^3/s}$ given as input; tolerance $3\\,\\%$ = two-figure rounding plus their numerically integrated reactivity",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 14.0,
+    "reactivity_m3_s": 2.405841927609959e-22,
+    "electron_density_m3": 1e+20,
+    "energy_confinement_time_s": 1.0
+   },
+   "expect": {
+    "triple_required_ignition_keV_s_m3": {
+     "value": 2.9e+21,
+     "rel_tol": 0.03
+    },
+    "triple_required_Q1_keV_s_m3": {
+     "value": 4.6e+20,
+     "rel_tol": 0.03
+    }
+   }
+  },
+  {
+   "name": "D-T Lawson parameter at $T = 26\\,\\mathrm{keV}$: published minima $n\\tau_E = 1.6\\times10^{20}\\,\\mathrm{m^{-3}\\,s}$ (ignition) and $2.5\\times10^{19}\\,\\mathrm{m^{-3}\\,s}$ ($Q = 1$) at $26\\,\\mathrm{keV}$ (Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022), Table II, Eq. 16); $\\langle\\sigma v\\rangle(26\\,\\mathrm{keV}) = 5.8835066215e-22\\,\\mathrm{m^3/s}$ (Bosch-Hale); tolerance $3\\,\\%$",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 26.0,
+    "reactivity_m3_s": 5.88350662147487e-22,
+    "electron_density_m3": 1e+20,
+    "energy_confinement_time_s": 1.0
+   },
+   "expect": {
+    "n_tauE_required_ignition_s_m3": {
+     "value": 1.6e+20,
+     "rel_tol": 0.03
+    },
+    "n_tauE_required_Q1_s_m3": {
+     "value": 2.5e+19,
+     "rel_tol": 0.03
+    }
+   }
+  },
+  {
+   "name": "Ideal ignition temperature: alpha heating exceeds bremsstrahlung only above $4.3\\,\\mathrm{keV}$ in D-T (Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022), Sec. II A, Fig. 6), so at $T = 4.2\\,\\mathrm{keV}$ ignition is unreachable at any confinement time; $\\langle\\sigma v\\rangle = 7.1986586886e-24\\,\\mathrm{m^3/s}$ (Bosch-Hale)",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 4.2,
+    "reactivity_m3_s": 7.19865868862765e-24,
+    "electron_density_m3": 1e+20,
+    "energy_confinement_time_s": 1.0
+   },
+   "expect": {
+    "reachable_ignition": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "Ideal ignition temperature: alpha heating exceeds bremsstrahlung only above $4.3\\,\\mathrm{keV}$ in D-T (Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022), Sec. II A, Fig. 6), so at $T = 4.4\\,\\mathrm{keV}$ ignition is reachable; $\\langle\\sigma v\\rangle = 8.5737328195e-24\\,\\mathrm{m^3/s}$ (Bosch-Hale)",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 4.4,
+    "reactivity_m3_s": 8.573732819482696e-24,
+    "electron_density_m3": 1e+20,
+    "energy_confinement_time_s": 1.0
+   },
+   "expect": {
+    "reachable_ignition": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "Conduction-only ignition $n T \\tau_E = 12 T^2/(\\langle\\sigma v\\rangle E_\\alpha)$ with $\\langle\\sigma v\\rangle \\approx 1.1\\times10^{-24} T^2\\,\\mathrm{m^3/s}$ and $E_\\alpha = 3.5\\,\\mathrm{MeV}$, which gives $n T \\tau_E$ of about $3\\times10^{21}\\,\\mathrm{m^{-3}\\,keV\\,s}$ or more (Wesson, Tokamaks, 3rd ed., pp. 10-11, as quoted in the MIT MFE Formulary 2014, Sec. 12.3): closed form $3.1169\\times10^{21}$ at $T = 10\\,\\mathrm{keV}$",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 10.0,
+    "reactivity_m3_s": 1.1e-22,
+    "electron_density_m3": 1e+20,
+    "energy_confinement_time_s": 1.0
+   },
+   "expect": {
+    "triple_required_ignition_no_radiation_keV_s_m3": {
+     "value": 3.1168831168831166e+21,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "Closed form at $T = 15\\,\\mathrm{keV}$, $n_e = 10^{20}\\,\\mathrm{m^{-3}}$, $\\tau_E = 1\\,\\mathrm{s}$, $Z_\\mathrm{eff} = 1.5$ from carbon ($Z = 6$), $V = 100\\,\\mathrm{m^3}$: power densities, dilution and required $n\\tau_E$ from Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022) Eqs. 6, 7, 11, 16 and the MFE Formulary dilution rule (Sec. 12.2.1), evaluated in a separate script",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 15.0,
+    "reactivity_m3_s": 2.7399296107880726e-22,
+    "electron_density_m3": 1e+20,
+    "energy_confinement_time_s": 1.0,
+    "Z_eff": 1.5,
+    "impurity_charge": 6,
+    "plasma_volume_m3": 100.0
+   },
+   "expect": {
+    "P_fusion_W_m3": {
+     "value": 1564542.9681110177,
+     "rel_tol": 1e-09
+    },
+    "P_alpha_W_m3": {
+     "value": 311130.7038857137,
+     "rel_tol": 1e-09
+    },
+    "P_neutron_W_m3": {
+     "value": 1253412.2642253041,
+     "rel_tol": 1e-09
+    },
+    "P_brems_W_m3": {
+     "value": 31022.596603121412,
+     "rel_tol": 1e-09
+    },
+    "W_thermal_J_m3": {
+     "value": 690938.6734125,
+     "rel_tol": 1e-09
+    },
+    "P_conduction_W_m3": {
+     "value": 690938.6734125,
+     "rel_tol": 1e-09
+    },
+    "P_external_W_m3": {
+     "value": 410830.5661299076,
+     "rel_tol": 1e-09
+    },
+    "Q": {
+     "value": 3.808243828713314,
+     "rel_tol": 1e-09
+    },
+    "n_tauE_s_m3": {
+     "value": 1e+20,
+     "rel_tol": 1e-09
+    },
+    "triple_product_keV_s_m3": {
+     "value": 1.5e+21,
+     "rel_tol": 1e-09
+    },
+    "fuel_ion_fraction": {
+     "value": 0.9,
+     "rel_tol": 1e-09
+    },
+    "ion_density_ratio": {
+     "value": 0.9166666666666667,
+     "rel_tol": 1e-09
+    },
+    "n_tauE_required_Q1_s_m3": {
+     "value": 3.745633429699262e+19,
+     "rel_tol": 1e-09
+    },
+    "n_tauE_required_Q10_s_m3": {
+     "value": 1.5826802008910784e+20,
+     "rel_tol": 1e-09
+    },
+    "n_tauE_required_ignition_s_m3": {
+     "value": 2.466685738286873e+20,
+     "rel_tol": 1e-09
+    },
+    "ratio_ignition": {
+     "value": 0.4054022709412937,
+     "rel_tol": 1e-09
+    },
+    "P_fusion_MW": {
+     "value": 156.45429681110176,
+     "rel_tol": 1e-09
+    },
+    "W_thermal_MJ": {
+     "value": 69.09386734125,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "Relativistic bremsstrahlung $P_B = C_B n_e^2 T_e^{1/2} \\gamma(Z_\\mathrm{eff})$ (Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022), Eqs. D1-D2) at $T = 20\\,\\mathrm{keV}$, $Z_\\mathrm{eff} = 2$, tritium fraction 0.4: closed form from a separate script",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 20.0,
+    "reactivity_m3_s": 4.330201895538215e-22,
+    "electron_density_m3": 5e+19,
+    "energy_confinement_time_s": 1.0,
+    "Z_eff": 2.0,
+    "tritium_fraction": 0.4,
+    "relativistic_bremsstrahlung": true
+   },
+   "expect": {
+    "P_fusion_W_m3": {
+     "value": 732626.2202195732,
+     "rel_tol": 1e-09
+    },
+    "P_brems_W_m3": {
+     "value": 12734.28966003068,
+     "rel_tol": 1e-09
+    },
+    "brems_relativistic_factor": {
+     "value": 1.0664695627341305,
+     "rel_tol": 1e-09
+    },
+    "n_tauE_required_ignition_s_m3": {
+     "value": 1.8075311575357302e+20,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "Consistency of the two directions: with $\\tau_E$ set to the required $n\\tau_E$ for $Q = 10$ at $15\\,\\mathrm{keV}$ divided by $n_e$, the plasma's own gain is $Q = 10$ and the ratio achieved/required is 1",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 15.0,
+    "reactivity_m3_s": 2.7399296107880726e-22,
+    "electron_density_m3": 1e+20,
+    "energy_confinement_time_s": 1.2953657874842384
+   },
+   "expect": {
+    "Q": {
+     "value": 10.0,
+     "rel_tol": 1e-09
+    },
+    "ratio_Q10": {
+     "value": 1.0,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "Limit: zero reactivity gives zero fusion and alpha power, $Q = 0$, and no confinement time reaches $Q = 1$",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 10.0,
+    "reactivity_m3_s": 0.0,
+    "electron_density_m3": 1e+20,
+    "energy_confinement_time_s": 1.0
+   },
+   "expect": {
+    "P_fusion_W_m3": {
+     "equals": 0.0
+    },
+    "P_alpha_W_m3": {
+     "equals": 0.0
+    },
+    "Q": {
+     "equals": 0.0
+    },
+    "reachable_Q1": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "$Q$ rises with $\\tau_E$ ($1/Q$ falls as $1/\\tau_E$ at fixed $n_e$, $T$): $\\tau_E = 0.5\\,\\mathrm{s}$ at $15\\,\\mathrm{keV}$, $10^{20}\\,\\mathrm{m^{-3}}$, closed form from a separate script",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 15.0,
+    "reactivity_m3_s": 2.7399296107880726e-22,
+    "electron_density_m3": 1e+20,
+    "energy_confinement_time_s": 0.5
+   },
+   "expect": {
+    "Q": {
+     "value": 1.7908976274021486,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "$Q$ rises with $\\tau_E$ ($1/Q$ falls as $1/\\tau_E$ at fixed $n_e$, $T$): $\\tau_E = 1.0\\,\\mathrm{s}$ at $15\\,\\mathrm{keV}$, $10^{20}\\,\\mathrm{m^{-3}}$, closed form from a separate script",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 15.0,
+    "reactivity_m3_s": 2.7399296107880726e-22,
+    "electron_density_m3": 1e+20,
+    "energy_confinement_time_s": 1.0
+   },
+   "expect": {
+    "Q": {
+     "value": 5.40214978144085,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "ITER 400 MW inductive design point (ITER Final Design Report, Plant Description Document ch. 4, Table 4.3.1-1: $V = 831\\,\\mathrm{m^3}$, $\\langle n_e\\rangle = 1.01\\times10^{20}\\,\\mathrm{m^{-3}}$, $\\langle T_i\\rangle = 8.0\\,\\mathrm{keV}$, $Z_\\mathrm{eff} = 1.66$, $\\tau_E = 3.7\\,\\mathrm{s}$; published $Q = 10$, $P_\\mathrm{fus} = 400\\,\\mathrm{MW}$, $W_\\mathrm{th} = 320\\,\\mathrm{MJ}$, $P_\\mathrm{brem} = 21\\,\\mathrm{MW}$): flat-profile model within the right order, $Q$ within a factor $\\sqrt{10}$ and powers and energy within a factor 2",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 8.0,
+    "reactivity_m3_s": 6.222385609317787e-23,
+    "electron_density_m3": 1.01e+20,
+    "energy_confinement_time_s": 3.7,
+    "Z_eff": 1.66,
+    "plasma_volume_m3": 831.0
+   },
+   "expect": {
+    "Q": {
+     "min": 3.162277660168379,
+     "max": 31.622776601683796
+    },
+    "P_fusion_MW": {
+     "min": 200.0,
+     "max": 800.0
+    },
+    "W_thermal_MJ": {
+     "min": 160.0,
+     "max": 640.0
+    },
+    "P_brems_MW": {
+     "min": 10.5,
+     "max": 42.0
+    }
+   }
+  },
+  {
+   "name": "Scan over $2$-$40\\,\\mathrm{keV}$ with Bosch-Hale reactivities: the minimum ignition and $Q = 1$ triple products ($2.9\\times10^{21}$ and $4.6\\times10^{20}\\,\\mathrm{m^{-3}\\,keV\\,s}$) lie at $14\\,\\mathrm{keV}$ and the minimum Lawson parameters at $26\\,\\mathrm{keV}$ (Wurzel and Hsu, Phys. Plasmas 29, 062103 (2022), Tables II-III, temperatures printed to the keV); the ideal ignition temperature is $4.3\\,\\mathrm{keV}$ (Sec. II A)",
+   "inputs": {
+    "mode": "scan",
+    "scan_temperature_keV": [
+     2.0,
+     2.5,
+     3.0,
+     3.5,
+     4.0,
+     4.5,
+     5.0,
+     5.5,
+     6.0,
+     6.5,
+     7.0,
+     7.5,
+     8.0,
+     8.5,
+     9.0,
+     9.5,
+     10.0,
+     10.5,
+     11.0,
+     11.5,
+     12.0,
+     12.5,
+     13.0,
+     13.5,
+     14.0,
+     14.5,
+     15.0,
+     15.5,
+     16.0,
+     16.5,
+     17.0,
+     17.5,
+     18.0,
+     18.5,
+     19.0,
+     19.5,
+     20.0,
+     20.5,
+     21.0,
+     21.5,
+     22.0,
+     22.5,
+     23.0,
+     23.5,
+     24.0,
+     24.5,
+     25.0,
+     25.5,
+     26.0,
+     26.5,
+     27.0,
+     27.5,
+     28.0,
+     28.5,
+     29.0,
+     29.5,
+     30.0,
+     30.5,
+     31.0,
+     31.5,
+     32.0,
+     32.5,
+     33.0,
+     33.5,
+     34.0,
+     34.5,
+     35.0,
+     35.5,
+     36.0,
+     36.5,
+     37.0,
+     37.5,
+     38.0,
+     38.5,
+     39.0,
+     39.5,
+     40.0
+    ],
+    "scan_reactivity_m3_s": [
+     2.977426340919893e-25,
+     8.424870128324927e-25,
+     1.866968479376403e-24,
+     3.530055424731818e-24,
+     5.974472920887915e-24,
+     9.319671259461417e-24,
+     1.3657833184867878e-23,
+     1.9052318304187256e-23,
+     2.5538034518523627e-23,
+     3.312327460121095e-23,
+     4.179257587034642e-23,
+     5.151019608079662e-23,
+     6.222385609317787e-23,
+     7.38684717523464e-23,
+     8.636967284976203e-23,
+     9.964697717470315e-23,
+     1.1361654705836232e-22,
+     1.2819350226492306e-22,
+     1.4329379669185276e-22,
+     1.5883568860070658e-22,
+     1.7474084712931176e-22,
+     1.9093514386376837e-22,
+     2.073491793063443e-22,
+     2.239185918577929e-22,
+     2.405841927609959e-22,
+     2.572919652989045e-22,
+     2.7399296107880726e-22,
+     2.906431209073305e-22,
+     3.072030428298623e-22,
+     3.2363771551169157e-22,
+     3.399162313271266e-22,
+     3.560114902929546e-22,
+     3.718999032963266e-22,
+     3.8756110086946297e-22,
+     4.029776519924835e-22,
+     4.1813479599857086e-22,
+     4.330201895538215e-22,
+     4.476236698340826e-22,
+     4.619370343763393e-22,
+     4.75953837602547e-22,
+     4.896692036656805e-22,
+     5.030796550230553e-22,
+     5.161829559778342e-22,
+     5.289779703273822e-22,
+     5.414645322018598e-22,
+     5.536433291562439e-22,
+     5.655157965844315e-22,
+     5.770840225478551e-22,
+     5.88350662147487e-22,
+     5.99318860612763e-22,
+     6.0999218433057205e-22,
+     6.2037455908953455e-22,
+     6.304702148674946e-22,
+     6.402836365421063e-22,
+     6.498195199548238e-22,
+     6.59082732806668e-22,
+     6.680782799096394e-22,
+     6.7681127236027845e-22,
+     6.852869002414466e-22,
+     6.935104084951292e-22,
+     7.014870756428051e-22,
+     7.092221950608809e-22,
+     7.167210585470291e-22,
+     7.239889419390416e-22,
+     7.310310925713157e-22,
+     7.378527183753741e-22,
+     7.444589784501428e-22,
+     7.5085497494519075e-22,
+     7.570457461158994e-22,
+     7.630362604238305e-22,
+     7.68831411568391e-22,
+     7.744360143475088e-22,
+     7.798548012554794e-22,
+     7.8509241973553425e-22,
+     7.90153430013178e-22,
+     7.950423034439223e-22,
+     7.997634213159322e-22
+    ]
+   },
+   "expect": {
+    "triple_min_ignition_temperature_keV": {
+     "min": 13.5,
+     "max": 14.5
+    },
+    "triple_min_Q1_temperature_keV": {
+     "min": 13.5,
+     "max": 14.5
+    },
+    "n_tauE_min_ignition_temperature_keV": {
+     "min": 25.5,
+     "max": 26.5
+    },
+    "n_tauE_min_Q1_temperature_keV": {
+     "min": 25.5,
+     "max": 26.5
+    },
+    "triple_min_ignition_keV_s_m3": {
+     "value": 2.9e+21,
+     "rel_tol": 0.03
+    },
+    "triple_min_Q1_keV_s_m3": {
+     "value": 4.6e+20,
+     "rel_tol": 0.03
+    },
+    "ideal_ignition_temperature_keV": {
+     "min": 4.25,
+     "max": 4.35
+    }
+   }
+  },
+  {
+   "name": "Reactivity paired with its temperature: $\\langle\\sigma v\\rangle$ of D-T at $0.9\\,\\mathrm{keV}$ (Bosch-Hale, as printed in the MFE Formulary 2014) given with `reactivity_temperature_K` $= 0.9\\,\\mathrm{keV}$ in kelvin is accepted; its ratio to the Bosch-Hale value is 1, the temperature is read back in keV, and the best gain with perfect confinement is the closed form $P_\\mathrm{fus}/(P_B - P_\\alpha)$ from a separate script",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 0.9,
+    "reactivity_m3_s": 3.559905825123308e-27,
+    "electron_density_m3": 1e+18,
+    "energy_confinement_time_s": 0.8,
+    "reactivity_temperature_K": 10444066.309395073
+   },
+   "expect": {
+    "reactivity_temperature_keV": {
+     "value": 0.9,
+     "rel_tol": 1e-09
+    },
+    "reactivity_over_bosch_hale_DT": {
+     "value": 1.0,
+     "rel_tol": 1e-09
+    },
+    "reactivity_plausible": {
+     "equals": true
+    },
+    "Q_ceiling_perfect_confinement": {
+     "value": 0.004958691796658284,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "A reactivity typed in $\\mathrm{cm^3/s}$ by mistake: the D-T value at $0.5\\,\\mathrm{keV}$ times $10^{6}$ is $10^{6}$ times the Bosch-Hale value at that temperature and is flagged as implausible (it lies below the $10^{-21}\\,\\mathrm{m^3/s}$ ceiling, so the ceiling alone does not catch it)",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 0.5,
+    "reactivity_m3_s": 5.696570582973227e-23,
+    "electron_density_m3": 1e+19,
+    "energy_confinement_time_s": 0.05
+   },
+   "expect": {
+    "reactivity_over_bosch_hale_DT": {
+     "value": 1000000.0,
+     "rel_tol": 1e-09
+    },
+    "reactivity_plausible": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "A reactivity evaluated at the wrong temperature, with no `reactivity_temperature_K` given: the D-T value at $15\\,\\mathrm{keV}$ paired with $0.9\\,\\mathrm{keV}$ is $\\langle\\sigma v\\rangle(15)/\\langle\\sigma v\\rangle(0.9)$ times the Bosch-Hale value (from a separate script) and is flagged as implausible",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 0.9,
+    "reactivity_m3_s": 2.7399296107880726e-22,
+    "electron_density_m3": 1e+19,
+    "energy_confinement_time_s": 0.05
+   },
+   "expect": {
+    "reactivity_over_bosch_hale_DT": {
+     "value": 76966.35094815091,
+     "rel_tol": 1e-09
+    },
+    "reactivity_plausible": {
+     "equals": false
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Fusion power balance (0-D, D-T)",
+  "verdict": {
+   "ok": "all_ok",
+   "warnings": "warnings",
+   "pass": "No warnings",
+   "fail": "Solved with {n} warnings"
+  },
+  "key": [
+   {
+    "key": "Q",
+    "label": "Gain Q",
+    "unit": "1",
+    "digits": 4
+   },
+   {
+    "key": "ignited",
+    "label": "Ignited"
+   },
+   {
+    "key": "triple_product_keV_s_m3",
+    "label": "Triple product",
+    "unit": "keV s/m³",
+    "digits": 4
+   },
+   {
+    "key": "triple_required_Q1_keV_s_m3",
+    "label": "Needed for Q = 1",
+    "unit": "keV s/m³",
+    "digits": 4
+   },
+   {
+    "key": "triple_required_ignition_keV_s_m3",
+    "label": "Needed for ignition",
+    "unit": "keV s/m³",
+    "digits": 4
+   },
+   {
+    "key": "Q_ceiling_perfect_confinement",
+    "label": "Best Q with perfect confinement",
+    "unit": "1",
+    "digits": 4
+   },
+   {
+    "key": "P_fusion_W_m3",
+    "label": "Fusion power density",
+    "unit": "W/m³",
+    "digits": 4
+   },
+   {
+    "key": "P_brems_W_m3",
+    "label": "Bremsstrahlung",
+    "unit": "W/m³",
+    "digits": 4
+   },
+   {
+    "key": "triple_min_ignition_keV_s_m3",
+    "label": "Min. ignition triple product",
+    "unit": "keV s/m³",
+    "digits": 4
+   },
+   {
+    "key": "triple_min_ignition_temperature_keV",
+    "label": "at",
+    "unit": "keV",
+    "digits": 3
+   },
+   {
+    "key": "ideal_ignition_temperature_keV",
+    "label": "Ideal ignition temperature",
+    "unit": "keV",
+    "digits": 3
+   }
+  ],
+  "levers": [
+   {
+    "key": "mode",
+    "label": "Mode"
+   },
+   {
+    "key": "temperature_keV",
+    "label": "Temperature",
+    "unit": "keV"
+   },
+   {
+    "key": "electron_density_m3",
+    "label": "Electron density",
+    "unit": "m⁻³"
+   },
+   {
+    "key": "energy_confinement_time_s",
+    "label": "Energy confinement time",
+    "unit": "s"
+   },
+   {
+    "key": "Z_eff",
+    "label": "Z_eff",
+    "unit": "1"
+   }
+  ]
+ }
+}

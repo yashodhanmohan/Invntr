@@ -1,0 +1,15 @@
+[package]
+name = "invntr-plasma-current-diffusion"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "invntr-plasma-current-diffusion"
+path = "src/main.rs"
+
+[workspace]
+
+[dependencies]
+libm = "=0.2.15"
+serde_json = "1"

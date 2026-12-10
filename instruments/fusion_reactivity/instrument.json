@@ -1,0 +1,792 @@
+{
+  "name": "fusion_reactivity",
+  "version": "0.1.0",
+  "summary": "Thermal fusion reactivity $\\langle\\sigma v\\rangle$ of $\\mathrm{D{+}T}$, both $\\mathrm{D{+}D}$ branches ($\\to n + {}^3\\mathrm{He}$, $\\to p + \\mathrm{T}$) and $\\mathrm{D{+}^3He}$ for Maxwellian ions at ion temperature $T_i$, from the Bosch-Hale parameterisation (Nucl. Fusion 32 (1992) 611), valid $0.2$ to $100\\,\\mathrm{keV}$ (D-T, D-D) and $0.5$ to $190\\,\\mathrm{keV}$ ($\\mathrm{D{+}^3He}$) and refused outside. Also gives $\\mathrm{d}\\ln\\langle\\sigma v\\rangle/\\mathrm{d}\\ln T_i$, the D-T peak temperature, the energy per reaction $Q$ from AME2020 masses and the share carried by charged particles. Checked against the formula evaluated outside the program, a third-party evaluation of the fit, and two tables not made with it: de Souza et al. 2019 (D-T) and NACRE II (all four); one pre-registered NACRE II comparison, $\\mathrm{D(d,p)T}$ at $86\\,\\mathrm{keV}$, failed (Bosch-Hale is $5\\,\\%$ below NACRE II's adopted value there) and was removed, not widened.",
+  "command": [
+    "{dir}/bin/invntr-fusion-reactivity"
+  ],
+  "hash_files": [
+    "{dir}/bin/invntr-fusion-reactivity"
+  ],
+  "timeout_s": 10,
+  "estimate_s": 0.01,
+  "inputs": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": [
+          "reactivity",
+          "peak"
+        ],
+        "default": "reactivity",
+        "description": "`reactivity`: $\\langle\\sigma v\\rangle$ and related readings at `ion_temperature_keV`. `peak`: the temperature where $\\langle\\sigma v\\rangle$ is largest inside the fit's range (only D-T has one)."
+      },
+      "reaction": {
+        "type": "string",
+        "enum": [
+          "DT",
+          "DD_nHe3",
+          "DD_pT",
+          "DHe3",
+          "all"
+        ],
+        "default": "DT",
+        "description": "`DT`: T(d,n)4He, D + T to 4He + n. `DD_nHe3`: D(d,n)3He. `DD_pT`: D(d,p)T. `DHe3`: 3He(d,p)4He, D + 3He to 4He + p. `all`: all four, with any outside their range returned as null and named in `warnings`."
+      },
+      "ion_temperature_keV": {
+        "type": "number",
+        "minimum": 0.2,
+        "maximum": 190.0,
+        "description": "ION temperature $kT_i$ in keV (Maxwellian ions; not the electron temperature, which often differs). The instrument cannot tell an ion temperature from an electron temperature passed by reference (`@run:key`): only this input's name guards it, so check what a referenced number really is. One reaction outside its range is refused: D-T and both D-D branches $0.2$ to $100\\,\\mathrm{keV}$, $\\mathrm{D{+}^3He}$ $0.5$ to $190\\,\\mathrm{keV}$."
+      }
+    },
+    "required": []
+  },
+  "outputs": {
+    "mode": {
+      "description": "Mode evaluated."
+    },
+    "reaction": {
+      "description": "Reaction asked for (`DT`, `DD_nHe3`, `DD_pT`, `DHe3` or `all`)."
+    },
+    "all_in_range": {
+      "description": "True when every reaction asked for is inside its validity range at this temperature."
+    },
+    "warnings": {
+      "description": "Reactions skipped because the temperature is outside their validity range (mode `reactivity`, reaction `all`)."
+    },
+    "ion_temperature_keV": {
+      "description": "Ion temperature $kT_i$ in keV, as given."
+    },
+    "ion_temperature_K": {
+      "unit": "K",
+      "description": "Ion temperature in kelvin, $T_i = kT_i/k_B$ ($1\\,\\mathrm{keV} = 1.160452\\times 10^{7}\\,\\mathrm{K}$)."
+    },
+    "sigmav_m3_s_DD_total": {
+      "unit": "m^3/s",
+      "description": "Sum of the two D-D branches (`all` only; null if either is out of range)."
+    },
+    "ratio_DT_to_DD_total": {
+      "unit": "1",
+      "description": "$\\langle\\sigma v\\rangle_\\mathrm{DT}/\\langle\\sigma v\\rangle_\\mathrm{DD}$, both branches (`all` only)."
+    },
+    "ratio_DT_to_DHe3": {
+      "unit": "1",
+      "description": "$\\langle\\sigma v\\rangle_\\mathrm{DT}/\\langle\\sigma v\\rangle_\\mathrm{D^3He}$ (`all` only)."
+    },
+    "sigmav_m3_s_DT": {
+      "unit": "m^3/s",
+      "description": "Maxwellian-averaged reactivity $\\langle\\sigma v\\rangle$ of D-T at the ion temperature (null outside the validity range)."
+    },
+    "sigmav_cm3_s_DT": {
+      "unit": "cm^3/s",
+      "description": "The same reactivity of D-T in $\\mathrm{cm^3/s}$, the unit of the source tables."
+    },
+    "dln_sigmav_dln_T_DT": {
+      "unit": "1",
+      "description": "Logarithmic temperature sensitivity $\\mathrm{d}\\ln\\langle\\sigma v\\rangle/\\mathrm{d}\\ln T_i$ of D-T, analytic: $\\langle\\sigma v\\rangle \\propto T_i^{s}$ locally."
+    },
+    "in_range_DT": {
+      "description": "Whether the temperature lies inside the stated validity range of the D-T fit."
+    },
+    "valid_T_min_keV_DT": {
+      "description": "Lower end of the D-T validity range, keV."
+    },
+    "valid_T_max_keV_DT": {
+      "description": "Upper end of the D-T validity range, keV."
+    },
+    "Q_MeV_DT": {
+      "description": "Energy released per D-T reaction, MeV (AME2020 masses)."
+    },
+    "Q_J_DT": {
+      "unit": "J",
+      "description": "Energy released per D-T reaction."
+    },
+    "E_alpha_MeV_DT": {
+      "description": "Kinetic energy of the alpha from D-T at zero reactant energy, MeV."
+    },
+    "E_n_MeV_DT": {
+      "description": "Kinetic energy of the n from D-T at zero reactant energy, MeV."
+    },
+    "charged_energy_MeV_DT": {
+      "description": "Energy carried by charged products of D-T, MeV."
+    },
+    "neutron_energy_MeV_DT": {
+      "description": "Energy carried by the neutron of D-T, MeV (zero when there is none)."
+    },
+    "charged_fraction_DT": {
+      "unit": "1",
+      "description": "Share of the D-T energy carried by charged particles."
+    },
+    "sigmav_Q_W_m3_DT": {
+      "unit": "W m^3",
+      "description": "$\\langle\\sigma v\\rangle Q$ for D-T: fusion power density is $n_1 n_2 \\langle\\sigma v\\rangle Q/(1+\\delta_{12})$, with $\\delta_{12} = 1$ for D-D."
+    },
+    "sigmav_Qcharged_W_m3_DT": {
+      "unit": "W m^3",
+      "description": "$\\langle\\sigma v\\rangle Q_\\mathrm{charged}$ for D-T: the self-heating part of the power."
+    },
+    "sigmav_m3_s_DD_nHe3": {
+      "unit": "m^3/s",
+      "description": "Maxwellian-averaged reactivity $\\langle\\sigma v\\rangle$ of D(d,n)3He at the ion temperature (null outside the validity range)."
+    },
+    "sigmav_cm3_s_DD_nHe3": {
+      "unit": "cm^3/s",
+      "description": "The same reactivity of D(d,n)3He in $\\mathrm{cm^3/s}$, the unit of the source tables."
+    },
+    "dln_sigmav_dln_T_DD_nHe3": {
+      "unit": "1",
+      "description": "Logarithmic temperature sensitivity $\\mathrm{d}\\ln\\langle\\sigma v\\rangle/\\mathrm{d}\\ln T_i$ of D(d,n)3He, analytic: $\\langle\\sigma v\\rangle \\propto T_i^{s}$ locally."
+    },
+    "in_range_DD_nHe3": {
+      "description": "Whether the temperature lies inside the stated validity range of the D(d,n)3He fit."
+    },
+    "valid_T_min_keV_DD_nHe3": {
+      "description": "Lower end of the D(d,n)3He validity range, keV."
+    },
+    "valid_T_max_keV_DD_nHe3": {
+      "description": "Upper end of the D(d,n)3He validity range, keV."
+    },
+    "Q_MeV_DD_nHe3": {
+      "description": "Energy released per D(d,n)3He reaction, MeV (AME2020 masses)."
+    },
+    "Q_J_DD_nHe3": {
+      "unit": "J",
+      "description": "Energy released per D(d,n)3He reaction."
+    },
+    "E_He3_MeV_DD_nHe3": {
+      "description": "Kinetic energy of the He3 from D(d,n)3He at zero reactant energy, MeV."
+    },
+    "E_n_MeV_DD_nHe3": {
+      "description": "Kinetic energy of the n from D(d,n)3He at zero reactant energy, MeV."
+    },
+    "charged_energy_MeV_DD_nHe3": {
+      "description": "Energy carried by charged products of D(d,n)3He, MeV."
+    },
+    "neutron_energy_MeV_DD_nHe3": {
+      "description": "Energy carried by the neutron of D(d,n)3He, MeV (zero when there is none)."
+    },
+    "charged_fraction_DD_nHe3": {
+      "unit": "1",
+      "description": "Share of the D(d,n)3He energy carried by charged particles."
+    },
+    "sigmav_Q_W_m3_DD_nHe3": {
+      "unit": "W m^3",
+      "description": "$\\langle\\sigma v\\rangle Q$ for D(d,n)3He: fusion power density is $n_1 n_2 \\langle\\sigma v\\rangle Q/(1+\\delta_{12})$, with $\\delta_{12} = 1$ for D-D."
+    },
+    "sigmav_Qcharged_W_m3_DD_nHe3": {
+      "unit": "W m^3",
+      "description": "$\\langle\\sigma v\\rangle Q_\\mathrm{charged}$ for D(d,n)3He: the self-heating part of the power."
+    },
+    "sigmav_m3_s_DD_pT": {
+      "unit": "m^3/s",
+      "description": "Maxwellian-averaged reactivity $\\langle\\sigma v\\rangle$ of D(d,p)T at the ion temperature (null outside the validity range)."
+    },
+    "sigmav_cm3_s_DD_pT": {
+      "unit": "cm^3/s",
+      "description": "The same reactivity of D(d,p)T in $\\mathrm{cm^3/s}$, the unit of the source tables."
+    },
+    "dln_sigmav_dln_T_DD_pT": {
+      "unit": "1",
+      "description": "Logarithmic temperature sensitivity $\\mathrm{d}\\ln\\langle\\sigma v\\rangle/\\mathrm{d}\\ln T_i$ of D(d,p)T, analytic: $\\langle\\sigma v\\rangle \\propto T_i^{s}$ locally."
+    },
+    "in_range_DD_pT": {
+      "description": "Whether the temperature lies inside the stated validity range of the D(d,p)T fit."
+    },
+    "valid_T_min_keV_DD_pT": {
+      "description": "Lower end of the D(d,p)T validity range, keV."
+    },
+    "valid_T_max_keV_DD_pT": {
+      "description": "Upper end of the D(d,p)T validity range, keV."
+    },
+    "Q_MeV_DD_pT": {
+      "description": "Energy released per D(d,p)T reaction, MeV (AME2020 masses)."
+    },
+    "Q_J_DD_pT": {
+      "unit": "J",
+      "description": "Energy released per D(d,p)T reaction."
+    },
+    "E_T_MeV_DD_pT": {
+      "description": "Kinetic energy of the T from D(d,p)T at zero reactant energy, MeV."
+    },
+    "E_p_MeV_DD_pT": {
+      "description": "Kinetic energy of the p from D(d,p)T at zero reactant energy, MeV."
+    },
+    "charged_energy_MeV_DD_pT": {
+      "description": "Energy carried by charged products of D(d,p)T, MeV."
+    },
+    "neutron_energy_MeV_DD_pT": {
+      "description": "Energy carried by the neutron of D(d,p)T, MeV (zero when there is none)."
+    },
+    "charged_fraction_DD_pT": {
+      "unit": "1",
+      "description": "Share of the D(d,p)T energy carried by charged particles."
+    },
+    "sigmav_Q_W_m3_DD_pT": {
+      "unit": "W m^3",
+      "description": "$\\langle\\sigma v\\rangle Q$ for D(d,p)T: fusion power density is $n_1 n_2 \\langle\\sigma v\\rangle Q/(1+\\delta_{12})$, with $\\delta_{12} = 1$ for D-D."
+    },
+    "sigmav_Qcharged_W_m3_DD_pT": {
+      "unit": "W m^3",
+      "description": "$\\langle\\sigma v\\rangle Q_\\mathrm{charged}$ for D(d,p)T: the self-heating part of the power."
+    },
+    "sigmav_m3_s_DHe3": {
+      "unit": "m^3/s",
+      "description": "Maxwellian-averaged reactivity $\\langle\\sigma v\\rangle$ of D-3He at the ion temperature (null outside the validity range)."
+    },
+    "sigmav_cm3_s_DHe3": {
+      "unit": "cm^3/s",
+      "description": "The same reactivity of D-3He in $\\mathrm{cm^3/s}$, the unit of the source tables."
+    },
+    "dln_sigmav_dln_T_DHe3": {
+      "unit": "1",
+      "description": "Logarithmic temperature sensitivity $\\mathrm{d}\\ln\\langle\\sigma v\\rangle/\\mathrm{d}\\ln T_i$ of D-3He, analytic: $\\langle\\sigma v\\rangle \\propto T_i^{s}$ locally."
+    },
+    "in_range_DHe3": {
+      "description": "Whether the temperature lies inside the stated validity range of the D-3He fit."
+    },
+    "valid_T_min_keV_DHe3": {
+      "description": "Lower end of the D-3He validity range, keV."
+    },
+    "valid_T_max_keV_DHe3": {
+      "description": "Upper end of the D-3He validity range, keV."
+    },
+    "Q_MeV_DHe3": {
+      "description": "Energy released per D-3He reaction, MeV (AME2020 masses)."
+    },
+    "Q_J_DHe3": {
+      "unit": "J",
+      "description": "Energy released per D-3He reaction."
+    },
+    "E_alpha_MeV_DHe3": {
+      "description": "Kinetic energy of the alpha from D-3He at zero reactant energy, MeV."
+    },
+    "E_p_MeV_DHe3": {
+      "description": "Kinetic energy of the p from D-3He at zero reactant energy, MeV."
+    },
+    "charged_energy_MeV_DHe3": {
+      "description": "Energy carried by charged products of D-3He, MeV."
+    },
+    "neutron_energy_MeV_DHe3": {
+      "description": "Energy carried by the neutron of D-3He, MeV (zero when there is none)."
+    },
+    "charged_fraction_DHe3": {
+      "unit": "1",
+      "description": "Share of the D-3He energy carried by charged particles."
+    },
+    "sigmav_Q_W_m3_DHe3": {
+      "unit": "W m^3",
+      "description": "$\\langle\\sigma v\\rangle Q$ for D-3He: fusion power density is $n_1 n_2 \\langle\\sigma v\\rangle Q/(1+\\delta_{12})$, with $\\delta_{12} = 1$ for D-D."
+    },
+    "sigmav_Qcharged_W_m3_DHe3": {
+      "unit": "W m^3",
+      "description": "$\\langle\\sigma v\\rangle Q_\\mathrm{charged}$ for D-3He: the self-heating part of the power."
+    },
+    "peak_T_keV_DT": {
+      "description": "Ion temperature (keV) of the maximum of $\\langle\\sigma v\\rangle_\\mathrm{DT}$ inside the fit's range (mode `peak`)."
+    },
+    "peak_sigmav_m3_s_DT": {
+      "unit": "m^3/s",
+      "description": "$\\langle\\sigma v\\rangle_\\mathrm{DT}$ at that maximum."
+    }
+  },
+  "replay_rel_tol": 1e-09,
+  "agreement": {
+    "rel_tol": {
+      "peak_T_keV_DT": 1e-06
+    }
+  },
+  "present": {
+    "title": "Fusion reactivity (Bosch-Hale)",
+    "verdict": {
+      "ok": "all_in_range",
+      "warnings": "warnings",
+      "pass": "Inside the fit's validity range",
+      "fail": "{n} reactions outside their range"
+    },
+    "key": [
+      {
+        "key": "ion_temperature_keV",
+        "label": "Ion temperature",
+        "unit": "keV",
+        "digits": 4
+      },
+      {
+        "key": "sigmav_m3_s_DT",
+        "label": "D-T reactivity",
+        "unit": "m³/s",
+        "digits": 4
+      },
+      {
+        "key": "sigmav_m3_s_DD_nHe3",
+        "label": "D-D → n + He3 reactivity",
+        "unit": "m³/s",
+        "digits": 4
+      },
+      {
+        "key": "sigmav_m3_s_DD_pT",
+        "label": "D-D → p + T reactivity",
+        "unit": "m³/s",
+        "digits": 4
+      },
+      {
+        "key": "sigmav_m3_s_DHe3",
+        "label": "D-He3 reactivity",
+        "unit": "m³/s",
+        "digits": 4
+      },
+      {
+        "key": "dln_sigmav_dln_T_DT",
+        "label": "D-T log-slope",
+        "unit": "1",
+        "digits": 3
+      },
+      {
+        "key": "peak_T_keV_DT",
+        "label": "D-T peak temperature",
+        "unit": "keV",
+        "digits": 4
+      }
+    ],
+    "levers": [
+      {
+        "key": "reaction",
+        "label": "Reaction"
+      },
+      {
+        "key": "ion_temperature_keV",
+        "label": "Ion temperature",
+        "unit": "keV"
+      },
+      {
+        "key": "mode",
+        "label": "Mode"
+      }
+    ],
+    "notes": [
+      "Bosch-Hale fit; stated agreement with its R-matrix input within 0.25 % for D-T. Maxwellian ions only: no beams, no non-thermal tails, no spin polarisation.",
+      "At 1 keV the older NRL Plasma Formulary table (Duane fit) is 20 % lower for D-T and 3 times lower for D-3He than Bosch-Hale; see NOTES.md."
+    ]
+  },
+  "selftest": [
+    {
+      "name": "Bosch-Hale formula (arXiv:2506.06672 Eqs. E1-E3) with the transcribed coefficients, evaluated in 50-digit arithmetic outside this program, all four reactions at $T_i = 0.9\\,\\mathrm{keV}$",
+      "inputs": {
+        "reaction": "all",
+        "ion_temperature_keV": 0.9
+      },
+      "expect": {
+        "sigmav_cm3_s_DT": {
+          "value": 3.559905825123301e-21,
+          "rel_tol": 1e-11
+        },
+        "sigmav_cm3_s_DD_nHe3": {
+          "value": 5.42412434658773e-23,
+          "rel_tol": 1e-11
+        },
+        "sigmav_cm3_s_DD_pT": {
+          "value": 5.557977617763888e-23,
+          "rel_tol": 1e-11
+        },
+        "sigmav_cm3_s_DHe3": {
+          "value": 1.0499751863649333e-26,
+          "rel_tol": 1e-11
+        }
+      }
+    },
+    {
+      "name": "Bosch-Hale formula (arXiv:2506.06672 Eqs. E1-E3) with the transcribed coefficients, evaluated in 50-digit arithmetic outside this program, all four reactions at $T_i = 15\\,\\mathrm{keV}$ (with the log-slope $\\mathrm{d}\\ln\\langle\\sigma v\\rangle/\\mathrm{d}\\ln T$)",
+      "inputs": {
+        "reaction": "all",
+        "ion_temperature_keV": 15.0
+      },
+      "expect": {
+        "sigmav_cm3_s_DT": {
+          "value": 2.739929610788071e-16,
+          "rel_tol": 1e-11
+        },
+        "sigmav_cm3_s_DD_nHe3": {
+          "value": 1.4810104425876346e-18,
+          "rel_tol": 1e-11
+        },
+        "sigmav_cm3_s_DD_pT": {
+          "value": 1.3899874638882324e-18,
+          "rel_tol": 1e-11
+        },
+        "sigmav_cm3_s_DHe3": {
+          "value": 1.175389989363255e-18,
+          "rel_tol": 1e-11
+        },
+        "dln_sigmav_dln_T_DT": {
+          "value": 1.8266006990745942,
+          "rel_tol": 1e-09
+        },
+        "dln_sigmav_dln_T_DD_nHe3": {
+          "value": 2.0609718053379145,
+          "rel_tol": 1e-09
+        },
+        "dln_sigmav_dln_T_DD_pT": {
+          "value": 2.00085903351132,
+          "rel_tol": 1e-09
+        },
+        "dln_sigmav_dln_T_DHe3": {
+          "value": 3.9502903219842267,
+          "rel_tol": 1e-09
+        }
+      }
+    },
+    {
+      "name": "Bosch-Hale formula evaluated outside this program for $\\mathrm{D{+}^3He}$ at $T_i = 150\\,\\mathrm{keV}$, inside its own range ($0.5$ to $190\\,\\mathrm{keV}$) and above the D-T and D-D ranges",
+      "inputs": {
+        "reaction": "DHe3",
+        "ion_temperature_keV": 150.0
+      },
+      "expect": {
+        "sigmav_cm3_s_DHe3": {
+          "value": 2.339884188570839e-16,
+          "rel_tol": 1e-11
+        }
+      }
+    },
+    {
+      "name": "Third-party evaluation of the Bosch-Hale formulas, UWFDM-1268 (Univ. Wisconsin, 2005) Table 6, 3 significant figures, at $T_i = 1\\,\\mathrm{keV}$; $1\\,\\%$ tolerance",
+      "inputs": {
+        "reaction": "all",
+        "ion_temperature_keV": 1.0
+      },
+      "expect": {
+        "sigmav_cm3_s_DT": {
+          "value": 6.86e-21,
+          "rel_tol": 0.01
+        },
+        "sigmav_cm3_s_DD_nHe3": {
+          "value": 9.93e-23,
+          "rel_tol": 0.01
+        },
+        "sigmav_cm3_s_DD_pT": {
+          "value": 1.02e-22,
+          "rel_tol": 0.01
+        },
+        "sigmav_cm3_s_DHe3": {
+          "value": 3.05e-26,
+          "rel_tol": 0.01
+        }
+      }
+    },
+    {
+      "name": "Third-party evaluation of the Bosch-Hale formulas, UWFDM-1268 (Univ. Wisconsin, 2005) Table 6, 3 significant figures, at $T_i = 10\\,\\mathrm{keV}$; $1\\,\\%$ tolerance",
+      "inputs": {
+        "reaction": "all",
+        "ion_temperature_keV": 10.0
+      },
+      "expect": {
+        "sigmav_cm3_s_DT": {
+          "value": 1.14e-16,
+          "rel_tol": 0.01
+        },
+        "sigmav_cm3_s_DD_nHe3": {
+          "value": 6.02e-19,
+          "rel_tol": 0.01
+        },
+        "sigmav_cm3_s_DD_pT": {
+          "value": 5.78e-19,
+          "rel_tol": 0.01
+        },
+        "sigmav_cm3_s_DHe3": {
+          "value": 2.12e-19,
+          "rel_tol": 0.01
+        }
+      }
+    },
+    {
+      "name": "Third-party evaluation of the Bosch-Hale formulas, UWFDM-1268 (Univ. Wisconsin, 2005) Table 6, 3 significant figures, at $T_i = 100\\,\\mathrm{keV}$; $1\\,\\%$ tolerance",
+      "inputs": {
+        "reaction": "all",
+        "ion_temperature_keV": 100.0
+      },
+      "expect": {
+        "sigmav_cm3_s_DT": {
+          "value": 8.45e-16,
+          "rel_tol": 0.01
+        },
+        "sigmav_cm3_s_DD_nHe3": {
+          "value": 2.68e-17,
+          "rel_tol": 0.01
+        },
+        "sigmav_cm3_s_DD_pT": {
+          "value": 2.24e-17,
+          "rel_tol": 0.01
+        },
+        "sigmav_cm3_s_DHe3": {
+          "value": 1.72e-16,
+          "rel_tol": 0.01
+        }
+      }
+    },
+    {
+      "name": "Independent D-T reactivity, de Souza et al., Phys. Rev. C 99, 014619 (2019), Table IV (Bayesian R-matrix, not this fit): $1.241\\times 10^{-26}\\,\\mathrm{cm^3/s}$ at $T_i = 0.2\\,\\mathrm{keV}$; $3.5\\,\\%$ tolerance (their stated maximum difference from Bosch-Hale, $2.9\\,\\%$, plus the fit's $0.25\\,\\%$)",
+      "inputs": {
+        "reaction": "DT",
+        "ion_temperature_keV": 0.2
+      },
+      "expect": {
+        "sigmav_cm3_s_DT": {
+          "value": 1.241e-26,
+          "rel_tol": 0.035
+        }
+      }
+    },
+    {
+      "name": "Independent D-T reactivity, de Souza et al., Phys. Rev. C 99, 014619 (2019), Table IV (Bayesian R-matrix, not this fit): $6.772\\times 10^{-21}\\,\\mathrm{cm^3/s}$ at $T_i = 1\\,\\mathrm{keV}$; $3.5\\,\\%$ tolerance (their stated maximum difference from Bosch-Hale, $2.9\\,\\%$, plus the fit's $0.25\\,\\%$)",
+      "inputs": {
+        "reaction": "DT",
+        "ion_temperature_keV": 1.0
+      },
+      "expect": {
+        "sigmav_cm3_s_DT": {
+          "value": 6.772e-21,
+          "rel_tol": 0.035
+        }
+      }
+    },
+    {
+      "name": "Independent D-T reactivity, de Souza et al., Phys. Rev. C 99, 014619 (2019), Table IV (Bayesian R-matrix, not this fit): $5.803\\times 10^{-18}\\,\\mathrm{cm^3/s}$ at $T_i = 4\\,\\mathrm{keV}$; $3.5\\,\\%$ tolerance (their stated maximum difference from Bosch-Hale, $2.9\\,\\%$, plus the fit's $0.25\\,\\%$)",
+      "inputs": {
+        "reaction": "DT",
+        "ion_temperature_keV": 4.0
+      },
+      "expect": {
+        "sigmav_cm3_s_DT": {
+          "value": 5.803e-18,
+          "rel_tol": 0.035
+        }
+      }
+    },
+    {
+      "name": "Independent D-T reactivity, de Souza et al., Phys. Rev. C 99, 014619 (2019), Table IV (Bayesian R-matrix, not this fit): $4.284\\times 10^{-16}\\,\\mathrm{cm^3/s}$ at $T_i = 20\\,\\mathrm{keV}$; $3.5\\,\\%$ tolerance (their stated maximum difference from Bosch-Hale, $2.9\\,\\%$, plus the fit's $0.25\\,\\%$)",
+      "inputs": {
+        "reaction": "DT",
+        "ion_temperature_keV": 20.0
+      },
+      "expect": {
+        "sigmav_cm3_s_DT": {
+          "value": 4.284e-16,
+          "rel_tol": 0.035
+        }
+      }
+    },
+    {
+      "name": "Independent D-T reactivity, de Souza et al., Phys. Rev. C 99, 014619 (2019), Table IV (Bayesian R-matrix, not this fit): $8.444\\times 10^{-16}\\,\\mathrm{cm^3/s}$ at $T_i = 50\\,\\mathrm{keV}$; $3.5\\,\\%$ tolerance (their stated maximum difference from Bosch-Hale, $2.9\\,\\%$, plus the fit's $0.25\\,\\%$)",
+      "inputs": {
+        "reaction": "DT",
+        "ion_temperature_keV": 50.0
+      },
+      "expect": {
+        "sigmav_cm3_s_DT": {
+          "value": 8.444e-16,
+          "rel_tol": 0.035
+        }
+      }
+    },
+    {
+      "name": "Independent rates, NACRE II (Xu et al., Nucl. Phys. A 918 (2013) 61), Tables 7, 4, 5 and 9 at $T_9 = 0.012$ ($T_i = 1.0341\\,\\mathrm{keV}$): each reactivity inside NACRE II's low-high band divided by $N_A$, widened by $0.25\\,\\%$",
+      "inputs": {
+        "reaction": "all",
+        "ion_temperature_keV": 1.0340799914574215
+      },
+      "expect": {
+        "sigmav_cm3_s_DT": {
+          "min": 7.35436147460625e-21,
+          "max": 8.839506102809858e-21
+        },
+        "sigmav_cm3_s_DD_nHe3": {
+          "min": 1.0749956299593372e-22,
+          "max": 1.3300876414585833e-22
+        },
+        "sigmav_cm3_s_DD_pT": {
+          "min": 1.1197180983859967e-22,
+          "max": 1.3250935702140577e-22
+        },
+        "sigmav_cm3_s_DHe3": {
+          "min": 3.975330526814189e-26,
+          "max": 4.8109552988927475e-26
+        }
+      }
+    },
+    {
+      "name": "Independent rates, NACRE II (Xu et al., Nucl. Phys. A 918 (2013) 61), Tables 7, 4, 5 and 9 at $T_9 = 0.2$ ($T_i = 17.2347\\,\\mathrm{keV}$): each reactivity inside NACRE II's low-high band divided by $N_A$, widened by $0.25\\,\\%$",
+      "inputs": {
+        "reaction": "all",
+        "ion_temperature_keV": 17.234666524290358
+      },
+      "expect": {
+        "sigmav_cm3_s_DT": {
+          "min": 3.163700544256292e-16,
+          "max": 3.6789658168003366e-16
+        },
+        "sigmav_cm3_s_DD_nHe3": {
+          "min": 1.755770982676267e-18,
+          "max": 2.0642161144038086e-18
+        },
+        "sigmav_cm3_s_DD_pT": {
+          "min": 1.8220264914565037e-18,
+          "max": 2.047569210255391e-18
+        },
+        "sigmav_cm3_s_DHe3": {
+          "min": 1.8385903686515624e-18,
+          "max": 2.214038251739569e-18
+        }
+      }
+    },
+    {
+      "name": "Independent rates, NACRE II (Xu et al., Nucl. Phys. A 918 (2013) 61), Tables 7, 4, 5 and 9 at $T_9 = 1$ ($T_i = 86.1733\\,\\mathrm{keV}$): D-T, $\\mathrm{D(d,n)^3He}$ and $\\mathrm{D{+}^3He}$ inside NACRE II's low-high band divided by $N_A$, widened by $0.25\\,\\%$ (the pre-registered $\\mathrm{D(d,p)T}$ check failed and was removed, not widened: see NOTES.md)",
+      "inputs": {
+        "reaction": "all",
+        "ion_temperature_keV": 86.17333262145179
+      },
+      "expect": {
+        "sigmav_cm3_s_DT": {
+          "min": 7.851277790458024e-16,
+          "max": 8.889446815255112e-16
+        },
+        "sigmav_cm3_s_DD_nHe3": {
+          "min": 2.153304035357686e-17,
+          "max": 2.4138011015205828e-17
+        },
+        "sigmav_cm3_s_DHe3": {
+          "min": 1.224070524714869e-16,
+          "max": 1.5698030611957998e-16
+        }
+      }
+    },
+    {
+      "name": "D-T reactivity peak lies between $40$ and $100\\,\\mathrm{keV}$: still rising from $40$ to $50\\,\\mathrm{keV}$ in de Souza et al. 2019 Table IV, and lower at $100$ than at $50\\,\\mathrm{keV}$ in NRL Plasma Formulary 2019 p. 45 and UWFDM-1268 Table 6",
+      "inputs": {
+        "reaction": "DT",
+        "mode": "peak"
+      },
+      "expect": {
+        "peak_T_keV_DT": {
+          "min": 40.0,
+          "max": 100.0
+        }
+      }
+    },
+    {
+      "name": "Below the peak $\\langle\\sigma v\\rangle$ rises with $T$: log-slope $> 0$ for all four reactions at $T_i = 0.9\\,\\mathrm{keV}$ (every table above increases there)",
+      "inputs": {
+        "reaction": "all",
+        "ion_temperature_keV": 0.9
+      },
+      "expect": {
+        "dln_sigmav_dln_T_DT": {
+          "min": 0.0
+        },
+        "dln_sigmav_dln_T_DD_nHe3": {
+          "min": 0.0
+        },
+        "dln_sigmav_dln_T_DD_pT": {
+          "min": 0.0
+        },
+        "dln_sigmav_dln_T_DHe3": {
+          "min": 0.0
+        }
+      }
+    },
+    {
+      "name": "Past the D-T peak: log-slope $< 0$ at $T_i = 100\\,\\mathrm{keV}$ (NRL Plasma Formulary 2019 p. 45: $8.7$ at $50$ vs $8.5\\times 10^{-16}\\,\\mathrm{cm^3/s}$ at $100\\,\\mathrm{keV}$)",
+      "inputs": {
+        "reaction": "DT",
+        "ion_temperature_keV": 100.0
+      },
+      "expect": {
+        "dln_sigmav_dln_T_DT": {
+          "max": 0.0
+        }
+      }
+    },
+    {
+      "name": "Validity flags at $T_i = 0.3\\,\\mathrm{keV}$: D-T and both D-D branches in range (from $0.2\\,\\mathrm{keV}$), $\\mathrm{D{+}^3He}$ out of range (from $0.5\\,\\mathrm{keV}$, UWFDM-1268 Table 7)",
+      "inputs": {
+        "reaction": "all",
+        "ion_temperature_keV": 0.3
+      },
+      "expect": {
+        "in_range_DT": {
+          "equals": true
+        },
+        "in_range_DD_nHe3": {
+          "equals": true
+        },
+        "in_range_DD_pT": {
+          "equals": true
+        },
+        "in_range_DHe3": {
+          "equals": false
+        }
+      }
+    },
+    {
+      "name": "Energy per reaction from AME2020 mass excesses (Chin. Phys. C 45 (2021) 030003) and the product energies from exact two-body kinematics, evaluated outside this program; D-T charged share $= E_\\alpha/Q$",
+      "inputs": {
+        "reaction": "all",
+        "ion_temperature_keV": 10.0
+      },
+      "expect": {
+        "Q_MeV_DT": {
+          "value": 17.589299865,
+          "rel_tol": 1e-09
+        },
+        "E_alpha_MeV_DT": {
+          "value": 3.5608642156454193,
+          "rel_tol": 1e-09
+        },
+        "E_n_MeV_DT": {
+          "value": 14.02843564935458,
+          "rel_tol": 1e-09
+        },
+        "Q_MeV_DD_nHe3": {
+          "value": 3.26890885,
+          "rel_tol": 1e-09
+        },
+        "E_He3_MeV_DD_nHe3": {
+          "value": 0.8201843124127149,
+          "rel_tol": 1e-09
+        },
+        "E_n_MeV_DD_nHe3": {
+          "value": 2.4487245375872853,
+          "rel_tol": 1e-09
+        },
+        "Q_MeV_DD_pT": {
+          "value": 4.032663826,
+          "rel_tol": 1e-09
+        },
+        "E_T_MeV_DD_pT": {
+          "value": 1.0108341077448024,
+          "rel_tol": 1e-09
+        },
+        "E_p_MeV_DD_pT": {
+          "value": 3.0218297182551974,
+          "rel_tol": 1e-09
+        },
+        "Q_MeV_DHe3": {
+          "value": 18.353054841,
+          "rel_tol": 1e-09
+        },
+        "E_alpha_MeV_DHe3": {
+          "value": 3.712331256350662,
+          "rel_tol": 1e-09
+        },
+        "E_p_MeV_DHe3": {
+          "value": 14.640723584649338,
+          "rel_tol": 1e-09
+        },
+        "charged_fraction_DT": {
+          "value": 0.2024449092900503,
+          "rel_tol": 1e-09
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+ "refused": [
+  {
+   "instrument": "fusion_power_balance",
+   "why": "a 15 keV reactivity declared as evaluated at 15 keV, paired with a 0.9 keV plasma",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 0.9,
+    "reactivity_m3_s": 2.7399296107880726e-22,
+    "electron_density_m3": 1e+19,
+    "energy_confinement_time_s": 0.05,
+    "reactivity_temperature_K": 174067771.82325122
+   },
+   "error_contains": "was evaluated at"
+  },
+  {
+   "instrument": "fusion_power_balance",
+   "why": "a scan whose third reactivity is declared as evaluated 1 % away from its temperature",
+   "inputs": {
+    "mode": "scan",
+    "scan_temperature_keV": [
+     2.0,
+     3.0,
+     4.0
+    ],
+    "scan_reactivity_m3_s": [
+     2.977426340919893e-25,
+     1.866968479376403e-24,
+     5.974472920887915e-24
+    ],
+    "scan_reactivity_temperature_K": [
+     23209036.243100163,
+     34813554.36465024,
+     46882253.21106233
+    ]
+   },
+   "error_contains": "was evaluated at"
+  }
+ ],
+ "accepted": [
+  {
+   "instrument": "fusion_power_balance",
+   "why": "the same 0.9 keV pairing with the temperature 0.05 % off is inside the 0.1 % tolerance and runs",
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 0.9,
+    "reactivity_m3_s": 3.559905825123308e-27,
+    "electron_density_m3": 1e+18,
+    "energy_confinement_time_s": 0.8,
+    "reactivity_temperature_K": 10449288.342549771
+   }
+  }
+ ]
+}

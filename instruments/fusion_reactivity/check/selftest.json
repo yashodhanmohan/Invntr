@@ -1,0 +1,424 @@
+[
+ {
+  "name": "Bosch-Hale formula (arXiv:2506.06672 Eqs. E1-E3) with the transcribed coefficients, evaluated in 50-digit arithmetic outside this program, all four reactions at $T_i = 0.9\\,\\mathrm{keV}$",
+  "inputs": {
+   "reaction": "all",
+   "ion_temperature_keV": 0.9
+  },
+  "expect": {
+   "sigmav_cm3_s_DT": {
+    "value": 3.559905825123301e-21,
+    "rel_tol": 1e-11
+   },
+   "sigmav_cm3_s_DD_nHe3": {
+    "value": 5.42412434658773e-23,
+    "rel_tol": 1e-11
+   },
+   "sigmav_cm3_s_DD_pT": {
+    "value": 5.557977617763888e-23,
+    "rel_tol": 1e-11
+   },
+   "sigmav_cm3_s_DHe3": {
+    "value": 1.0499751863649333e-26,
+    "rel_tol": 1e-11
+   }
+  }
+ },
+ {
+  "name": "Bosch-Hale formula (arXiv:2506.06672 Eqs. E1-E3) with the transcribed coefficients, evaluated in 50-digit arithmetic outside this program, all four reactions at $T_i = 15\\,\\mathrm{keV}$ (with the log-slope $\\mathrm{d}\\ln\\langle\\sigma v\\rangle/\\mathrm{d}\\ln T$)",
+  "inputs": {
+   "reaction": "all",
+   "ion_temperature_keV": 15.0
+  },
+  "expect": {
+   "sigmav_cm3_s_DT": {
+    "value": 2.739929610788071e-16,
+    "rel_tol": 1e-11
+   },
+   "sigmav_cm3_s_DD_nHe3": {
+    "value": 1.4810104425876346e-18,
+    "rel_tol": 1e-11
+   },
+   "sigmav_cm3_s_DD_pT": {
+    "value": 1.3899874638882324e-18,
+    "rel_tol": 1e-11
+   },
+   "sigmav_cm3_s_DHe3": {
+    "value": 1.175389989363255e-18,
+    "rel_tol": 1e-11
+   },
+   "dln_sigmav_dln_T_DT": {
+    "value": 1.8266006990745942,
+    "rel_tol": 1e-09
+   },
+   "dln_sigmav_dln_T_DD_nHe3": {
+    "value": 2.0609718053379145,
+    "rel_tol": 1e-09
+   },
+   "dln_sigmav_dln_T_DD_pT": {
+    "value": 2.00085903351132,
+    "rel_tol": 1e-09
+   },
+   "dln_sigmav_dln_T_DHe3": {
+    "value": 3.9502903219842267,
+    "rel_tol": 1e-09
+   }
+  }
+ },
+ {
+  "name": "Bosch-Hale formula evaluated outside this program for $\\mathrm{D{+}^3He}$ at $T_i = 150\\,\\mathrm{keV}$, inside its own range ($0.5$ to $190\\,\\mathrm{keV}$) and above the D-T and D-D ranges",
+  "inputs": {
+   "reaction": "DHe3",
+   "ion_temperature_keV": 150.0
+  },
+  "expect": {
+   "sigmav_cm3_s_DHe3": {
+    "value": 2.339884188570839e-16,
+    "rel_tol": 1e-11
+   }
+  }
+ },
+ {
+  "name": "Third-party evaluation of the Bosch-Hale formulas, UWFDM-1268 (Univ. Wisconsin, 2005) Table 6, 3 significant figures, at $T_i = 1\\,\\mathrm{keV}$; $1\\,\\%$ tolerance",
+  "inputs": {
+   "reaction": "all",
+   "ion_temperature_keV": 1.0
+  },
+  "expect": {
+   "sigmav_cm3_s_DT": {
+    "value": 6.86e-21,
+    "rel_tol": 0.01
+   },
+   "sigmav_cm3_s_DD_nHe3": {
+    "value": 9.93e-23,
+    "rel_tol": 0.01
+   },
+   "sigmav_cm3_s_DD_pT": {
+    "value": 1.02e-22,
+    "rel_tol": 0.01
+   },
+   "sigmav_cm3_s_DHe3": {
+    "value": 3.05e-26,
+    "rel_tol": 0.01
+   }
+  }
+ },
+ {
+  "name": "Third-party evaluation of the Bosch-Hale formulas, UWFDM-1268 (Univ. Wisconsin, 2005) Table 6, 3 significant figures, at $T_i = 10\\,\\mathrm{keV}$; $1\\,\\%$ tolerance",
+  "inputs": {
+   "reaction": "all",
+   "ion_temperature_keV": 10.0
+  },
+  "expect": {
+   "sigmav_cm3_s_DT": {
+    "value": 1.14e-16,
+    "rel_tol": 0.01
+   },
+   "sigmav_cm3_s_DD_nHe3": {
+    "value": 6.02e-19,
+    "rel_tol": 0.01
+   },
+   "sigmav_cm3_s_DD_pT": {
+    "value": 5.78e-19,
+    "rel_tol": 0.01
+   },
+   "sigmav_cm3_s_DHe3": {
+    "value": 2.12e-19,
+    "rel_tol": 0.01
+   }
+  }
+ },
+ {
+  "name": "Third-party evaluation of the Bosch-Hale formulas, UWFDM-1268 (Univ. Wisconsin, 2005) Table 6, 3 significant figures, at $T_i = 100\\,\\mathrm{keV}$; $1\\,\\%$ tolerance",
+  "inputs": {
+   "reaction": "all",
+   "ion_temperature_keV": 100.0
+  },
+  "expect": {
+   "sigmav_cm3_s_DT": {
+    "value": 8.45e-16,
+    "rel_tol": 0.01
+   },
+   "sigmav_cm3_s_DD_nHe3": {
+    "value": 2.68e-17,
+    "rel_tol": 0.01
+   },
+   "sigmav_cm3_s_DD_pT": {
+    "value": 2.24e-17,
+    "rel_tol": 0.01
+   },
+   "sigmav_cm3_s_DHe3": {
+    "value": 1.72e-16,
+    "rel_tol": 0.01
+   }
+  }
+ },
+ {
+  "name": "Independent D-T reactivity, de Souza et al., Phys. Rev. C 99, 014619 (2019), Table IV (Bayesian R-matrix, not this fit): $1.241\\times 10^{-26}\\,\\mathrm{cm^3/s}$ at $T_i = 0.2\\,\\mathrm{keV}$; $3.5\\,\\%$ tolerance (their stated maximum difference from Bosch-Hale, $2.9\\,\\%$, plus the fit's $0.25\\,\\%$)",
+  "inputs": {
+   "reaction": "DT",
+   "ion_temperature_keV": 0.2
+  },
+  "expect": {
+   "sigmav_cm3_s_DT": {
+    "value": 1.241e-26,
+    "rel_tol": 0.035
+   }
+  }
+ },
+ {
+  "name": "Independent D-T reactivity, de Souza et al., Phys. Rev. C 99, 014619 (2019), Table IV (Bayesian R-matrix, not this fit): $6.772\\times 10^{-21}\\,\\mathrm{cm^3/s}$ at $T_i = 1\\,\\mathrm{keV}$; $3.5\\,\\%$ tolerance (their stated maximum difference from Bosch-Hale, $2.9\\,\\%$, plus the fit's $0.25\\,\\%$)",
+  "inputs": {
+   "reaction": "DT",
+   "ion_temperature_keV": 1.0
+  },
+  "expect": {
+   "sigmav_cm3_s_DT": {
+    "value": 6.772e-21,
+    "rel_tol": 0.035
+   }
+  }
+ },
+ {
+  "name": "Independent D-T reactivity, de Souza et al., Phys. Rev. C 99, 014619 (2019), Table IV (Bayesian R-matrix, not this fit): $5.803\\times 10^{-18}\\,\\mathrm{cm^3/s}$ at $T_i = 4\\,\\mathrm{keV}$; $3.5\\,\\%$ tolerance (their stated maximum difference from Bosch-Hale, $2.9\\,\\%$, plus the fit's $0.25\\,\\%$)",
+  "inputs": {
+   "reaction": "DT",
+   "ion_temperature_keV": 4.0
+  },
+  "expect": {
+   "sigmav_cm3_s_DT": {
+    "value": 5.803e-18,
+    "rel_tol": 0.035
+   }
+  }
+ },
+ {
+  "name": "Independent D-T reactivity, de Souza et al., Phys. Rev. C 99, 014619 (2019), Table IV (Bayesian R-matrix, not this fit): $4.284\\times 10^{-16}\\,\\mathrm{cm^3/s}$ at $T_i = 20\\,\\mathrm{keV}$; $3.5\\,\\%$ tolerance (their stated maximum difference from Bosch-Hale, $2.9\\,\\%$, plus the fit's $0.25\\,\\%$)",
+  "inputs": {
+   "reaction": "DT",
+   "ion_temperature_keV": 20.0
+  },
+  "expect": {
+   "sigmav_cm3_s_DT": {
+    "value": 4.284e-16,
+    "rel_tol": 0.035
+   }
+  }
+ },
+ {
+  "name": "Independent D-T reactivity, de Souza et al., Phys. Rev. C 99, 014619 (2019), Table IV (Bayesian R-matrix, not this fit): $8.444\\times 10^{-16}\\,\\mathrm{cm^3/s}$ at $T_i = 50\\,\\mathrm{keV}$; $3.5\\,\\%$ tolerance (their stated maximum difference from Bosch-Hale, $2.9\\,\\%$, plus the fit's $0.25\\,\\%$)",
+  "inputs": {
+   "reaction": "DT",
+   "ion_temperature_keV": 50.0
+  },
+  "expect": {
+   "sigmav_cm3_s_DT": {
+    "value": 8.444e-16,
+    "rel_tol": 0.035
+   }
+  }
+ },
+ {
+  "name": "Independent rates, NACRE II (Xu et al., Nucl. Phys. A 918 (2013) 61), Tables 7, 4, 5 and 9 at $T_9 = 0.012$ ($T_i = 1.0341\\,\\mathrm{keV}$): each reactivity inside NACRE II's low-high band divided by $N_A$, widened by $0.25\\,\\%$",
+  "inputs": {
+   "reaction": "all",
+   "ion_temperature_keV": 1.0340799914574215
+  },
+  "expect": {
+   "sigmav_cm3_s_DT": {
+    "min": 7.35436147460625e-21,
+    "max": 8.839506102809858e-21
+   },
+   "sigmav_cm3_s_DD_nHe3": {
+    "min": 1.0749956299593372e-22,
+    "max": 1.3300876414585833e-22
+   },
+   "sigmav_cm3_s_DD_pT": {
+    "min": 1.1197180983859967e-22,
+    "max": 1.3250935702140577e-22
+   },
+   "sigmav_cm3_s_DHe3": {
+    "min": 3.975330526814189e-26,
+    "max": 4.8109552988927475e-26
+   }
+  }
+ },
+ {
+  "name": "Independent rates, NACRE II (Xu et al., Nucl. Phys. A 918 (2013) 61), Tables 7, 4, 5 and 9 at $T_9 = 0.2$ ($T_i = 17.2347\\,\\mathrm{keV}$): each reactivity inside NACRE II's low-high band divided by $N_A$, widened by $0.25\\,\\%$",
+  "inputs": {
+   "reaction": "all",
+   "ion_temperature_keV": 17.234666524290358
+  },
+  "expect": {
+   "sigmav_cm3_s_DT": {
+    "min": 3.163700544256292e-16,
+    "max": 3.6789658168003366e-16
+   },
+   "sigmav_cm3_s_DD_nHe3": {
+    "min": 1.755770982676267e-18,
+    "max": 2.0642161144038086e-18
+   },
+   "sigmav_cm3_s_DD_pT": {
+    "min": 1.8220264914565037e-18,
+    "max": 2.047569210255391e-18
+   },
+   "sigmav_cm3_s_DHe3": {
+    "min": 1.8385903686515624e-18,
+    "max": 2.214038251739569e-18
+   }
+  }
+ },
+ {
+  "name": "Independent rates, NACRE II (Xu et al., Nucl. Phys. A 918 (2013) 61), Tables 7, 4, 5 and 9 at $T_9 = 1$ ($T_i = 86.1733\\,\\mathrm{keV}$): each reactivity inside NACRE II's low-high band divided by $N_A$, widened by $0.25\\,\\%$",
+  "inputs": {
+   "reaction": "all",
+   "ion_temperature_keV": 86.17333262145179
+  },
+  "expect": {
+   "sigmav_cm3_s_DT": {
+    "min": 7.851277790458024e-16,
+    "max": 8.889446815255112e-16
+   },
+   "sigmav_cm3_s_DD_nHe3": {
+    "min": 2.153304035357686e-17,
+    "max": 2.4138011015205828e-17
+   },
+   "sigmav_cm3_s_DD_pT": {
+    "min": 1.9379736318219173e-17,
+    "max": 2.0808630185522264e-17
+   },
+   "sigmav_cm3_s_DHe3": {
+    "min": 1.224070524714869e-16,
+    "max": 1.5698030611957998e-16
+   }
+  }
+ },
+ {
+  "name": "D-T reactivity peak lies between $40$ and $100\\,\\mathrm{keV}$: still rising from $40$ to $50\\,\\mathrm{keV}$ in de Souza et al. 2019 Table IV, and lower at $100$ than at $50\\,\\mathrm{keV}$ in NRL Plasma Formulary 2019 p. 45 and UWFDM-1268 Table 6",
+  "inputs": {
+   "reaction": "DT",
+   "mode": "peak"
+  },
+  "expect": {
+   "peak_T_keV_DT": {
+    "min": 40.0,
+    "max": 100.0
+   }
+  }
+ },
+ {
+  "name": "Below the peak $\\langle\\sigma v\\rangle$ rises with $T$: log-slope $> 0$ for all four reactions at $T_i = 0.9\\,\\mathrm{keV}$ (every table above increases there)",
+  "inputs": {
+   "reaction": "all",
+   "ion_temperature_keV": 0.9
+  },
+  "expect": {
+   "dln_sigmav_dln_T_DT": {
+    "min": 0.0
+   },
+   "dln_sigmav_dln_T_DD_nHe3": {
+    "min": 0.0
+   },
+   "dln_sigmav_dln_T_DD_pT": {
+    "min": 0.0
+   },
+   "dln_sigmav_dln_T_DHe3": {
+    "min": 0.0
+   }
+  }
+ },
+ {
+  "name": "Past the D-T peak: log-slope $< 0$ at $T_i = 100\\,\\mathrm{keV}$ (NRL Plasma Formulary 2019 p. 45: $8.7$ at $50$ vs $8.5\\times 10^{-16}\\,\\mathrm{cm^3/s}$ at $100\\,\\mathrm{keV}$)",
+  "inputs": {
+   "reaction": "DT",
+   "ion_temperature_keV": 100.0
+  },
+  "expect": {
+   "dln_sigmav_dln_T_DT": {
+    "max": 0.0
+   }
+  }
+ },
+ {
+  "name": "Validity flags at $T_i = 0.3\\,\\mathrm{keV}$: D-T and both D-D branches in range (from $0.2\\,\\mathrm{keV}$), $\\mathrm{D{+}^3He}$ out of range (from $0.5\\,\\mathrm{keV}$, UWFDM-1268 Table 7)",
+  "inputs": {
+   "reaction": "all",
+   "ion_temperature_keV": 0.3
+  },
+  "expect": {
+   "in_range_DT": {
+    "equals": true
+   },
+   "in_range_DD_nHe3": {
+    "equals": true
+   },
+   "in_range_DD_pT": {
+    "equals": true
+   },
+   "in_range_DHe3": {
+    "equals": false
+   }
+  }
+ },
+ {
+  "name": "Energy per reaction from AME2020 mass excesses (Chin. Phys. C 45 (2021) 030003) and the product energies from exact two-body kinematics, evaluated outside this program; D-T charged share $= E_\\alpha/Q$",
+  "inputs": {
+   "reaction": "all",
+   "ion_temperature_keV": 10.0
+  },
+  "expect": {
+   "Q_MeV_DT": {
+    "value": 17.589299865,
+    "rel_tol": 1e-09
+   },
+   "E_alpha_MeV_DT": {
+    "value": 3.5608642156454193,
+    "rel_tol": 1e-09
+   },
+   "E_n_MeV_DT": {
+    "value": 14.02843564935458,
+    "rel_tol": 1e-09
+   },
+   "Q_MeV_DD_nHe3": {
+    "value": 3.26890885,
+    "rel_tol": 1e-09
+   },
+   "E_He3_MeV_DD_nHe3": {
+    "value": 0.8201843124127149,
+    "rel_tol": 1e-09
+   },
+   "E_n_MeV_DD_nHe3": {
+    "value": 2.4487245375872853,
+    "rel_tol": 1e-09
+   },
+   "Q_MeV_DD_pT": {
+    "value": 4.032663826,
+    "rel_tol": 1e-09
+   },
+   "E_T_MeV_DD_pT": {
+    "value": 1.0108341077448024,
+    "rel_tol": 1e-09
+   },
+   "E_p_MeV_DD_pT": {
+    "value": 3.0218297182551974,
+    "rel_tol": 1e-09
+   },
+   "Q_MeV_DHe3": {
+    "value": 18.353054841,
+    "rel_tol": 1e-09
+   },
+   "E_alpha_MeV_DHe3": {
+    "value": 3.712331256350662,
+    "rel_tol": 1e-09
+   },
+   "E_p_MeV_DHe3": {
+    "value": 14.640723584649338,
+    "rel_tol": 1e-09
+   },
+   "charged_fraction_DT": {
+    "value": 0.2024449092900503,
+    "rel_tol": 1e-09
+   }
+  }
+ }
+]

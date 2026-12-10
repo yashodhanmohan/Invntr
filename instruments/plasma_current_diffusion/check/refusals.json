@@ -1,0 +1,44 @@
+{
+ "refused": [
+  {
+   "instrument": "plasma_current_diffusion",
+   "why": "the local neoclassical factor at r/R0 = 0.999, where Freidberg's large-aspect-ratio form gives about 4e6",
+   "inputs": {
+    "electron_temperature_keV": 1.0,
+    "electron_density_m3": 1e+19,
+    "minor_radius_m": 0.999,
+    "major_radius_m": 1.0,
+    "neoclassical": "local",
+    "neoclassical_radius_m": 0.999
+   },
+   "error_contains": "r/R0"
+  },
+  {
+   "instrument": "plasma_current_diffusion",
+   "why": "the local neoclassical factor at r/R0 = 0.6, past the offered 0.5",
+   "inputs": {
+    "electron_temperature_keV": 1.0,
+    "electron_density_m3": 1e+19,
+    "minor_radius_m": 0.7,
+    "major_radius_m": 1.0,
+    "neoclassical": "local",
+    "neoclassical_radius_m": 0.6
+   },
+   "error_contains": "r/R0"
+  }
+ ],
+ "accepted": [
+  {
+   "instrument": "plasma_current_diffusion",
+   "why": "the local factor at r/R0 = 0.5 exactly is still offered",
+   "inputs": {
+    "electron_temperature_keV": 1.0,
+    "electron_density_m3": 1e+19,
+    "minor_radius_m": 0.7,
+    "major_radius_m": 1.0,
+    "neoclassical": "local",
+    "neoclassical_radius_m": 0.5
+   }
+  }
+ ]
+}

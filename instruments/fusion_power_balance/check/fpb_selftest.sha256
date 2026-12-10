@@ -1,0 +1,6 @@
+9655e62c4e25b77e42559d0e66483597b5bf1ba3410105717b421769e490eb87  fpb_selftest.json
+2026-12-10T19:06:32Z
+cf882d933447fec09e8bfaa8ab56273f1a4a56aaac24742bab084b076406c537  fpb_selftest.json
+v2: case 5 name only, \gtrsim not in math subset; 2026-12-10T19:13:39Z
+e5b7b2970275d5f33f46e7d547755a8134ec344fdd917e1379a731c4c3444978  fpb_selftest.json
+v3: cases 14-16 added (reactivity/temperature pairing), cases 1-13 unchanged (checked by script against fpb_selftest.v2.json); refusals.json 5e8c49715f0a6e503e822f279b07f618c8f06be7de9c93c821403bdd94fbae19; written before the Rust change; 2026-12-10T20:40:05Z

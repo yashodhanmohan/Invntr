@@ -1,0 +1,6 @@
+55682570b65c8f8af24167735997395a3feeb66e05a28316b2e7786fd48c9e9c  pcd_selftest.json
+2026-12-10T19:07:28Z
+5f88cb9545288816e196d4ed3849b3b69eee30e78adc48ecfc7bb534b579afa9  pcd_selftest.json
+v2: case 8 name only, NRL page numbers 37-38 corrected to 36-37; 2026-12-10T19:16:20Z
+b7f2c789501b1a9049cef3f2e68d617a0d294e19e5b26c86f4593af055f9ed2d  pcd_selftest.json
+v3: cases 5-7 name only (Fitzpatrick's Eq. 14 in the journal version, not 15), inputs and expectations unchanged (checked by script against pcd_selftest.v2.json); refusals.json 1f4663252dc42d668cd8d9f04b92c8357cc18e37023398a0bb273316f2602eb7; written before the Rust change was admitted; 2026-12-10T20:42:13Z
