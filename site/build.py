@@ -143,7 +143,7 @@ RUNTIME = {"native": "Compiled (Rust)", "python-uv": "Python, pinned with uv", "
 # ------------------------------------------------------------------ layout
 
 NAV = [("papers/index.html", "Papers"), ("project.html", "Proof"), (f"{CONFIG['registry_url']}/arena", "Arena"),
-       ("registry.html", "Registry"), ("instruments/index.html", "Instruments"), ("agents.html", "For agents")]
+       (CONFIG['registry_url'], "Registry"), ("instruments/index.html", "Instruments"), ("agents.html", "For agents")]
 
 
 def asset_ver(name):
@@ -678,7 +678,7 @@ Start your next idea here, and what you build will stand up.</p>
 <dl class="counters">
 <div><dt><a href="papers/nature-660-rarefaction-shock.html">steps of a Nature paper replayed from raw data</a></dt><dd>215/215</dd></div>
 <div><dt>runs identical on two machines</dt><dd>814/814</dd></div>
-<div><dt>instruments that passed known answers</dt><dd data-count="{len(insts)}">{len(insts)}</dd></div>
+<div><dt><a href="{E(CONFIG['registry_url'])}">instruments that passed known answers</a></dt><dd data-count="{len(insts)}">{len(insts)}</dd></div>
 </dl>
 </div>
 {hero_right}
@@ -694,6 +694,7 @@ Start your next idea here, and what you build will stand up.</p>
 </dl>
 <p class="note">We are at the start. What is true today is in the three numbers above, and you can check each one.
 You can help: <a href="registry.html">check an instrument</a>, or bring one from your field.</p>
+<p class="actions"><a class="btn" href="{E(CONFIG['registry_url'])}">Browse the open shelf</a><a class="btn quiet" href="registry.html">How the registry works</a></p>
 </div></section>
 
 <section class="gallery-sec"><div class="wrap">
@@ -999,7 +1000,8 @@ def catalogue_page(insts):
                       f'<thead><tr><th scope=col>Instrument</th><th scope=col>What it does</th><th scope=col class="n">Known answers</th>'
                       f'<th scope=col>Runs as</th></tr></thead><tbody>{trs}</tbody></table></div></section>')
     body = head(f"{len(insts)} instruments", "The lab your AI works in. Each page says what the instrument does, what it needs, what it returns "
-                "and which known answers it had to reproduce before it could run. The count is cases; a case can check several readings.") + f"""
+                "and which known answers it had to reproduce before it could run. The count is cases; a case can check several readings. "
+                f"Install any of them, see who checked it, or add your own on <a href=\"{CONFIG['registry_url']}\">the live registry</a>.") + f"""
 <section class="doc"><div class="wrap">
 <label class="filter"><span>Filter instruments</span><input id="inv-filter" type="search" placeholder="gear, protein, ultrasound, spectrum"></label>
 <p class="filter-count" aria-live="polite"></p>
