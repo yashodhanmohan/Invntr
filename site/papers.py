@@ -578,7 +578,7 @@ def paper1_essay_page(page_fn):
         <span class="colophon-pill">50 / 50 steps · 2-model corroborated</span>
       </div>
       <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a real sandboxed computation run by an independent agent using <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>), then adversarially corroborated against the raw GitHub CSVs and <code>.RRNG</code> files by a second independent model (Claude Fable 5.2). Replaying the recipe verifies all 1,174 recomputed readings bit-for-bit on your own machine:</p>
-      <figure class="code colophon-code"><pre><code>{E(replay_code(d['replay']['recipe_file']))}</code></pre><button type="button" class="copy">Copy</button></figure>
+      <figure class="code colophon-code"><pre><code><!--email_off-->{E(replay_code(d['replay']['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(d['replay']['recipe_file'])}" download>Download {E(d['replay']['recipe_file'])}</a>
         <span aria-hidden="true">·</span>
@@ -1035,7 +1035,7 @@ def paper2_essay_page(page_fn):
         <span class="colophon-pill">53 / 53 steps · 2-model corroborated</span>
       </div>
       <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a real sandboxed computation run by an independent agent using <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>, {d['replay']['claims_holding']}/{d['replay']['claims_holding']} claims holding), then adversarially corroborated against the raw Springer XML spreadsheets by a second independent model (Claude Fable 5.2). Replaying the recipe verifies all {d['replay']['readings_agreed']:,} recomputed readings bit-for-bit on your own machine:</p>
-      <figure class="code colophon-code"><pre><code>{E(replay_code(d['replay']['recipe_file']))}</code></pre><button type="button" class="copy">Copy</button></figure>
+      <figure class="code colophon-code"><pre><code><!--email_off-->{E(replay_code(d['replay']['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(d['replay']['recipe_file'])}" download>Download {E(d['replay']['recipe_file'])}</a>
         <span aria-hidden="true">·</span>
@@ -1532,7 +1532,7 @@ def paper3_essay_page(page_fn):
         <span class="colophon-pill">39 / 39 steps · 2-model corroborated</span>
       </div>
       <p>Every bracketed <code>[rNNNN]</code> citation links to a sandboxed run executed with <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>). Because UVFITS parsing, closure-invariant stress tests, and <code>RingFit</code> execution ran outside the kernel before feeding derived CSVs into the recipe, a second independent model (Claude Fable 5.2) re-derived those raw-file calculations from scratch — including multi-start Nelder–Mead rival tuning — alongside replaying all {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} recipe steps ({d['replay']['readings_agreed']:,}/{d['replay']['readings_agreed']:,} readings exact):</p>
-      <figure class="code colophon-code"><pre><code>{E(replay_code(d['replay']['recipe_file']))}</code></pre><button type="button" class="copy">Copy</button></figure>
+      <figure class="code colophon-code"><pre><code><!--email_off-->{E(replay_code(d['replay']['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(d['replay']['recipe_file'])}" download>Download {E(d['replay']['recipe_file'])}</a>
         <span aria-hidden="true">·</span>
@@ -1955,7 +1955,7 @@ def paper4_essay_page(page_fn):
         <span class="colophon-pill">{rp['steps_agreed']} / {rp['steps_replayed']} steps replayed</span>
       </div>
       <p>Every bracketed <code>[rNNNN]</code> citation opens a sandboxed run made with <strong>Invntr {E(rp['invntr_version'])}</strong> and {rp['instruments_count']} compiled Rust instruments ({rp['selftests_passed']} known-answer selftests passed in <code>{E(rp['sandbox'])}</code>). Stage 1 (Claude Opus 5.5) reproduced the paper from the full 4TU archive. Stage 2 (Claude Fable 5.2) tried to break every finding with its own scripts on the raw files; this page reports only the findings that survived, worded as Stage 2 proposed, then checked once more against the raw files before publication. The recipe behind the receipts was then rebuilt for this page from 22 small slices of the archive (each import note names the source workbook, its SHA-256 and the rows) and replayed once in a fresh lab, which printed: “{E(rp['verdict'])}” ({rp['readings_agreed']:,} readings). The recipe needs its folder of slices, so fetch the folder, not just the file:</p>
-      <figure class="code colophon-code"><pre><code>{E(replay_code(rp['recipe_file']))}</code></pre><button type="button" class="copy">Copy</button></figure>
+      <figure class="code colophon-code"><pre><code><!--email_off-->{E(replay_code(rp['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(rp['recipe_file'])}" download>Download {E(rp['recipe_file'])}</a>
         <span aria-hidden="true">·</span>
