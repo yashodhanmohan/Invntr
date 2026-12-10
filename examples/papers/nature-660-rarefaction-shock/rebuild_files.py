@@ -8,11 +8,17 @@ Data: 4TU.ResearchData doi 10.4121/E29D584F-601A-43F3-A1C6-32FFE5770436, version
 Each CSV is a slice of one workbook (Sheet1): cell text copied exactly as stored in the
 xlsx XML, joined by commas, no arithmetic and no rounding. Most slices start with a `row`
 column holding the workbook's physical row number. The script checks the SHA-256 of
-every source workbook and of every slice against the values below, and also prints
-two whole-file checks that do not fit in the recipe:
+every source workbook and of every slice against the values below, and also runs
+three checks that do not fit in the recipe (the recipe's instruments cannot compare two
+columns row by row, and whole files are too big to carry):
   * Ext. Data Fig. 7a and 7c: all 50,001 rows x 4 columns, as cell text;
-  * Fig. 4b rows 2-10001 against Ext. Data Fig. 7b rows 6003-16002, sensor columns.
-Standard library only.
+  * Fig. 4b rows 2-10001 against Ext. Data Fig. 7b rows 6003-16002, sensor columns;
+  * Ext. Data Fig. 7e, plateau rows (dP 0.035-0.12 bar): in how many rows each of the
+    columns C (labelled w23) and D (labelled w13) lies between the other two. The
+    time from sensor 1 to 3 is the sum of the times 1 to 2 and 2 to 3, so the true w13
+    lies between w12 and w23.
+It exits non-zero if any SHA-256 differs or any check does not give the result the
+Issue 04 page states. Standard library only.
 """
 import hashlib
 import os
@@ -49,6 +55,7 @@ SLICES = {
     'figA7a_test6_pressure.csv': ('FigA7a_Repeatability.xlsx', 'ABCD', [(2, 301), (6301, 8000)], 1, True),
     'figA7c_pressure_6501-7000.csv': ('FigA7c_Repeatability.xlsx', 'ABCD', [(6501, 7000)], 1, True),
     'figA6a_raw_test3_pressure.csv': ('FigA6a_Gamma_Effect_on_DeltaP_raw data.xlsx', 'HIJK', [(2, 301), (3201, 4500)], 1, True),
+    'figA6a_raw_test4_pressure.csv': ('FigA6a_Gamma_Effect_on_DeltaP_raw data.xlsx', 'NOPQ', [(2, 301), (2801, 4300)], 1, True),
     'fig4a_raw_test1_pressure.csv': ('Fig4a_classical_expansion_unsteadypressurevariataion_raw data.xlsx', 'ABCD', [(2, 1600)], 1, True),
     'figA6a_raw_test2label_pressure.csv': ('FigA6a_Gamma_Effect_on_DeltaP_raw data.xlsx', 'BCDE', [(2, 601)], 1, True),
     'fig4c_test1_speeds.csv': ('Fig4c_classical_wavespeed_vs_DeltaP.xlsx', 'ABCD', [(2, 689)], 1, True),
@@ -76,6 +83,7 @@ SLICE_SHA = {  # SHA-256 of each slice as imported by the recipe
     'fig4d_test7_speeds.csv': '2bee6b44bf3588739124dff775401990e4da30dd3d91ba0d924d23f761694406',
     'figA6a_raw_test2label_pressure.csv': 'a44cfacacd1f1f89c52902be6432e14cc95d1bebf1ad92c2fdb7f813f18ce91b',
     'figA6a_raw_test3_pressure.csv': '1e0fe76c367e9c175ee7635a0f11c387b1a7749b2adbdfbb5514beeec4267be6',
+    'figA6a_raw_test4_pressure.csv': 'b39362b913e30ef29e5a3a7f14ba913c2c622315d2c044c623d7f1068354cf0e',
     'figA6c_M23_test2.csv': 'c9f352b4f5cdc02baad992f62f066f6d5f734d6a36ad1f530850302dc1586200',
     'figA6d_M13_test2.csv': '87447bb9eba68698fc2f88052a48e46f9ce9d086e35dfa5256fbe2a1410e50a3',
     'figA6d_M13_test3.csv': '44d783c702ec5555ea7d200a67a76773067fea14823194f51fd3f59bb7d3f424',
@@ -163,6 +171,19 @@ def main(src, out):
     f4b, a7b = cache['Fig4b_nonclassical_expansion_unsteadypressurevariataion.xlsx'], cache['FigA7b_Repeatability.xlsx']
     h4, h7 = block_sha(f4b, 'BCD', 2, 10001), block_sha(a7b, 'BCD', 6003, 16002)
     print(f'Fig. 4b rows 2-10001 vs Ext. Data Fig. 7b rows 6003-16002, B:D: {h4[:16]} vs {h7[:16]} ->', 'identical' if h4 == h7 else 'different')
+    bad += ha != hc
+    bad += h4 != h7
+    a7e = cache['FigA7e_Repeatability.xlsx']
+    rows = [r for r in sorted(a7e['A']) if r > 1 and 0.035 <= float(a7e['A'][r]) <= 0.12]
+    c_between = d_between = 0
+    for r in rows:
+        b, c, d = (float(a7e[k][r]) for k in 'BCD')
+        c_between += min(b, d) < c < max(b, d)
+        d_between += min(b, c) < d < max(b, c)
+    print(f'Ext. Data Fig. 7e, dP 0.035-0.12 bar, {len(rows)} rows: column C (labelled {a7e["C"][1]}) lies between the other two in '
+          f'{c_between}, column D (labelled {a7e["D"][1]}) in {d_between} ->',
+          'column C holds w13' if (c_between, d_between) == (len(rows), 0) else 'not as stated')
+    bad += (len(rows), c_between, d_between) != (144, 144, 0)
     return 1 if bad else 0
 
 

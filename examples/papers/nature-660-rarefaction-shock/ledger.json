@@ -1,0 +1,376 @@
+{
+ "format": "invntr-ledger-1",
+ "issue": "Invntr Issue 04",
+ "page": "https://invntr.dev/papers/nature-660-rarefaction-shock",
+ "paper": "Colonna, Medipati & Mercier, Generation and measurement of rarefaction shock waves in dense vapours, Nature 660, 368-372 (2026), doi 10.1038/s41586-026-11310-z",
+ "data": "4TU.ResearchData doi 10.4121/E29D584F-601A-43F3-A1C6-32FFE5770436, version 2",
+ "date": "2026-12-10",
+ "how": "Stage 1 (Claude Opus 5.5) reproduced the paper from the full archive and listed 24 findings. Stage 2 (Claude Fable 5.2) tried to break each one with its own scripts on the raw files and gave it a verdict. This file keeps every finding, including the ones that did not survive, so that a later check does not raise them again as new.",
+ "verdicts": {
+  "confirmed": "What Stage 1 found is true, and it is a slip or a gap in the paper or its public data.",
+  "true but innocent": "What Stage 1 found is true, but it is not an error: rounding, a value that predates a revision, a typo with no consequence, or the paper's own result reproduced.",
+  "overstated": "Stage 1 drew more from the data than the data support. Kept here so it is not raised again.",
+  "not reproduced": "Stage 2 could not reproduce the problem Stage 1 described; the data say otherwise."
+ },
+ "counts": {
+  "confirmed": 7,
+  "true but innocent": 11,
+  "overstated": 5,
+  "not reproduced": 1
+ },
+ "receipts_note": "Receipt ids are the run ids that a fresh replay of nature-660-rarefaction-shock.json gives (invntr recipe run ... --admit); the Issue 04 page embeds each one. Archive entries name the 4TU workbook and the cells or rows. Checks marked 'rebuild_files.py' run in the script next to the recipe; checks marked 'Stage 2 script' were run outside Invntr and have no receipt.",
+ "findings": [
+  {
+   "n": "1",
+   "finding": "The pressure file for Ext. Data Fig. 7c is a copy of the file for 7a.",
+   "stage1_claim": "Files 7a and 7c are the same in all 50,000 rows.",
+   "verdict": "confirmed",
+   "reason": "All 50,001 rows are identical as cell text. The published panel c shows a different trace, so the figure is right and the archive holds the wrong file; only the third pressure record cannot be checked.",
+   "receipts": [
+    "r0175"
+   ],
+   "archive": [
+    "FigA7a_Repeatability.xlsx and FigA7c_Repeatability.xlsx, columns A-D, rows 1-50001 (rebuild_files.py)",
+    "published Ext. Data Fig. 7c, compared by eye"
+   ]
+  },
+  {
+   "n": "2",
+   "finding": "Fig. 4d and Ext. Data Fig. 7d are one file.",
+   "stage1_claim": "The two wave-speed files are byte-identical.",
+   "verdict": "true but innocent",
+   "reason": "Same SHA-256 and all 821 data rows identical. Showing one run in two figures is not an error; this belongs with finding 3.",
+   "receipts": [
+    "r0181",
+    "r0055"
+   ],
+   "archive": [
+    "Fig4d_nonclassical_wavespeed_vs_DeltaP.xlsx and FigA7d_Repeatability.xlsx, whole files"
+   ]
+  },
+  {
+   "n": "3",
+   "finding": "Fig. 4b is a window of the Test #7 pressure record.",
+   "stage1_claim": "Fig. 4b rows 2-10001 equal Ext. Data Fig. 7b rows 6003-16002.",
+   "verdict": "true but innocent",
+   "reason": "Identical in all 10,000 rows, shifted by 60 ms. Fig. 4 shows one of the repeat runs, which is normal; it means the archive documents three runs at the test 2 state, and the authors could say whether a fourth exists.",
+   "receipts": [
+    "r0178"
+   ],
+   "archive": [
+    "Fig4b_nonclassical_expansion_unsteadypressurevariataion.xlsx rows 2-10001 and FigA7b_Repeatability.xlsx rows 6003-16002, columns B-D (rebuild_files.py)"
+   ]
+  },
+  {
+   "n": "3b",
+   "finding": "Do Fig. 4's pressure panel and speed panel come from different runs?",
+   "stage1_claim": "The two panels might come from two different runs, as the file labels suggest; Stage 1 could not tell.",
+   "verdict": "not reproduced",
+   "reason": "They are one run, Test #7. The apparent mismatch comes from the archive: the wave-speed files for Ext. Data Fig. 7d and 7e are interchanged relative to the published panels (each file's plateau ends where the other panel's does).",
+   "receipts": [
+    "r0181",
+    "r0139",
+    "r0143"
+   ],
+   "archive": [
+    "FigA7d_Repeatability.xlsx and FigA7e_Repeatability.xlsx",
+    "published Ext. Data Fig. 7d and 7e, compared by eye"
+   ]
+  },
+  {
+   "n": "4",
+   "finding": "The block labelled Test#2 in the Ext. Data Fig. 6a raw-data file holds the classical test 1 recording.",
+   "stage1_claim": "The block equals the Fig. 4a raw record divided by 2.67.",
+   "verdict": "confirmed",
+   "reason": "Each sensor value is the Fig. 4a raw value divided by 2.67 bar (all 3,001 rows by Stage 2's script; the recipe checks rows 2-601), while the real unfiltered test 2 record is elsewhere in the archive. Two blocks of the same file are also labelled bar but hold values divided by the starting pressure.",
+   "receipts": [
+    "r0204",
+    "r0205",
+    "r0206",
+    "r0207",
+    "r0208",
+    "r0131"
+   ],
+   "archive": [
+    "FigA6a_Gamma_Effect_on_DeltaP_raw data.xlsx, columns B-E",
+    "Fig4a_classical_expansion_unsteadypressurevariataion_raw data.xlsx, columns A-D"
+   ]
+  },
+  {
+   "n": "5",
+   "finding": "In the wave-speed file archived as Ext. Data Fig. 7e, the w13 and w23 column headers are interchanged.",
+   "stage1_claim": "Column C, labelled w23, holds w13.",
+   "verdict": "confirmed",
+   "reason": "Divided by the archived Mach numbers, the columns give a constant 45.100 m/s only with the headers swapped, and on the plateau the column labelled w23 lies between the other two in all 144 rows, as w13 must, while the column labelled w13 does so in none. File 7f uses the same header order and is labelled correctly.",
+   "receipts": [
+    "r0185",
+    "r0186",
+    "r0187",
+    "r0188",
+    "r0189",
+    "r0190"
+   ],
+   "archive": [
+    "FigA7e_Repeatability.xlsx, columns A-D, plateau rows with dP 0.035-0.12 bar (row-by-row count in rebuild_files.py)"
+   ]
+  },
+  {
+   "n": "6a",
+   "finding": "The test 2 Mach numbers of Ext. Data Fig. 6 use a sound speed of 45.1 m/s.",
+   "stage1_claim": "The divisor is exactly 45.1 m/s, not Table 2's 45.7 m/s.",
+   "verdict": "true but innocent",
+   "reason": "Exact in every row, but the peer-review file shows that 45.1 m/s was the submitted manuscript's value: the dataset predates the revision. This belongs with finding 6b.",
+   "receipts": [
+    "r0185",
+    "r0186",
+    "r0187",
+    "r0188"
+   ],
+   "archive": [
+    "FigA7e_Repeatability.xlsx column C and FigA6d_Gamma_Effect_on_Machnumber13.xlsx, rows 2-844",
+    "peer-review file (Nature, Supplementary Information)"
+   ]
+  },
+  {
+   "n": "6b",
+   "finding": "Ext. Data Fig. 6 still shows the Mach numbers of the submitted manuscript.",
+   "stage1_claim": "The figure shows test 3 near M = 1.15 where the text says 1.11.",
+   "verdict": "confirmed",
+   "reason": "The archived plateaus sit at 1.074, 1.148 and 1.203, while with Table 2's revised sound speed test 3 comes out at 1.110, as the text says. The figure appears to predate the revision; the text's numbers are the right ones and the conclusion does not change.",
+   "receipts": [
+    "r0193",
+    "r0194",
+    "r0195",
+    "r0166"
+   ],
+   "archive": [
+    "FigA6d_Gamma_Effect_on_Machnumber13.xlsx",
+    "published Ext. Data Fig. 6, read by eye"
+   ]
+  },
+  {
+   "n": "7",
+   "finding": "Two w23 error-bar values in the side table of Ext. Data Fig. 7f repeat the w12 values.",
+   "stage1_claim": "The w23 block equals the w12 block.",
+   "verdict": "confirmed",
+   "reason": "The two blocks agree to the last digit, while the same file's own w12 and w23 differ at that pressure drop (49.90 and 49.60 m/s). The w13 block differs, so the blocks are not all copies.",
+   "receipts": [
+    "r0199",
+    "r0200",
+    "r0201"
+   ],
+   "archive": [
+    "FigA7f_Repeatability.xlsx, cells I3:K4 and M3:O4"
+   ]
+  },
+  {
+   "n": "8",
+   "finding": "Table 2's entropy rise does not follow from Eq. 2 with the sound speed printed in Table 2.",
+   "stage1_claim": "Eq. 2 gives 0.045, 1.45 and 3.56 × 10⁻⁵ J/(kg K) against Table 2's 0.07, 2.66 and 6.91.",
+   "verdict": "true but innocent",
+   "reason": "The arithmetic holds, but one substitution explains all three rows: a sound speed near 40 m/s (40.9, 40.8 and 39.3 m/s), about what the thermodynamic model gives. The paper calls these values qualitative; the authors could say which sound speed they used.",
+   "receipts": [
+    "r0209",
+    "r0210",
+    "r0211",
+    "r0212",
+    "r0213",
+    "r0214",
+    "r0171"
+   ],
+   "archive": [
+    "article: Table 2 and Eq. 2"
+   ]
+  },
+  {
+   "n": "9",
+   "finding": "The reduced pressures P_A/P_c in Table 2.",
+   "stage1_claim": "0.280 and 0.970 should be 0.278 and 0.968.",
+   "verdict": "true but innocent",
+   "reason": "They are the two-decimal values 0.28 and 0.97 with a zero added. Rounding, not an error.",
+   "receipts": [
+    "r0169"
+   ],
+   "archive": [
+    "article: Table 2"
+   ]
+  },
+  {
+   "n": "10",
+   "finding": "The reduced temperatures T_A/T_c of tests 3 and 4 in Table 2.",
+   "stage1_claim": "0.990 and 0.989 should be 0.994 and 0.992, and the 2 °C difference matters for Γ.",
+   "verdict": "overstated",
+   "reason": "Test 3's 0.990 is the two-decimal 0.99 with a zero added, as in finding 9; only test 4's 0.989 does not match its listed temperature. Γ is computed from T_A and P_A, not from this column, so the difference has no consequence.",
+   "receipts": [],
+   "archive": [
+    "article: Table 2"
+   ]
+  },
+  {
+   "n": "11",
+   "finding": "The front speed is not exactly constant across the steep front.",
+   "stage1_claim": "The speed falls by 6.6 to 8.4 m/s per bar across the plateau, so it is not exactly constant.",
+   "verdict": "true but innocent",
+   "reason": "The slope is real but small: a fall of 1.1 % across the front in the Fig. 4 run (1.1 to 1.5 % in the three runs, by Stage 2's script), against 57 m/s per bar for the classical wave, so 'constant' holds to about 1 %, the size of the run-to-run scatter. The slight thickening of the front from sensor 1 to 3 is the same fact, not a second finding.",
+   "receipts": [
+    "r0156",
+    "r0157",
+    "r0155"
+   ],
+   "archive": [
+    "Fig4d_nonclassical_wavespeed_vs_DeltaP.xlsx, FigA7e_Repeatability.xlsx, FigA7f_Repeatability.xlsx"
+   ]
+  },
+  {
+   "n": "11b",
+   "finding": "An 'apparent Γ' for test 2 from the speed slope.",
+   "stage1_claim": "Multiplying the plateau slope by ρc gives an apparent Γ of the classical, positive sign for test 2.",
+   "verdict": "overstated",
+   "reason": "The relation used is the simple-wave law, which does not apply inside a shock, as Stage 1 itself noted. The number says nothing about Γ.",
+   "receipts": [],
+   "archive": []
+  },
+  {
+   "n": "12",
+   "finding": "M2 = 1.08, and above 1.04 against the upper-bound sound speed.",
+   "stage1_claim": "Reproduced: 1.081, and 1.036, which is 1.04 at two decimals.",
+   "verdict": "true but innocent",
+   "reason": "The paper's numbers reproduce from the authors' speeds. Against the upper bound the three runs give 1.016 to 1.040 with the authors' speeds; our own timing of the slowest run gives 1.005, above 1 by less than the uncertainty in the sensor spacing.",
+   "receipts": [
+    "r0158",
+    "r0159",
+    "r0160",
+    "r0161",
+    "r0165"
+   ],
+   "archive": []
+  },
+  {
+   "n": "13a",
+   "finding": "Test 4's Mach number.",
+   "stage1_claim": "The paper's M4 = 1.20 (and above 1.15 against the upper bound) was not reproduced from the archived records.",
+   "verdict": "overstated",
+   "reason": "The difference Stage 1 found lies inside the spread of the timing method itself: on the two test 2 runs where both exist, our first-crossing timing reads 0.8 and 1.0 % below the authors' speeds; the filtered and raw test 4 records differ by 1.5 %; and the authors put the spacing uncertainty at under 1 %. The authors' test 4 wave speeds and the sound speed behind their Mach curve are not archived, so the difference cannot be traced either way.",
+   "receipts": [
+    "r0087",
+    "r0138",
+    "r0130",
+    "r0142",
+    "r0195",
+    "r0221"
+   ],
+   "archive": [
+    "FigA6a_Gamma_Effect_on_DeltaP_raw data.xlsx, block Test#4 (columns N-Q)",
+    "FigA6a_Gamma_Effect_on_DeltaP.xlsx, block Test4 (columns U-AC)"
+   ]
+  },
+  {
+   "n": "13b",
+   "finding": "The authors' wave speeds for tests 3 and 4 are not in the dataset.",
+   "stage1_claim": "Not archived.",
+   "verdict": "confirmed",
+   "reason": "The dataset holds Mach curves for tests 3 and 4, but not the wave speeds or the sound speed used to make them. The authors could add them.",
+   "receipts": [
+    "r0194",
+    "r0195"
+   ],
+   "archive": [
+    "README.txt and the 27 files of the dataset"
+   ]
+  },
+  {
+   "n": "14",
+   "finding": "The acoustic tones in Ext. Data Fig. 5b.",
+   "stage1_claim": "The tones at 1074 and 2930 Hz sit above the predicted mode lines at 893 and 2585 Hz, so the sound speed in the vapour is higher than the paper's value.",
+   "verdict": "overstated",
+   "reason": "The archived peaks rebuild bin for bin, and the lower tone does sit about 20 % above its line in all three dense-vapour tests, an offset we cannot explain. But the spectrum also has a peak at 2539 Hz, half a bin from the upper predicted line, which Stage 1 did not use, and the strongest peaks differ from sensor to sensor, so the tones are not a measurement of the sound speed.",
+   "receipts": [],
+   "archive": [
+    "FigA5b_Spectral content of the pressure signal_Test2.xlsx",
+    "FigA5a_Pressure signal_just before RSW of Test2.xlsx (spectrum rebuilt by Stage 2 script)"
+   ]
+  },
+  {
+   "n": "15",
+   "finding": "The heating log: TE2 'from 356 °C to 368 °C over the last 2 h'.",
+   "stage1_claim": "356 °C appears nowhere in the last 2 h of the log.",
+   "verdict": "true but innocent",
+   "reason": "Over the last 2 h TE2 reads 365.6 °C at the start and 367.7 °C at the end, and 363.3 to 368.3 °C in between, so 356 is very likely a typo for 366. Nothing depends on it.",
+   "receipts": [],
+   "archive": [
+    "FigA3d_fluid_heating_temperature_nonclassical_experiment.xlsx (Stage 2 script, 1 row in 200)"
+   ]
+  },
+  {
+   "n": "16",
+   "finding": "The repeatability error bars of Ext. Data Fig. 7f.",
+   "stage1_claim": "The archived standard deviations cannot be rebuilt; the three plateau speeds differ by 0.62 m/s (standard deviation).",
+   "verdict": "confirmed",
+   "reason": "The plateau speeds agree to 0.62 m/s, as the paper says, but the archived error bar at 0.15 bar cannot be rebuilt: two of the three runs have left their plateau there (spread 6.17 m/s), and the plateaus end at 0.128, 0.143 and 0.183 bar. The authors could say how the error bar was computed.",
+   "receipts": [
+    "r0148",
+    "r0149",
+    "r0150",
+    "r0143",
+    "r0139",
+    "r0146"
+   ],
+   "archive": [
+    "FigA7d_Repeatability.xlsx, FigA7e_Repeatability.xlsx, FigA7f_Repeatability.xlsx"
+   ]
+  },
+  {
+   "n": "17",
+   "finding": "Sound speeds in the authors' reply to the referees (45.6 and 46.3 m/s) against Table 2 (45.7 and 46.4 m/s).",
+   "stage1_claim": "Rounding or a revision.",
+   "verdict": "true but innocent",
+   "reason": "The peer-review file gives both sets a page apart: 45.6 and 46.3 m/s in its uncertainty section, 45.7 and 46.4 m/s 'as reported in the manuscript'. No consequence.",
+   "receipts": [],
+   "archive": [
+    "peer-review file (Nature, Supplementary Information)"
+   ]
+  },
+  {
+   "n": "18",
+   "finding": "w12 runs below w23 in tests 1, 2 and 6.",
+   "stage1_claim": "w12 runs 1.5 to 4.5 % below w23, which could mean a spacing or timing error above 1 %.",
+   "verdict": "overstated",
+   "reason": "It is a property of the processing, not of the sensors: one recording processed two ways gives 3.8 % and 1.0 %, and the authors' own archived speeds show 0.4 %.",
+   "receipts": [],
+   "archive": [
+    "FigA7a_Repeatability.xlsx and the Test2 block of FigA6a_Gamma_Effect_on_DeltaP.xlsx (Stage 2 script)"
+   ]
+  },
+  {
+   "n": "19",
+   "finding": "In the classical test 1 the front moves at the sound speed.",
+   "stage1_claim": "The authors' w13 at a pressure drop of 0.01 bar or less is 99.56 m/s, against c = 100 m/s.",
+   "verdict": "true but innocent",
+   "reason": "The paper's result reproduces: median 99.56 m/s over 14 points, M = 0.996. An ordinary expansion front travels at the sound speed, as the paper says.",
+   "receipts": [
+    "r0151",
+    "r0152"
+   ],
+   "archive": [
+    "Fig4c_classical_wavespeed_vs_DeltaP.xlsx"
+   ]
+  },
+  {
+   "n": "20",
+   "finding": "The pressure jumps of tests 3 and 4.",
+   "stage1_claim": "The plateau holds to 0.20-0.22 and 0.24-0.26 bar, against the paper's 0.22 and 0.25 bar.",
+   "verdict": "true but innocent",
+   "reason": "The paper's result reproduces: Stage 2's own timing leaves the plateau at 0.215-0.225 bar for test 3 and 0.25-0.265 bar for test 4.",
+   "receipts": [],
+   "archive": [
+    "FigA6a_Gamma_Effect_on_DeltaP_raw data.xlsx, blocks Test#3 and Test#4 (Stage 2 script)"
+   ]
+  }
+ ],
+ "withdrawn": [
+  {
+   "item": "A bound from the head of the wave (the first 6 mbar of the pressure drop), which Stage 2 listed as safe to publish.",
+   "status": "withdrawn: the baseline it used was not quiet"
+  }
+ ]
+}

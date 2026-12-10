@@ -1503,6 +1503,8 @@ def build():
         rp = REPO / rel_recipe
         if rp.is_file():
             shutil.copy(rp, DIST / "papers" / rp.name)
+    # Issue 04's findings ledger (every Stage 1 finding with its verdict), linked from the essay
+    shutil.copy(P.LEDGER4, DIST / "papers" / P.LEDGER4_PUBLIC)
     (DIST / "llms.txt").write_text(llms_txt(insts))
     (DIST / "llms-full.txt").write_text(llms_full_txt(insts))
     (DIST / "agents.md").write_text(agents_md(insts, tools))

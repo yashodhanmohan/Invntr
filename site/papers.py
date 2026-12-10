@@ -380,7 +380,7 @@ def papers_index_page(page_fn):
     <p class="paper-card-cite">Paper: <em>{E(d4['paper_title'])}</em> — {E(d4['authors'])} (DOI: <code>{E(d4['doi'])}</code>)</p>
     <dl class="paper-card-stats">
       <div><dt>Mach number, Fig. 4 run</dt><dd><strong>1.081</strong> reproduced (paper: 1.08)</dd></div>
-      <div><dt>Slowest run, upper-bound c</dt><dd><strong>1.005</strong>: above 1, inside the 1 % spacing uncertainty</dd></div>
+      <div><dt>Slowest run, upper-bound c</dt><dd><strong>1.005</strong>: above 1, by less than the sensor-spacing uncertainty (under 1 %)</dd></div>
       <div><dt>Public-dataset slips</dt><dd><strong>5</strong> found; none changes the result</dd></div>
       <div><dt>Recipe replay</dt><dd><strong>{d4['replay']['steps_agreed']} / {d4['replay']['steps_replayed']}</strong> steps ({d4['replay']['readings_agreed']:,}/{d4['replay']['readings_agreed']:,} exact)</dd></div>
     </dl>
@@ -1809,9 +1809,9 @@ def svg_rsw_mach(rows, receipts):
   <div class="paper-fig-stage">
     <svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-labelledby="mn-t mn-d" class="paper-svg">
       <title id="mn-t">Mach number of the front for the three runs, against the nominal and the upper-bound sound speed</title>
-      <desc id="mn-d">Against the upper-bound sound speed of 47.7 metres per second the authors' speeds give 1.016, 1.036 and 1.040; our own timing gives 1.005 for the slowest run and 1.028 for the Fig. 4 run. Against the nominal 45.7 metres per second the values are 1.049 to 1.086. A bar of plus or minus 1 percent, the sensor-spacing uncertainty, is drawn around each upper-bound value.</desc>
+      <desc id="mn-d">Against the upper-bound sound speed of 47.7 metres per second the authors' speeds give 1.016, 1.036 and 1.040; our own timing gives 1.005 for the slowest run and 1.028 for the Fig. 4 run. Against the nominal 45.7 metres per second the values are 1.049 to 1.086. A bar of plus or minus 1 percent, the stated upper limit of the sensor-spacing uncertainty, is drawn around each upper-bound value.</desc>
       <text x="16" y="24" class="svg-kicker">○ AGAINST THE UPPER-BOUND SOUND SPEED (47.7 m/s) · ● AGAINST THE NOMINAL VALUE (45.7 m/s)</text>
-      <text x="16" y="42" class="svg-note">Whiskers: ± 1 %, the stated uncertainty of the sensor spacing.</text>
+      <text x="16" y="42" class="svg-note">Whiskers: ± 1 %, the stated upper limit of the sensor-spacing uncertainty.</text>
       {''.join(grid)}
       <line x1="{sx(1.0):.1f}" y1="{pt-14}" x2="{sx(1.0):.1f}" y2="{pt + rh*len(rows):.1f}" stroke="var(--ink, #10121E)" stroke-width="1.4" stroke-dasharray="5 3"/>
       <text x="{sx(1.0)+5:.1f}" y="{pt-4}" class="svg-ann-bold" fill="var(--ink, #10121E)">M = 1</text>
@@ -1819,8 +1819,46 @@ def svg_rsw_mach(rows, receipts):
       <text x="{(pl + w - pr)/2:.1f}" y="{h-10}" text-anchor="middle" class="svg-axis-lbl">Mach number M = W / c</text>
     </svg>
   </div>
-  <figcaption><strong>Above 1 on every run’s average, by a thin margin for the slowest run.</strong> Teal rows use the authors’ own wave speeds; red rows use our time of flight on the archived pressure records, averaged over ten levels from 0.03 to 0.12 bar below the start. Against the nominal sound speed the runs sit at 1.049 to 1.086. Against the upper bound, the slowest run (Test #6) is above 1 by less than the 1 % spacing uncertainty.</figcaption>
+  <figcaption><strong>Above 1 on every run’s average, by a thin margin for the slowest run.</strong> Teal rows use the authors’ own wave speeds; red rows use our time of flight on the archived pressure records, averaged over ten levels from 0.03 to 0.12 bar below the start. Against the nominal sound speed the runs sit at 1.049 to 1.086. Against the upper bound, the slowest run (Test #6) is above 1 by less than the sensor-spacing uncertainty, which the authors put at under 1 %.</figcaption>
 </figure>"""
+
+
+LEDGER4 = SITE.parent / "examples" / "papers" / "nature-660-rarefaction-shock" / "ledger.json"
+LEDGER4_PUBLIC = "nature-660-rarefaction-shock-ledger.json"
+
+
+def ledger_section(receipts):
+    """Issue 04: every Stage 1 finding with its Stage 2 verdict, read from the ledger committed next to the recipe."""
+    led = json.loads(LEDGER4.read_text())
+    order = ("confirmed", "true but innocent", "overstated", "not reproduced")
+    found = [f["verdict"] for f in led["findings"]]
+    assert all(v in order for v in found), "unknown verdict in the ledger"
+    assert {v: found.count(v) for v in order} == led["counts"], "ledger counts do not match its findings"
+    for f in led["findings"]:
+        missing = [r for r in f["receipts"] if r not in receipts]
+        assert not missing, f"ledger finding {f['n']} cites receipts the page does not embed: {missing}"
+    groups = []
+    for v in order:
+        items = []
+        for f in (f for f in led["findings"] if f["verdict"] == v):
+            chips = " ".join(chip(r, receipts) for r in f["receipts"])
+            arch = f'<br><span class="fine">Archive: {E("; ".join(f["archive"]))}</span>' if f["archive"] else ""
+            items.append(f"<li><strong>{E(f['n'])} · {E(f['finding'])}</strong><br>"
+                         f"<em>Stage 1 said:</em> {E(f['stage1_claim'])}<br>"
+                         f"<em>Why it is {E(v)}:</em> {E(f['reason'])}{(' ' + chips) if chips else ''}{arch}</li>")
+        groups.append(f"<h3>{E(v[0].upper() + v[1:])} ({led['counts'][v]})</h3>\n"
+                      f'    <p class="fine">{E(led["verdicts"][v])}</p>\n'
+                      f'    <ul class="essay-list">\n      ' + "\n      ".join(items) + "\n    </ul>")
+    wd = "".join(f"<li>{E(w['item'])} <strong>{E(w['status'][0].upper() + w['status'][1:])}.</strong></li>" for w in led["withdrawn"])
+    c = led["counts"]
+    return f"""<h2>8. Every finding, including the ones that did not survive</h2>
+
+    <p>Stage 1 listed {len(led['findings'])} findings. Stage 2 tried to break each one against the raw files. Here is every one of them with its verdict, so that the ones that did not survive stay on the record and are not raised again as new: {c['confirmed']} confirmed, {c['true but innocent']} true but innocent, {c['overstated']} overstated and {c['not reproduced']} not reproduced. Finding numbers follow Stage 2’s report. The same ledger as data: <a href="{LEDGER4_PUBLIC}" download>{LEDGER4_PUBLIC}</a>, kept in the repository as <code>examples/papers/nature-660-rarefaction-shock/ledger.json</code>.</p>
+
+    """ + "\n\n    ".join(groups) + f"""
+
+    <h3>Withdrawn after Stage 2</h3>
+    <ul class="essay-list">{wd}</ul>"""
 
 
 def paper4_essay_page(page_fn):
@@ -1845,7 +1883,7 @@ def paper4_essay_page(page_fn):
     <div class="essay-byline">
       <div><span>Paper</span> <div><a href="{E(d['paper_url'])}">{E(d['paper_title'])}</a> <span class="muted">({E(d['doi'])})</span></div></div>
       <div><span>Authors</span> <div>{E(d['authors'])}</div></div>
-      <div><span>Source data</span> <div><a href="{E(d['source_data_repo'])}">4TU.ResearchData, version 2</a> · 22 slices fingerprinted {c('r0054')} {c('r0055')}</div></div>
+      <div><span>Source data</span> <div><a href="{E(d['source_data_repo'])}">4TU.ResearchData, version 2</a> · 23 slices fingerprinted {c('r0054')} {c('r0055')} {c('r0217')}</div></div>
       <div><span>Checks</span> <div>Findings reproduced by Claude Opus 5.5 and checked adversarially against the raw files by Claude Fable 5.2 · this page’s recipe: {rp['instruments_count']} compiled Rust instruments, {rp['steps_agreed']}/{rp['steps_replayed']} steps replayed ({rp['readings_agreed']:,}/{rp['readings_agreed']:,} readings exact)</div></div>
     </div>
   </div></header>
@@ -1888,7 +1926,7 @@ def paper4_essay_page(page_fn):
 
     <p>Now the Mach numbers. The paper’s Table 2 gives a sound speed of 45.7 m/s at this state, with an upper bound of 47.7 m/s. With the authors’ speed for the Fig. 4 run, M2 = 49.39 / 45.7 = <strong>1.081</strong> {c('r0158')}, the paper’s 1.08. Against the upper bound the three runs give <strong>1.016, 1.036 and 1.040</strong> {c('r0160')} {c('r0159')} {c('r0161')}. Our own timing of the Fig. 4 run gives 1.073 and 1.028 {c('r0162')} {c('r0163')}.</p>
 
-    <p>One margin is thin, and we want to say so plainly. For the slowest run, Test #6, our own timing gives 47.95 m/s averaged over the front {c('r0130')}, with single levels between 47.66 and 48.47 m/s {c('r0129')} {c('r0102')}. Against the upper-bound sound speed the average is <strong>1.005</strong> {c('r0165')}: above 1, but by less than the 1 % uncertainty in the sensor spacing. One of the ten levels, the deepest, falls a hair below: 47.66 / 47.7 = 0.999, a shortfall of 0.04 m/s on a reading that is itself uncertain by ± 0.54 m/s {c('r0129')}. So our timing cannot tell this run’s margin over the upper bound from zero. Three things put that in proportion. The slowest of the authors’ own speeds for this run, from 0.035 to 0.12 bar, is 48.02 m/s {c('r0142')}, which is 1.007 against the upper bound, with a median of 1.016 {c('r0160')}. Our timing is the cruder of the two: it reads 0.8 % and 1.0 % below the authors’ speeds on the two runs where we have both. And against the nominal sound speed the run is at 1.049 {c('r0164')}, with every level above 1.04. The second dense test reproduces too: from the archived test 3 record, at one level, we get 52.72 m/s {c('r0137')} and M3 = <strong>1.110</strong> {c('r0166')}, the paper’s 1.11 (1.065 against its upper bound {c('r0167')}).</p>
+    <p>One margin is thin, and we want to say so plainly. For the slowest run, Test #6, our own timing gives 47.95 m/s averaged over the front {c('r0130')}, with single levels between 47.66 and 48.47 m/s {c('r0129')} {c('r0102')}. Against the upper-bound sound speed the average is <strong>1.005</strong> {c('r0165')}: above 1, but by less than the uncertainty in the sensor spacing, which the authors put at under 1 % in the peer-review file. One of the ten levels, the deepest, falls a hair below: 47.66 / 47.7 = 0.999, a shortfall of 0.04 m/s on a reading that is itself uncertain by ± 0.54 m/s {c('r0129')}. So our timing cannot tell this run’s margin over the upper bound from zero. Three things put that in proportion. The slowest of the authors’ own speeds for this run, from 0.035 to 0.12 bar, is 48.02 m/s {c('r0142')}, which is 1.007 against the upper bound, with a median of 1.016 {c('r0160')}. Our timing is the cruder of the two: it reads 0.8 % and 1.0 % below the authors’ speeds on the two runs where we have both. And against the nominal sound speed the run is at 1.049 {c('r0164')}, with every level above 1.04. The second dense test reproduces too: from the archived test 3 record, at one level, we get 52.72 m/s {c('r0137')} and M3 = <strong>1.110</strong> {c('r0166')}, the paper’s 1.11 (1.065 against its upper bound {c('r0167')}).</p>
 
     {svg_rsw_mach(s['mach'], R)}
 
@@ -1904,7 +1942,7 @@ def paper4_essay_page(page_fn):
     <ol class="essay-list">
       <li><strong>A duplicated pressure file.</strong> The file for the third repeat’s pressure record (Extended Data Fig. 7c) is a copy of the first repeat’s file (7a): in the rows the recipe carries, every column agrees exactly {c('r0175')}, and our rebuild script finds all 50,001 rows identical. The published panel c shows a different trace, so the figure is not affected; only the third pressure record cannot be checked. <em>The authors could replace the file.</em></li>
       <li><strong>Two interchanged speed files.</strong> The wave-speed files for Extended Data Fig. 7d and 7e are swapped relative to the published panels. File 7e holds the run whose plateau sits near 48.5 m/s and ends at 0.128 bar {c('r0142')} {c('r0143')}, which is what published panel d shows; file 7d, identical to Fig. 4d {c('r0181')}, ends at 0.143 bar {c('r0139')}, as panel e does. The panels were compared by eye. <em>The authors could rename the two files.</em></li>
-      <li><strong>Interchanged column headers.</strong> In one wave-speed file (archived as panel e), the w13 and w23 headers are interchanged. Two checks agree. The column labelled w23, divided by the archived Mach numbers M13, gives a constant 45.100 m/s in its sum, minimum, maximum and median {c('r0185')} {c('r0186')} {c('r0187')} {c('r0188')}; the column labelled w13 gives the same constant against M23 {c('r0189')}. Read as labelled, the two do not fit: the ratio of sums is 38.34 m/s {c('r0190')}, and it is not constant from row to row. That alone shows only that this file and the Mach files disagree. The second check says which one: the time from sensor 1 to sensor 3 is the time from 1 to 2 plus the time from 2 to 3, so w13 must lie between w12 and w23. On the plateau, the column labelled w23 lies between the other two in all 144 rows, and the column labelled w13 in none (checked on the archived file, outside the recipe). <em>The authors could correct the two headers.</em></li>
+      <li><strong>Interchanged column headers.</strong> In one wave-speed file (archived as panel e), the w13 and w23 headers are interchanged. Two checks agree. The column labelled w23, divided by the archived Mach numbers M13, gives a constant 45.100 m/s in its sum, minimum, maximum and median {c('r0185')} {c('r0186')} {c('r0187')} {c('r0188')}; the column labelled w13 gives the same constant against M23 {c('r0189')}. Read as labelled, the two do not fit: the ratio of sums is 38.34 m/s {c('r0190')}, and it is not constant from row to row. That alone shows only that this file and the Mach files disagree. The second check says which one: the time from sensor 1 to sensor 3 is the time from 1 to 2 plus the time from 2 to 3, so w13 must lie between w12 and w23. On the plateau, the column labelled w23 lies between the other two in all 144 rows, and the column labelled w13 in none. Our rebuild script counts this on the archived file; the recipe’s instruments cannot compare two columns row by row, so this count has no receipt. <em>The authors could correct the two headers.</em></li>
       <li><strong>A copied error-bar block.</strong> Two w23 error-bar values in the source data of Extended Data Fig. 7f repeat the w12 values exactly {c('r0199')}, while the w13 block differs {c('r0200')}. In the same file, w12 and w23 at that pressure drop are 49.90 and 49.60 m/s {c('r0201')}, so the two blocks should not match. <em>The authors could recompute the w23 values.</em></li>
       <li><strong>A block labelled test 2 that holds test 1.</strong> In the raw-data file added for Extended Data Fig. 6a, the block labelled Test #2 contains the classical test 1 recording divided by 2.67 bar: the ratio is 2.6700 for every sensor’s sum, and for sensor 1’s minimum and maximum {c('r0204')} {c('r0205')} {c('r0206')} {c('r0207')} {c('r0208')}. Two blocks in the same file, this one and the test 3 block, are labelled “bar” but hold values divided by the starting pressure; the test 3 block starts at 1.0013 {c('r0131')}. The real unfiltered test 2 record is elsewhere in the archive. <em>The authors could replace the block and fix the labels.</em></li>
     </ol>
@@ -1937,13 +1975,15 @@ def paper4_essay_page(page_fn):
     <h2>7. What Invntr could not do</h2>
 
     <ul class="essay-list">
-      <li><strong>Test 4 is not in this recipe.</strong> The archive holds its pressure record and its Mach curve, but not its wave speeds or the sound speed used.</li>
+      <li><strong>Test 4 has a wave speed, not a Mach number.</strong> The archive holds its pressure record and its Mach curve, but not the authors’ wave speeds or the sound speed behind that curve. We timed the unfiltered record as we timed test 3, at one level, 0.10 bar below its start of 8.93 bar {c('r0218')}: <strong>54.45 m/s</strong> (± 0.62 m/s) {c('r0221')}. Without the sound speed the authors used we cannot set it beside their M4 like for like, so we do not turn it into a Mach number. Still missing: the authors’ test 4 wave speeds and that sound speed.</li>
       <li><strong>No equation of state for D6.</strong> Invntr has no real-fluid model for siloxanes, and its cubic equation of state gives neither a sound speed nor Γ. So we did not compute Γ; every Γ on this page is the paper’s own model value, entered as an input.</li>
       <li><strong>No time-of-flight instrument.</strong> We built every wave speed from table queries (“first sample below this level”) and an uncertainty budget, one run per sensor and level. A dedicated instrument with interpolation would be cleaner.</li>
-      <li><strong>A plotting bug.</strong> In the first-stage lab, Invntr’s plot instrument dropped one of two overlaid curves. The figures on this page are drawn by the site builder directly from the CSV slices the recipe imports.</li>
+      <li><strong>A plotting bug, now fixed.</strong> In the first-stage lab, one of two overlaid curves went missing. The cause was in Invntr’s kernel, not the plot instrument: two input files with the same name overwrote each other. The kernel fix lands in the next release. The figures on this page are drawn by the site builder directly from the CSV slices the recipe imports.</li>
       <li><strong>No figure reading.</strong> Matching archive files to published panels (the duplicated 7c file, the swapped 7d and 7e files) was done by eye from the published images. Those steps have no receipt beyond the file values they compare against.</li>
-      <li><strong>Whole files are too big to replay.</strong> The recipe carries small slices of the archive. The two whole-file identity checks run in <code>rebuild_files.py</code>, next to the recipe, which rebuilds every slice from the public archive and checks its SHA-256.</li>
+      <li><strong>Whole files are too big to replay.</strong> The recipe carries small slices of the archive. The two whole-file identity checks, and the row-by-row header count of slip 3, run in <code>rebuild_files.py</code>, next to the recipe, which rebuilds every slice from the public archive and checks its SHA-256.</li>
     </ul>
+
+    {ledger_section(R)}
 
     <h2>The takeaway</h2>
 
@@ -1954,7 +1994,7 @@ def paper4_essay_page(page_fn):
         <p class="eyebrow">Colophon · How this page was checked</p>
         <span class="colophon-pill">{rp['steps_agreed']} / {rp['steps_replayed']} steps replayed</span>
       </div>
-      <p>Every bracketed <code>[rNNNN]</code> citation opens a sandboxed run made with <strong>Invntr {E(rp['invntr_version'])}</strong> and {rp['instruments_count']} compiled Rust instruments ({rp['selftests_passed']} known-answer selftests passed in <code>{E(rp['sandbox'])}</code>). Stage 1 (Claude Opus 5.5) reproduced the paper from the full 4TU archive. Stage 2 (Claude Fable 5.2) tried to break every finding with its own scripts on the raw files; this page reports only the findings that survived, worded as Stage 2 proposed, then checked once more against the raw files before publication. The recipe behind the receipts was then rebuilt for this page from 22 small slices of the archive (each import note names the source workbook, its SHA-256 and the rows) and replayed once in a fresh lab, which printed: “{E(rp['verdict'])}” ({rp['readings_agreed']:,} readings). The recipe needs its folder of slices, so fetch the folder, not just the file:</p>
+      <p>Every bracketed <code>[rNNNN]</code> citation opens a sandboxed run made with <strong>Invntr {E(rp['invntr_version'])}</strong> and {rp['instruments_count']} compiled Rust instruments ({rp['selftests_passed']} known-answer selftests passed in <code>{E(rp['sandbox'])}</code>). Stage 1 (Claude Opus 5.5) reproduced the paper from the full 4TU archive. Stage 2 (Claude Fable 5.2) tried to break every finding with its own scripts on the raw files; the essay reports the findings that survived, worded as Stage 2 proposed, then checked once more against the raw files before publication, and section 8 lists every finding with its verdict. The recipe behind the receipts was then rebuilt for this page from 23 small slices of the archive (each import note names the source workbook, its SHA-256 and the rows) and replayed once in a fresh lab, which printed: “{E(rp['verdict'])}” ({rp['readings_agreed']:,} readings). The recipe needs its folder of slices, so fetch the folder, not just the file:</p>
       <figure class="code colophon-code"><pre><code><!--email_off-->{E(replay_code(rp['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(rp['recipe_file'])}" download>Download {E(rp['recipe_file'])}</a>

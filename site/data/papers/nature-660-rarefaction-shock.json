@@ -1117,7 +1117,7 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "Mean of our ten time-of-flight speeds from 0.03 to 0.12 bar: 49.02 m/s (sd 0.24 m/s). The authors' own file gives 49.39 m/s from 0.035 to 0.12 bar.",
+   "takeaway": "Mean of our ten time-of-flight speeds from 0.03 to 0.12 bar: 49.02 m/s (sd 0.24 m/s). The authors' own file gives 49.39 m/s from 0.035 to 0.12 bar. Only the mean and standard deviation are used here; the t-test against zero in this receipt means nothing for this page.",
    "time": 1796892267.532426,
    "title": "Front speed across the steep front · Fig. 4 run (Test #7)",
    "units": [
@@ -1779,7 +1779,7 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "Mean of our ten time-of-flight speeds from 0.03 to 0.12 bar: 47.95 m/s (sd 0.26 m/s). The authors' own speed file for this run gives 48.45 m/s.",
+   "takeaway": "Mean of our ten time-of-flight speeds from 0.03 to 0.12 bar: 47.95 m/s (sd 0.26 m/s). The authors' own speed file for this run gives 48.45 m/s. Only the mean and standard deviation are used here; the t-test against zero in this receipt means nothing for this page.",
    "time": 1796892271.378196,
    "title": "Front speed across the steep front · slowest run (Test #6)",
    "units": [
@@ -6780,7 +6780,7 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "47.95 / 47.7 = 1.005. The margin over 1 is smaller than the 1 % uncertainty in sensor spacing (95 % interval 0.994–1.017).",
+   "takeaway": "47.95 / 47.7 = 1.005. The margin over 1 is smaller than the uncertainty in sensor spacing, which the authors put at under 1 % in the peer-review file (95 % interval 0.994–1.017).",
    "time": 1796892274.783202,
    "title": "Slowest run · our speed ÷ upper-bound sound speed",
    "units": [
@@ -7018,7 +7018,7 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "52.72 / 49.5 = 1.065. The paper gives > 1.07; ours agrees within the 1 % spacing uncertainty.",
+   "takeaway": "52.72 / 49.5 = 1.065. The paper gives > 1.07; ours agrees within the sensor-spacing uncertainty, which the authors put at under 1 %.",
    "time": 1796892275.025127,
    "title": "Test 3 · our speed ÷ upper-bound sound speed",
    "units": [
@@ -14256,18 +14256,604 @@
    },
    "verdict": "VERIFIED",
    "version": "0.1.2"
+  },
+  "r0217": {
+   "files": {
+    "figA6a_raw_test4_pressure.csv": "b39362b913e30ef29e5a3a7f14ba913c2c622315d2c044c623d7f1068354cf0e"
+   },
+   "id": "r0217",
+   "input_files": {},
+   "inputs": {
+    "note": "Issue 04 test 4 pressure record (Ext. Data Fig. 6a raw data, block Test#4, values in bar). Slice of 4TU.ResearchData doi 10.4121/E29D584F-601A-43F3-A1C6-32FFE5770436 v2; cell text copied exactly from Sheet1 (rebuild_files.py in this folder rebuilds and checks it). figA6a_raw_test4_pressure.csv <- 'FigA6a_Gamma_Effect_on_DeltaP_raw data.xlsx' (sha256 d8676330173b99adad89f7f75ed2d64ceb5d79fd537a035886aa53c1d0c31438) cols N:Q rows 2-301, 2801-4300.",
+    "sources": {
+     "figA6a_raw_test4_pressure.csv": "examples/papers/nature-660-rarefaction-shock/nature-660-rarefaction-shock.files/figA6a_raw_test4_pressure.csv"
+    }
+   },
+   "instrument": "import",
+   "kind": "import",
+   "output_hash": "5275372da55d122627bda4e2f77de25b62cf8c5f92c84c74526e51dce20fb68d",
+   "status": "ok",
+   "takeaway": "One more CSV slice of the published pressure records: the Test#4 block of the Ext. Data Fig. 6a raw-data workbook (columns N–Q, rows 2–301 and 2801–4300), cell text copied exactly. The note names the source workbook, its SHA-256 and the rows.",
+   "time": 1796909389.625596,
+   "title": "Source import · test 4 pressure-record slice",
+   "values": {},
+   "verdict": "VERIFIED"
+  },
+  "r0218": {
+   "duration_s": 0.026,
+   "files": {
+    "extracted.csv": "825709ae4ee78911f70d8eadbc8ae02a45c8fcbc135211b5f4c698a57d62d148",
+    "summary.csv": "e4e34b61625295b19206b988c72727dad9d2a07016917dbe14596776bc0791e4"
+   },
+   "id": "r0218",
+   "input_files": {
+    "file": "b39362b913e30ef29e5a3a7f14ba913c2c622315d2c044c623d7f1068354cf0e"
+   },
+   "inputs": {
+    "aggregate": [
+     {
+      "as": "p0_1",
+      "col": "PT1 (bar)",
+      "fn": "mean"
+     },
+     {
+      "as": "p0_2",
+      "col": "PT2 (bar)",
+      "fn": "mean"
+     },
+     {
+      "as": "p0_3",
+      "col": "PT3 (bar)",
+      "fn": "mean"
+     },
+     {
+      "as": "sd_1",
+      "col": "PT1 (bar)",
+      "fn": "sd"
+     },
+     {
+      "as": "sd_2",
+      "col": "PT2 (bar)",
+      "fn": "sd"
+     },
+     {
+      "as": "sd_3",
+      "col": "PT3 (bar)",
+      "fn": "sd"
+     }
+    ],
+    "file": "@r0217/figA6a_raw_test4_pressure.csv",
+    "format": "auto",
+    "inspect_only": false,
+    "normalize_symbol_font": true,
+    "skip_rows": 0,
+    "where": [
+     {
+      "col": "row",
+      "op": "le",
+      "value": 301
+     }
+    ]
+   },
+   "instrument": "table_query",
+   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "kind": "run",
+   "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "output_hash": "09828cd3996c13462697b11b1519e8fe8e6a39e8bc0c8c76c0409c264c146d9c",
+   "refs": [
+    {
+     "input": "file",
+     "ref": "@r0217/figA6a_raw_test4_pressure.csv",
+     "run": "r0217"
+    }
+   ],
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Mean of the first 300 samples: 8.932 / 8.930 / 8.928 bar at the three sensors. Unlike the blocks labelled Test#2 and Test#3 in the same file, this one is in bar, as its header says.",
+   "time": 1796909389.683638,
+   "title": "Starting pressure · test 4, Ext. Data Fig. 6a raw data, block Test#4",
+   "units": [
+    {
+     "input": "file",
+     "ref": "@r0217/figA6a_raw_test4_pressure.csv",
+     "run": "r0217",
+     "status": "unchecked",
+     "why": "a file: the kernel does not check the units of a file's columns"
+    }
+   ],
+   "values": {
+    "aggregates": {
+     "n_rows": 300,
+     "p0_1": 8.931561123333317,
+     "p0_2": 8.930159396666664,
+     "p0_3": 8.928354860000004,
+     "sd_1": 0.001042424464412491,
+     "sd_2": 0.0010966152787352799,
+     "sd_3": 0.0010304638824869608
+    },
+    "column_count": 5,
+    "column_meta": [
+     {
+      "display_header": "row",
+      "index": 0,
+      "name": "row",
+      "raw_header": "row",
+      "sheet_col": "A"
+     },
+     {
+      "display_header": "t (s)",
+      "index": 1,
+      "name": "t (s)",
+      "raw_header": "t (s)",
+      "sheet_col": "B"
+     },
+     {
+      "display_header": "PT1 (bar)",
+      "index": 2,
+      "name": "PT1 (bar)",
+      "raw_header": "PT1 (bar)",
+      "sheet_col": "C"
+     },
+     {
+      "display_header": "PT2 (bar)",
+      "index": 3,
+      "name": "PT2 (bar)",
+      "raw_header": "PT2 (bar)",
+      "sheet_col": "D"
+     },
+     {
+      "display_header": "PT3 (bar)",
+      "index": 4,
+      "name": "PT3 (bar)",
+      "raw_header": "PT3 (bar)",
+      "sheet_col": "E"
+     }
+    ],
+    "columns": [
+     "row",
+     "t (s)",
+     "PT1 (bar)",
+     "PT2 (bar)",
+     "PT3 (bar)"
+    ],
+    "contingency_table": null,
+    "crosstab": null,
+    "font_run_alerts": [],
+    "font_run_alerts_count": 0,
+    "format": "csv",
+    "header_row": 1,
+    "headers_display": [
+     "row",
+     "t (s)",
+     "PT1 (bar)",
+     "PT2 (bar)",
+     "PT3 (bar)"
+    ],
+    "headers_raw": [
+     "row",
+     "t (s)",
+     "PT1 (bar)",
+     "PT2 (bar)",
+     "PT3 (bar)"
+    ],
+    "numeric_summary": {
+     "PT1 (bar)": {
+      "max": 8.93413699999999,
+      "mean": 8.931561123333317,
+      "median": 8.93167099999999,
+      "min": 8.929206,
+      "missing": 0,
+      "n": 300,
+      "sd": 0.001042424464412491,
+      "sum": 2679.4683369999952
+     },
+     "PT2 (bar)": {
+      "max": 8.932826,
+      "mean": 8.930159396666664,
+      "median": 8.93006399999999,
+      "min": 8.927303,
+      "missing": 0,
+      "n": 300,
+      "sd": 0.0010966152787352799,
+      "sum": 2679.047818999999
+     },
+     "PT3 (bar)": {
+      "max": 8.931848,
+      "mean": 8.928354860000004,
+      "median": 8.928259,
+      "min": 8.925183,
+      "missing": 0,
+      "n": 300,
+      "sd": 0.0010304638824869608,
+      "sum": 2678.506458000001
+     },
+     "row": {
+      "max": 301.0,
+      "mean": 151.5,
+      "median": 151.5,
+      "min": 2.0,
+      "missing": 0,
+      "n": 300,
+      "sd": 86.74675786448736,
+      "sum": 45450.0
+     },
+     "t (s)": {
+      "max": 0.00299000000000049,
+      "mean": 0.0014950000000001741,
+      "median": 0.00149500000000024,
+      "min": 0.0,
+      "missing": 0,
+      "n": 300,
+      "sd": 0.000867467578644877,
+      "sum": 0.44850000000005225
+     }
+    },
+    "preview_rows": [
+     {
+      "PT1 (bar)": 8.93117799999999,
+      "PT2 (bar)": 8.93006399999999,
+      "PT3 (bar)": 8.927746,
+      "row": 2.0,
+      "source_row": 2,
+      "t (s)": 0.0
+     },
+     {
+      "PT1 (bar)": 8.93167099999999,
+      "PT2 (bar)": 8.93098499999999,
+      "PT3 (bar)": 8.927234,
+      "row": 3.0,
+      "source_row": 3,
+      "t (s)": 1.00000000005096e-05
+     },
+     {
+      "PT1 (bar)": 8.93364399999999,
+      "PT2 (bar)": 8.931905,
+      "PT3 (bar)": 8.927746,
+      "row": 4.0,
+      "source_row": 4,
+      "t (s)": 2.0000000000131e-05
+     },
+     {
+      "PT1 (bar)": 8.932164,
+      "PT2 (bar)": 8.932366,
+      "PT3 (bar)": 8.927746,
+      "row": 5.0,
+      "source_row": 5,
+      "t (s)": 2.99999999997524e-05
+     },
+     {
+      "PT1 (bar)": 8.93167099999999,
+      "PT2 (bar)": 8.93052499999999,
+      "PT3 (bar)": 8.927746,
+      "row": 6.0,
+      "source_row": 6,
+      "t (s)": 4.0000000000262e-05
+     },
+     {
+      "PT1 (bar)": 8.932164,
+      "PT2 (bar)": 8.93006399999999,
+      "PT3 (bar)": 8.928772,
+      "row": 7.0,
+      "source_row": 7,
+      "t (s)": 4.99999999998834e-05
+     },
+     {
+      "PT1 (bar)": 8.93167099999999,
+      "PT2 (bar)": 8.93098499999999,
+      "PT3 (bar)": 8.928772,
+      "row": 8.0,
+      "source_row": 8,
+      "t (s)": 6.0000000000393e-05
+     },
+     {
+      "PT1 (bar)": 8.93117799999999,
+      "PT2 (bar)": 8.931445,
+      "PT3 (bar)": 8.927746,
+      "row": 9.0,
+      "source_row": 9,
+      "t (s)": 7.00000000000144e-05
+     },
+     {
+      "PT1 (bar)": 8.93167099999999,
+      "PT2 (bar)": 8.93098499999999,
+      "PT3 (bar)": 8.927746,
+      "row": 10.0,
+      "source_row": 10,
+      "t (s)": 8.0000000000524e-05
+     },
+     {
+      "PT1 (bar)": 8.93117799999999,
+      "PT2 (bar)": 8.932826,
+      "PT3 (bar)": 8.928772,
+      "row": 11.0,
+      "source_row": 11,
+      "t (s)": 9.00000000001455e-05
+     },
+     {
+      "PT1 (bar)": 8.92969899999999,
+      "PT2 (bar)": 8.93098499999999,
+      "PT3 (bar)": 8.928259,
+      "row": 12.0,
+      "source_row": 12,
+      "t (s)": 9.99999999997669e-05
+     },
+     {
+      "PT1 (bar)": 8.93019199999999,
+      "PT2 (bar)": 8.93006399999999,
+      "PT3 (bar)": 8.928259,
+      "row": 13.0,
+      "source_row": 13,
+      "t (s)": 0.000110000000000276
+     },
+     {
+      "PT1 (bar)": 8.92969899999999,
+      "PT2 (bar)": 8.932366,
+      "PT3 (bar)": 8.93031,
+      "row": 14.0,
+      "source_row": 14,
+      "t (s)": 0.000119999999999897
+     },
+     {
+      "PT1 (bar)": 8.93167099999999,
+      "PT2 (bar)": 8.92822299999999,
+      "PT3 (bar)": 8.929285,
+      "row": 15.0,
+      "source_row": 15,
+      "t (s)": 0.000130000000000407
+     },
+     {
+      "PT1 (bar)": 8.932658,
+      "PT2 (bar)": 8.929144,
+      "PT3 (bar)": 8.928259,
+      "row": 16.0,
+      "source_row": 16,
+      "t (s)": 0.000140000000000028
+     },
+     {
+      "PT1 (bar)": 8.930685,
+      "PT2 (bar)": 8.931445,
+      "PT3 (bar)": 8.926721,
+      "row": 17.0,
+      "source_row": 17,
+      "t (s)": 0.000150000000000538
+     },
+     {
+      "PT1 (bar)": 8.930685,
+      "PT2 (bar)": 8.93052499999999,
+      "PT3 (bar)": 8.93031,
+      "row": 18.0,
+      "source_row": 18,
+      "t (s)": 0.00016000000000016
+     },
+     {
+      "PT1 (bar)": 8.92969899999999,
+      "PT2 (bar)": 8.93006399999999,
+      "PT3 (bar)": 8.927746,
+      "row": 19.0,
+      "source_row": 19,
+      "t (s)": 0.000169999999999781
+     },
+     {
+      "PT1 (bar)": 8.932658,
+      "PT2 (bar)": 8.93052499999999,
+      "PT3 (bar)": 8.927746,
+      "row": 20.0,
+      "source_row": 20,
+      "t (s)": 0.000180000000000291
+     },
+     {
+      "PT1 (bar)": 8.92969899999999,
+      "PT2 (bar)": 8.932366,
+      "PT3 (bar)": 8.927234,
+      "row": 21.0,
+      "source_row": 21,
+      "t (s)": 0.000189999999999912
+     }
+    ],
+    "row_count_matched": 300,
+    "row_count_total": 1800,
+    "sheet": null,
+    "sheets": [],
+    "summary": "CSV (300 rows matched of 1800, 5 cols, 0 font-run alert(s))",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.0"
+  },
+  "r0221": {
+   "duration_s": 0.072,
+   "files": {
+    "contributions.csv": "6feae4d8e5fccbef68d7c7d902ad14b4d1ba15f0772bbe0232d72774675871c7",
+    "mc_histogram.csv": "e4638ae12efd2e64ff2abf933d477b0dfad5edf2931129f5d1eac5014461cd02"
+   },
+   "id": "r0221",
+   "input_files": {},
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "k*(x3-x1)/(t3-t1)",
+    "mc_samples": 100000,
+    "quantities": {
+     "k": {
+      "dist": "rectangular",
+      "u": 0.005773502691896258,
+      "value": 1.0
+     },
+     "t1": {
+      "dist": "rectangular",
+      "u": 2.8867513459481293e-06,
+      "value": 0.0292900000000004
+     },
+     "t3": {
+      "dist": "rectangular",
+      "u": 2.8867513459481293e-06,
+      "value": 0.0403099999999998
+     },
+     "x1": {
+      "u": 1e-12,
+      "value": 1.2
+     },
+     "x3": {
+      "u": 1e-12,
+      "value": 1.8
+     }
+    },
+    "seed": 1,
+    "y_unit": "m/s"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "kind": "run",
+   "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "output_hash": "510612a8bf6ec1874e956f193020de8ce2fb2160d58886c033e66fce3b56f41f",
+   "refs": [
+    {
+     "input": "quantities.t1.value",
+     "ref": "@r0219:aggregates.t_arr",
+     "run": "r0219"
+    },
+    {
+     "input": "quantities.t3.value",
+     "ref": "@r0220:aggregates.t_arr",
+     "run": "r0220"
+    }
+   ],
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "54.45 m/s (± 0.62 m/s) from the unfiltered test 4 record, at one level. The sound speed behind the authors' test 4 Mach curve is not archived, so we do not turn this into a Mach number.",
+   "time": 1796909389.987656,
+   "title": "Front speed · test 4, 0.10 bar below start",
+   "units": [
+    {
+     "from": {
+      "unit": null,
+      "unknown": "table_query's manifest declares no unit for 'aggregates.t_arr', and the name 't_arr' carries no unit"
+     },
+     "input": "quantities.t1.value",
+     "ref": "@r0219:aggregates.t_arr",
+     "run": "r0219",
+     "status": "unchecked",
+     "to": {
+      "unit": null,
+      "unknown": "uncertainty declares no unit for 'quantities.t1.value' (a field the caller chose inside input 'quantities')"
+     },
+     "why": "reading: table_query's manifest declares no unit for 'aggregates.t_arr', and the name 't_arr' carries no unit; input: uncertainty declares no unit for 'quantities.t1.value' (a field the caller chose inside input 'quantities')"
+    },
+    {
+     "from": {
+      "unit": null,
+      "unknown": "table_query's manifest declares no unit for 'aggregates.t_arr', and the name 't_arr' carries no unit"
+     },
+     "input": "quantities.t3.value",
+     "ref": "@r0220:aggregates.t_arr",
+     "run": "r0220",
+     "status": "unchecked",
+     "to": {
+      "unit": null,
+      "unknown": "uncertainty declares no unit for 'quantities.t3.value' (a field the caller chose inside input 'quantities')"
+     },
+     "why": "reading: table_query's manifest declares no unit for 'aggregates.t_arr', and the name 't_arr' carries no unit; input: uncertainty declares no unit for 'quantities.t3.value' (a field the caller chose inside input 'quantities')"
+    }
+   ],
+   "values": {
+    "U": 0.6173754172193138,
+    "contributions": {
+     "k": {
+      "dist": "rectangular",
+      "dof": null,
+      "rel_sensitivity": 1.0000000000025537,
+      "sensitivity": 54.44646098017832,
+      "share_pct": 99.58996362157481,
+      "u": 0.005773502691896258,
+      "u_y": 0.3143467890332841,
+      "value": 1.0
+     },
+     "t1": {
+      "dist": "rectangular",
+      "dof": null,
+      "rel_sensitivity": 2.6578947368397348,
+      "sensitivity": 4940.695188746821,
+      "share_pct": 0.2050181892123333,
+      "u": 2.8867513459481293e-06,
+      "u_y": 0.014262558486034332,
+      "value": 0.0292900000000004
+     },
+     "t3": {
+      "dist": "rectangular",
+      "dof": null,
+      "rel_sensitivity": -3.6578947368433763,
+      "sensitivity": -4940.695188753038,
+      "share_pct": 0.20501818921284928,
+      "u": 2.8867513459481293e-06,
+      "u_y": 0.014262558486052278,
+      "value": 0.0403099999999998
+     },
+     "x1": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -1.9999999999981475,
+      "sensitivity": -90.74410163331474,
+      "share_pct": 8.299163635073471e-18,
+      "u": 1e-12,
+      "u_y": 9.074410163331474e-11,
+      "value": 1.2
+     },
+     "x3": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 2.9999999999959157,
+      "sensitivity": 90.74410163327525,
+      "share_pct": 8.299163635066245e-18,
+      "u": 1e-12,
+      "u_y": 9.074410163327524e-11,
+      "value": 1.8
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "k*(x3-x1)/(t3-t1)",
+    "high": 55.06383639725859,
+    "k": 1.959963984540054,
+    "low": 53.82908556281996,
+    "mc_agrees": false,
+    "mc_check_delta": 0.005,
+    "mc_check_tol": 0.012973039316644877,
+    "mc_d_high": 0.09855128868117191,
+    "mc_d_low": 0.09907339432266582,
+    "mc_high": 54.96528510857742,
+    "mc_low": 53.92815895714263,
+    "mc_mean": 54.448111270713255,
+    "mc_mean_se": 0.0009948972203323288,
+    "mc_nonfinite": 0,
+    "mc_samples": 100000,
+    "mc_seed": 1.0,
+    "mc_u": 0.31461412540205413,
+    "mc_u_rel_diff": -0.001203582752073808,
+    "mc_u_se": 0.00044962098979211233,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 0.3149932458397666,
+    "u_rel": 0.005785375948590064,
+    "warnings": [
+     "Monte Carlo interval [5.392816e1, 5.496529e1] differs from the GUM y +/- z u_c = [5.382909e1, 5.506384e1] by more than 1.297e-2: the linearised budget is not validated (non-linear over the uncertainty range)"
+    ],
+    "y": 54.44646098003928,
+    "y_unit": "m/s"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
   }
  },
  "recipe_file": "nature-660-rarefaction-shock.json",
  "replay": {
   "instruments_count": 5,
   "invntr_version": "0.2.1",
-  "readings_agreed": 5528,
+  "readings_agreed": 5669,
   "recipe_file": "nature-660-rarefaction-shock.json",
   "sandbox": "macos-seatbelt",
   "selftests_passed": 53,
-  "steps_agreed": 163,
-  "steps_replayed": 163,
+  "steps_agreed": 168,
+  "steps_replayed": 168,
   "verdict": "every step ran here and every reading agrees with the recipe"
  },
  "series": {
