@@ -1,6 +1,6 @@
 {
  "name": "rf_sparam_network",
- "version": "0.1.0",
+ "version": "0.1.1",
  "summary": "Two-port RF and microwave network analysis across four modes: `convert` performs exact Kurokawa (1965) / Frickey (1994) power-wave conversions $S \\leftrightarrow Z \\leftrightarrow Y \\leftrightarrow ABCD \\leftrightarrow T$ and complex port-impedance renormalization for arbitrary unequal reference impedances $(Z_{01}, Z_{02})$ with $\\mathrm{Re}(Z_{0k}) > 0$ (noting the Marks & Williams 1995 power-wave vs. pseudo-wave distinction); `cascade` evaluates Redheffer star products ($S_A \\star S_B$) over arbitrary chains of $S$-matrices, lossy or lossless transmission lines, series impedances, shunt admittances, matched T/$\\pi$ attenuators, and ideal transformers with passivity and unitarity diagnostics ($I - S^\\dagger S$); `stability_gain` computes Rollett $K$, $|\\Delta|$, $B_1$, $B_2$, Edwards-Sinsky $\\mu$ and $\\mu'$, source/load stability circles with inside/outside stability regions, MAG vs MSG, simultaneous conjugate match $(\\Gamma_{Ms}, \\Gamma_{ML})$, transducer/operating/available power gains, constant gain circles, and noise figure circles; `match` synthesizes lumped $L$-section reactive networks, single-stub shunt/series tuners, and double-stub shunt tuners with forbidden-region refusal. Verified against Orfanidis EWA (1999-2010) worked examples, Kurokawa (1965), Frickey (1994), Marks & Williams (1995), and Pozar 4th ed.",
  "command": [
   "{dir}/bin/invntr-rf-sparam-network"
@@ -15,23 +15,12 @@
   "properties": {
    "mode": {
     "type": "string",
-    "enum": [
-     "convert",
-     "cascade",
-     "stability_gain",
-     "match"
-    ],
+    "enum": ["convert", "cascade", "stability_gain", "match"],
     "description": "Analysis mode: `convert` ($S/Z/Y/ABCD/T$ and complex-$Z_0$ renormalization), `cascade` (Redheffer star product), `stability_gain` (stability, power gains, gain/noise circles), or `match` ($L$-section, single-stub, double-stub)."
    },
    "from": {
     "type": "string",
-    "enum": [
-     "s",
-     "z",
-     "y",
-     "abcd",
-     "t"
-    ],
+    "enum": ["s", "z", "y", "abcd", "t"],
     "description": "Input two-port representation in `convert` mode."
    },
    "matrix": {
@@ -39,160 +28,68 @@
     "description": "2x2 complex network matrix for `convert` or `stability_gain` (`s11..s22`, `z11..z22`, `y11..y22`, `t11..t22`, `a..d`, or `p11..p22`; entries as real numbers, `{re, im}`, or `{mag, deg}`)."
    },
    "z0_port1": {
-    "type": [
-     "number",
-     "object"
-    ],
+    "type": ["number", "object"],
     "unit": "ohm",
-    "minimum": 1e-09,
-    "maximum": 1000000000.0,
+    "minimum": 1e-9,
+    "maximum": 1e9,
     "properties": {
-     "re": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": -1000000000.0,
-      "maximum": 1000000000.0
-     },
-     "im": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": -1000000000.0,
-      "maximum": 1000000000.0
-     },
-     "mag": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": 0.0,
-      "maximum": 1000000000.0
-     },
-     "deg": {
-      "type": "number",
-      "unit": "deg",
-      "minimum": -360.0,
-      "maximum": 360.0
-     }
+     "re": { "type": "number", "unit": "ohm", "minimum": -1e9, "maximum": 1e9 },
+     "im": { "type": "number", "unit": "ohm", "minimum": -1e9, "maximum": 1e9 },
+     "mag": { "type": "number", "unit": "ohm", "minimum": 0.0, "maximum": 1e9 },
+     "deg": { "type": "number", "unit": "deg", "minimum": -360.0, "maximum": 360.0 }
     },
     "description": "Port-1 reference impedance $Z_{01}$ with $\\mathrm{Re}(Z_{01}) > 0$ (defaults to $50\\,\\Omega$ in `convert`)."
    },
    "z0_port2": {
-    "type": [
-     "number",
-     "object"
-    ],
+    "type": ["number", "object"],
     "unit": "ohm",
-    "minimum": 1e-09,
-    "maximum": 1000000000.0,
+    "minimum": 1e-9,
+    "maximum": 1e9,
     "properties": {
-     "re": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": -1000000000.0,
-      "maximum": 1000000000.0
-     },
-     "im": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": -1000000000.0,
-      "maximum": 1000000000.0
-     },
-     "mag": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": 0.0,
-      "maximum": 1000000000.0
-     },
-     "deg": {
-      "type": "number",
-      "unit": "deg",
-      "minimum": -360.0,
-      "maximum": 360.0
-     }
+     "re": { "type": "number", "unit": "ohm", "minimum": -1e9, "maximum": 1e9 },
+     "im": { "type": "number", "unit": "ohm", "minimum": -1e9, "maximum": 1e9 },
+     "mag": { "type": "number", "unit": "ohm", "minimum": 0.0, "maximum": 1e9 },
+     "deg": { "type": "number", "unit": "deg", "minimum": -360.0, "maximum": 360.0 }
     },
     "description": "Port-2 reference impedance $Z_{02}$ with $\\mathrm{Re}(Z_{02}) > 0$ (inherits `z0_port1` when omitted)."
    },
    "target_z0_port1": {
-    "type": [
-     "number",
-     "object"
-    ],
+    "type": ["number", "object"],
     "unit": "ohm",
-    "minimum": 1e-09,
-    "maximum": 1000000000.0,
+    "minimum": 1e-9,
+    "maximum": 1e9,
     "properties": {
-     "re": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": -1000000000.0,
-      "maximum": 1000000000.0
-     },
-     "im": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": -1000000000.0,
-      "maximum": 1000000000.0
-     },
-     "mag": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": 0.0,
-      "maximum": 1000000000.0
-     },
-     "deg": {
-      "type": "number",
-      "unit": "deg",
-      "minimum": -360.0,
-      "maximum": 360.0
-     }
+     "re": { "type": "number", "unit": "ohm", "minimum": -1e9, "maximum": 1e9 },
+     "im": { "type": "number", "unit": "ohm", "minimum": -1e9, "maximum": 1e9 },
+     "mag": { "type": "number", "unit": "ohm", "minimum": 0.0, "maximum": 1e9 },
+     "deg": { "type": "number", "unit": "deg", "minimum": -360.0, "maximum": 360.0 }
     },
     "description": "Optional target port-1 reference impedance $Z'_{01}$ for Kurokawa renormalization in `convert`."
    },
    "target_z0_port2": {
-    "type": [
-     "number",
-     "object"
-    ],
+    "type": ["number", "object"],
     "unit": "ohm",
-    "minimum": 1e-09,
-    "maximum": 1000000000.0,
+    "minimum": 1e-9,
+    "maximum": 1e9,
     "properties": {
-     "re": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": -1000000000.0,
-      "maximum": 1000000000.0
-     },
-     "im": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": -1000000000.0,
-      "maximum": 1000000000.0
-     },
-     "mag": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": 0.0,
-      "maximum": 1000000000.0
-     },
-     "deg": {
-      "type": "number",
-      "unit": "deg",
-      "minimum": -360.0,
-      "maximum": 360.0
-     }
+     "re": { "type": "number", "unit": "ohm", "minimum": -1e9, "maximum": 1e9 },
+     "im": { "type": "number", "unit": "ohm", "minimum": -1e9, "maximum": 1e9 },
+     "mag": { "type": "number", "unit": "ohm", "minimum": 0.0, "maximum": 1e9 },
+     "deg": { "type": "number", "unit": "deg", "minimum": -360.0, "maximum": 360.0 }
     },
     "description": "Optional target port-2 reference impedance $Z'_{02}$ for Kurokawa renormalization in `convert`."
    },
    "z0_ohm": {
     "type": "number",
-    "minimum": 1e-09,
-    "maximum": 1000000000.0,
+    "minimum": 1e-9,
+    "maximum": 1e9,
     "unit": "ohm",
     "description": "System real reference impedance $Z_0 > 0$ for `cascade`, `stability_gain`, and `match` (defaults to $50\\,\\Omega$)."
    },
    "frequency_hz": {
     "type": "number",
     "minimum": 1.0,
-    "maximum": 1000000000000000.0,
+    "maximum": 1e15,
     "unit": "Hz",
     "description": "Operating frequency $f$ for physical transmission lines in `cascade` or concrete $L$/$C$ and physical stub lengths in `match`."
    },
@@ -223,251 +120,95 @@
     "description": "If true in `stability_gain`, refuse when the two-port is conditionally unstable and finite MAG does not exist."
    },
    "gamma_source": {
-    "type": [
-     "number",
-     "object"
-    ],
+    "type": ["number", "object"],
     "unit": "1",
     "minimum": -0.999999999,
     "maximum": 0.999999999,
     "properties": {
-     "re": {
-      "type": "number",
-      "unit": "1",
-      "minimum": -1.0,
-      "maximum": 1.0
-     },
-     "im": {
-      "type": "number",
-      "unit": "1",
-      "minimum": -1.0,
-      "maximum": 1.0
-     },
-     "mag": {
-      "type": "number",
-      "unit": "1",
-      "minimum": 0.0,
-      "maximum": 2.0
-     },
-     "deg": {
-      "type": "number",
-      "unit": "deg",
-      "minimum": -360.0,
-      "maximum": 360.0
-     }
+     "re": { "type": "number", "unit": "1", "minimum": -1.0, "maximum": 1.0 },
+     "im": { "type": "number", "unit": "1", "minimum": -1.0, "maximum": 1.0 },
+     "mag": { "type": "number", "unit": "1", "minimum": 0.0, "maximum": 2.0 },
+     "deg": { "type": "number", "unit": "deg", "minimum": -360.0, "maximum": 360.0 }
     },
     "description": "Optional passive source reflection coefficient $\\Gamma_S$ ($|\\Gamma_S| < 1$) in `stability_gain`."
    },
    "gamma_load": {
-    "type": [
-     "number",
-     "object"
-    ],
+    "type": ["number", "object"],
     "unit": "1",
     "minimum": -0.999999999,
     "maximum": 0.999999999,
     "properties": {
-     "re": {
-      "type": "number",
-      "unit": "1",
-      "minimum": -1.0,
-      "maximum": 1.0
-     },
-     "im": {
-      "type": "number",
-      "unit": "1",
-      "minimum": -1.0,
-      "maximum": 1.0
-     },
-     "mag": {
-      "type": "number",
-      "unit": "1",
-      "minimum": 0.0,
-      "maximum": 2.0
-     },
-     "deg": {
-      "type": "number",
-      "unit": "deg",
-      "minimum": -360.0,
-      "maximum": 360.0
-     }
+     "re": { "type": "number", "unit": "1", "minimum": -1.0, "maximum": 1.0 },
+     "im": { "type": "number", "unit": "1", "minimum": -1.0, "maximum": 1.0 },
+     "mag": { "type": "number", "unit": "1", "minimum": 0.0, "maximum": 2.0 },
+     "deg": { "type": "number", "unit": "deg", "minimum": -360.0, "maximum": 360.0 }
     },
     "description": "Optional passive load reflection coefficient $\\Gamma_L$ ($|\\Gamma_L| < 1$) in `stability_gain`."
    },
    "gain_circle": {
     "type": "object",
     "properties": {
-     "type": {
-      "type": "string",
-      "enum": [
-       "operating",
-       "available",
-       "unilateral_input",
-       "unilateral_output"
-      ]
-     },
-     "gain_db": {
-      "type": "number",
-      "unit": "1",
-      "minimum": -100.0,
-      "maximum": 100.0
-     }
+     "type": { "type": "string", "enum": ["operating", "available", "unilateral_input", "unilateral_output"] },
+     "gain_db": { "type": "number", "unit": "1", "minimum": -100.0, "maximum": 100.0 }
     },
     "description": "Constant power gain circle specification (`type` and target `gain_db`) in `stability_gain`."
    },
    "noise": {
     "type": "object",
     "properties": {
-     "f_min_db": {
-      "type": "number",
-      "unit": "1",
-      "minimum": 0.0,
-      "maximum": 100.0
-     },
-     "rn_ohm": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": 1e-09,
-      "maximum": 1000000000.0
-     },
-     "rn_norm": {
-      "type": "number",
-      "unit": "1",
-      "minimum": 1e-09,
-      "maximum": 1000000000.0
-     },
+     "f_min_db": { "type": "number", "unit": "1", "minimum": 0.0, "maximum": 100.0 },
+     "rn_ohm": { "type": "number", "unit": "ohm", "minimum": 1e-9, "maximum": 1e9 },
+     "rn_norm": { "type": "number", "unit": "1", "minimum": 1e-9, "maximum": 1e9 },
      "gamma_opt": {
-      "type": [
-       "number",
-       "object"
-      ],
+      "type": ["number", "object"],
       "unit": "1",
       "minimum": -0.999999999,
       "maximum": 0.999999999,
       "properties": {
-       "re": {
-        "type": "number",
-        "unit": "1",
-        "minimum": -1.0,
-        "maximum": 1.0
-       },
-       "im": {
-        "type": "number",
-        "unit": "1",
-        "minimum": -1.0,
-        "maximum": 1.0
-       },
-       "mag": {
-        "type": "number",
-        "unit": "1",
-        "minimum": 0.0,
-        "maximum": 1.0
-       },
-       "deg": {
-        "type": "number",
-        "unit": "deg",
-        "minimum": -360.0,
-        "maximum": 360.0
-       }
+       "re": { "type": "number", "unit": "1", "minimum": -1.0, "maximum": 1.0 },
+       "im": { "type": "number", "unit": "1", "minimum": -1.0, "maximum": 1.0 },
+       "mag": { "type": "number", "unit": "1", "minimum": 0.0, "maximum": 1.0 },
+       "deg": { "type": "number", "unit": "deg", "minimum": -360.0, "maximum": 360.0 }
       }
      },
-     "target_f_db": {
-      "type": "number",
-      "unit": "1",
-      "minimum": 0.0,
-      "maximum": 100.0
-     }
+     "target_f_db": { "type": "number", "unit": "1", "minimum": 0.0, "maximum": 100.0 }
     },
     "description": "Noise figure parameters (`f_min_db`, `rn_ohm` or `rn_norm`, `gamma_opt`, and optional `target_f_db` $\\ge F_{\\min}$) in `stability_gain`."
    },
    "match_type": {
     "type": "string",
-    "enum": [
-     "l_section",
-     "single_stub",
-     "double_stub"
-    ],
+    "enum": ["l_section", "single_stub", "double_stub"],
     "description": "Impedance matching topology in `match` mode."
    },
    "z_load_ohm": {
-    "type": [
-     "number",
-     "object"
-    ],
+    "type": ["number", "object"],
     "unit": "ohm",
-    "minimum": 1e-09,
-    "maximum": 1000000000.0,
+    "minimum": 1e-9,
+    "maximum": 1e9,
     "properties": {
-     "re": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": -1000000000.0,
-      "maximum": 1000000000.0
-     },
-     "im": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": -1000000000.0,
-      "maximum": 1000000000.0
-     },
-     "mag": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": 0.0,
-      "maximum": 1000000000.0
-     },
-     "deg": {
-      "type": "number",
-      "unit": "deg",
-      "minimum": -360.0,
-      "maximum": 360.0
-     }
+     "re": { "type": "number", "unit": "ohm", "minimum": -1e9, "maximum": 1e9 },
+     "im": { "type": "number", "unit": "ohm", "minimum": -1e9, "maximum": 1e9 },
+     "mag": { "type": "number", "unit": "ohm", "minimum": 0.0, "maximum": 1e9 },
+     "deg": { "type": "number", "unit": "deg", "minimum": -360.0, "maximum": 360.0 }
     },
     "description": "Complex load impedance $Z_L$ with $\\mathrm{Re}(Z_L) > 0$ in `match` mode."
    },
    "z_source_ohm": {
-    "type": [
-     "number",
-     "object"
-    ],
+    "type": ["number", "object"],
     "unit": "ohm",
-    "minimum": 1e-09,
-    "maximum": 1000000000.0,
+    "minimum": 1e-9,
+    "maximum": 1e9,
     "properties": {
-     "re": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": -1000000000.0,
-      "maximum": 1000000000.0
-     },
-     "im": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": -1000000000.0,
-      "maximum": 1000000000.0
-     },
-     "mag": {
-      "type": "number",
-      "unit": "ohm",
-      "minimum": 0.0,
-      "maximum": 1000000000.0
-     },
-     "deg": {
-      "type": "number",
-      "unit": "deg",
-      "minimum": -360.0,
-      "maximum": 360.0
-     }
+     "re": { "type": "number", "unit": "ohm", "minimum": -1e9, "maximum": 1e9 },
+     "im": { "type": "number", "unit": "ohm", "minimum": -1e9, "maximum": 1e9 },
+     "mag": { "type": "number", "unit": "ohm", "minimum": 0.0, "maximum": 1e9 },
+     "deg": { "type": "number", "unit": "deg", "minimum": -360.0, "maximum": 360.0 }
     },
     "description": "Complex source impedance $Z_S$ with $\\mathrm{Re}(Z_S) > 0$ for `l_section` matching (defaults to `z0_ohm`)."
    },
    "topology": {
     "type": "string",
-    "enum": [
-     "auto",
-     "shunt_first",
-     "series_first"
-    ],
+    "enum": ["auto", "shunt_first", "series_first"],
     "description": "Optional $L$-section topology constraint (`auto` returns all valid shunt-first and series-first solutions)."
    },
    "phase_velocity_mps": {
@@ -480,188 +221,86 @@
    "er_eff": {
     "type": "number",
     "minimum": 1.0,
-    "maximum": 1000000.0,
+    "maximum": 1e6,
     "unit": "1",
     "description": "Effective relative permittivity $\\varepsilon_{\\mathrm{eff}}$ for physical stub lengths in `match` (mutually exclusive with `phase_velocity_mps`)."
    },
    "stub_config": {
     "type": "string",
-    "enum": [
-     "shunt_short",
-     "shunt_open",
-     "series_short",
-     "series_open"
-    ],
+    "enum": ["shunt_short", "shunt_open", "series_short", "series_open"],
     "description": "Single-stub configuration in `match` mode (defaults to `shunt_short`)."
    },
    "d_sep_lambda": {
     "type": "number",
-    "minimum": 1e-06,
+    "minimum": 1e-6,
     "maximum": 10.0,
     "unit": "1",
     "description": "Fixed electrical spacing $d_{\\mathrm{sep}}/\\lambda$ between shunt stubs in `double_stub` matching."
    },
    "stub1_termination": {
     "type": "string",
-    "enum": [
-     "short",
-     "open"
-    ],
+    "enum": ["short", "open"],
     "description": "Termination of the load-side stub in `double_stub` matching (defaults to `short`)."
    },
    "stub2_termination": {
     "type": "string",
-    "enum": [
-     "short",
-     "open"
-    ],
+    "enum": ["short", "open"],
     "description": "Termination of the source-side stub in `double_stub` matching (defaults to `short`)."
    }
   },
-  "required": [
-   "mode"
-  ]
+  "required": ["mode"]
  },
  "outputs": {
-  "mode": {
-   "description": "Active analysis mode (`convert`, `cascade`, `stability_gain`, or `match`)."
-  },
-  "wave_convention": {
-   "description": "Wave definition used in `convert` (`kurokawa_1965_power_waves`)."
-  },
-  "t_convention": {
-   "description": "Transfer-matrix convention (`b1_a1_equals_T_a2_b2`, i.e., $[b_1, a_1]^T = T [a_2, b_2]^T$)."
-  },
-  "renormalized": {
-   "description": "Whether Kurokawa port-impedance renormalization was applied in `convert`."
-  },
-  "z0_ohm": {
-   "unit": "ohm",
-   "description": "System real reference impedance $Z_0$."
-  },
+  "mode": { "description": "Active analysis mode (`convert`, `cascade`, `stability_gain`, or `match`)." },
+  "wave_convention": { "description": "Wave definition used in `convert` (`kurokawa_1965_power_waves`)." },
+  "t_convention": { "description": "Transfer-matrix convention (`b1_a1_equals_T_a2_b2`, i.e., $[b_1, a_1]^T = T [a_2, b_2]^T$)." },
+  "renormalized": { "description": "Whether Kurokawa port-impedance renormalization was applied in `convert`." },
+  "z0_ohm": { "unit": "ohm", "description": "System real reference impedance $Z_0$." },
   "z0_port1_ohm": {
-   "units": {
-    "re": "ohm",
-    "im": "ohm",
-    "mag": "ohm",
-    "deg": "deg"
-   },
+   "units": { "re": "ohm", "im": "ohm", "mag": "ohm", "deg": "deg" },
    "description": "Output port-1 reference impedance $Z_{01}$."
   },
   "z0_port2_ohm": {
-   "units": {
-    "re": "ohm",
-    "im": "ohm",
-    "mag": "ohm",
-    "deg": "deg"
-   },
+   "units": { "re": "ohm", "im": "ohm", "mag": "ohm", "deg": "deg" },
    "description": "Output port-2 reference impedance $Z_{02}$."
   },
   "s_matrix": {
-   "units": {
-    "*.re": "1",
-    "*.im": "1",
-    "*.mag": "1",
-    "*.deg": "deg"
-   },
+   "units": { "*.re": "1", "*.im": "1", "*.mag": "1", "*.deg": "deg" },
    "description": "Two-port Kurokawa power-wave scattering matrix $S$."
   },
   "z_matrix_ohm": {
-   "units": {
-    "*.re": "ohm",
-    "*.im": "ohm",
-    "*.mag": "ohm",
-    "*.deg": "deg"
-   },
+   "units": { "*.re": "ohm", "*.im": "ohm", "*.mag": "ohm", "*.deg": "deg" },
    "description": "Two-port impedance matrix $Z$ (null when $I - S$ is singular)."
   },
   "y_matrix_per_ohm": {
-   "units": {
-    "*.re": "1/ohm",
-    "*.im": "1/ohm",
-    "*.mag": "1/ohm",
-    "*.deg": "deg"
-   },
+   "units": { "*.re": "1/ohm", "*.im": "1/ohm", "*.mag": "1/ohm", "*.deg": "deg" },
    "description": "Two-port admittance matrix $Y$ (null when $I + S$ is singular)."
   },
   "abcd_matrix": {
    "units": {
-    "a.re": "1",
-    "a.im": "1",
-    "a.mag": "1",
-    "a.deg": "deg",
-    "b.re": "ohm",
-    "b.im": "ohm",
-    "b.mag": "ohm",
-    "b.deg": "deg",
-    "c.re": "1/ohm",
-    "c.im": "1/ohm",
-    "c.mag": "1/ohm",
-    "c.deg": "deg",
-    "d.re": "1",
-    "d.im": "1",
-    "d.mag": "1",
-    "d.deg": "deg"
+    "a.re": "1", "a.im": "1", "a.mag": "1", "a.deg": "deg",
+    "b.re": "ohm", "b.im": "ohm", "b.mag": "ohm", "b.deg": "deg",
+    "c.re": "1/ohm", "c.im": "1/ohm", "c.mag": "1/ohm", "c.deg": "deg",
+    "d.re": "1", "d.im": "1", "d.mag": "1", "d.deg": "deg"
    },
    "description": "Two-port chain matrix $ABCD$ (null when $S_{21} = 0$)."
   },
   "t_matrix": {
-   "units": {
-    "*.re": "1",
-    "*.im": "1",
-    "*.mag": "1",
-    "*.deg": "deg"
-   },
+   "units": { "*.re": "1", "*.im": "1", "*.mag": "1", "*.deg": "deg" },
    "description": "Two-port scattering transfer matrix $T$ (null when $S_{21} = 0$)."
   },
-  "s11_mag": {
-   "unit": "1",
-   "description": "Input reflection magnitude $|S_{11}|$."
-  },
-  "s11_deg": {
-   "unit": "deg",
-   "description": "Input reflection phase $\\angle S_{11}$."
-  },
-  "s21_mag": {
-   "unit": "1",
-   "description": "Forward transmission magnitude $|S_{21}|$."
-  },
-  "s21_deg": {
-   "unit": "deg",
-   "description": "Forward transmission phase $\\angle S_{21}$."
-  },
-  "s12_mag": {
-   "unit": "1",
-   "description": "Reverse transmission magnitude $|S_{12}|$."
-  },
-  "s12_deg": {
-   "unit": "deg",
-   "description": "Reverse transmission phase $\\angle S_{12}$."
-  },
-  "s22_mag": {
-   "unit": "1",
-   "description": "Output reflection magnitude $|S_{22}|$."
-  },
-  "s22_deg": {
-   "unit": "deg",
-   "description": "Output reflection phase $\\angle S_{22}$."
-  },
-  "return_loss_in_db": {
-   "unit": "1",
-   "description": "Input return loss $-20\\log_{10}|S_{11}|$ in dB (null when $S_{11} = 0$)."
-  },
-  "return_loss_out_db": {
-   "unit": "1",
-   "description": "Output return loss $-20\\log_{10}|S_{22}|$ in dB (null when $S_{22} = 0$)."
-  },
-  "insertion_loss_db": {
-   "unit": "1",
-   "description": "Forward insertion loss $-20\\log_{10}|S_{21}|$ in dB (null when $S_{21} = 0$)."
-  },
-  "block_count": {
-   "unit": "1",
-   "description": "Number of cascaded two-port blocks in `cascade`."
-  },
+  "s11_mag": { "unit": "1", "description": "Input reflection magnitude $|S_{11}|$." },
+  "s11_deg": { "unit": "deg", "description": "Input reflection phase $\\angle S_{11}$." },
+  "s21_mag": { "unit": "1", "description": "Forward transmission magnitude $|S_{21}|$." },
+  "s21_deg": { "unit": "deg", "description": "Forward transmission phase $\\angle S_{21}$." },
+  "s12_mag": { "unit": "1", "description": "Reverse transmission magnitude $|S_{12}|$." },
+  "s12_deg": { "unit": "deg", "description": "Reverse transmission phase $\\angle S_{12}$." },
+  "s22_mag": { "unit": "1", "description": "Output reflection magnitude $|S_{22}|$." },
+  "s22_deg": { "unit": "deg", "description": "Output reflection phase $\\angle S_{22}$." },
+  "return_loss_in_db": { "unit": "1", "description": "Input return loss $-20\\log_{10}|S_{11}|$ in dB (null when $S_{11} = 0$)." },
+  "return_loss_out_db": { "unit": "1", "description": "Output return loss $-20\\log_{10}|S_{22}|$ in dB (null when $S_{22} = 0$)." },
+  "insertion_loss_db": { "unit": "1", "description": "Forward insertion loss $-20\\log_{10}|S_{21}|$ in dB (null when $S_{21} = 0$)." },
+  "block_count": { "unit": "1", "description": "Number of cascaded two-port blocks in `cascade`." },
   "blocks_summary": {
    "units": {
     "*.index": "1",
@@ -687,276 +326,95 @@
    },
    "description": "Per-block parameter summary for each cascaded two-port element in `cascade`."
   },
-  "is_passive": {
-   "description": "True when $\\lambda_{\\min}(I - S^\\dagger S) \\ge -10^{-11}$."
-  },
-  "is_lossless": {
-   "description": "True when $\\|I - S^\\dagger S\\|_F \\le 10^{-10}$."
-  },
-  "is_reciprocal": {
-   "description": "True when $|S_{12} - S_{21}| \\le 10^{-11}$."
-  },
-  "unitarity_error": {
-   "unit": "1",
-   "description": "Frobenius norm $\\|I - S^\\dagger S\\|_F$."
-  },
-  "passivity_min_eig": {
-   "unit": "1",
-   "description": "Minimum eigenvalue of Hermitian matrix $I - S^\\dagger S$."
-  },
-  "passivity_max_eig": {
-   "unit": "1",
-   "description": "Maximum eigenvalue of Hermitian matrix $I - S^\\dagger S$."
-  },
-  "rollett_k": {
-   "unit": "1",
-   "description": "Rollett stability factor $K = (1 - |S_{11}|^2 - |S_{22}|^2 + |\\Delta|^2)/(2|S_{12} S_{21}|)$ (null if $S_{12} S_{21} = 0$)."
-  },
-  "delta": {
-   "units": {
-    "re": "1",
-    "im": "1",
-    "mag": "1",
-    "deg": "deg"
-   },
-   "description": "Determinant $\\Delta = S_{11} S_{22} - S_{12} S_{21}$."
-  },
-  "delta_mag": {
-   "unit": "1",
-   "description": "Magnitude $|\\Delta|$."
-  },
-  "b1": {
-   "unit": "1",
-   "description": "Auxiliary stability factor $B_1 = 1 + |S_{11}|^2 - |S_{22}|^2 - |\\Delta|^2$."
-  },
-  "b2": {
-   "unit": "1",
-   "description": "Auxiliary stability factor $B_2 = 1 + |S_{22}|^2 - |S_{11}|^2 - |\\Delta|^2$."
-  },
-  "mu": {
-   "unit": "1",
-   "description": "Edwards-Sinsky load-plane stability measure $\\mu$ ($\\mu > 1$ is necessary and sufficient for unconditional stability)."
-  },
-  "mu_prime": {
-   "unit": "1",
-   "description": "Edwards-Sinsky source-plane stability measure $\\mu'$."
-  },
-  "unconditionally_stable": {
-   "description": "True iff passive terminations at both ports always yield $|\\Gamma_{\\mathrm{in}}| < 1$ and $|\\Gamma_{\\mathrm{out}}| < 1$."
-  },
-  "is_unilateral": {
-   "description": "True when $|S_{12} S_{21}| < 10^{-14}$ (negligible reverse feedback) in `stability_gain`."
-  },
-  "mag_linear": {
-   "unit": "1",
-   "description": "Maximum Available Gain (linear power ratio; null when conditionally unstable)."
-  },
-  "mag_db": {
-   "unit": "1",
-   "description": "Maximum Available Gain in dB (null when conditionally unstable)."
-  },
-  "msg_linear": {
-   "unit": "1",
-   "description": "Maximum Stable Gain $|S_{21}/S_{12}|$ (linear power ratio)."
-  },
-  "msg_db": {
-   "unit": "1",
-   "description": "Maximum Stable Gain in dB."
-  },
-  "unilateral_max_gain_linear": {
-   "unit": "1",
-   "description": "Maximum unilateral transducer gain $G_{Tu,\\max}$ (linear power ratio)."
-  },
-  "unilateral_max_gain_db": {
-   "unit": "1",
-   "description": "Maximum unilateral transducer gain $G_{Tu,\\max}$ in dB."
-  },
-  "unilateral_figure_of_merit": {
-   "unit": "1",
-   "description": "Unilateral figure of merit $U$."
-  },
+  "is_passive": { "description": "True when $\\lambda_{\\min}(I - S^\\dagger S) \\ge -10^{-11}$." },
+  "is_lossless": { "description": "True when $\\|I - S^\\dagger S\\|_F \\le 10^{-10}$." },
+  "is_reciprocal": { "description": "True when $|S_{12} - S_{21}| \\le 10^{-11}$." },
+  "unitarity_error": { "unit": "1", "description": "Frobenius norm $\\|I - S^\\dagger S\\|_F$." },
+  "passivity_min_eig": { "unit": "1", "description": "Minimum eigenvalue of Hermitian matrix $I - S^\\dagger S$." },
+  "passivity_max_eig": { "unit": "1", "description": "Maximum eigenvalue of Hermitian matrix $I - S^\\dagger S$." },
+  "rollett_k": { "unit": "1", "description": "Rollett stability factor $K = (1 - |S_{11}|^2 - |S_{22}|^2 + |\\Delta|^2)/(2|S_{12} S_{21}|)$ (null if $S_{12} S_{21} = 0$)." },
+  "delta": { "units": { "re": "1", "im": "1", "mag": "1", "deg": "deg" }, "description": "Determinant $\\Delta = S_{11} S_{22} - S_{12} S_{21}$." },
+  "delta_mag": { "unit": "1", "description": "Magnitude $|\\Delta|$." },
+  "b1": { "unit": "1", "description": "Auxiliary stability factor $B_1 = 1 + |S_{11}|^2 - |S_{22}|^2 - |\\Delta|^2$." },
+  "b2": { "unit": "1", "description": "Auxiliary stability factor $B_2 = 1 + |S_{22}|^2 - |S_{11}|^2 - |\\Delta|^2$." },
+  "mu": { "unit": "1", "description": "Edwards-Sinsky load-plane stability measure $\\mu$ ($\\mu > 1$ is necessary and sufficient for unconditional stability)." },
+  "mu_prime": { "unit": "1", "description": "Edwards-Sinsky source-plane stability measure $\\mu'$." },
+  "unconditionally_stable": { "description": "True iff passive terminations at both ports always yield $|\\Gamma_{\\mathrm{in}}| < 1$ and $|\\Gamma_{\\mathrm{out}}| < 1$." },
+  "is_unilateral": { "description": "True when $|S_{12} S_{21}| < 10^{-14}$ (negligible reverse feedback) in `stability_gain`." },
+  "mag_linear": { "unit": "1", "description": "Maximum Available Gain (linear power ratio; null when conditionally unstable)." },
+  "mag_db": { "unit": "1", "description": "Maximum Available Gain in dB (null when conditionally unstable)." },
+  "msg_linear": { "unit": "1", "description": "Maximum Stable Gain $|S_{21}/S_{12}|$ (linear power ratio)." },
+  "msg_db": { "unit": "1", "description": "Maximum Stable Gain in dB." },
+  "unilateral_max_gain_linear": { "unit": "1", "description": "Maximum unilateral transducer gain $G_{Tu,\\max}$ (linear power ratio)." },
+  "unilateral_max_gain_db": { "unit": "1", "description": "Maximum unilateral transducer gain $G_{Tu,\\max}$ in dB." },
+  "unilateral_figure_of_merit": { "unit": "1", "description": "Unilateral figure of merit $U$." },
   "source_stability_circle": {
-   "units": {
-    "center.re": "1",
-    "center.im": "1",
-    "center.mag": "1",
-    "center.deg": "deg",
-    "radius": "1",
-    "d_parameter": "1"
-   },
+   "units": { "center.re": "1", "center.im": "1", "center.mag": "1", "center.deg": "deg", "radius": "1", "d_parameter": "1" },
    "description": "Source-plane stability circle (`center`, `radius`, `d_parameter`, `degenerate`, and `stable_region`)."
   },
   "load_stability_circle": {
-   "units": {
-    "center.re": "1",
-    "center.im": "1",
-    "center.mag": "1",
-    "center.deg": "deg",
-    "radius": "1",
-    "d_parameter": "1"
-   },
+   "units": { "center.re": "1", "center.im": "1", "center.mag": "1", "center.deg": "deg", "radius": "1", "d_parameter": "1" },
    "description": "Load-plane stability circle (`center`, `radius`, `d_parameter`, `degenerate`, and `stable_region`)."
   },
   "gamma_match_source": {
-   "units": {
-    "re": "1",
-    "im": "1",
-    "mag": "1",
-    "deg": "deg"
-   },
+   "units": { "re": "1", "im": "1", "mag": "1", "deg": "deg" },
    "description": "Simultaneous conjugate match source reflection $\\Gamma_{Ms}$ (null when conditionally unstable)."
   },
   "gamma_match_load": {
-   "units": {
-    "re": "1",
-    "im": "1",
-    "mag": "1",
-    "deg": "deg"
-   },
+   "units": { "re": "1", "im": "1", "mag": "1", "deg": "deg" },
    "description": "Simultaneous conjugate match load reflection $\\Gamma_{ML}$ (null when conditionally unstable)."
   },
   "terminations": {
    "units": {
-    "gamma_source.re": "1",
-    "gamma_source.im": "1",
-    "gamma_source.mag": "1",
-    "gamma_source.deg": "deg",
-    "gamma_load.re": "1",
-    "gamma_load.im": "1",
-    "gamma_load.mag": "1",
-    "gamma_load.deg": "deg",
-    "gamma_in.re": "1",
-    "gamma_in.im": "1",
-    "gamma_in.mag": "1",
-    "gamma_in.deg": "deg",
-    "gamma_out.re": "1",
-    "gamma_out.im": "1",
-    "gamma_out.mag": "1",
-    "gamma_out.deg": "deg",
-    "gt_linear": "1",
-    "gt_db": "1",
-    "gp_linear": "1",
-    "gp_db": "1",
-    "ga_linear": "1",
-    "ga_db": "1"
+    "gamma_source.re": "1", "gamma_source.im": "1", "gamma_source.mag": "1", "gamma_source.deg": "deg",
+    "gamma_load.re": "1", "gamma_load.im": "1", "gamma_load.mag": "1", "gamma_load.deg": "deg",
+    "gamma_in.re": "1", "gamma_in.im": "1", "gamma_in.mag": "1", "gamma_in.deg": "deg",
+    "gamma_out.re": "1", "gamma_out.im": "1", "gamma_out.mag": "1", "gamma_out.deg": "deg",
+    "gt_linear": "1", "gt_db": "1", "gp_linear": "1", "gp_db": "1", "ga_linear": "1", "ga_db": "1"
    },
    "description": "Terminated reflection coefficients ($\\Gamma_{\\mathrm{in}}$, $\\Gamma_{\\mathrm{out}}$), stability flags, and power gains ($G_T$, $G_P$, $G_A$) when `gamma_source` or `gamma_load` is supplied (null otherwise)."
   },
-  "gt_db": {
-   "unit": "1",
-   "description": "Transducer power gain $G_T$ in dB when both $\\Gamma_S$ and $\\Gamma_L$ are supplied."
-  },
-  "gp_db": {
-   "unit": "1",
-   "description": "Operating power gain $G_P$ in dB when $\\Gamma_L$ is supplied."
-  },
-  "ga_db": {
-   "unit": "1",
-   "description": "Available power gain $G_A$ in dB when $\\Gamma_S$ is supplied."
-  },
+  "gt_db": { "unit": "1", "description": "Transducer power gain $G_T$ in dB when both $\\Gamma_S$ and $\\Gamma_L$ are supplied." },
+  "gp_db": { "unit": "1", "description": "Operating power gain $G_P$ in dB when $\\Gamma_L$ is supplied." },
+  "ga_db": { "unit": "1", "description": "Available power gain $G_A$ in dB when $\\Gamma_S$ is supplied." },
   "gain_circle": {
    "units": {
-    "gain_db": "1",
-    "gain_linear": "1",
-    "normalized_gain": "1",
-    "max_unilateral_stage_gain_db": "1",
-    "center.re": "1",
-    "center.im": "1",
-    "center.mag": "1",
-    "center.deg": "deg",
-    "radius": "1",
-    "closest_to_origin.re": "1",
-    "closest_to_origin.im": "1",
-    "closest_to_origin.mag": "1",
-    "closest_to_origin.deg": "deg",
-    "paired_conjugate_match.re": "1",
-    "paired_conjugate_match.im": "1",
-    "paired_conjugate_match.mag": "1",
-    "paired_conjugate_match.deg": "deg"
+    "gain_db": "1", "gain_linear": "1", "normalized_gain": "1", "max_unilateral_stage_gain_db": "1",
+    "center.re": "1", "center.im": "1", "center.mag": "1", "center.deg": "deg", "radius": "1",
+    "closest_to_origin.re": "1", "closest_to_origin.im": "1", "closest_to_origin.mag": "1", "closest_to_origin.deg": "deg",
+    "paired_conjugate_match.re": "1", "paired_conjugate_match.im": "1", "paired_conjugate_match.mag": "1", "paired_conjugate_match.deg": "deg"
    },
    "description": "Constant operating, available, or unilateral power gain circle."
   },
   "noise": {
    "units": {
-    "f_min_db": "1",
-    "f_min_linear": "1",
-    "rn_ohm": "ohm",
-    "rn_norm": "1",
-    "gamma_opt.re": "1",
-    "gamma_opt.im": "1",
-    "gamma_opt.mag": "1",
-    "gamma_opt.deg": "deg",
-    "at_gamma_source.f_db": "1",
-    "at_gamma_source.f_linear": "1",
-    "circle.target_f_db": "1",
-    "circle.target_f_linear": "1",
-    "circle.noise_circle_n": "1",
-    "circle.center.re": "1",
-    "circle.center.im": "1",
-    "circle.center.mag": "1",
-    "circle.center.deg": "deg",
-    "circle.radius": "1"
+    "f_min_db": "1", "f_min_linear": "1", "rn_ohm": "ohm", "rn_norm": "1",
+    "gamma_opt.re": "1", "gamma_opt.im": "1", "gamma_opt.mag": "1", "gamma_opt.deg": "deg",
+    "at_gamma_source.f_db": "1", "at_gamma_source.f_linear": "1",
+    "circle.target_f_db": "1", "circle.target_f_linear": "1", "circle.noise_circle_n": "1",
+    "circle.center.re": "1", "circle.center.im": "1", "circle.center.mag": "1", "circle.center.deg": "deg", "circle.radius": "1"
    },
    "description": "Noise figure evaluation at $\\Gamma_S$ and constant noise figure circle."
   },
-  "match_type": {
-   "description": "Matching topology (`l_section`, `single_stub`, or `double_stub`)."
-  },
-  "stub_config": {
-   "description": "Single-stub configuration (`shunt_short`, `shunt_open`, `series_short`, or `series_open`) in `single_stub` matching."
-  },
+  "match_type": { "description": "Matching topology (`l_section`, `single_stub`, or `double_stub`)." },
+  "stub_config": { "description": "Single-stub configuration (`shunt_short`, `shunt_open`, `series_short`, or `series_open`) in `single_stub` matching." },
   "z_source_ohm": {
-   "units": {
-    "re": "ohm",
-    "im": "ohm",
-    "mag": "ohm",
-    "deg": "deg"
-   },
+   "units": { "re": "ohm", "im": "ohm", "mag": "ohm", "deg": "deg" },
    "description": "Complex source impedance $Z_S$ in `l_section` matching."
   },
   "z_load_ohm": {
-   "units": {
-    "re": "ohm",
-    "im": "ohm",
-    "mag": "ohm",
-    "deg": "deg"
-   },
+   "units": { "re": "ohm", "im": "ohm", "mag": "ohm", "deg": "deg" },
    "description": "Complex load impedance $Z_L$ in `match` mode."
   },
-  "frequency_hz": {
-   "unit": "Hz",
-   "description": "Operating frequency $f$ when supplied in `match`."
-  },
-  "wavelength_m": {
-   "unit": "m",
-   "description": "Guided wavelength $\\lambda = v_p / f$ when `frequency_hz` is supplied in stub matching."
-  },
-  "d_sep_lambda": {
-   "unit": "1",
-   "description": "Electrical spacing $d_{\\mathrm{sep}}/\\lambda$ between stubs in `double_stub` matching."
-  },
-  "g_load_norm": {
-   "unit": "1",
-   "description": "Normalized load conductance $g_L = \\mathrm{Re}(Z_0 / Z_L)$ in `double_stub` matching."
-  },
-  "b_load_norm": {
-   "unit": "1",
-   "description": "Normalized load susceptance $b_L = \\mathrm{Im}(Z_0 / Z_L)$ in `double_stub` matching."
-  },
-  "g_max_norm": {
-   "unit": "1",
-   "description": "Double-stub forbidden-region conductance limit $g_{\\max} = 1 / \\sin^2(2\\pi d_{\\mathrm{sep}}/\\lambda)$."
-  },
-  "stub1_termination": {
-   "description": "Termination of the load-side stub (`short` or `open`) in `double_stub` matching."
-  },
-  "stub2_termination": {
-   "description": "Termination of the source-side stub (`short` or `open`) in `double_stub` matching."
-  },
-  "solution_count": {
-   "unit": "1",
-   "description": "Number of matching solutions synthesized."
-  },
+  "frequency_hz": { "unit": "Hz", "description": "Operating frequency $f$ when supplied in `match`." },
+  "wavelength_m": { "unit": "m", "description": "Guided wavelength $\\lambda = v_p / f$ when `frequency_hz` is supplied in stub matching." },
+  "d_sep_lambda": { "unit": "1", "description": "Electrical spacing $d_{\\mathrm{sep}}/\\lambda$ between stubs in `double_stub` matching." },
+  "g_load_norm": { "unit": "1", "description": "Normalized load conductance $g_L = \\mathrm{Re}(Z_0 / Z_L)$ in `double_stub` matching." },
+  "b_load_norm": { "unit": "1", "description": "Normalized load susceptance $b_L = \\mathrm{Im}(Z_0 / Z_L)$ in `double_stub` matching." },
+  "g_max_norm": { "unit": "1", "description": "Double-stub forbidden-region conductance limit $g_{\\max} = 1 / \\sin^2(2\\pi d_{\\mathrm{sep}}/\\lambda)$." },
+  "stub1_termination": { "description": "Termination of the load-side stub (`short` or `open`) in `double_stub` matching." },
+  "stub2_termination": { "description": "Termination of the source-side stub (`short` or `open`) in `double_stub` matching." },
+  "solution_count": { "unit": "1", "description": "Number of matching solutions synthesized." },
   "solutions": {
    "units": {
     "*.loaded_q": "1",
@@ -1034,36 +492,15 @@
     "from": "z",
     "z0_port1": 50.0,
     "z0_port2": 75.0,
-    "matrix": {
-     "z11": 75.0,
-     "z12": 25.0,
-     "z21": 25.0,
-     "z22": 100.0
-    }
+    "matrix": { "z11": 75.0, "z12": 25.0, "z21": 25.0, "z22": 100.0 }
    },
    "expect": {
-    "s11_mag": {
-     "value": 0.17647058823529413,
-     "abs_tol": 1e-12
-    },
-    "s22_mag": {
-     "value": 0.11764705882352941,
-     "abs_tol": 1e-12
-    },
-    "s21_mag": {
-     "value": 0.14408763192842225,
-     "abs_tol": 1e-12
-    },
-    "s12_mag": {
-     "value": 0.14408763192842225,
-     "abs_tol": 1e-12
-    },
-    "is_reciprocal": {
-     "equals": true
-    },
-    "is_passive": {
-     "equals": true
-    }
+    "s11_mag": { "value": 0.17647058823529413, "abs_tol": 1e-12 },
+    "s22_mag": { "value": 0.11764705882352941, "abs_tol": 1e-12 },
+    "s21_mag": { "value": 0.14408763192842225, "abs_tol": 1e-12 },
+    "s12_mag": { "value": 0.14408763192842225, "abs_tol": 1e-12 },
+    "is_reciprocal": { "equals": true },
+    "is_passive": { "equals": true }
    }
   },
   {
@@ -1071,43 +508,20 @@
    "inputs": {
     "mode": "convert",
     "from": "z",
-    "z0_port1": {
-     "re": 50.0,
-     "im": 20.0
-    },
-    "z0_port2": {
-     "re": 75.0,
-     "im": -15.0
-    },
+    "z0_port1": { "re": 50.0, "im": 20.0 },
+    "z0_port2": { "re": 75.0, "im": -15.0 },
     "matrix": {
-     "z11": {
-      "re": 50.0,
-      "im": -20.0
-     },
+     "z11": { "re": 50.0, "im": -20.0 },
      "z12": 0.0,
      "z21": 0.0,
-     "z22": {
-      "re": 75.0,
-      "im": 15.0
-     }
+     "z22": { "re": 75.0, "im": 15.0 }
     }
    },
    "expect": {
-    "s11_mag": {
-     "value": 0.0,
-     "abs_tol": 1e-12
-    },
-    "s22_mag": {
-     "value": 0.0,
-     "abs_tol": 1e-12
-    },
-    "s21_mag": {
-     "value": 0.0,
-     "abs_tol": 1e-12
-    },
-    "is_passive": {
-     "equals": true
-    }
+    "s11_mag": { "value": 0.0, "abs_tol": 1e-12 },
+    "s22_mag": { "value": 0.0, "abs_tol": 1e-12 },
+    "s21_mag": { "value": 0.0, "abs_tol": 1e-12 },
+    "is_passive": { "equals": true }
    }
   },
   {
@@ -1119,33 +533,14 @@
     "z0_port2": 50.0,
     "target_z0_port1": 50.0,
     "target_z0_port2": 75.0,
-    "matrix": {
-     "s11": 0.0,
-     "s12": 1.0,
-     "s21": 1.0,
-     "s22": 0.0
-    }
+    "matrix": { "s11": 0.0, "s12": 1.0, "s21": 1.0, "s22": 0.0 }
    },
    "expect": {
-    "s_matrix.s11.re": {
-     "value": 0.2,
-     "abs_tol": 1e-12
-    },
-    "s_matrix.s22.re": {
-     "value": -0.2,
-     "abs_tol": 1e-12
-    },
-    "s21_mag": {
-     "value": 0.9797958971132712,
-     "abs_tol": 1e-12
-    },
-    "unitarity_error": {
-     "min": 0.0,
-     "max": 1e-12
-    },
-    "is_lossless": {
-     "equals": true
-    }
+    "s_matrix.s11.re": { "value": 0.2, "abs_tol": 1e-12 },
+    "s_matrix.s22.re": { "value": -0.2, "abs_tol": 1e-12 },
+    "s21_mag": { "value": 0.9797958971132712, "abs_tol": 1e-12 },
+    "unitarity_error": { "min": 0.0, "max": 1e-12 },
+    "is_lossless": { "equals": true }
    }
   },
   {
@@ -1154,38 +549,16 @@
     "mode": "cascade",
     "z0_ohm": 50.0,
     "blocks": [
-     {
-      "type": "tline",
-      "zc_ohm": 70.71067811865476,
-      "theta_deg": 90.0
-     },
-     {
-      "type": "tline",
-      "zc_ohm": 70.71067811865476,
-      "theta_deg": 90.0
-     }
+     { "type": "tline", "zc_ohm": 70.71067811865476, "theta_deg": 90.0 },
+     { "type": "tline", "zc_ohm": 70.71067811865476, "theta_deg": 90.0 }
     ]
    },
    "expect": {
-    "s11_mag": {
-     "value": 0.0,
-     "abs_tol": 1e-12
-    },
-    "s_matrix.s21.re": {
-     "value": -1.0,
-     "abs_tol": 1e-12
-    },
-    "s21_mag": {
-     "value": 1.0,
-     "abs_tol": 1e-12
-    },
-    "unitarity_error": {
-     "min": 0.0,
-     "max": 1e-12
-    },
-    "is_lossless": {
-     "equals": true
-    }
+    "s11_mag": { "value": 0.0, "abs_tol": 1e-12 },
+    "s_matrix.s21.re": { "value": -1.0, "abs_tol": 1e-12 },
+    "s21_mag": { "value": 1.0, "abs_tol": 1e-12 },
+    "unitarity_error": { "min": 0.0, "max": 1e-12 },
+    "is_lossless": { "equals": true }
    }
   },
   {
@@ -1194,39 +567,17 @@
     "mode": "cascade",
     "z0_ohm": 50.0,
     "blocks": [
-     {
-      "type": "attenuator_t",
-      "attenuation_db": 6.0
-     },
-     {
-      "type": "attenuator_pi",
-      "attenuation_db": 10.0
-     }
+     { "type": "attenuator_t", "attenuation_db": 6.0 },
+     { "type": "attenuator_pi", "attenuation_db": 10.0 }
     ]
    },
    "expect": {
-    "s11_mag": {
-     "value": 0.0,
-     "abs_tol": 1e-12
-    },
-    "s22_mag": {
-     "value": 0.0,
-     "abs_tol": 1e-12
-    },
-    "insertion_loss_db": {
-     "value": 16.0,
-     "abs_tol": 1e-11
-    },
-    "s21_mag": {
-     "value": 0.15848931924611134,
-     "abs_tol": 1e-12
-    },
-    "is_passive": {
-     "equals": true
-    },
-    "is_lossless": {
-     "equals": false
-    }
+    "s11_mag": { "value": 0.0, "abs_tol": 1e-12 },
+    "s22_mag": { "value": 0.0, "abs_tol": 1e-12 },
+    "insertion_loss_db": { "value": 16.0, "abs_tol": 1e-11 },
+    "s21_mag": { "value": 0.15848931924611134, "abs_tol": 1e-12 },
+    "is_passive": { "equals": true },
+    "is_lossless": { "equals": false }
    }
   },
   {
@@ -1234,56 +585,21 @@
    "inputs": {
     "mode": "stability_gain",
     "matrix": {
-     "s11": {
-      "mag": 0.48,
-      "deg": -149.0
-     },
-     "s21": {
-      "mag": 5.189,
-      "deg": 89.0
-     },
-     "s12": {
-      "mag": 0.073,
-      "deg": 43.0
-     },
-     "s22": {
-      "mag": 0.49,
-      "deg": -39.0
-     }
+     "s11": { "mag": 0.48, "deg": -149.0 },
+     "s21": { "mag": 5.189, "deg": 89.0 },
+     "s12": { "mag": 0.073, "deg": 43.0 },
+     "s22": { "mag": 0.49, "deg": -39.0 }
     }
    },
    "expect": {
-    "unconditionally_stable": {
-     "equals": false
-    },
-    "rollett_k": {
-     "value": 0.781,
-     "abs_tol": 0.002
-    },
-    "mu": {
-     "value": 0.847,
-     "abs_tol": 0.002
-    },
-    "delta_mag": {
-     "value": 0.25,
-     "abs_tol": 0.002
-    },
-    "b1": {
-     "value": 0.928,
-     "abs_tol": 0.002
-    },
-    "b2": {
-     "value": 0.947,
-     "abs_tol": 0.002
-    },
-    "load_stability_circle.center.mag": {
-     "value": 2.978,
-     "abs_tol": 0.003
-    },
-    "load_stability_circle.radius": {
-     "value": 2.131,
-     "abs_tol": 0.003
-    }
+    "unconditionally_stable": { "equals": false },
+    "rollett_k": { "value": 0.781, "abs_tol": 2e-3 },
+    "mu": { "value": 0.847, "abs_tol": 2e-3 },
+    "delta_mag": { "value": 0.250, "abs_tol": 2e-3 },
+    "b1": { "value": 0.928, "abs_tol": 2e-3 },
+    "b2": { "value": 0.947, "abs_tol": 2e-3 },
+    "load_stability_circle.center.mag": { "value": 2.978, "abs_tol": 3e-3 },
+    "load_stability_circle.radius": { "value": 2.131, "abs_tol": 3e-3 }
    }
   },
   {
@@ -1291,48 +607,19 @@
    "inputs": {
     "mode": "stability_gain",
     "matrix": {
-     "s11": {
-      "mag": 0.46,
-      "deg": 162.0
-     },
-     "s21": {
-      "mag": 2.774,
-      "deg": 59.0
-     },
-     "s12": {
-      "mag": 0.103,
-      "deg": 45.0
-     },
-     "s22": {
-      "mag": 0.42,
-      "deg": -47.0
-     }
+     "s11": { "mag": 0.46, "deg": 162.0 },
+     "s21": { "mag": 2.774, "deg": 59.0 },
+     "s12": { "mag": 0.103, "deg": 45.0 },
+     "s22": { "mag": 0.42, "deg": -47.0 }
     }
    },
    "expect": {
-    "unconditionally_stable": {
-     "equals": true
-    },
-    "rollett_k": {
-     "value": 1.089,
-     "abs_tol": 0.002
-    },
-    "mu": {
-     "value": 1.056,
-     "abs_tol": 0.002
-    },
-    "delta_mag": {
-     "value": 0.103,
-     "abs_tol": 0.002
-    },
-    "b1": {
-     "value": 1.025,
-     "abs_tol": 0.002
-    },
-    "b2": {
-     "value": 0.954,
-     "abs_tol": 0.002
-    }
+    "unconditionally_stable": { "equals": true },
+    "rollett_k": { "value": 1.089, "abs_tol": 2e-3 },
+    "mu": { "value": 1.056, "abs_tol": 2e-3 },
+    "delta_mag": { "value": 0.103, "abs_tol": 2e-3 },
+    "b1": { "value": 1.025, "abs_tol": 2e-3 },
+    "b2": { "value": 0.954, "abs_tol": 2e-3 }
    }
   },
   {
@@ -1340,68 +627,24 @@
    "inputs": {
     "mode": "stability_gain",
     "matrix": {
-     "s11": {
-      "mag": 0.61,
-      "deg": 165.0
-     },
-     "s21": {
-      "mag": 3.72,
-      "deg": 59.0
-     },
-     "s12": {
-      "mag": 0.05,
-      "deg": 42.0
-     },
-     "s22": {
-      "mag": 0.45,
-      "deg": -48.0
-     }
+     "s11": { "mag": 0.61, "deg": 165.0 },
+     "s21": { "mag": 3.72, "deg": 59.0 },
+     "s12": { "mag": 0.05, "deg": 42.0 },
+     "s22": { "mag": 0.45, "deg": -48.0 }
     },
-    "gain_circle": {
-     "type": "operating",
-     "gain_db": 15.0
-    }
+    "gain_circle": { "type": "operating", "gain_db": 15.0 }
    },
    "expect": {
-    "unconditionally_stable": {
-     "equals": true
-    },
-    "rollett_k": {
-     "value": 1.1752,
-     "abs_tol": 0.0005
-    },
-    "mag_db": {
-     "value": 16.18,
-     "abs_tol": 0.01
-    },
-    "msg_db": {
-     "value": 18.72,
-     "abs_tol": 0.01
-    },
-    "gamma_match_source.mag": {
-     "value": 0.8179,
-     "abs_tol": 0.0005
-    },
-    "gamma_match_source.deg": {
-     "value": -162.67,
-     "abs_tol": 0.02
-    },
-    "gamma_match_load.mag": {
-     "value": 0.7495,
-     "abs_tol": 0.0005
-    },
-    "gamma_match_load.deg": {
-     "value": 52.57,
-     "abs_tol": 0.02
-    },
-    "gain_circle.center.mag": {
-     "value": 0.6253,
-     "abs_tol": 0.0005
-    },
-    "gain_circle.radius": {
-     "value": 0.2968,
-     "abs_tol": 0.0005
-    }
+    "unconditionally_stable": { "equals": true },
+    "rollett_k": { "value": 1.1752, "abs_tol": 5e-4 },
+    "mag_db": { "value": 16.18, "abs_tol": 1e-2 },
+    "msg_db": { "value": 18.72, "abs_tol": 1e-2 },
+    "gamma_match_source.mag": { "value": 0.8179, "abs_tol": 5e-4 },
+    "gamma_match_source.deg": { "value": -162.67, "abs_tol": 2e-2 },
+    "gamma_match_load.mag": { "value": 0.7495, "abs_tol": 5e-4 },
+    "gamma_match_load.deg": { "value": 52.57, "abs_tol": 2e-2 },
+    "gain_circle.center.mag": { "value": 0.6253, "abs_tol": 5e-4 },
+    "gain_circle.radius": { "value": 0.2968, "abs_tol": 5e-4 }
    }
   },
   {
@@ -1409,62 +652,26 @@
    "inputs": {
     "mode": "stability_gain",
     "matrix": {
-     "s11": {
-      "mag": 0.61,
-      "deg": 165.0
-     },
-     "s21": {
-      "mag": 3.72,
-      "deg": 59.0
-     },
-     "s12": {
-      "mag": 0.05,
-      "deg": 42.0
-     },
-     "s22": {
-      "mag": 0.45,
-      "deg": -48.0
-     }
+     "s11": { "mag": 0.61, "deg": 165.0 },
+     "s21": { "mag": 3.72, "deg": 59.0 },
+     "s12": { "mag": 0.05, "deg": 42.0 },
+     "s22": { "mag": 0.45, "deg": -48.0 }
     },
-    "gamma_source": {
-     "mag": 0.8179,
-     "deg": -162.6697
-    },
-    "gain_circle": {
-     "type": "available",
-     "gain_db": 15.0
-    },
+    "gamma_source": { "mag": 0.8179, "deg": -162.6697 },
+    "gain_circle": { "type": "available", "gain_db": 15.0 },
     "noise": {
      "f_min_db": 1.6,
      "rn_norm": 0.16,
-     "gamma_opt": {
-      "mag": 0.26,
-      "deg": 172.0
-     },
+     "gamma_opt": { "mag": 0.26, "deg": 172.0 },
      "target_f_db": 1.8
     }
    },
    "expect": {
-    "gain_circle.center.mag": {
-     "value": 0.7111,
-     "abs_tol": 0.0005
-    },
-    "gain_circle.center.deg": {
-     "value": -162.67,
-     "abs_tol": 0.02
-    },
-    "gain_circle.radius": {
-     "value": 0.2337,
-     "abs_tol": 0.0005
-    },
-    "noise.at_gamma_source.f_db": {
-     "value": 4.28,
-     "abs_tol": 0.02
-    },
-    "ga_db": {
-     "value": 16.18,
-     "abs_tol": 0.02
-    }
+    "gain_circle.center.mag": { "value": 0.7111, "abs_tol": 5e-4 },
+    "gain_circle.center.deg": { "value": -162.67, "abs_tol": 2e-2 },
+    "gain_circle.radius": { "value": 0.2337, "abs_tol": 5e-4 },
+    "noise.at_gamma_source.f_db": { "value": 4.28, "abs_tol": 2e-2 },
+    "ga_db": { "value": 16.18, "abs_tol": 2e-2 }
    }
   },
   {
@@ -1472,45 +679,19 @@
    "inputs": {
     "mode": "stability_gain",
     "matrix": {
-     "s11": {
-      "mag": 0.8,
-      "deg": 120.0
-     },
-     "s21": {
-      "mag": 4.0,
-      "deg": 60.0
-     },
+     "s11": { "mag": 0.8, "deg": 120.0 },
+     "s21": { "mag": 4.0, "deg": 60.0 },
      "s12": 0.0,
-     "s22": {
-      "mag": 0.2,
-      "deg": -30.0
-     }
+     "s22": { "mag": 0.2, "deg": -30.0 }
     },
-    "gain_circle": {
-     "type": "unilateral_input",
-     "gain_db": 3.0
-    }
+    "gain_circle": { "type": "unilateral_input", "gain_db": 3.0 }
    },
    "expect": {
-    "unconditionally_stable": {
-     "equals": true
-    },
-    "unilateral_max_gain_db": {
-     "value": 16.66,
-     "abs_tol": 0.01
-    },
-    "gain_circle.center.mag": {
-     "value": 0.701,
-     "abs_tol": 0.002
-    },
-    "gain_circle.center.deg": {
-     "value": -120.0,
-     "abs_tol": 0.02
-    },
-    "gain_circle.radius": {
-     "value": 0.233,
-     "abs_tol": 0.002
-    }
+    "unconditionally_stable": { "equals": true },
+    "unilateral_max_gain_db": { "value": 16.66, "abs_tol": 1e-2 },
+    "gain_circle.center.mag": { "value": 0.701, "abs_tol": 2e-3 },
+    "gain_circle.center.deg": { "value": -120.0, "abs_tol": 2e-2 },
+    "gain_circle.radius": { "value": 0.233, "abs_tol": 2e-3 }
    }
   },
   {
@@ -1518,48 +699,19 @@
    "inputs": {
     "mode": "match",
     "match_type": "l_section",
-    "z_source_ohm": {
-     "re": 50.0,
-     "im": 10.0
-    },
-    "z_load_ohm": {
-     "re": 100.0,
-     "im": 50.0
-    },
+    "z_source_ohm": { "re": 50.0, "im": 10.0 },
+    "z_load_ohm": { "re": 100.0, "im": 50.0 },
     "frequency_hz": 500000000.0
    },
    "expect": {
-    "solution_count": {
-     "equals": 2
-    },
-    "solutions.0.shunt_reactance_ohm": {
-     "value": 172.4745,
-     "abs_tol": 0.0005
-    },
-    "solutions.0.series_reactance_ohm": {
-     "value": -71.2372,
-     "abs_tol": 0.0005
-    },
-    "solutions.0.shunt_element.inductance_h": {
-     "value": 5.49e-08,
-     "abs_tol": 5e-12
-    },
-    "solutions.0.series_element.capacitance_f": {
-     "value": 4.47e-12,
-     "abs_tol": 5e-15
-    },
-    "solutions.1.shunt_reactance_ohm": {
-     "value": -72.4745,
-     "abs_tol": 0.0005
-    },
-    "solutions.1.series_reactance_ohm": {
-     "value": 51.2372,
-     "abs_tol": 0.0005
-    },
-    "solutions.0.zin_match_error_ohm": {
-     "min": 0.0,
-     "max": 1e-11
-    }
+    "solution_count": { "equals": 2 },
+    "solutions.0.shunt_reactance_ohm": { "value": 172.4745, "abs_tol": 5e-4 },
+    "solutions.0.series_reactance_ohm": { "value": -71.2372, "abs_tol": 5e-4 },
+    "solutions.0.shunt_element.inductance_h": { "value": 5.49e-8, "abs_tol": 5e-12 },
+    "solutions.0.series_element.capacitance_f": { "value": 4.47e-12, "abs_tol": 5e-15 },
+    "solutions.1.shunt_reactance_ohm": { "value": -72.4745, "abs_tol": 5e-4 },
+    "solutions.1.series_reactance_ohm": { "value": 51.2372, "abs_tol": 5e-4 },
+    "solutions.0.zin_match_error_ohm": { "min": 0.0, "max": 1e-11 }
    }
   },
   {
@@ -1568,40 +720,17 @@
     "mode": "match",
     "match_type": "single_stub",
     "z0_ohm": 50.0,
-    "z_load_ohm": {
-     "re": 10.0,
-     "im": -5.0
-    },
+    "z_load_ohm": { "re": 10.0, "im": -5.0 },
     "stub_config": "shunt_short"
    },
    "expect": {
-    "solution_count": {
-     "equals": 2
-    },
-    "solutions.0.d_over_lambda": {
-     "value": 0.0831,
-     "abs_tol": 0.0005
-    },
-    "solutions.0.l_over_lambda": {
-     "value": 0.4194,
-     "abs_tol": 0.0005
-    },
-    "solutions.1.d_over_lambda": {
-     "value": 0.4499,
-     "abs_tol": 0.0005
-    },
-    "solutions.1.l_over_lambda": {
-     "value": 0.0806,
-     "abs_tol": 0.0005
-    },
-    "solutions.0.gamma_in_residual": {
-     "min": 0.0,
-     "max": 1e-12
-    },
-    "solutions.1.gamma_in_residual": {
-     "min": 0.0,
-     "max": 1e-12
-    }
+    "solution_count": { "equals": 2 },
+    "solutions.0.d_over_lambda": { "value": 0.0831, "abs_tol": 5e-4 },
+    "solutions.0.l_over_lambda": { "value": 0.4194, "abs_tol": 5e-4 },
+    "solutions.1.d_over_lambda": { "value": 0.4499, "abs_tol": 5e-4 },
+    "solutions.1.l_over_lambda": { "value": 0.0806, "abs_tol": 5e-4 },
+    "solutions.0.gamma_in_residual": { "min": 0.0, "max": 1e-12 },
+    "solutions.1.gamma_in_residual": { "min": 0.0, "max": 1e-12 }
    }
   },
   {
@@ -1610,136 +739,22 @@
     "mode": "match",
     "match_type": "double_stub",
     "z0_ohm": 50.0,
-    "z_load_ohm": {
-     "re": 60.0,
-     "im": -80.0
-    },
+    "z_load_ohm": { "re": 60.0, "im": -80.0 },
     "d_sep_lambda": 0.125,
     "stub1_termination": "open",
     "stub2_termination": "open"
    },
    "expect": {
-    "solution_count": {
-     "equals": 2
-    },
-    "g_load_norm": {
-     "value": 0.3,
-     "abs_tol": 1e-12
-    },
-    "g_max_norm": {
-     "value": 2.0,
-     "abs_tol": 1e-12
-    },
-    "solutions.0.l1_over_lambda": {
-     "value": 0.146,
-     "abs_tol": 0.0005
-    },
-    "solutions.0.l2_over_lambda": {
-     "value": 0.204,
-     "abs_tol": 0.0005
-    },
-    "solutions.1.l1_over_lambda": {
-     "value": 0.482,
-     "abs_tol": 0.0005
-    },
-    "solutions.1.l2_over_lambda": {
-     "value": 0.35,
-     "abs_tol": 0.0005
-    },
-    "solutions.0.gamma_in_residual": {
-     "min": 0.0,
-     "max": 1e-12
-    },
-    "solutions.1.gamma_in_residual": {
-     "min": 0.0,
-     "max": 1e-12
-    }
+    "solution_count": { "equals": 2 },
+    "g_load_norm": { "value": 0.3, "abs_tol": 1e-12 },
+    "g_max_norm": { "value": 2.0, "abs_tol": 1e-12 },
+    "solutions.0.l1_over_lambda": { "value": 0.146, "abs_tol": 5e-4 },
+    "solutions.0.l2_over_lambda": { "value": 0.204, "abs_tol": 5e-4 },
+    "solutions.1.l1_over_lambda": { "value": 0.482, "abs_tol": 5e-4 },
+    "solutions.1.l2_over_lambda": { "value": 0.350, "abs_tol": 5e-4 },
+    "solutions.0.gamma_in_residual": { "min": 0.0, "max": 1e-12 },
+    "solutions.1.gamma_in_residual": { "min": 0.0, "max": 1e-12 }
    }
   }
- ],
- "present": {
-  "title": "Two-port RF S-parameter network",
-  "key": [
-   {
-    "key": "mode",
-    "label": "Mode"
-   },
-   {
-    "key": "s11_mag",
-    "label": "|S11|",
-    "unit": "1",
-    "digits": 4
-   },
-   {
-    "key": "s21_mag",
-    "label": "|S21|",
-    "unit": "1",
-    "digits": 4
-   },
-   {
-    "key": "return_loss_in_db",
-    "label": "Input return loss",
-    "unit": "1",
-    "digits": 2
-   },
-   {
-    "key": "insertion_loss_db",
-    "label": "Insertion loss",
-    "unit": "1",
-    "digits": 2
-   },
-   {
-    "key": "rollett_k",
-    "label": "Rollett K",
-    "unit": "1",
-    "digits": 4
-   },
-   {
-    "key": "mu",
-    "label": "Stability mu",
-    "unit": "1",
-    "digits": 4
-   },
-   {
-    "key": "mag_db",
-    "label": "MAG",
-    "unit": "1",
-    "digits": 2
-   },
-   {
-    "key": "msg_db",
-    "label": "MSG",
-    "unit": "1",
-    "digits": 2
-   }
-  ],
-  "levers": [
-   {
-    "key": "mode",
-    "label": "Mode"
-   },
-   {
-    "key": "from",
-    "label": "Input matrix"
-   },
-   {
-    "key": "z0_ohm",
-    "label": "Reference Z0",
-    "unit": "ohm"
-   },
-   {
-    "key": "frequency_hz",
-    "label": "Frequency",
-    "unit": "Hz"
-   },
-   {
-    "key": "match_type",
-    "label": "Match topology"
-   }
-  ],
-  "notes": [
-   "Uses Kurokawa (1965) / Frickey (1994) power-wave conventions for complex port impedances, Redheffer star products for cascading, and Rollett/Edwards-Sinsky stability metrics.",
-   "Single-frequency linear two-port analysis with lossless matching elements and TEM transmission-line stubs."
-  ]
- }
+ ]
 }

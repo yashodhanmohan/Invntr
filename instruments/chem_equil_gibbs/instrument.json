@@ -1,6 +1,6 @@
 {
  "name": "chem_equil_gibbs",
- "version": "0.1.0",
+ "version": "0.1.1",
  "summary": "Multicomponent ideal-gas and condensed-phase chemical equilibrium via the NASA CEA Gordon-McBride (1994) Gibbs and Helmholtz energy minimization method over $200\\,\\mathrm{K} \\le T \\le 6000\\,\\mathrm{K}$ and $10^{-6}\\,\\mathrm{bar} \\le p \\le 10^{5}\\,\\mathrm{bar}$. Solves assigned-$(T, p)$ (`tp`), assigned-$(H, p)$ adiabatic flame (`hp`), and assigned-$(U, \\rho)$ constant-volume (`uv`) equilibrium across 230 embedded NASA-9 product species (219 gas, 11 condensed phases including $\\mathrm{H_2O(L)}$, $\\mathrm{H_2O(cr)}$, and $\\mathrm{C(gr)}$) and 60 reactant-only species spanning elements C, H, O, N, Ar, He, S, and Cl. Computes equilibrium composition, molar mass $M$, density $\\rho$, specific $h$, $u$, $s$, $g$, frozen and equilibrium heat capacities $c_{p,\\mathrm{fz}}$, $c_{p,\\mathrm{eq}}$, $c_{v,\\mathrm{eq}}$, logarithmic volume derivatives $(\\partial \\ln V / \\partial \\ln T)_p$ and $(\\partial \\ln V / \\partial \\ln p)_T$, isentropic exponent $\\gamma_s$, and equilibrium speed of sound $a$, verified against published NASA CEA2 reference outputs, NASA TP-2002-211556 standard-state tables, and closed-form mass-action limits.",
  "command": [
   "{dir}/bin/invntr-chem-equil-gibbs"
@@ -12,18 +12,11 @@
  "estimate_s": 0.05,
  "inputs": {
   "type": "object",
-  "required": [
-   "mode",
-   "reactants"
-  ],
+  "required": ["mode", "reactants"],
   "properties": {
    "mode": {
     "type": "string",
-    "enum": [
-     "tp",
-     "hp",
-     "uv"
-    ],
+    "enum": ["tp", "hp", "uv"],
     "description": "Equilibrium problem mode: `tp` (assigned $T$, $p$), `hp` (assigned enthalpy $h$ and pressure $p$), or `uv` (assigned internal energy $u$ and density $\\rho$)."
    },
    "reactants": {
@@ -32,9 +25,7 @@
     "description": "Non-empty list of reactant entries specifying NASA-9 `species` name and either `moles` or `mass` (plus optional `temperature` or `enthalpy_molar` for `hp`/`uv`).",
     "items": {
      "type": "object",
-     "required": [
-      "species"
-     ],
+     "required": ["species"],
      "properties": {
       "species": {
        "type": "string",
@@ -43,14 +34,14 @@
       "moles": {
        "type": "number",
        "minimum": 1e-15,
-       "maximum": 1000000000000.0,
+       "maximum": 1e12,
        "unit": "mol",
        "description": "Reactant molar amount (specify either `moles` or `mass`, not both)."
       },
       "mass": {
        "type": "number",
        "minimum": 1e-15,
-       "maximum": 1000000000000.0,
+       "maximum": 1e12,
        "unit": "kg",
        "description": "Reactant mass amount (specify either `mass` or `moles`, not both)."
       },
@@ -63,8 +54,8 @@
       },
       "enthalpy_molar": {
        "type": "number",
-       "minimum": -10000000.0,
-       "maximum": 10000000.0,
+       "minimum": -1e7,
+       "maximum": 1e7,
        "unit": "J/mol",
        "description": "Optional explicit reactant molar enthalpy override."
       }
@@ -73,8 +64,8 @@
    },
    "pressure": {
     "type": "number",
-    "minimum": 1e-06,
-    "maximum": 100000.0,
+    "minimum": 1e-6,
+    "maximum": 1e5,
     "unit": "bar",
     "description": "Assigned absolute pressure $p$ (required for `tp` and `hp`; forbidden for `uv`)."
    },
@@ -87,22 +78,22 @@
    },
    "density": {
     "type": "number",
-    "minimum": 1e-08,
-    "maximum": 100000.0,
+    "minimum": 1e-8,
+    "maximum": 1e5,
     "unit": "kg/m^3",
     "description": "Assigned mixture mass density $\\rho$ (required for `uv`; forbidden for `tp` and `hp`)."
    },
    "assigned_enthalpy": {
     "type": "number",
-    "minimum": -50000.0,
-    "maximum": 50000.0,
+    "minimum": -5e4,
+    "maximum": 5e4,
     "unit": "kJ/kg",
     "description": "Optional mixture specific enthalpy $h_0$ for `hp` (when omitted, computed from reactant temperatures/enthalpies)."
    },
    "assigned_internal_energy": {
     "type": "number",
-    "minimum": -50000.0,
-    "maximum": 50000.0,
+    "minimum": -5e4,
+    "maximum": 5e4,
     "unit": "kJ/kg",
     "description": "Optional mixture specific internal energy $u_0$ for `uv` (when omitted, computed from reactant temperatures/enthalpies)."
    },
@@ -113,22 +104,18 @@
    },
    "product_species": {
     "type": "array",
-    "items": {
-     "type": "string"
-    },
+    "items": { "type": "string" },
     "description": "Optional explicit whitelist of NASA-9 product species names (NASA CEA `only` dataset)."
    },
    "omit_species": {
     "type": "array",
-    "items": {
-     "type": "string"
-    },
+    "items": { "type": "string" },
     "description": "Optional list of NASA-9 product species names to exclude (NASA CEA `omit` dataset)."
    },
    "trace_threshold": {
     "type": "number",
     "minimum": 1e-30,
-    "maximum": 1e-05,
+    "maximum": 1e-5,
     "default": 1e-12,
     "unit": "1",
     "description": "Output reporting filter: minimum gas mole fraction included in `gas_mole_fractions` and `gas_moles` (does not alter the equilibrium solver)."
@@ -144,98 +131,33 @@
   }
  },
  "outputs": {
-  "temperature": {
-   "unit": "K",
-   "description": "Equilibrium temperature $T$."
-  },
-  "pressure": {
-   "unit": "bar",
-   "description": "Equilibrium absolute pressure $p$."
-  },
-  "molar_mass": {
-   "unit": "g/mol",
-   "description": "Effective mixture molar mass $M = 1/n$ (total mixture mass per total gas moles, NASA CEA `M, (1/n)`)."
-  },
-  "molar_mass_total": {
-   "unit": "g/mol",
-   "description": "Total molecular weight $\\mathrm{MW} = 1/(n + \\sum n_c)$ including condensed moles (NASA CEA `MW, MOL WT`)."
-  },
-  "density": {
-   "unit": "kg/m^3",
-   "description": "Mixture mass density $\\rho = p M / (R T)$ (negligible condensed volume)."
-  },
-  "h": {
-   "unit": "kJ/kg",
-   "description": "Specific enthalpy $h$."
-  },
-  "u": {
-   "unit": "kJ/kg",
-   "description": "Specific internal energy $u = h - p/\\rho$."
-  },
-  "s": {
-   "unit": "kJ/(kg K)",
-   "description": "Specific entropy $s$."
-  },
-  "g": {
-   "unit": "kJ/kg",
-   "description": "Specific Gibbs free energy $g = h - T s$."
-  },
-  "cp_frozen": {
-   "unit": "kJ/(kg K)",
-   "description": "Frozen-composition isobaric heat capacity $c_{p,\\mathrm{fz}}$."
-  },
-  "cp_eq": {
-   "unit": "kJ/(kg K)",
-   "description": "Equilibrium isobaric heat capacity $c_{p,\\mathrm{eq}}$."
-  },
-  "cv_eq": {
-   "unit": "kJ/(kg K)",
-   "description": "Equilibrium isochoric heat capacity $c_{v,\\mathrm{eq}}$."
-  },
-  "dlnv_dlnt_p": {
-   "unit": "1",
-   "description": "Logarithmic thermal expansion derivative $(\\partial \\ln V / \\partial \\ln T)_p$."
-  },
-  "dlnv_dlnp_t": {
-   "unit": "1",
-   "description": "Logarithmic compressibility derivative $(\\partial \\ln V / \\partial \\ln p)_T$."
-  },
-  "gamma_isentropic": {
-   "unit": "1",
-   "description": "Equilibrium isentropic exponent $\\gamma_s = -\\gamma / (\\partial \\ln V / \\partial \\ln p)_T$."
-  },
-  "sonic_velocity": {
-   "unit": "m/s",
-   "description": "Equilibrium speed of sound $a = \\sqrt{n R T \\gamma_s}$."
-  },
-  "gas_mole_fractions": {
-   "unit": "1",
-   "description": "Map of gas species names to equilibrium gas-phase mole fractions $y_j = n_j / n$ above `trace_threshold`."
-  },
-  "gas_moles": {
-   "unit": "mol/kg",
-   "description": "Map of gas species names to equilibrium moles per kg of mixture."
-  },
-  "condensed_moles": {
-   "unit": "mol/kg",
-   "description": "Map of active condensed species names to equilibrium moles per kg of mixture."
-  },
-  "element_balance_max_residual": {
-   "unit": "1",
-   "description": "Maximum relative elemental mass-balance residual $\\max_i |\\sum_j a_{ij} n_j - b_i^0| / b_i^0$."
-  },
-  "iterations": {
-   "unit": "1",
-   "description": "Total Newton-Raphson iterations executed."
-  },
-  "warnings": {
-   "description": "Diagnostic validity warnings (condensed-phase precipitation/evaporation, thermal ionization omission above $3500\\,\\mathrm{K}$, reactant reference-temperature substitution, NASA-9 polynomial extrapolation, element-balance residual above $10^{-9}$, or clipped minor species)."
-  }
+  "temperature": { "unit": "K", "description": "Equilibrium temperature $T$." },
+  "pressure": { "unit": "bar", "description": "Equilibrium absolute pressure $p$." },
+  "molar_mass": { "unit": "g/mol", "description": "Effective mixture molar mass $M = 1/n$ (total mixture mass per total gas moles, NASA CEA `M, (1/n)`)." },
+  "molar_mass_total": { "unit": "g/mol", "description": "Total molecular weight $\\mathrm{MW} = 1/(n + \\sum n_c)$ including condensed moles (NASA CEA `MW, MOL WT`)." },
+  "density": { "unit": "kg/m^3", "description": "Mixture mass density $\\rho = p M / (R T)$ (negligible condensed volume)." },
+  "h": { "unit": "kJ/kg", "description": "Specific enthalpy $h$." },
+  "u": { "unit": "kJ/kg", "description": "Specific internal energy $u = h - p/\\rho$." },
+  "s": { "unit": "kJ/(kg K)", "description": "Specific entropy $s$." },
+  "g": { "unit": "kJ/kg", "description": "Specific Gibbs free energy $g = h - T s$." },
+  "cp_frozen": { "unit": "kJ/(kg K)", "description": "Frozen-composition isobaric heat capacity $c_{p,\\mathrm{fz}}$." },
+  "cp_eq": { "unit": "kJ/(kg K)", "description": "Equilibrium isobaric heat capacity $c_{p,\\mathrm{eq}}$." },
+  "cv_eq": { "unit": "kJ/(kg K)", "description": "Equilibrium isochoric heat capacity $c_{v,\\mathrm{eq}}$." },
+  "dlnv_dlnt_p": { "unit": "1", "description": "Logarithmic thermal expansion derivative $(\\partial \\ln V / \\partial \\ln T)_p$." },
+  "dlnv_dlnp_t": { "unit": "1", "description": "Logarithmic compressibility derivative $(\\partial \\ln V / \\partial \\ln p)_T$." },
+  "gamma_isentropic": { "unit": "1", "description": "Equilibrium isentropic exponent $\\gamma_s = -\\gamma / (\\partial \\ln V / \\partial \\ln p)_T$." },
+  "sonic_velocity": { "unit": "m/s", "description": "Equilibrium speed of sound $a = \\sqrt{n R T \\gamma_s}$." },
+  "gas_mole_fractions": { "unit": "1", "description": "Map of gas species names to equilibrium gas-phase mole fractions $y_j = n_j / n$ above `trace_threshold`." },
+  "gas_moles": { "unit": "mol/kg", "description": "Map of gas species names to equilibrium moles per kg of mixture." },
+  "condensed_moles": { "unit": "mol/kg", "description": "Map of active condensed species names to equilibrium moles per kg of mixture." },
+  "element_balance_max_residual": { "unit": "1", "description": "Maximum relative elemental mass-balance residual $\\max_i |\\sum_j a_{ij} n_j - b_i^0| / b_i^0$." },
+  "iterations": { "unit": "1", "description": "Total Newton-Raphson iterations executed." },
+  "warnings": { "description": "Diagnostic validity warnings (condensed-phase precipitation/evaporation, thermal ionization omission above $3500\\,\\mathrm{K}$, reactant reference-temperature substitution, NASA-9 polynomial extrapolation, element-balance residual above $10^{-9}$, or clipped minor species)." }
  },
  "replay_rel_tol": 1e-12,
  "agreement": {
   "near_zero": {
-   "element_balance_max_residual": 1e-09
+   "element_balance_max_residual": 1e-9
   }
  },
  "selftest": [
@@ -246,79 +168,22 @@
     "temperature": 3000.0,
     "pressure": 1.01325,
     "reactants": [
-     {
-      "species": "H2",
-      "mass": 1.0
-     },
-     {
-      "species": "Air",
-      "mass": 34.2962255762164
-     }
+     { "species": "H2", "mass": 1.0 },
+     { "species": "Air", "mass": 34.2962255762164 }
     ],
-    "product_species": [
-     "Ar",
-     "C",
-     "CO",
-     "CO2",
-     "H",
-     "H2",
-     "H2O",
-     "HNO",
-     "HO2",
-     "HNO2",
-     "HNO3",
-     "N",
-     "NH",
-     "NO",
-     "N2",
-     "N2O3",
-     "O",
-     "O2",
-     "OH",
-     "O3"
-    ]
+    "product_species": ["Ar", "C", "CO", "CO2", "H", "H2", "H2O", "HNO", "HO2", "HNO2", "HNO3", "N", "NH", "NO", "N2", "N2O3", "O", "O2", "OH", "O3"]
    },
    "expect": {
-    "molar_mass": {
-     "value": 22.5941146347,
-     "rel_tol": 1e-05
-    },
-    "density": {
-     "value": 0.09178126213,
-     "rel_tol": 1e-05
-    },
-    "h": {
-     "value": 2776.980144093,
-     "rel_tol": 1e-05
-    },
-    "cp_eq": {
-     "value": 7.03598994033,
-     "rel_tol": 1e-05
-    },
-    "dlnv_dlnt_p": {
-     "value": 1.6957400222,
-     "rel_tol": 1e-05
-    },
-    "dlnv_dlnp_t": {
-     "value": -1.0344181562,
-     "rel_tol": 1e-05
-    },
-    "gamma_isentropic": {
-     "value": 1.1311926486,
-     "rel_tol": 1e-05
-    },
-    "sonic_velocity": {
-     "value": 1117.5052714,
-     "rel_tol": 1e-05
-    },
-    "gas_mole_fractions.H2O": {
-     "value": 0.2072957342,
-     "rel_tol": 1e-05
-    },
-    "gas_mole_fractions.OH": {
-     "value": 0.0451741772,
-     "rel_tol": 1e-05
-    }
+    "molar_mass": { "value": 22.5941146347, "rel_tol": 1e-5 },
+    "density": { "value": 0.09178126213, "rel_tol": 1e-5 },
+    "h": { "value": 2776.980144093, "rel_tol": 1e-5 },
+    "cp_eq": { "value": 7.03598994033, "rel_tol": 1e-5 },
+    "dlnv_dlnt_p": { "value": 1.6957400222, "rel_tol": 1e-5 },
+    "dlnv_dlnp_t": { "value": -1.0344181562, "rel_tol": 1e-5 },
+    "gamma_isentropic": { "value": 1.1311926486, "rel_tol": 1e-5 },
+    "sonic_velocity": { "value": 1117.5052714, "rel_tol": 1e-5 },
+    "gas_mole_fractions.H2O": { "value": 0.2072957342, "rel_tol": 1e-5 },
+    "gas_mole_fractions.OH": { "value": 0.0451741772, "rel_tol": 1e-5 }
    }
   },
   {
@@ -328,59 +193,17 @@
     "temperature": 2000.0,
     "pressure": 1.01325,
     "reactants": [
-     {
-      "species": "H2",
-      "mass": 1.0
-     },
-     {
-      "species": "Air",
-      "mass": 34.2962255762164
-     }
+     { "species": "H2", "mass": 1.0 },
+     { "species": "Air", "mass": 34.2962255762164 }
     ],
-    "product_species": [
-     "Ar",
-     "C",
-     "CO",
-     "CO2",
-     "H",
-     "H2",
-     "H2O",
-     "HNO",
-     "HO2",
-     "HNO2",
-     "HNO3",
-     "N",
-     "NH",
-     "NO",
-     "N2",
-     "N2O3",
-     "O",
-     "O2",
-     "OH",
-     "O3"
-    ]
+    "product_species": ["Ar", "C", "CO", "CO2", "H", "H2", "H2O", "HNO", "HO2", "HNO2", "HNO3", "N", "NH", "NO", "N2", "N2O3", "O", "O2", "OH", "O3"]
    },
    "expect": {
-    "molar_mass": {
-     "value": 24.6000515271,
-     "rel_tol": 1e-05
-    },
-    "density": {
-     "value": 0.14989459517,
-     "rel_tol": 1e-05
-    },
-    "h": {
-     "value": -851.731379453,
-     "rel_tol": 1e-05
-    },
-    "gamma_isentropic": {
-     "value": 1.225764087,
-     "rel_tol": 1e-05
-    },
-    "sonic_velocity": {
-     "value": 910.2669318,
-     "rel_tol": 1e-05
-    }
+    "molar_mass": { "value": 24.6000515271, "rel_tol": 1e-5 },
+    "density": { "value": 0.14989459517, "rel_tol": 1e-5 },
+    "h": { "value": -851.731379453, "rel_tol": 1e-5 },
+    "gamma_isentropic": { "value": 1.2257640870, "rel_tol": 1e-5 },
+    "sonic_velocity": { "value": 910.2669318, "rel_tol": 1e-5 }
    }
   },
   {
@@ -390,51 +213,15 @@
     "temperature": 3000.0,
     "pressure": 0.0101325,
     "reactants": [
-     {
-      "species": "H2",
-      "mass": 1.0
-     },
-     {
-      "species": "Air",
-      "mass": 22.8525500680035
-     }
+     { "species": "H2", "mass": 1.0 },
+     { "species": "Air", "mass": 22.8525500680035 }
     ],
-    "product_species": [
-     "Ar",
-     "C",
-     "CO",
-     "CO2",
-     "H",
-     "H2",
-     "H2O",
-     "HNO",
-     "HO2",
-     "HNO2",
-     "HNO3",
-     "N",
-     "NH",
-     "NO",
-     "N2",
-     "N2O3",
-     "O",
-     "O2",
-     "OH",
-     "O3"
-    ]
+    "product_species": ["Ar", "C", "CO", "CO2", "H", "H2", "H2O", "HNO", "HO2", "HNO2", "HNO3", "N", "NH", "NO", "N2", "N2O3", "O", "O2", "OH", "O3"]
    },
    "expect": {
-    "molar_mass": {
-     "value": 13.96194773,
-     "rel_tol": 1e-05
-    },
-    "sonic_velocity": {
-     "value": 1420.583063,
-     "rel_tol": 1e-05
-    },
-    "gas_mole_fractions.H": {
-     "value": 0.393120652,
-     "rel_tol": 1e-05
-    }
+    "molar_mass": { "value": 13.96194773, "rel_tol": 1e-5 },
+    "sonic_velocity": { "value": 1420.583063, "rel_tol": 1e-5 },
+    "gas_mole_fractions.H": { "value": 0.393120652, "rel_tol": 1e-5 }
    }
   },
   {
@@ -443,64 +230,22 @@
     "mode": "hp",
     "pressure": 100.0,
     "reactants": [
-     {
-      "species": "Air",
-      "mass": 17.0,
-      "temperature": 700.0
-     },
-     {
-      "species": "C7H8(L)",
-      "mass": 0.4,
-      "temperature": 298.15
-     },
-     {
-      "species": "C8H18(L),n-octa",
-      "mass": 0.6,
-      "temperature": 298.15
-     }
+     { "species": "Air", "mass": 17.0, "temperature": 700.0 },
+     { "species": "C7H8(L)", "mass": 0.4, "temperature": 298.15 },
+     { "species": "C8H18(L),n-octa", "mass": 0.6, "temperature": 298.15 }
     ]
    },
    "expect": {
-    "temperature": {
-     "value": 2418.6601555,
-     "rel_tol": 5e-05
-    },
-    "density": {
-     "value": 14.43105819,
-     "rel_tol": 5e-05
-    },
-    "h": {
-     "value": 317.8375961,
-     "rel_tol": 0.0002
-    },
-    "u": {
-     "value": -375.1122812,
-     "rel_tol": 0.0002
-    },
-    "s": {
-     "value": 8.16809091,
-     "rel_tol": 5e-05
-    },
-    "molar_mass": {
-     "value": 29.02082056,
-     "rel_tol": 5e-05
-    },
-    "cp_eq": {
-     "value": 1.60940975,
-     "rel_tol": 0.0001
-    },
-    "gamma_isentropic": {
-     "value": 1.22569934,
-     "rel_tol": 5e-05
-    },
-    "sonic_velocity": {
-     "value": 921.600893,
-     "rel_tol": 5e-05
-    },
-    "gas_mole_fractions.CO2": {
-     "value": 0.115368981,
-     "rel_tol": 0.0001
-    }
+    "temperature": { "value": 2418.6601555, "rel_tol": 5e-5 },
+    "density": { "value": 14.43105819, "rel_tol": 5e-5 },
+    "h": { "value": 317.8375961, "rel_tol": 2e-4 },
+    "u": { "value": -375.1122812, "rel_tol": 2e-4 },
+    "s": { "value": 8.16809091, "rel_tol": 5e-5 },
+    "molar_mass": { "value": 29.02082056, "rel_tol": 5e-5 },
+    "cp_eq": { "value": 1.60940975, "rel_tol": 1e-4 },
+    "gamma_isentropic": { "value": 1.22569934, "rel_tol": 5e-5 },
+    "sonic_velocity": { "value": 921.600893, "rel_tol": 5e-5 },
+    "gas_mole_fractions.CO2": { "value": 0.115368981, "rel_tol": 1e-4 }
    }
   },
   {
@@ -509,40 +254,16 @@
     "mode": "hp",
     "pressure": 1.0,
     "reactants": [
-     {
-      "species": "Air",
-      "mass": 17.0,
-      "temperature": 700.0
-     },
-     {
-      "species": "C7H8(L)",
-      "mass": 0.4,
-      "temperature": 298.15
-     },
-     {
-      "species": "C8H18(L),n-octa",
-      "mass": 0.6,
-      "temperature": 298.15
-     }
+     { "species": "Air", "mass": 17.0, "temperature": 700.0 },
+     { "species": "C7H8(L)", "mass": 0.4, "temperature": 298.15 },
+     { "species": "C8H18(L),n-octa", "mass": 0.6, "temperature": 298.15 }
     ]
    },
    "expect": {
-    "temperature": {
-     "value": 2338.8399226,
-     "rel_tol": 5e-05
-    },
-    "cp_eq": {
-     "value": 2.20662436,
-     "rel_tol": 0.0001
-    },
-    "gamma_isentropic": {
-     "value": 1.17999087,
-     "rel_tol": 5e-05
-    },
-    "sonic_velocity": {
-     "value": 891.894157,
-     "rel_tol": 5e-05
-    }
+    "temperature": { "value": 2338.8399226, "rel_tol": 5e-5 },
+    "cp_eq": { "value": 2.20662436, "rel_tol": 1e-4 },
+    "gamma_isentropic": { "value": 1.17999087, "rel_tol": 5e-5 },
+    "sonic_velocity": { "value": 891.894157, "rel_tol": 5e-5 }
    }
   },
   {
@@ -552,52 +273,19 @@
     "density": 14.428,
     "assigned_internal_energy": -375.269590693,
     "reactants": [
-     {
-      "species": "Air",
-      "mass": 17.0,
-      "temperature": 700.0
-     },
-     {
-      "species": "C7H8(L)",
-      "mass": 0.4,
-      "temperature": 298.15
-     },
-     {
-      "species": "C8H18(L),n-octa",
-      "mass": 0.6,
-      "temperature": 298.15
-     }
+     { "species": "Air", "mass": 17.0, "temperature": 700.0 },
+     { "species": "C7H8(L)", "mass": 0.4, "temperature": 298.15 },
+     { "species": "C8H18(L),n-octa", "mass": 0.6, "temperature": 298.15 }
     ]
    },
    "expect": {
-    "pressure": {
-     "value": 99.97369385,
-     "rel_tol": 5e-05
-    },
-    "temperature": {
-     "value": 2418.5382574,
-     "rel_tol": 5e-05
-    },
-    "h": {
-     "value": 317.6448672,
-     "rel_tol": 0.0002
-    },
-    "s": {
-     "value": 8.1680866,
-     "rel_tol": 5e-05
-    },
-    "cp_eq": {
-     "value": 1.60933992,
-     "rel_tol": 0.0001
-    },
-    "gamma_isentropic": {
-     "value": 1.22570711,
-     "rel_tol": 5e-05
-    },
-    "sonic_velocity": {
-     "value": 921.580242,
-     "rel_tol": 5e-05
-    }
+    "pressure": { "value": 99.97369385, "rel_tol": 5e-5 },
+    "temperature": { "value": 2418.5382574, "rel_tol": 5e-5 },
+    "h": { "value": 317.6448672, "rel_tol": 2e-4 },
+    "s": { "value": 8.16808660, "rel_tol": 5e-5 },
+    "cp_eq": { "value": 1.60933992, "rel_tol": 1e-4 },
+    "gamma_isentropic": { "value": 1.22570711, "rel_tol": 5e-5 },
+    "sonic_velocity": { "value": 921.580242, "rel_tol": 5e-5 }
    }
   },
   {
@@ -606,53 +294,20 @@
     "mode": "hp",
     "pressure": 53.3172,
     "reactants": [
-     {
-      "species": "H2(L)",
-      "mass": 1.0
-     },
-     {
-      "species": "O2(L)",
-      "mass": 5.55157
-     }
+     { "species": "H2(L)", "mass": 1.0 },
+     { "species": "O2(L)", "mass": 5.55157 }
     ]
    },
    "expect": {
-    "temperature": {
-     "value": 3383.8446259,
-     "rel_tol": 1e-05
-    },
-    "density": {
-     "value": 2.409677318,
-     "rel_tol": 1e-05
-    },
-    "h": {
-     "value": -1026.054935,
-     "rel_tol": 1e-05
-    },
-    "s": {
-     "value": 18.65856774,
-     "rel_tol": 1e-05
-    },
-    "molar_mass": {
-     "value": 12.71565187,
-     "rel_tol": 1e-05
-    },
-    "cp_eq": {
-     "value": 8.32530666,
-     "rel_tol": 1e-05
-    },
-    "gamma_isentropic": {
-     "value": 1.14469529,
-     "rel_tol": 1e-05
-    },
-    "sonic_velocity": {
-     "value": 1591.472614,
-     "rel_tol": 1e-05
-    },
-    "gas_mole_fractions.H2O": {
-     "value": 0.634556201,
-     "rel_tol": 1e-05
-    }
+    "temperature": { "value": 3383.8446259, "rel_tol": 1e-5 },
+    "density": { "value": 2.409677318, "rel_tol": 1e-5 },
+    "h": { "value": -1026.054935, "rel_tol": 1e-5 },
+    "s": { "value": 18.65856774, "rel_tol": 1e-5 },
+    "molar_mass": { "value": 12.71565187, "rel_tol": 1e-5 },
+    "cp_eq": { "value": 8.32530666, "rel_tol": 1e-5 },
+    "gamma_isentropic": { "value": 1.14469529, "rel_tol": 1e-5 },
+    "sonic_velocity": { "value": 1591.472614, "rel_tol": 1e-5 },
+    "gas_mole_fractions.H2O": { "value": 0.634556201, "rel_tol": 1e-5 }
    }
   },
   {
@@ -662,33 +317,15 @@
     "temperature": 305.0,
     "pressure": 0.0506625,
     "reactants": [
-     {
-      "species": "H2(L)",
-      "moles": 100.0
-     },
-     {
-      "species": "O2(L)",
-      "moles": 60.0
-     }
+     { "species": "H2(L)", "moles": 100.0 },
+     { "species": "O2(L)", "moles": 60.0 }
     ]
    },
    "expect": {
-    "molar_mass": {
-     "value": 19.28650909,
-     "rel_tol": 1e-06
-    },
-    "density": {
-     "value": 0.03853042006,
-     "rel_tol": 1e-05
-    },
-    "h": {
-     "value": -11386.93664,
-     "rel_tol": 1e-05
-    },
-    "cp_eq": {
-     "value": 1.72331137,
-     "rel_tol": 1e-05
-    }
+    "molar_mass": { "value": 19.28650909, "rel_tol": 1e-6 },
+    "density": { "value": 0.03853042006, "rel_tol": 1e-5 },
+    "h": { "value": -11386.93664, "rel_tol": 1e-5 },
+    "cp_eq": { "value": 1.72331137, "rel_tol": 1e-5 }
    }
   },
   {
@@ -698,49 +335,19 @@
     "temperature": 304.3,
     "pressure": 0.0506625,
     "reactants": [
-     {
-      "species": "H2(L)",
-      "moles": 100.0
-     },
-     {
-      "species": "O2(L)",
-      "moles": 60.0
-     }
+     { "species": "H2(L)", "moles": 100.0 },
+     { "species": "O2(L)", "moles": 60.0 }
     ]
    },
    "expect": {
-    "molar_mass": {
-     "value": 22.46596994,
-     "rel_tol": 5e-05
-    },
-    "density": {
-     "value": 0.0449855648,
-     "rel_tol": 5e-05
-    },
-    "h": {
-     "value": -11709.15835,
-     "rel_tol": 5e-05
-    },
-    "dlnv_dlnt_p": {
-     "value": 146.9895924,
-     "rel_tol": 0.0005
-    },
-    "dlnv_dlnp_t": {
-     "value": -9.4432424,
-     "rel_tol": 0.0005
-    },
-    "cp_eq": {
-     "value": 936.242678,
-     "rel_tol": 0.0005
-    },
-    "gamma_isentropic": {
-     "value": 1.10804773,
-     "rel_tol": 0.0001
-    },
-    "sonic_velocity": {
-     "value": 353.253077,
-     "rel_tol": 0.0001
-    }
+    "molar_mass": { "value": 22.46596994, "rel_tol": 5e-5 },
+    "density": { "value": 0.0449855648, "rel_tol": 5e-5 },
+    "h": { "value": -11709.15835, "rel_tol": 5e-5 },
+    "dlnv_dlnt_p": { "value": 146.9895924, "rel_tol": 5e-4 },
+    "dlnv_dlnp_t": { "value": -9.44324240, "rel_tol": 5e-4 },
+    "cp_eq": { "value": 936.242678, "rel_tol": 5e-4 },
+    "gamma_isentropic": { "value": 1.10804773, "rel_tol": 1e-4 },
+    "sonic_velocity": { "value": 353.253077, "rel_tol": 1e-4 }
    }
   },
   {
@@ -750,33 +357,15 @@
     "temperature": 300.0,
     "pressure": 0.0506625,
     "reactants": [
-     {
-      "species": "H2(L)",
-      "moles": 100.0
-     },
-     {
-      "species": "O2(L)",
-      "moles": 60.0
-     }
+     { "species": "H2(L)", "moles": 100.0 },
+     { "species": "O2(L)", "moles": 60.0 }
     ]
    },
    "expect": {
-    "molar_mass": {
-     "value": 64.17948891,
-     "rel_tol": 5e-05
-    },
-    "density": {
-     "value": 0.13035417829,
-     "rel_tol": 5e-05
-    },
-    "h": {
-     "value": -12988.70653,
-     "rel_tol": 5e-05
-    },
-    "sonic_velocity": {
-     "value": 200.504037,
-     "rel_tol": 0.0001
-    }
+    "molar_mass": { "value": 64.17948891, "rel_tol": 5e-5 },
+    "density": { "value": 0.13035417829, "rel_tol": 5e-5 },
+    "h": { "value": -12988.70653, "rel_tol": 5e-5 },
+    "sonic_velocity": { "value": 200.504037, "rel_tol": 1e-4 }
    }
   },
   {
@@ -786,39 +375,16 @@
     "temperature": 1000.0,
     "pressure": 1.0,
     "reactants": [
-     {
-      "species": "CO",
-      "moles": 1.0
-     },
-     {
-      "species": "H2O",
-      "moles": 1.0
-     }
+     { "species": "CO", "moles": 1.0 },
+     { "species": "H2O", "moles": 1.0 }
     ],
-    "product_species": [
-     "CO",
-     "H2O",
-     "CO2",
-     "H2"
-    ]
+    "product_species": ["CO", "H2O", "CO2", "H2"]
    },
    "expect": {
-    "gas_mole_fractions.CO2": {
-     "value": 0.272465717429,
-     "rel_tol": 1e-08
-    },
-    "gas_mole_fractions.H2": {
-     "value": 0.272465717429,
-     "rel_tol": 1e-08
-    },
-    "gas_mole_fractions.CO": {
-     "value": 0.227534282571,
-     "rel_tol": 1e-08
-    },
-    "gas_mole_fractions.H2O": {
-     "value": 0.227534282571,
-     "rel_tol": 1e-08
-    }
+    "gas_mole_fractions.CO2": { "value": 0.272465717429, "rel_tol": 1e-8 },
+    "gas_mole_fractions.H2": { "value": 0.272465717429, "rel_tol": 1e-8 },
+    "gas_mole_fractions.CO": { "value": 0.227534282571, "rel_tol": 1e-8 },
+    "gas_mole_fractions.H2O": { "value": 0.227534282571, "rel_tol": 1e-8 }
    }
   },
   {
@@ -828,26 +394,13 @@
     "temperature": 700.0,
     "pressure": 100.0,
     "reactants": [
-     {
-      "species": "N2",
-      "moles": 1.0
-     },
-     {
-      "species": "H2",
-      "moles": 3.0
-     }
+     { "species": "N2", "moles": 1.0 },
+     { "species": "H2", "moles": 3.0 }
     ],
-    "product_species": [
-     "N2",
-     "H2",
-     "NH3"
-    ]
+    "product_species": ["N2", "H2", "NH3"]
    },
    "expect": {
-    "gas_mole_fractions.NH3": {
-     "value": 0.196928196287,
-     "rel_tol": 1e-08
-    }
+    "gas_mole_fractions.NH3": { "value": 0.196928196287, "rel_tol": 1e-8 }
    }
   },
   {
@@ -857,25 +410,13 @@
     "temperature": 800.0,
     "pressure": 1.0,
     "reactants": [
-     {
-      "species": "CO",
-      "moles": 2.0
-     }
+     { "species": "CO", "moles": 2.0 }
     ]
    },
    "expect": {
-    "gas_mole_fractions.CO2": {
-     "value": 0.904289077615,
-     "rel_tol": 1e-07
-    },
-    "gas_mole_fractions.CO": {
-     "value": 0.095710922385,
-     "rel_tol": 1e-07
-    },
-    "condensed_moles.C(gr)": {
-     "value": 16.9535147914,
-     "rel_tol": 1e-07
-    }
+    "gas_mole_fractions.CO2": { "value": 0.904289077615, "rel_tol": 1e-7 },
+    "gas_mole_fractions.CO": { "value": 0.095710922385, "rel_tol": 1e-7 },
+    "condensed_moles.C(gr)": { "value": 16.9535147914, "rel_tol": 1e-7 }
    }
   },
   {
@@ -885,33 +426,15 @@
     "temperature": 280.0,
     "pressure": 1.0,
     "reactants": [
-     {
-      "species": "H2O",
-      "moles": 1.0
-     },
-     {
-      "species": "N2",
-      "moles": 10.0
-     }
+     { "species": "H2O", "moles": 1.0 },
+     { "species": "N2", "moles": 10.0 }
     ]
    },
    "expect": {
-    "gas_mole_fractions.H2O": {
-     "value": 0.009922217146,
-     "rel_tol": 1e-08
-    },
-    "gas_mole_fractions.N2": {
-     "value": 0.990077782854,
-     "rel_tol": 1e-08
-    },
-    "condensed_moles.H2O(L)": {
-     "value": 3.01789579452,
-     "rel_tol": 1e-08
-    },
-    "molar_mass": {
-     "value": 29.519097810192,
-     "rel_tol": 1e-08
-    }
+    "gas_mole_fractions.H2O": { "value": 0.009922217146, "rel_tol": 1e-8 },
+    "gas_mole_fractions.N2": { "value": 0.990077782854, "rel_tol": 1e-8 },
+    "condensed_moles.H2O(L)": { "value": 3.017895794520, "rel_tol": 1e-8 },
+    "molar_mass": { "value": 29.519097810192, "rel_tol": 1e-8 }
    }
   },
   {
@@ -921,114 +444,14 @@
     "temperature": 298.15,
     "pressure": 1.0,
     "reactants": [
-     {
-      "species": "CO2",
-      "moles": 1.0
-     }
+     { "species": "CO2", "moles": 1.0 }
     ]
    },
    "expect": {
-    "h": {
-     "value": -8941.4785444,
-     "rel_tol": 0.0002
-    },
-    "cp_frozen": {
-     "value": 0.84379509,
-     "rel_tol": 0.0005
-    },
-    "s": {
-     "value": 4.85774662,
-     "rel_tol": 0.0002
-    }
+    "h": { "value": -8941.4785444, "rel_tol": 2e-4 },
+    "cp_frozen": { "value": 0.84379509, "rel_tol": 5e-4 },
+    "s": { "value": 4.85774662, "rel_tol": 2e-4 }
    }
   }
- ],
- "present": {
-  "title": "Chemical equilibrium (NASA CEA Gibbs/Helmholtz)",
-  "key": [
-   {
-    "key": "temperature",
-    "label": "Temperature",
-    "unit": "K",
-    "digits": 2
-   },
-   {
-    "key": "pressure",
-    "label": "Pressure",
-    "unit": "bar",
-    "digits": 4
-   },
-   {
-    "key": "density",
-    "label": "Density",
-    "unit": "kg/m^3",
-    "digits": 4
-   },
-   {
-    "key": "molar_mass",
-    "label": "Gas molar mass",
-    "unit": "g/mol",
-    "digits": 3
-   },
-   {
-    "key": "h",
-    "label": "Enthalpy",
-    "unit": "kJ/kg",
-    "digits": 2
-   },
-   {
-    "key": "s",
-    "label": "Entropy",
-    "unit": "kJ/(kg K)",
-    "digits": 4
-   },
-   {
-    "key": "cp_eq",
-    "label": "Equilibrium cp",
-    "unit": "kJ/(kg K)",
-    "digits": 4
-   },
-   {
-    "key": "gamma_isentropic",
-    "label": "Isentropic gamma",
-    "unit": "1",
-    "digits": 4
-   },
-   {
-    "key": "sonic_velocity",
-    "label": "Speed of sound",
-    "unit": "m/s",
-    "digits": 2
-   }
-  ],
-  "levers": [
-   {
-    "key": "mode",
-    "label": "Mode"
-   },
-   {
-    "key": "temperature",
-    "label": "Temperature",
-    "unit": "K"
-   },
-   {
-    "key": "pressure",
-    "label": "Pressure",
-    "unit": "bar"
-   },
-   {
-    "key": "density",
-    "label": "Density",
-    "unit": "kg/m^3"
-   },
-   {
-    "key": "include_condensed",
-    "label": "Condensed phases"
-   }
-  ],
-  "notes": [
-   "Minimizes Gibbs (tp, hp) or Helmholtz (uv) free energy across 230 NASA-9 product species (219 gas, 11 condensed) over 200 to 6000 K and 1e-6 to 1e5 bar.",
-   "Neutral-species ideal-gas EOS with negligible condensed-phase volume; warns above 3500 K where thermal ionization becomes non-negligible."
-  ]
- }
+ ]
 }

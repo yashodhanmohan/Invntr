@@ -40,7 +40,7 @@ dependencies = [
 
 [[package]]
 name = "rf_sparam_network"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libm",
  "serde_json",

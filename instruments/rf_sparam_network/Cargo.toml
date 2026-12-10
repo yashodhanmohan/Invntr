@@ -1,6 +1,6 @@
 [package]
 name = "rf_sparam_network"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Two-port RF S-parameter network analysis: Kurokawa power-wave conversions, Redheffer cascade, stability/gain/noise circles, and lumped/stub impedance matching"
