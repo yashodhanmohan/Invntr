@@ -1883,7 +1883,7 @@ def paper4_essay_page(page_fn):
     <div class="essay-byline">
       <div><span>Paper</span> <div><a href="{E(d['paper_url'])}">{E(d['paper_title'])}</a> <span class="muted">({E(d['doi'])})</span></div></div>
       <div><span>Authors</span> <div>{E(d['authors'])}</div></div>
-      <div><span>Source data</span> <div><a href="{E(d['source_data_repo'])}">4TU.ResearchData, version 2</a> · 23 slices fingerprinted {c('r0054')} {c('r0055')} {c('r0217')}</div></div>
+      <div><span>Source data</span> <div><a href="{E(d['source_data_repo'])}">4TU.ResearchData, version 2</a> · 26 slices fingerprinted {c('r0054')} {c('r0055')} {c('r0217')} {c('r0222')}</div></div>
       <div><span>Checks</span> <div>Findings reproduced by Claude Opus 5.5 and checked adversarially against the raw files by Claude Fable 5.2 · this page’s recipe: {rp['instruments_count']} compiled Rust instruments, {rp['steps_agreed']}/{rp['steps_replayed']} steps replayed ({rp['readings_agreed']:,}/{rp['readings_agreed']:,} readings exact)</div></div>
     </div>
   </div></header>
@@ -1972,6 +1972,8 @@ def paper4_essay_page(page_fn):
       </div>
     </div>
 
+    <p>In all four runs with raw pressure records, sensor 3 reads low before its own front: by about 2.5 mbar in test 1 {c('r0231')} and 12 to 15 mbar in tests 2 to 4 {c('r0244')} {c('r0254')} {c('r0264')}, starting about 1 to 3 ms before the front reaches sensor 1 {c('r0235')} {c('r0248')} {c('r0258')} {c('r0268')}. Sensors 1 and 2 move much less over the same stretch, by at most about 5 mbar {c('r0232')} {c('r0233')} {c('r0245')} {c('r0246')} {c('r0255')} {c('r0256')} {c('r0265')} {c('r0266')}. The paper does not mention it and we do not know what it is.</p>
+
     <h2>7. What Invntr could not do</h2>
 
     <ul class="essay-list">
@@ -1980,7 +1982,7 @@ def paper4_essay_page(page_fn):
       <li><strong>No time-of-flight instrument.</strong> We built every wave speed from table queries (“first sample below this level”) and an uncertainty budget, one run per sensor and level. A dedicated instrument with interpolation would be cleaner.</li>
       <li><strong>A plotting bug, now fixed.</strong> In the first-stage lab, one of two overlaid curves went missing. The cause was in Invntr’s kernel, not the plot instrument: two input files with the same name overwrote each other. The kernel fix lands in the next release. The figures on this page are drawn by the site builder directly from the CSV slices the recipe imports.</li>
       <li><strong>No figure reading.</strong> Matching archive files to published panels (the duplicated 7c file, the swapped 7d and 7e files) was done by eye from the published images. Those steps have no receipt beyond the file values they compare against.</li>
-      <li><strong>Whole files are too big to replay.</strong> The recipe carries small slices of the archive. The two whole-file identity checks, and the row-by-row header count of slip 3, run in <code>rebuild_files.py</code>, next to the recipe, which rebuilds every slice from the public archive and checks its SHA-256.</li>
+      <li><strong>Whole files are too big to replay.</strong> The recipe carries small slices of the archive. The two whole-file identity checks, the row-by-row header count of slip 3 and the 1 ms window scan behind the sensor 3 numbers in section 6 run in <code>rebuild_files.py</code>, next to the recipe, which rebuilds every slice from the public archive and checks its SHA-256.</li>
     </ul>
 
     {ledger_section(R)}
@@ -1994,7 +1996,7 @@ def paper4_essay_page(page_fn):
         <p class="eyebrow">Colophon · How this page was checked</p>
         <span class="colophon-pill">{rp['steps_agreed']} / {rp['steps_replayed']} steps replayed</span>
       </div>
-      <p>Every bracketed <code>[rNNNN]</code> citation opens a sandboxed run made with <strong>Invntr {E(rp['invntr_version'])}</strong> and {rp['instruments_count']} compiled Rust instruments ({rp['selftests_passed']} known-answer selftests passed in <code>{E(rp['sandbox'])}</code>). Stage 1 (Claude Opus 5.5) reproduced the paper from the full 4TU archive. Stage 2 (Claude Fable 5.2) tried to break every finding with its own scripts on the raw files; the essay reports the findings that survived, worded as Stage 2 proposed, then checked once more against the raw files before publication, and section 8 lists every finding with its verdict. The recipe behind the receipts was then rebuilt for this page from 23 small slices of the archive (each import note names the source workbook, its SHA-256 and the rows) and replayed once in a fresh lab, which printed: “{E(rp['verdict'])}” ({rp['readings_agreed']:,} readings). The recipe needs its folder of slices, so fetch the folder, not just the file:</p>
+      <p>Every bracketed <code>[rNNNN]</code> citation opens a sandboxed run made with <strong>Invntr {E(rp['invntr_version'])}</strong> and {rp['instruments_count']} compiled Rust instruments ({rp['selftests_passed']} known-answer selftests passed in <code>{E(rp['sandbox'])}</code>). Stage 1 (Claude Opus 5.5) reproduced the paper from the full 4TU archive. Stage 2 (Claude Fable 5.2) tried to break every finding with its own scripts on the raw files; the essay reports the findings that survived, worded as Stage 2 proposed, then checked once more against the raw files before publication, and section 8 lists every finding with its verdict. The recipe behind the receipts was then rebuilt for this page from 26 small slices of the archive (each import note names the source workbook, its SHA-256 and the rows) and replayed once in a fresh lab, which printed: “{E(rp['verdict'])}” ({rp['readings_agreed']:,} readings). The recipe needs its folder of slices, so fetch the folder, not just the file:</p>
       <figure class="code colophon-code"><pre><code><!--email_off-->{E(replay_code(rp['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(rp['recipe_file'])}" download>Download {E(rp['recipe_file'])}</a>
