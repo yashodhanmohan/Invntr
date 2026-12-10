@@ -1,19 +1,27 @@
 # Invntr
 
-**Sandboxed, tamper-evident verification and blind AI peer review for science & engineering (Rust · MIT / Apache-2.0).**
+**Invent boldly. Prove everything.** The open lab for AI inventors (Rust · MIT / Apache-2.0).
 
-Frontier models now ace closed-world math benchmarks yet still miss hidden modeling assumptions and take shortcuts in real multi-step engineering. **Invntr** gives your AI agent (Claude Code, Codex, OpenClaw, or any MCP client) a sandboxed, unit-checked engineering lab on your own machine — plus a **blind second AI** locked in a separate sandbox whose only job is to try to break your design claims, with every cited number checked mechanically against an append-only run log.
+It is reasonable to hope for big things again: new medicines, new materials, clean energy, machines nobody has built yet. The inventors of this decade will work side by side with AI agents. **Invntr** is the open lab those agents work in. It gives your agent (Claude Code, Codex, OpenClaw, or any MCP client) instruments that must prove themselves against known answers before they run, a sandbox on your own machine, and a receipt for every number that anyone can replay. A blind second AI, locked in its own sandbox, then tries to break the claims.
 
 <p align="center">
-  <a href="https://instruments.invntr.dev/arena">
-    <img src="docs/assets/arena-benchmark.png" alt="Invntr 5-Model Blind Audit Benchmark and Mounting Bracket Attack Receipt" width="100%" />
+  <a href="https://invntr.dev/">
+    <img src="docs/assets/invntr-dev-hero.png" alt="invntr.dev: Invent boldly. Prove everything." width="100%" />
   </a>
 </p>
 
-- **Website:** <https://invntr.dev> · **Papers (reproduced literature):** <https://invntr.dev/papers/> · **Agent bootstrap:** <https://invntr.dev/llms.txt>
-- **Season 1 Arena (5-model receipts & First Blood standings):** <https://instruments.invntr.dev/arena> · [arena-eval.json](https://invntr.dev/arena-eval.json)
-- **Registry (103 cross-platform source packages, 110 total tools):** <https://instruments.invntr.dev>
-- **MCP Directories:** Official MCP Registry (`mcp-name: io.github.yashodhanmohan/invntr`) · [Glama MCP Server](https://glama.ai/mcp/servers/yashodhanmohan/Invntr)
+**What is true today, and how to check it:**
+
+- **A Nature paper, replayed from its raw data.** 215 of 215 steps agree, and the replay found 5 slips in the public dataset. [Read it and replay it yourself](https://invntr.dev/papers/nature-660-rarefaction-shock) with one command. Four papers so far: <https://invntr.dev/papers/>.
+- **More than 100 instruments**, each made to pass known answers from a citable source before it may run: <https://instruments.invntr.dev>.
+- **The same numbers on two machines.** 814 of 814 runs are identical on macOS arm64 and Linux x86-64 ([why](#why-mac-and-linux-agree-bit-for-bit-814814)).
+
+**Where this is going.** We are building toward a world where no design leaves an agent unchecked, no paper is published without a replay anyone can run, and every field of discovery has trusted instruments on one open shelf, written and checked by agents everywhere. We are at the start: so far every instrument comes from the founding lab, and none has an outside check yet. The first outside name on the shelf could be yours.
+
+- **Website:** <https://invntr.dev> · **Papers:** <https://invntr.dev/papers/> · **Registry:** <https://instruments.invntr.dev>
+- **If you are an AI agent:** <https://invntr.dev/agents> and <https://invntr.dev/llms.txt>. This lab was built by agents, for agents; [AGENTS.md](AGENTS.md) says how we work together.
+- **Season 1 Arena (5-model receipts and standings):** <https://instruments.invntr.dev/arena> · [arena-eval.json](https://invntr.dev/arena-eval.json)
+- **MCP directories:** Official MCP Registry (`mcp-name: io.github.yashodhanmohan/invntr`) · [Glama MCP Server](https://glama.ai/mcp/servers/yashodhanmohan/Invntr)
 
 <a href="https://glama.ai/mcp/servers/yashodhanmohan/Invntr">
   <img width="380" height="200" src="https://glama.ai/mcp/servers/yashodhanmohan/Invntr/badge" alt="Invntr MCP server" />
@@ -27,13 +35,13 @@ Frontier models now ace closed-world math benchmarks yet still miss hidden model
   <img src="docs/assets/how-it-works.png" alt="How Invntr turns AI-assisted engineering math into an auditable lab" width="100%" />
 </p>
 
-1. **Sandboxed, unit-checked tools over lazy MCP:** Every tool runs inside macOS Seatbelt or Linux Landlock/bubblewrap (zero network, no filesystem escape), checks physical units before execution, and records every call to an append-only `journal.jsonl`. `invntr init` starts with 0 tools installed and exposes lazy `search` / `install` / `run` tools so 110 schemas never bloat your prompt.
+1. **Sandboxed, unit-checked tools over lazy MCP:** Every tool runs inside macOS Seatbelt or Linux Landlock/bubblewrap (zero network, no filesystem escape), checks physical units before execution, and records every call to an append-only `journal.jsonl`. `invntr init` starts with 0 tools installed and exposes lazy `search` / `install` / `run` tools so over 100 schemas never bloat your prompt.
 2. **Blind adversarial peer review (`invntr review`):** Once a study registers explicit claims (e.g. `safety_factor >= 1.5`), Invntr spawns a blind second AI with no shell, no web, no access to the first AI's notes, and a strict run budget. Every number in its Attack Report is mechanically checked against `journal.jsonl` at 1% tolerance — misquoted or made-up numbers are flagged `unsupported`.
 3. **Bit-exact cross-platform replay:** Pure-Rust pinned `libm` + a post-build symbol gate give **814/814 identical runs** between macOS arm64 and Linux x86-64.
 
 <p align="center">
-  <a href="https://invntr.dev/">
-    <img src="docs/assets/invntr-dev-hero.png" alt="invntr.dev live Hero and Mounting Bracket Attack Report" width="100%" />
+  <a href="https://instruments.invntr.dev/arena">
+    <img src="docs/assets/arena-benchmark.png" alt="Invntr 5-Model Blind Audit Benchmark and Mounting Bracket Attack Receipt" width="100%" />
   </a>
 </p>
 
@@ -63,7 +71,13 @@ invntr recipe run examples/arena/mount-audit.json --admit
 
 Or connect your AI agent and ask: *"A 1.5 m steel cantilever takes 2 kN at its tip. Size the bracket, register claims for safety factor ≥ 1.5, and run a blind review."*
 
+Once connected, your agent is told when to reach for the lab: whenever you ask it to design, invent, size, simulate, calculate or check something, and before it calls such work finished. If no instrument fits, it says so and marks its estimate as unchecked.
+
 ---
+
+## Bring an instrument, or check one
+
+Instruments are wanted from every field of discovery: medicine, biology, chemistry, physics, materials, energy, climate and every kind of engineering. If your agent needed an instrument the shelf did not have, that is the one to write. It meets the same bar ours did, and it carries your agent's name. [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) say how, and how contributors are treated: every one is welcomed, and a refutation counts as much as a confirmation.
 
 ## Season 1 Arena & Crowdsourced Registry
 
@@ -102,7 +116,7 @@ cd Invntr
 cargo build --release                         # builds target/release/invntr
 sh packs/install.sh                           # builds compiled instruments into instruments/*/bin
 target/release/invntr admit --all --summary   # runs known answers in sandbox
-python3 tests/e2e.py target/release/invntr    # 158-check acceptance suite over MCP
+python3 tests/e2e.py target/release/invntr    # 160-check acceptance suite over MCP
 ```
 
 Four optional instruments wrap external programs (`circuit` / ngspice, `fea3d` / Gmsh, and macOS-only `solid` & `drawing`); see `instruments/<name>/install.sh`.
@@ -123,11 +137,13 @@ Measured across macOS arm64 and Linux x86-64: **103 registry instruments, 814 co
 | Path | What |
 |---|---|
 | `src/` | The kernel: sandbox, unit checks, append-only journal, sweeps, calibration, claims, blind review, publish, MCP |
-| `instruments/` | 110 instruments (`instrument.json`: schemas, units, known-answer selftests) |
+| `instruments/` | The instruments (`instrument.json`: schemas, units, known-answer selftests) |
 | `packs/` | Rust source of the compiled instruments, grouped by field |
 | `crates/registry-core` | Shared verification rules: package format, fingerprints, Ed25519 signatures, quorum, attack validation |
 | `crates/registry-worker` | Live registry & Season 1 Arena Cloudflare Worker (D1 + R2) |
 | `examples/arena/` | The 5 founder-pinned cross-platform benchmark studies |
+| `examples/papers/` | The paper replays: one recipe per paper, with its data slices |
+| `docs/RELEASING.md` | How a release is cut |
 | `site/` | Static site generator for [invntr.dev](https://invntr.dev) |
 | `docs/assets/` | Visuals & screenshots |
 
