@@ -8,7 +8,7 @@ const os = require("os");
 const path = require("path");
 const { execFileSync, spawn } = require("child_process");
 
-const VERSION = "0.2.1";
+const VERSION = "0.2.2";
 const BASE_URL = `https://github.com/yashodhanmohan/Invntr/releases/download/v${VERSION}`;
 
 const ASSETS = {

@@ -1,6 +1,6 @@
 [package]
 name = "invntr-registry-core"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 description = "Core package, fingerprint, signature, quorum, and evidence verification rules for the Invntr instrument registry (native + WASM)."
 license = "MIT OR Apache-2.0"

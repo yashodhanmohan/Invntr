@@ -7,3 +7,4 @@ __pycache__/
 /instruments/*/bin/
 /crates/view/target/
 .wrangler/
+dist-mcpb/

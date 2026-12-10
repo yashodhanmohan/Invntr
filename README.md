@@ -41,7 +41,7 @@ Frontier models now ace closed-world math benchmarks yet still miss hidden model
 
 ## Quickstart (30 seconds — no Rust toolchain required)
 
-Prebuilt binaries for **macOS arm64** and **Linux x86-64** (`v0.2.1`):
+Prebuilt binaries for **macOS arm64** and **Linux x86-64** (`v0.2.2`):
 
 ```sh
 curl -fsSL https://invntr.dev/install.sh | sh

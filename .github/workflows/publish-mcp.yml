@@ -1,9 +1,9 @@
 name: Publish to MCP Registry
 
+# Run by hand, after the release's .mcpb bundles are uploaded and server.json carries their hashes
+# (docs/RELEASING.md). Not on a tag push: at that moment the bundles do not exist yet.
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
 
 jobs:
   publish:

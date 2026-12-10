@@ -1,0 +1,44 @@
+{
+  "manifest_version": "0.3",
+  "name": "invntr",
+  "display_name": "Invntr",
+  "version": "0.0.0",
+  "description": "The open lab for AI inventors: checked science instruments, sandboxed runs, replayable receipts.",
+  "author": {
+    "name": "Yashodhan Mohan",
+    "url": "https://invntr.dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yashodhanmohan/Invntr"
+  },
+  "homepage": "https://invntr.dev",
+  "documentation": "https://invntr.dev/llms.txt",
+  "icon": "icon.png",
+  "license": "MIT OR Apache-2.0",
+  "keywords": [
+    "science",
+    "engineering",
+    "invention",
+    "verification",
+    "sandbox",
+    "rust",
+    "physics",
+    "mcp"
+  ],
+  "server": {
+    "type": "binary",
+    "entry_point": "server/invntr",
+    "mcp_config": {
+      "command": "${__dirname}/server/invntr",
+      "args": [
+        "mcp",
+        "--max-inline-tools=20"
+      ]
+    }
+  },
+  "compatibility": {
+    "platforms": []
+  },
+  "tools_generated": true
+}
