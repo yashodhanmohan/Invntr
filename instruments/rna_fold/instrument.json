@@ -1,0 +1,847 @@
+{
+  "name": "rna_fold",
+  "version": "0.1.0",
+  "summary": "Predicts RNA secondary structure thermodynamics using the Turner 2004 nearest-neighbor energy model (parameters transcribed from the Nearest Neighbor Database, Turner & Mathews 2010; Mathews et al. 2004; Lu, Turner & Mathews 2006) via $O(N^3)$ Zuker-Stiegler minimum free energy (MFE) dynamic programming and overflow-safe $O(N^3)$ McCaskill (1990) inside-outside partition function calculation for sequences up to $N = 600$ nucleotides. Evaluates canonical Watson-Crick and wobble base-pair stacks, terminal AU/GU penalties, hairpins (including triloop, tetraloop, hexaloop, `GGG`-`U`, and poly-C rules with the NNDB logarithmic initiation extrapolation for long loops), bulges (with special C-bulge stabilization), exact `1x1`/`1x2`/`2x2` and generic internal loops with the NNDB asymmetry term, linear multibranch and exterior loops in `d2` or `d0` dangle modes, and linear $\\Delta G(T) = \\Delta H - (T/T_0)(\\Delta H - \\Delta G_{37})$ temperature scaling over $[273.15, 373.15]\\,\\mathrm{K}$, returning MFE, ensemble free energy $\\Delta G_{\\mathrm{ens}} = -RT\\ln Q$, MFE probability, equilibrium base-pair probabilities $P_{ij}$, ensemble diversity, centroid structure, and maximum expected accuracy (MEA) structure.",
+  "command": [
+    "{dir}/bin/invntr-rna-fold"
+  ],
+  "hash_files": [
+    "{dir}/bin/invntr-rna-fold"
+  ],
+  "timeout_s": 30,
+  "estimate_s": 0.05,
+  "replay_rel_tol": 1e-12,
+  "agreement": {
+    "near_zero": {
+      "mfe_kcal_mol": 1e-12,
+      "ensemble_free_energy_kcal_mol": 1e-12,
+      "centroid_free_energy_kcal_mol": 1e-12,
+      "mea_free_energy_kcal_mol": 1e-12,
+      "ensemble_diversity": 1e-12,
+      "centroid_distance": 1e-12,
+      "mean_unpaired_probability": 1e-12
+    }
+  },
+  "inputs": {
+    "type": "object",
+    "properties": {
+      "sequence": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 600,
+        "description": "RNA primary sequence ($5' \\to 3'$, $1 \\le N \\le 600$) over `A`, `C`, `G`, `U` (case-insensitive; DNA `T` is accepted with a warning and mapped to `U`; all other characters are refused)."
+      },
+      "temperature_k": {
+        "type": "number",
+        "minimum": 273.15,
+        "maximum": 373.15,
+        "default": 310.15,
+        "unit": "K",
+        "description": "Absolute folding temperature $T$ in kelvin (reference $T_0 = 310.15\\,\\mathrm{K} = 37\\,^\\circ\\mathrm{C}$; temperatures other than $310.15\\,\\mathrm{K}$ emit a linear-extrapolation warning)."
+      },
+      "dangle_mode": {
+        "type": "string",
+        "enum": [
+          "d2",
+          "d0"
+        ],
+        "default": "d2",
+        "description": "Dangling-end model for exterior and multibranch loops: `d2` applies both $5'$ and $3'$ adjacent dangling ends independently at each helix end; `d0` disables dangling ends."
+      },
+      "pair_prob_threshold": {
+        "type": "number",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.001,
+        "unit": "1",
+        "description": "Minimum equilibrium base-pair probability $P_{ij}$ included in `pair_probabilities`."
+      }
+    },
+    "required": [
+      "sequence"
+    ]
+  },
+  "outputs": {
+    "sequence": {
+      "description": "Normalized uppercase RNA sequence (`T` mapped to `U`)."
+    },
+    "length": {
+      "unit": "1",
+      "description": "Sequence length $N$ in nucleotides."
+    },
+    "temperature_k": {
+      "unit": "K",
+      "description": "Folding temperature $T$ used for parameter scaling and Boltzmann weights."
+    },
+    "dangle_mode": {
+      "description": "Dangling-end convention applied (`d2` or `d0`)."
+    },
+    "mfe_kcal_mol": {
+      "unit": "kcal/mol",
+      "description": "Minimum folding free energy $\\Delta G_{\\mathrm{MFE}}$ over all non-crossing secondary structures."
+    },
+    "mfe_structure": {
+      "description": "Deterministic MFE secondary structure in dot-bracket notation."
+    },
+    "mfe_pair_count": {
+      "unit": "1",
+      "description": "Number of canonical base pairs in `mfe_structure`."
+    },
+    "ensemble_free_energy_kcal_mol": {
+      "unit": "kcal/mol",
+      "description": "Thermodynamic ensemble free energy $\\Delta G_{\\mathrm{ens}} = -RT\\ln Q$."
+    },
+    "mfe_probability": {
+      "unit": "1",
+      "description": "Equilibrium Boltzmann probability $p_{\\mathrm{MFE}} = \\exp(-(\\Delta G_{\\mathrm{MFE}} - \\Delta G_{\\mathrm{ens}})/(RT))$ of the MFE structure."
+    },
+    "ensemble_diversity": {
+      "unit": "1",
+      "description": "Expected base-pair distance between two structures sampled from the Boltzmann ensemble, $\\sum_{i<j} 2 P_{ij}(1 - P_{ij})$."
+    },
+    "centroid_structure": {
+      "description": "Centroid secondary structure consisting of all base pairs with $P_{ij} > 0.5$."
+    },
+    "centroid_free_energy_kcal_mol": {
+      "unit": "kcal/mol",
+      "description": "Turner 2004 folding free energy of `centroid_structure`."
+    },
+    "centroid_distance": {
+      "unit": "1",
+      "description": "Expected base-pair distance from the Boltzmann ensemble to `centroid_structure`, $\\sum_{P_{ij}>0.5}(1-P_{ij}) + \\sum_{P_{ij}\\le 0.5} P_{ij}$."
+    },
+    "mea_structure": {
+      "description": "Maximum expected accuracy (MEA, $\\gamma = 1$) secondary structure maximizing $\\sum_{(i,j)\\in S} 2 P_{ij} + \\sum_{k\\ \\mathrm{unpaired}} q_k$."
+    },
+    "mea_score": {
+      "unit": "1",
+      "description": "Expected accuracy score of `mea_structure`."
+    },
+    "mea_free_energy_kcal_mol": {
+      "unit": "kcal/mol",
+      "description": "Turner 2004 folding free energy of `mea_structure`."
+    },
+    "mean_unpaired_probability": {
+      "unit": "1",
+      "description": "Mean single-nucleotide unpaired probability $\\frac{1}{N}\\sum_{i=1}^N (1 - \\sum_j P_{ij})$."
+    },
+    "pair_probabilities": {
+      "unit": "1",
+      "description": "Sparse list of 1-based base pairs `{i, j, probability}` with $P_{ij} \\ge \\mathrm{pair\\_prob\\_threshold}$."
+    },
+    "warnings": {
+      "description": "Diagnostic warnings (DNA `T` conversion, non-$310.15\\,\\mathrm{K}$ temperature extrapolation, or $N < 5$)."
+    },
+    "all_ok": {
+      "description": "True when no warnings were emitted."
+    }
+  },
+  "selftest": [
+    {
+      "name": "Closed-form zero-state homopolymer (`AAAAAAAAAA`): $Q = 1$, $\\Delta G_{\\mathrm{MFE}} = \\Delta G_{\\mathrm{ens}} = 0$, $p_{\\mathrm{MFE}} = 1$",
+      "inputs": {
+        "sequence": "AAAAAAAAAA",
+        "temperature_k": 310.15,
+        "dangle_mode": "d2"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": ".........."
+        },
+        "mfe_kcal_mol": {
+          "value": 0.0,
+          "abs_tol": 1e-12
+        },
+        "ensemble_free_energy_kcal_mol": {
+          "value": 0.0,
+          "abs_tol": 1e-12
+        },
+        "mfe_probability": {
+          "value": 1.0,
+          "abs_tol": 1e-12
+        },
+        "ensemble_diversity": {
+          "value": 0.0,
+          "abs_tol": 1e-12
+        },
+        "mean_unpaired_probability": {
+          "value": 1.0,
+          "abs_tol": 1e-12
+        },
+        "all_ok": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "name": "Minimum hairpin length boundary ($N = 4 < 5$, `GCGC`): no pairs allowed, warning emitted",
+      "inputs": {
+        "sequence": "GCGC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d2"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "...."
+        },
+        "mfe_kcal_mol": {
+          "value": 0.0,
+          "abs_tol": 1e-12
+        },
+        "ensemble_free_energy_kcal_mol": {
+          "value": 0.0,
+          "abs_tol": 1e-12
+        },
+        "mfe_probability": {
+          "value": 1.0,
+          "abs_tol": 1e-12
+        },
+        "all_ok": {
+          "equals": false
+        }
+      }
+    },
+    {
+      "name": "Exact two-state Turner 2004 triloop (`GAAAC`, $\\Delta G_{\\mathrm{hp}} = 5.4\\,\\mathrm{kcal/mol}$): $Q = 1 + e^{-5.4/(RT)}$",
+      "inputs": {
+        "sequence": "GAAAC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d2"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "....."
+        },
+        "mfe_kcal_mol": {
+          "value": 0.0,
+          "abs_tol": 1e-12
+        },
+        "ensemble_free_energy_kcal_mol": {
+          "value": -9.653847153105651e-05,
+          "rel_tol": 1e-10
+        },
+        "mfe_probability": {
+          "value": 0.999843378235811,
+          "rel_tol": 1e-10
+        },
+        "ensemble_diversity": {
+          "value": 0.0003131944676230239,
+          "rel_tol": 1e-10
+        }
+      }
+    },
+    {
+      "name": "Exact two-state NNDB special triloop (`CAACG`, NNDB special hairpin table $= 6.8\\,\\mathrm{kcal/mol}$, G-C closure so no end term): $Q = 1 + e^{-6.8/(RT)}$",
+      "inputs": {
+        "sequence": "CAACG",
+        "temperature_k": 310.15,
+        "dangle_mode": "d2"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "....."
+        },
+        "mfe_kcal_mol": {
+          "value": 0.0,
+          "abs_tol": 1e-12
+        },
+        "ensemble_free_energy_kcal_mol": {
+          "value": -9.959298194699462e-06,
+          "rel_tol": 1e-10
+        },
+        "mfe_probability": {
+          "value": 0.999983841132034,
+          "rel_tol": 1e-10
+        }
+      }
+    },
+    {
+      "name": "Exact two-state Turner 2004 all-C triloop (`GCCCC`, $5.4 + 1.5 = 6.9\\,\\mathrm{kcal/mol}$): $Q = 1 + e^{-6.9/(RT)}$",
+      "inputs": {
+        "sequence": "GCCCC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d2"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "....."
+        },
+        "mfe_kcal_mol": {
+          "value": 0.0,
+          "abs_tol": 1e-12
+        },
+        "ensemble_free_energy_kcal_mol": {
+          "value": -8.467687451977158e-06,
+          "rel_tol": 1e-10
+        },
+        "mfe_probability": {
+          "value": 0.999986261239858,
+          "rel_tol": 1e-10
+        }
+      }
+    },
+    {
+      "name": "Closed-form folded 9-state Boltzmann ensemble (`GCCUCGGC`, `d0`), state energies hand-summed from NNDB: `((....))` $= -3.42 + 2.5 = -0.92$ (MFE); `(......)` $= 5.4 - 1.1 = 4.3$; `.(....).` $= 2.5$; three triloops $5.4$; `((...).)` $= 3.81 - 3.42 + 5.4 = 5.79$; `(.(...))` $= 3.81 - 3.42 - 0.9 + 5.4 = 4.89$; exact $Q$, $p_{\\mathrm{MFE}}$, $P_{ij}$, centroid and MEA from these energies",
+      "inputs": {
+        "sequence": "GCCUCGGC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((....))"
+        },
+        "mfe_kcal_mol": {
+          "value": -0.92,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 2
+        },
+        "ensemble_free_energy_kcal_mol": {
+          "value": -1.0471233162471583,
+          "rel_tol": 1e-10
+        },
+        "mfe_probability": {
+          "value": 0.8136230893151574,
+          "rel_tol": 1e-10
+        },
+        "ensemble_diversity": {
+          "value": 0.6025880080959054,
+          "rel_tol": 1e-10
+        },
+        "centroid_structure": {
+          "equals": "((....))"
+        },
+        "centroid_free_energy_kcal_mol": {
+          "value": -0.92,
+          "abs_tol": 1e-12
+        },
+        "centroid_distance": {
+          "value": 0.36950287459784503,
+          "rel_tol": 1e-10
+        },
+        "mea_structure": {
+          "equals": "((....))"
+        },
+        "mea_score": {
+          "value": 7.261160934506025,
+          "rel_tol": 1e-10
+        },
+        "mea_free_energy_kcal_mol": {
+          "value": -0.92,
+          "abs_tol": 1e-12
+        },
+        "mean_unpaired_probability": {
+          "value": 0.5922923767986038,
+          "rel_tol": 1e-10
+        },
+        "pair_probabilities.0.i": {
+          "equals": 1
+        },
+        "pair_probabilities.0.j": {
+          "equals": 8
+        },
+        "pair_probabilities.0.probability": {
+          "value": 0.8138745124488329,
+          "rel_tol": 1e-10
+        },
+        "pair_probabilities.1.i": {
+          "equals": 2
+        },
+        "pair_probabilities.1.j": {
+          "equals": 7
+        },
+        "pair_probabilities.1.probability": {
+          "value": 0.816789296655037,
+          "rel_tol": 1e-10
+        }
+      }
+    },
+    {
+      "name": "NNDB Turner 2004 Hairpin Sec. 5.3 Example 1 (6-nt loop closed by A-U): $-2.11 - 2.24 - 2.11 + 0.45 - 0.8 + 5.4 = -1.41\\,\\mathrm{kcal/mol}$ (NNDB prints the rounded $-1.4$)",
+      "inputs": {
+        "sequence": "CACAAAAAAAUGUG",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((......))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -1.41,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 4
+        }
+      }
+    },
+    {
+      "name": "NNDB Turner 2004 Hairpin Sec. 5.3 Example 2 (5-nt loop, GG first mismatch): $-2.11 - 2.24 - 2.11 + 0.45 - 0.8 - 0.8 + 5.7 = -1.91\\,\\mathrm{kcal/mol}$ (NNDB prints $-1.9$)",
+      "inputs": {
+        "sequence": "CACAGAAAGUGUG",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((.....))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -1.91,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 4
+        }
+      }
+    },
+    {
+      "name": "NNDB Turner 2004 Hairpin Sec. 5.3 Example 3 (special tetraloop `CcgagG`): $-2.11 - 2.24 - 3.26 + 3.5 = -4.11\\,\\mathrm{kcal/mol}$ (NNDB prints $-4.1$)",
+      "inputs": {
+        "sequence": "CACCCGAGGGUG",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((....))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -4.11,
+          "abs_tol": 1e-12
+        },
+        "all_ok": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "name": "NNDB Hairpin Sec. 5.3 Example 3 scaled to $300.15\\,\\mathrm{K}$: $\\Delta G_{37} = -4.11$, $\\Delta H = -10.44 - 11.40 - 13.39 - 6.6 = -41.83$, $\\Delta G = \\Delta H - (300.15/310.15)(\\Delta H - \\Delta G_{37}) = -5.326185716588746\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "CACCCGAGGGUG",
+        "temperature_k": 300.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((....))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -5.326185716588746,
+          "rel_tol": 1e-11
+        },
+        "all_ok": {
+          "equals": false
+        }
+      }
+    },
+    {
+      "name": "NNDB Turner 2004 Hairpin Sec. 5.3 Example 5 (`GGG`-`U` special GU closure + GG first mismatch): $-2.36 - 3.26 - 1.53 + 0.45 - 0.8 - 0.8 + 5.7 - 2.2 = -4.80\\,\\mathrm{kcal/mol}$ (NNDB prints $-4.8$)",
+      "inputs": {
+        "sequence": "CGGGGAAAGUCCG",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((.....))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -4.8,
+          "abs_tol": 1e-12
+        }
+      }
+    },
+    {
+      "name": "NNDB special hexaloop `AcaguguU` ($+1.8$) + A-U end term at its closing pair ($+0.45$) + stacks GC->GC $-3.26$ and GC->AU $-2.35$: $\\Delta G_{37} = -3.36\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GGACAGUGUUCC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "(((......)))"
+        },
+        "mfe_kcal_mol": {
+          "value": -3.36,
+          "abs_tol": 1e-12
+        }
+      }
+    },
+    {
+      "name": "Exterior dangling ends in `d2` mode on the NNDB Example 3 hairpin: $-4.11$ + 5' dangling C on G-C ($-0.3$) + 3' dangling A on G-C ($-1.1$) $= -5.51\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "CCACCCGAGGGUGA",
+        "temperature_k": 310.15,
+        "dangle_mode": "d2"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": ".((((....))))."
+        },
+        "mfe_kcal_mol": {
+          "value": -5.51,
+          "abs_tol": 1e-12
+        }
+      }
+    },
+    {
+      "name": "Unimolecular `2x2` tandem GA/AG loop (NNDB `int22` AGAC/UAGG $= -1.1$, closure included) + stacks CG->GC $-2.36$, GC->AU $-2.35$ + `CcgagG` $+3.5$: $\\Delta G_{37} = -2.31\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "CGAGACCGAGGGAUCG",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "(((..(....)..)))"
+        },
+        "mfe_kcal_mol": {
+          "value": -2.31,
+          "abs_tol": 1e-12
+        }
+      }
+    },
+    {
+      "name": "Single C bulge ($3.81 - 2.36 - 0.9 = +0.55$, one state) + stacks GC->AU $-2.35$, AU->CG $-2.24$, GC->CG $-3.42$ + `CcgagG` $+3.5$: $\\Delta G_{37} = -3.96\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GACCGCCGAGGCGUC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "(((.((....)))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -3.96,
+          "abs_tol": 1e-12
+        }
+      }
+    },
+    {
+      "name": "`1x1` internal loop (NNDB `int11` GGC/CGG $= -2.3$) + stacks $-2.24 - 2.36 - 2.36 - 3.42$ + A-U exterior end $+0.45$ + `CcucgG` $+2.5$: $\\Delta G_{37} = -9.73\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "ACGGCGCCUCGGCGGCGU",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "(((.(((....))).)))"
+        },
+        "mfe_kcal_mol": {
+          "value": -9.73,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 6
+        }
+      }
+    },
+    {
+      "name": "`1x2` internal loop (NNDB `int21` CAG/GAAC $= +2.3$) + stacks $-3.42 - 3.26 - 3.26 - 3.42$ + `CcucgG` $+2.5$: $\\Delta G_{37} = -8.56\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GCCAGGCCUCGGCCAAGGC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "(((.(((....)))..)))"
+        },
+        "mfe_kcal_mol": {
+          "value": -8.56,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 6
+        }
+      }
+    },
+    {
+      "name": "Generic `2x3` internal loop (initiation(5) $2.0$ + asymmetry $0.6$ + two 2x3 first mismatches 5'YG/3'RA $-1.1$ each $= +0.4$) + stacks $-13.36$ + `CcucgG` $+2.5$: $\\Delta G_{37} = -10.46\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GCCGAGGCCUCGGCCGAAGGC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "(((..(((....)))...)))"
+        },
+        "mfe_kcal_mol": {
+          "value": -10.46,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 6
+        }
+      }
+    },
+    {
+      "name": "Generic `3x3` internal loop (initiation(6) $2.0$ + two 'other' GA first mismatches $-1.0$ each $= 0.0$) + stacks $-13.36$ + `CcucgG` $+2.5$: $\\Delta G_{37} = -10.86\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GCCGAAGGCCUCGGCCGAAGGC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "(((...(((....)))...)))"
+        },
+        "mfe_kcal_mol": {
+          "value": -10.86,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 6
+        }
+      }
+    },
+    {
+      "name": "3-way multibranch junction, `d0`: $a + 3c = 9.3 - 2.7 = 6.6$ (Mathews 2004 DP set) + closing-stem stacks $-13.63$ + branch 1 ($-10.21 + 2.5$) + branch 2 ($-8.70 + 2.5$): $\\Delta G_{37} = -20.94\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GCGAGCACGGACCUCGGUCCGAGUUGCCUCGGCAACAGCUCGC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((((.(((((....))))).(((((....))))).))))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -20.94,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 16
+        }
+      }
+    },
+    {
+      "name": "3-way multibranch junction, `d2`: $-20.94$ + six multiloop dangles ($-1.7 - 0.2 - 0.5 - 1.1 - 0.2 - 1.7 = -5.4$): $\\Delta G_{37} = -26.34\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GCGAGCACGGACCUCGGUCCGAGUUGCCUCGGCAACAGCUCGC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d2"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((((.(((((....))))).(((((....))))).))))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -26.34,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 16
+        }
+      }
+    },
+    {
+      "name": "Table family helix.tsv (WC + GU stacks, A-U end term): `AGUGCCUUCGGGCGCU`: $+0.45 - 2.08 - 2.51 - 1.41 - 3.42 - 3.26 + 3.7$ (`CuucgG`) $= -8.53\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "AGUGCCUUCGGGCGCU",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((((....))))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -8.53,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 6
+        }
+      }
+    },
+    {
+      "name": "Table family dangles.tsv (`d2`, 5' G and 3' A dangling on a U-A helix end): $-8.53 - 0.4 - 0.7 = -9.63\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GAGUGCCUUCGGGCGCUA",
+        "temperature_k": 310.15,
+        "dangle_mode": "d2"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": ".((((((....))))))."
+        },
+        "mfe_kcal_mol": {
+          "value": -9.63,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 6
+        }
+      }
+    },
+    {
+      "name": "Table family terminal_mismatch.tsv (hairpin first mismatch U/U on C-G + UU bonus): $-3.26 - 3.42 - 2.36 - 3.42 + 5.7 - 1.2 - 0.9 = -8.86\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GGCGCUAAAUGCGCC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "(((((.....)))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -8.86,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 5
+        }
+      }
+    },
+    {
+      "name": "Table family hairpin.tsv (12-nt loop, NNDB extrapolation $\\Delta G_{\\mathrm{init}}(12) = 6.4 + 1.75RT\\ln(12/9)$): $-3.26 - 3.26 - 3.42 + 6.4 + 1.75RT\\ln(12/9) - 1.5 = -4.729711884268\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GGGCAAAAAAAAAAAAGCCC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((............))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -4.72971188426752,
+          "rel_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 4
+        }
+      }
+    },
+    {
+      "name": "Table family bulge.tsv (2-nt bulge, A-U end term on its outer pair): $-3.26 - 3.42 - 2.11 + 2.8 + 0.45 - 3.42 - 3.26 + 3.7 = -8.52\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GGCAUCGCCUUCGGGCUGCC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((..(((....)))))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -8.52,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 7
+        }
+      }
+    },
+    {
+      "name": "Table family internal.tsv (generic `1x3` loop: initiation(4) $1.1$ + asymmetry $2 \\times 0.6$ + 1x(n-1) mismatches $0$ + A-U closure $0.7$): $-3.42 - 3.26 - 2.11 + 3.0 - 3.42 - 3.26 + 3.7 = -8.77\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GCCAAGCCUUCGGGCAAAUGGC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((.(((....)))...))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -8.77,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 7
+        }
+      }
+    },
+    {
+      "name": "Table family int11.tsv (`1x1` loop GAG/UAC closed by G-U $= +0.6$): $-3.26 - 3.42 - 2.08 - 1.00 + 0.6 - 3.42 - 3.26 + 3.7 = -12.14\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GGCUGAGCCUUCGGGCAUAGCC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "(((((.(((....))).)))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -12.14,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 8
+        }
+      }
+    },
+    {
+      "name": "Table family int21.tsv (`1x2` loop AAG/UAAC closed by A-U $= +3.0$): $-3.42 - 3.26 - 2.11 + 3.0 - 3.42 - 3.26 + 3.7 = -8.77\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GCCAAGCCUUCGGGCAAUGGC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((.(((....)))..))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -8.77,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 7
+        }
+      }
+    },
+    {
+      "name": "Table family int22.tsv (`2x2` loop GAAG/UAAC closed by G-U $= +2.7$): $-3.42 - 3.26 - 1.41 + 2.7 - 3.42 - 3.26 + 3.7 = -8.37\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GCCGAAGCCUUCGGGCAAUGGC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d0"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((..(((....)))..))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -8.37,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 7
+        }
+      }
+    },
+    {
+      "name": "Table family multibranch.tsv (`d2` 3-way junction): stacks $-2.35 - 2.24 - 2.36$ + $a + 3c = 9.3 - 2.7$ + dangles $-1.1 - 0.5 - 0.2 - 1.7 - 0.2 - 1.7$ + branch 1 ($-3.42 - 2.36 - 3.42 + 3.7$) + branch 2 ($-3.42 - 2.11 - 2.24 + 3.7$) $= -15.32\\,\\mathrm{kcal/mol}$",
+      "inputs": {
+        "sequence": "GACGAAGCGCUUCGGCGCAAGCACUUCGGUGCAACGUC",
+        "temperature_k": 310.15,
+        "dangle_mode": "d2"
+      },
+      "expect": {
+        "mfe_structure": {
+          "equals": "((((..((((....))))..((((....))))..))))"
+        },
+        "mfe_kcal_mol": {
+          "value": -15.32,
+          "abs_tol": 1e-12
+        },
+        "mfe_pair_count": {
+          "equals": 12
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+# rna_fold Turner 2004 nearest-neighbour parameters. Licence: MIT OR Apache-2.0 (this file's
+# arrangement). The numbers are published measured/fitted values (facts) from the sources named.
+# Format: one parameter per line: KEY<TAB>dG37<TAB>dH  (kcal/mol; dG37 at 310.15 K; dH temperature
+# independent). Lines starting with '#' are comments. Every KEY must appear exactly once.
+# Strand notation: 5'TOP/3'BOTTOM -- TOP is read 5'->3', BOTTOM is read 3'->5', so TOP[k] stands
+# opposite BOTTOM[k] (paired or mismatched).
+# Transcribed 2026-12-10 by an automated parser from the NNDB HTML page(s) named in each block,
+# then checked term by term against the NNDB worked examples (NOTES.md lists which totals are reproduced).
+#
+# File: helix.tsv -- base-pair stacks and helix-end terms.
+# Key 'stack WX/ZY' = pair W-Z followed (5'->3' on the top strand) by pair X-Y. The program
+# fills the 180-degree-rotated orientation (YZ/XW) from the same row.
+# Key 'end_penalty AU_GU' = per AU or GU pair at the end of a helix (NNDB 'Per AU end').
+# block: Watson-Crick-Franklin stacks (Xia et al. 1998, Biochemistry 37:14719, as printed by NNDB)
+# source: https://rna.urmc.rochester.edu/NNDB/parameter_tables/turner_2004_rnastructure/turner_2004_watson_crick_stack.htm (NNDB 'RNA Turner 2004' section 1)
+stack AA/UU	-0.93	-6.82
+stack AU/UA	-1.10	-9.38
+stack UA/AU	-1.33	-7.69
+stack CU/GA	-2.08	-10.48
+stack CA/GU	-2.11	-10.44
+stack GU/CA	-2.24	-11.40
+stack GA/CU	-2.35	-12.44
+stack CG/GC	-2.36	-10.64
+stack GG/CC	-3.26	-13.39
+stack GC/CG	-3.42	-14.88
+# block: stacks containing GU pairs (NNDB section 2, from Mathews et al. 1999 JMB 288:911 /
+#   Lu et al. 2006 NAR 34:4912 for dH)
+# source: https://rna.urmc.rochester.edu/NNDB/parameter_tables/turner_2004_rnastructure/turner_2004_gu_pair.htm
+# note: 5'GG/3'UU is printed '+0.47 (-0.5) (note a)': measured +0.47, set to -0.5 'for secondary
+#   structure prediction to optimize accuracy'. The prediction value -0.5 is used here.
+# note: the context value 5'GGUC/3'CUGG = -4.12 / -30.80 for three stacks is not a pairwise
+#   stack and is not used by rna_fold (see NOTES.md); 5'GU/3'UG uses the general +1.29.
+stack AG/UU	-0.55	-3.21
+stack AU/UG	-1.36	-8.81
+stack CG/GU	-1.41	-5.61
+stack CU/GG	-2.11	-12.11
+stack GG/CU	-1.53	-8.33
+stack GU/CG	-2.51	-12.59
+stack GA/UU	-1.27	-12.83
+stack GG/UU	-0.5	-13.47
+stack GU/UG	1.29	-14.59
+stack UG/AU	-1.00	-6.99
+stack UG/GU	0.30	-9.26
+# block: helix-end and bimolecular terms
+# source: https://rna.urmc.rochester.edu/NNDB/parameter_tables/turner_2004_rnastructure/turner_2004_watson_crick_stack.htm ('Per AU end', 'Intermolecular Initiation')
+#   and turner_2004_gu_pair.htm ('Per GU end', same value)
+end_penalty AU_GU	0.45	3.72
+intermolecular_init	4.09	3.61

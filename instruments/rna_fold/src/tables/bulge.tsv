@@ -1,0 +1,26 @@
+# rna_fold Turner 2004 nearest-neighbour parameters. Licence: MIT OR Apache-2.0 (this file's
+# arrangement). The numbers are published measured/fitted values (facts) from the sources named.
+# Format: one parameter per line: KEY<TAB>dG37<TAB>dH  (kcal/mol; dG37 at 310.15 K; dH temperature
+# independent). Lines starting with '#' are comments. Every KEY must appear exactly once.
+# Strand notation: 5'TOP/3'BOTTOM -- TOP is read 5'->3', BOTTOM is read 3'->5', so TOP[k] stands
+# opposite BOTTOM[k] (paired or mismatched).
+# Transcribed 2026-12-10 by an automated parser from the NNDB HTML page(s) named in each block,
+# then checked term by term against the NNDB worked examples (NOTES.md lists which totals are reproduced).
+#
+# File: bulge.tsv -- bulge loop terms.
+# block: bulge initiation, n = 1..6
+# source: https://rna.urmc.rochester.edu/NNDB/parameter_tables/turner_2004_rnastructure/turner_2004_bulge_loop.html (NNDB section 6; n=1 Znosko et al. 2002 via
+#   Mathews 2004; dH Lu et al. 2006 Table 3)
+init 1	3.81	10.6
+init 2	2.8	7.1
+init 3	3.2	7.1
+init 4	3.6	7.1
+init 5	4.0	7.1
+init 6	4.4	7.1
+# block: bulge initiation beyond n = 6
+# source: NNDB https://rna.urmc.rochester.edu/NNDB/rna_2004/rna_2004_bulge_loops.html section 6.1: dG(n>6) = dG(6) + 1.75 RT ln(n/6);
+#   section 6.2 / Lu 2006 Table 3: dH(n>3) = dH(3) (the n=4..6 rows above already carry 7.1).
+extrapolation_rt_factor	1.75	0.0
+# block: special C bulge
+# source: https://rna.urmc.rochester.edu/NNDB/parameter_tables/turner_2004_rnastructure/turner_2004_bulge_loop.html ('Special C Bulge')
+bonus_special_c_bulge	-0.9	0

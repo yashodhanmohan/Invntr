@@ -1,0 +1,21 @@
+# rna_fold Turner 2004 nearest-neighbour parameters. Licence: MIT OR Apache-2.0 (this file's
+# arrangement). The numbers are published measured/fitted values (facts) from the sources named.
+# Format: one parameter per line: KEY<TAB>dG37<TAB>dH  (kcal/mol; dG37 at 310.15 K; dH temperature
+# independent). Lines starting with '#' are comments. Every KEY must appear exactly once.
+# Strand notation: 5'TOP/3'BOTTOM -- TOP is read 5'->3', BOTTOM is read 3'->5', so TOP[k] stands
+# opposite BOTTOM[k] (paired or mismatched).
+# Transcribed 2026-12-10 by an automated parser from the NNDB HTML page(s) named in each block,
+# then checked term by term against the NNDB worked examples (NOTES.md lists which totals are reproduced).
+#
+# File: multibranch.tsv -- multibranch loop initiation.
+# block: multibranch loop, linear model for dynamic programming: a + b*(unpaired) + c*(helices)
+# source dG37: Mathews et al. 2004 PNAS 101:7287, Methods ('The maximum accuracy of folding was
+#   found for a = 9.3 kcal/mol and c = -0.9 kcal/mol'; asymmetry term neglected, no per-nucleotide
+#   term in the equation dG = a + c*(number of branching helices)).
+# source dH: Lu et al. 2006 NAR 34:4912, Table 7 footnote ('a = 30.0 kcal/mol and c = -2.2 kcal/mol
+#   in the dynamic programming calculation'); b term excluded.
+# note: NNDB section 9 (a=9.25, b=0.91 on average asymmetry, c=-0.63, strain) is the
+#   structure-evaluation model, which a dynamic programming recursion cannot express.
+a_initiation	9.3	30.0
+b_per_unpaired	0.0	0.0
+c_per_helix	-0.9	-2.2

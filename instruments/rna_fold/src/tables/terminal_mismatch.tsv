@@ -1,0 +1,111 @@
+# rna_fold Turner 2004 nearest-neighbour parameters. Licence: MIT OR Apache-2.0 (this file's
+# arrangement). The numbers are published measured/fitted values (facts) from the sources named.
+# Format: one parameter per line: KEY<TAB>dG37<TAB>dH  (kcal/mol; dG37 at 310.15 K; dH temperature
+# independent). Lines starting with '#' are comments. Every KEY must appear exactly once.
+# Strand notation: 5'TOP/3'BOTTOM -- TOP is read 5'->3', BOTTOM is read 3'->5', so TOP[k] stands
+# opposite BOTTOM[k] (paired or mismatched).
+# Transcribed 2026-12-10 by an automated parser from the NNDB HTML page(s) named in each block,
+# then checked term by term against the NNDB worked examples (NOTES.md lists which totals are reproduced).
+#
+# File: terminal_mismatch.tsv -- terminal mismatch on a closing pair. Used for hairpin loops.
+# Key 'tm PQ X Y' = pair P-Q (P on the 5'->3' strand), X 3' of P, Y 5' of Q
+# (i.e. 5'PX/3'QY). Published values; the hairpin UU/GA and GG bonuses are NOT folded in.
+# block: terminal mismatches (first mismatch stacking on a closing pair)
+# source: https://rna.urmc.rochester.edu/NNDB/parameter_tables/turner_2004_rnastructure/turner_2004_terminal_mismatch_dg.html and _dh.html (NNDB section 4;
+#   assembled in Xia, Mathews & Turner 1999 per NNDB section 4.3)
+tm AU A A	-0.8	-3.9
+tm AU A C	-1.0	2.0
+tm AU A G	-0.8	-3.5
+tm AU A U	-1.0	2.0
+tm AU C A	-0.6	-2.3
+tm AU C C	-0.7	6.0
+tm AU C G	-0.6	-2.3
+tm AU C U	-0.7	-0.3
+tm AU G A	-0.8	-3.1
+tm AU G C	-1.0	2.0
+tm AU G G	-0.8	-3.5
+tm AU G U	-1.0	2.0
+tm AU U A	-0.6	-2.3
+tm AU U C	-0.8	4.6
+tm AU U G	-0.6	-2.3
+tm AU U U	-0.8	-1.7
+tm CG A A	-1.5	-9.1
+tm CG A C	-1.5	-5.6
+tm CG A G	-1.4	-5.6
+tm CG A U	-1.5	-5.6
+tm CG C A	-1.0	-5.7
+tm CG C C	-1.1	-3.4
+tm CG C G	-1.0	-5.7
+tm CG C U	-0.8	-2.7
+tm CG G A	-1.4	-8.2
+tm CG G C	-1.5	-5.6
+tm CG G G	-1.6	-9.2
+tm CG G U	-1.5	-5.6
+tm CG U A	-1.0	-5.7
+tm CG U C	-1.4	-5.3
+tm CG U G	-1.0	-5.7
+tm CG U U	-1.2	-8.6
+tm GC A A	-1.1	-5.2
+tm GC A C	-1.5	-4.0
+tm GC A G	-1.3	-5.6
+tm GC A U	-1.5	-4.0
+tm GC C A	-1.1	-7.2
+tm GC C C	-0.7	0.5
+tm GC C G	-1.1	-7.2
+tm GC C U	-0.5	-4.2
+tm GC G A	-1.6	-7.1
+tm GC G C	-1.5	-4.0
+tm GC G G	-1.4	-6.2
+tm GC G U	-1.5	-4.0
+tm GC U A	-1.1	-7.2
+tm GC U C	-1.0	-0.3
+tm GC U G	-1.1	-7.2
+tm GC U U	-0.7	-5.0
+tm GU A A	-0.3	-3.4
+tm GU A C	-1.0	2.0
+tm GU A G	-0.8	-3.5
+tm GU A U	-1.0	2.0
+tm GU C A	-0.6	-2.3
+tm GU C C	-0.7	6.0
+tm GU C G	-0.6	-2.3
+tm GU C U	-0.7	-0.3
+tm GU G A	-0.6	-0.6
+tm GU G C	-1.0	2.0
+tm GU G G	-0.8	-3.5
+tm GU G U	-1.0	2.0
+tm GU U A	-0.6	-2.3
+tm GU U C	-0.8	4.6
+tm GU U G	-0.6	-2.3
+tm GU U U	-0.6	1.6
+tm UA A A	-1.0	-4.0
+tm UA A C	-0.8	-6.3
+tm UA A G	-1.1	-8.9
+tm UA A U	-0.8	-6.3
+tm UA C A	-0.7	-4.3
+tm UA C C	-0.6	-5.1
+tm UA C G	-0.7	-4.3
+tm UA C U	-0.5	-1.8
+tm UA G A	-1.1	-3.8
+tm UA G C	-0.8	-6.3
+tm UA G G	-1.2	-8.9
+tm UA G U	-0.8	-6.3
+tm UA U A	-0.7	-4.3
+tm UA U C	-0.6	-1.4
+tm UA U G	-0.7	-4.3
+tm UA U U	-0.5	1.4
+tm UG A A	-1.0	-4.8
+tm UG A C	-0.8	-6.3
+tm UG A G	-1.1	-8.9
+tm UG A U	-0.8	-6.3
+tm UG C A	-0.7	-4.3
+tm UG C C	-0.6	-5.1
+tm UG C G	-0.7	-4.3
+tm UG C U	-0.5	-1.8
+tm UG G A	-0.5	3.1
+tm UG G C	-0.8	-6.3
+tm UG G G	-0.8	-1.5
+tm UG G U	-0.8	-6.3
+tm UG U A	-0.7	-4.3
+tm UG U C	-0.6	-1.4
+tm UG U G	-0.7	-4.3
+tm UG U U	-0.5	1.4

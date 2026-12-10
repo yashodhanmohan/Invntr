@@ -1,0 +1,37 @@
+# rna_fold Turner 2004 nearest-neighbour parameters. Licence: MIT OR Apache-2.0 (this file's
+# arrangement). The numbers are published measured/fitted values (facts) from the sources named.
+# Format: one parameter per line: KEY<TAB>dG37<TAB>dH  (kcal/mol; dG37 at 310.15 K; dH temperature
+# independent). Lines starting with '#' are comments. Every KEY must appear exactly once.
+# Strand notation: 5'TOP/3'BOTTOM -- TOP is read 5'->3', BOTTOM is read 3'->5', so TOP[k] stands
+# opposite BOTTOM[k] (paired or mismatched).
+# Transcribed 2026-12-10 by an automated parser from the NNDB HTML page(s) named in each block,
+# then checked term by term against the NNDB worked examples (NOTES.md lists which totals are reproduced).
+#
+# File: internal.tsv -- generic internal loop terms.
+# block: generic internal loops (all loops except 1x1, 1x2, 2x1 and 2x2, which are tabulated)
+# source: https://rna.urmc.rochester.edu/NNDB/parameter_tables/turner_2004_rnastructure/turner_2004_internal_loop.htm (NNDB section 7;
+#   dG initiation = Lu et al. 2006 Table 6, dH = Lu et al. 2006 Table 5;
+#   mismatch bonuses as printed by NNDB, = Mathews et al. 2004 Table 3)
+# note: 'closure_au_gu' is applied per AU or GU closing pair INSTEAD of the helix end penalty
+#   (NNDB section 7.2). Mismatch keys: 'mismatch_2x3 RA/YG' = closing pair 5' nucleotide a purine
+#   (R) with first mismatch 5'A/3'G; 'mismatch_other AG' = first mismatch 5'A/3'G on any pair.
+init 4	1.1	-7.2
+init 5	2.0	-6.8
+init 6	2.0	-1.3
+asymmetry_per_nt	0.6	3.2
+closure_au_gu	0.7	5.0
+mismatch_1xn	0	0
+mismatch_2x3 RA/YG	0	0
+mismatch_2x3 YA/RG	-0.5	-5.7
+mismatch_2x3 RG/YA	-1.2	-10.9
+mismatch_2x3 YG/RA	-1.1	-8.6
+mismatch_2x3 GG	-0.8	-9.0
+mismatch_2x3 UU	-0.4	-6.4
+mismatch_other AG	-0.8	-3.4
+mismatch_other GA	-1.0	-7.6
+mismatch_other GG	-1.2	2.8
+mismatch_other UU	-0.7	-5.8
+# block: internal initiation beyond n = 6
+# source: NNDB https://rna.urmc.rochester.edu/NNDB/rna_2004/rna_2004_internal_loops.html section 7.2:
+#   dG(n>6) = dG(6) + 1.08 ln(n/6); dH(n>6) = dH(6). Stored as the 37 C coefficient 1.08 kcal/mol.
+extrapolation_coefficient	1.08	0.0

@@ -1,0 +1,57 @@
+# rna_fold Turner 2004 nearest-neighbour parameters. Licence: MIT OR Apache-2.0 (this file's
+# arrangement). The numbers are published measured/fitted values (facts) from the sources named.
+# Format: one parameter per line: KEY<TAB>dG37<TAB>dH  (kcal/mol; dG37 at 310.15 K; dH temperature
+# independent). Lines starting with '#' are comments. Every KEY must appear exactly once.
+# Strand notation: 5'TOP/3'BOTTOM -- TOP is read 5'->3', BOTTOM is read 3'->5', so TOP[k] stands
+# opposite BOTTOM[k] (paired or mismatched).
+# Transcribed 2026-12-10 by an automated parser from the NNDB HTML page(s) named in each block,
+# then checked term by term against the NNDB worked examples (NOTES.md lists which totals are reproduced).
+#
+# File: hairpin.tsv -- hairpin loop terms.
+# block: hairpin initiation, n = 3..9 unpaired nucleotides
+# source: https://rna.urmc.rochester.edu/NNDB/parameter_tables/turner_2004_rnastructure/turner_2004_hairpin_initiation.htm (NNDB section 5;
+#   dG = Mathews et al. 2004 PNAS 101:7287 Table 1; dH = Lu et al. 2006 NAR 34:4912 Table 1)
+init 3	5.4	1.3
+init 4	5.6	4.8
+init 5	5.7	3.6
+init 6	5.4	-2.9
+init 7	6.0	1.3
+init 8	5.5	-2.9
+init 9	6.4	5.0
+# block: hairpin initiation beyond n = 9
+# source: NNDB https://rna.urmc.rochester.edu/NNDB/rna_2004/rna_2004_hairpin_loops.html section 5.4: dG(n>9) = dG(9) + 1.75 RT ln(n/9);
+#   dH(n>9) = dH(9) (Lu et al. 2006 Table 1). Stored as the dimensionless factor 1.75 on RT.
+extrapolation_rt_factor	1.75	0.0
+# block: hairpin bonuses and penalties
+# source: https://rna.urmc.rochester.edu/NNDB/parameter_tables/turner_2004_rnastructure/turner_2004_hairpin_mismatch.htm (NNDB section 5; Mathews 2004 Table 1; Lu 2006 Table 1)
+bonus_uu_ga_first_mismatch	-0.9	-5.8
+bonus_gg_first_mismatch	-0.8	0.0
+bonus_special_gu_closure	-2.2	-14.8
+penalty_c3_loop	1.5	18.6
+penalty_all_c_slope_a	0.3	3.4
+penalty_all_c_intercept_b	1.6	7.6
+# block: special hairpin loops (closing pair upper case, loop lower case)
+# source: https://rna.urmc.rochester.edu/NNDB/parameter_tables/turner_2004_rnastructure/turner_2004_special_hairpin.htm (NNDB section 5; Mathews 2004 Table 2;
+#   dH Lu et al. 2006 Table 2). The value replaces initiation + mismatch + bonuses.
+special CaacG	6.8	23.7
+special GuuaC	6.9	10.8
+special CuacgG	2.8	-10.7
+special CuccgG	2.7	-12.9
+special CuucgG	3.7	-15.3
+special CuuugG	3.7	-6.8
+special CcaagG	3.3	-10.3
+special CccagG	3.4	-8.9
+special CcgagG	3.5	-6.6
+special CcuagG	3.7	-3.5
+special CcacgG	3.7	-3.3
+special CcgcgG	3.6	-7.5
+special CcucgG	2.5	-13.9
+special CuaagG	3.6	-7.6
+special CucagG	3.7	-6.6
+special CuuagG	3.5	-6.2
+special CugcgG	2.8	-10.7
+special CaacgG	5.5	6.9
+special AcagugcU	2.9	-12.8
+special AcagugaU	3.6	-11.4
+special AcaguguU	1.8	-15.4
+special AcaguacU	2.8	-16.8
