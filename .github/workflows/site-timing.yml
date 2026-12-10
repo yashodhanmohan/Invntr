@@ -1,0 +1,49 @@
+name: Site and registry timing (outside view)
+
+# Run by hand. Times the public addresses from a GitHub machine, so slowness seen from one
+# network can be told apart from slowness of the site itself.
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "Fetches per address"
+        required: false
+        default: "20"
+
+permissions:
+  contents: read
+
+jobs:
+  timing:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Time each address
+        run: |
+          rounds="${{ inputs.rounds }}"
+          for u in \
+            https://invntr.dev/ \
+            https://invntr.dev/favicon.svg \
+            https://invntr.dev/llms.txt \
+            https://instruments.invntr.dev/ \
+            https://instruments.invntr.dev/v1/key \
+            https://instruments.invntr.dev/v1/stats \
+            https://instruments.invntr.dev/v1/instruments/uncertainty/0.1.2 \
+            https://pkg.invntr.dev/index/uncertainty.json ; do
+            echo "== $u"
+            for i in $(seq 1 "$rounds"); do
+              curl -s -m 45 -o /dev/null \
+                -w "code %{http_code} connect %{time_connect} first %{time_starttransfer} total %{time_total} bytes %{size_download} cache %header{cf-cache-status}\n" \
+                "$u?t=$RANDOM$RANDOM" || true
+            done
+          done
+      - name: Time a real install, the way a newcomer does it
+        run: |
+          curl -fsSL https://invntr.dev/install.sh | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          invntr --version
+          mkdir lab && cd lab && invntr init >/dev/null
+          for i in compare@0.1.2 fit@0.3.1 hypothesis_test@0.2.0 table_query@0.1.0 uncertainty@0.1.2 steam_if97 beam; do
+            start=$(date +%s.%N)
+            if invntr registry install "$i" >/dev/null 2>err.txt; then r=ok; else r="FAILED: $(tail -1 err.txt)"; fi
+            echo "install $i: $(echo "$(date +%s.%N) - $start" | bc) s $r"
+          done
