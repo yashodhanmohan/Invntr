@@ -310,6 +310,14 @@ try:
     ok(err and by["beam"]["status"] == "differs" and by["beam"]["differences"][0]["reading"] == "max_deflection", "a reading that does not match the recipe is named, with both values")
     ok(by["ghost"]["status"] == "skipped" and "no instrument called" in by["ghost"]["why"] and by["after_ghost"]["status"] == "skipped" and "needs step ghost" in by["after_ghost"]["why"]
        and by["plot"]["status"] == "agrees", "a step this lab cannot run is skipped with the reason, and so is the step that needs it; the rest still run")
+    # Two file inputs that bring files with the same name (two runs' deflection.csv) must not
+    # overwrite each other: the plot's readings come from csv, the overlay is drawn beside it.
+    heavy, err, _ = call("run_beam", support="cantilever", load="point_end", P=4000, length=1.5)
+    ov, err2, _ = call("run_plot", csv=f"@{beam['run']}/deflection.csv", overlay_csv=f"@{heavy['run']}/deflection.csv")
+    col = [k for k in ov["values"] if k.endswith("_max") and k != "points"]
+    ok(not err and not err2 and col and abs(ov["values"][col[0]] - beam["values"]["max_deflection"]) <= 1e-9 * abs(beam["values"]["max_deflection"]) + 1e-12,
+       "csv and overlay_csv with the same file name are staged side by side; the readings come from csv")
+
     # A recipe given by a relative path that climbs (`../papers/x.json`, as a reader runs it from a lab
     # beside a clone) finds the files beside it; a recipe that names a file outside its own folder does not.
     rdir = os.path.join(tmp, "papers"); os.makedirs(os.path.join(rdir, "imp.files"), exist_ok=True)

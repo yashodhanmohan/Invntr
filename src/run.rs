@@ -117,6 +117,9 @@ pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<
     // Where each staged file came from, as the kernel resolved it: an instrument inside the
     // sandbox cannot read the journal, so the kernel tells it (`request.json` "provenance").
     let mut provenance = Map::new();
+    // Every staged name, across all file inputs: two inputs that bring files with the same name
+    // (two runs' `extracted.csv`) must not overwrite each other.
+    let mut taken: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for key in inst.file_inputs() {
         // A file input is one reference, or a list of them.
         let (refs, many): (Vec<String>, bool) = match inputs.get(&key) {
@@ -145,11 +148,14 @@ pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<
             };
             // Keep the producing run's file name: instruments detect formats by extension.
             let fname = r.rsplit('/').next().filter(|n| !n.is_empty() && !n.contains("..")).unwrap_or(&key).to_string();
-            let local = format!("inputs/{fname}");
-            if locals.contains(&local) {
-                let _ = fs::remove_dir_all(&scratch);
-                return finish(lab, rec, "invalid", Some(format!("input '{key}': two files are called {fname}")), None);
+            // The file keeps its name (instruments detect formats by extension). A name already taken
+            // by another file goes in a folder of its own: inputs/<input>/<n>/<name>.
+            let mut local = format!("inputs/{fname}");
+            if taken.contains(&local) {
+                local = format!("inputs/{key}/{n}/{fname}");
+                fs::create_dir_all(scratch.join(format!("inputs/{key}/{n}")))?;
             }
+            taken.insert(local.clone());
             fs::copy(lab.object(&hash), scratch.join(&local))?;
             let src = ref_run(r).and_then(|run| lab.find_run(&run).ok().map(|rec| (run, rec)));
             sources.push(match src {
