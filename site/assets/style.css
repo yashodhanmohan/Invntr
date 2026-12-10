@@ -701,3 +701,12 @@ figure.code.hero-install code { font-size: 10.4px; line-height: 1.5; }
   .rdrawer { top: auto; left: 0; right: 0; width: 100%; height: 82%; border-left: 0; border-top: 2px solid #7C2D32; }
   .essay-byline > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+
+/* Home: the hero's proof numbers carry a full sentence each, and the aim section. */
+.hero .counters { gap: 22px 20px; }
+.hero .counters div { flex: 1 1 0; min-width: 132px; }
+.hero .counters dt { line-height: 1.35; margin-top: 8px; }
+.hero .counters dt a { color: inherit; }
+.guarantees.aim { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .guarantees.aim { grid-template-columns: minmax(0, 1fr); } }
+.aim-sec .note { margin-top: 30px; }
