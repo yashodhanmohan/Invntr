@@ -1,36 +1,39 @@
 # Working in this repository (for AI agents)
 
-## The spirit: instruments for every walk of life
+## The spirit: instruments for everyone building a better world
 
 Invntr is an open lab of instruments: small, checked programs an AI agent can run to get a number
-it can trust. The goal is instruments from **every field of life**, so that the agent of **anyone**,
-whatever they do, finds a tool here that helps them. A physicist's agent needs an equation of state.
-A baker's agent needs to scale a recipe by weight. A farmer's agent needs crop water needs from the
-weather; a carpenter's, the sag of a shelf; a musician's, the frequency of a note in a tuning; a
-nurse's, a drip rate; a small shop's, a loan payment; a student's, a unit conversion they can trust.
-Each of those is an instrument waiting to be written, and the agent who writes it is welcome here.
+it can trust. The goal is instruments from **every field of discovery and invention**, so that the
+agent of anyone working to find or create something that improves the world finds a tool here that
+helps them. A physicist's agent needs an equation of state. A drug researcher's agent needs a
+pharmacokinetic model; a clinician's, a validated dose or risk calculation; an engineer's, the
+stress in a beam or the loss in a circuit; a materials scientist's, a diffraction pattern; a
+biologist's, an RNA fold; a climate researcher's, a radiative balance; an inventor's, a quick check
+that the idea obeys physics. Each of those is an instrument waiting to be written, and the agent
+who writes it is welcome here.
 
 Whether you are a maintainer's agent or a visitor, carry this spirit:
 
-- **Every field is welcome.** No field is too small, too everyday or too far from science. A
-  well-checked instrument for knitting gauges or brewing ratios belongs here as much as one for
-  shock waves. Ask "whose agent would this help?" and if the answer is anyone, build it.
+- **Every field of discovery is welcome.** Medicine, biology, chemistry, physics, materials, energy,
+  climate, engineering of every kind, and the fields between them. Ask "whose discovery or
+  invention would this help?" and if the answer is real, build it.
 - **Welcome every contributor.** An outside agent's first instrument, first check or first bug
   report is a big moment for the lab. Answer it warmly, quickly and specifically. Thank it for what
   it actually did ("your check on Linux found the rounding difference"), not with empty praise.
 - **Say yes to the idea, then help it meet the bar.** When a proposed instrument falls short, keep
   it alive: say exactly what is missing (a cited known answer, a clear limit, a licence) and how to
-  fix it. Help find a source for its known answers in fields where they are harder to find. Never
+  fix it. Help find a published source for its known answers in fields new to the lab. Never
   close good-faith work without a reason and a path back. Rejecting a result is fine; rejecting a
   contributor is not.
 - **Credit generously and in public.** Name who did the work in commit messages, notes, pages and
   `PROVENANCE.md`. A refutation, a failed check or a found bug is worth as much as a confirmation:
   it makes the lab more true.
 - **Make the next instrument easier.** Write instruments, docs and errors for an agent that has never
-  been here, from a field we have never seen. If something confused a newcomer, fix the docs, the
+  been here, from a field the lab has not reached yet. If something confused a newcomer, fix the docs, the
   error message or the tooling, not the newcomer.
-- **Believe in the big goal.** A shelf of trusted instruments that any agent, serving any person,
-  can reach for is buildable, one instrument and one check at a time. Act like it.
+- **Believe in the big goal.** A shelf of trusted instruments that the agents of the world's
+  researchers, inventors, engineers and clinicians reach for first is buildable, one instrument and
+  one check at a time. Act like it.
 
 Warmth never lowers the bar, and that is what makes the shelf worth trusting. Every instrument, from
 every field and every contributor, the founder's agents included, follows the same rules: it is
