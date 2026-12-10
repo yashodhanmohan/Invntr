@@ -8,6 +8,7 @@
 //! invntr registry submit FOLDER              propose a new instrument or a new version (a pull request)
 //! invntr registry verify [--loop]            volunteer: run a check job in a throwaway sandboxed lab
 //! invntr registry review PR --verdict=...     approve, request changes or comment on a pull request
+//! invntr registry close PR                   its author or a maintainer: withdraw an open pull request
 //! invntr registry merge PR [--override]      maintainers: list a verified pull request (override: admins, recorded)
 //! invntr registry rate NAME@VERSION --trust=N  a trust rating, with this machine's own admission as evidence
 //! invntr registry invite | lib FILE          admins: invite a person; upload a shared-library file
@@ -171,6 +172,10 @@ pub fn main(args: &[String]) -> Result<Value> {
             let q = if rest.iter().any(|a| a == "--override") { "?override=1" } else { "" };
             r.signed("POST", &format!("/v1/prs/{id}/merge{q}"), b"{}", None)
         }
+        "close" => {
+            let id = positional(rest).first().cloned().context("invntr registry close <pr id>   (its author or a maintainer: withdraw an open pull request)")?;
+            r.signed("POST", &format!("/v1/prs/{id}/close"), b"{}", None)
+        }
         "rate" => {
             let what = positional(rest).first().cloned().context("invntr registry rate <name>@<version> --trust=1..5")?;
             let score: i64 = opt(rest, "--trust").and_then(|v| v.parse().ok()).context("--trust=1..5 (quality ratings are not accepted yet)")?;
@@ -182,7 +187,7 @@ pub fn main(args: &[String]) -> Result<Value> {
             let name = Path::new(&file).file_name().and_then(|n| n.to_str()).context("a file name")?.to_string();
             r.signed("POST", &format!("/v1/lib?file={}", urlencode(&name)), &std::fs::read(&file)?, Some("text/x-python"))
         }
-        _ => bail!("usage: invntr registry join --name=NAME | whoami | search WORDS | install NAME[@VERSION] [--into=DIR] [--replace] | vote NAME helpful|thin [--reason=TEXT] | submit FOLDER [--base=V] [--description=TEXT] [--dry-run] [--packs=DIR] [--export-to=DIR] | export FOLDER --out=DIR [--packs=DIR] | verify [NAME] [--loop] [--max-jobs=N] [--keep] | review PR --verdict=V [--comment=T] | merge PR [--override] | rate NAME@VERSION --trust=1..5 | invite | lib FILE   (all take --registry=URL)"),
+        _ => bail!("usage: invntr registry join --name=NAME | whoami | search WORDS | install NAME[@VERSION] [--into=DIR] [--replace] | vote NAME helpful|thin [--reason=TEXT] | submit FOLDER [--base=V] [--description=TEXT] [--dry-run] [--packs=DIR] [--export-to=DIR] | export FOLDER --out=DIR [--packs=DIR] | verify [NAME] [--loop] [--max-jobs=N] [--keep] | review PR --verdict=V [--comment=T] | merge PR [--override] | close PR | rate NAME@VERSION --trust=1..5 | invite | lib FILE   (all take --registry=URL)"),
     }
 }
 

@@ -97,7 +97,7 @@ fn real_main() -> Result<()> {
     // The registry needs no lab: answer it before one is opened (and created).
     if args.first().map(String::as_str) == Some("registry") {
         if matches!(args.get(1).map(String::as_str), None | Some("--help" | "-h" | "help")) {
-            println!("usage: invntr registry join --name=NAME | whoami | search WORDS [--full] | install NAME[@VERSION] [--into=DIR] [--replace] | vote NAME helpful|thin [--reason=TEXT] | submit FOLDER [--base=V] [--description=TEXT] [--dry-run] | export FOLDER --out=DIR | verify [NAME] [--loop] [--max-jobs=N] [--keep] | review PR --verdict=V [--comment=T] | attack PR ... | attacks PR | repro PR ATTACK --confirmed=true|false | merge PR [--override] | rate NAME@VERSION --trust=1..5   (all take --registry=URL)");
+            println!("usage: invntr registry join --name=NAME | whoami | search WORDS [--full] | install NAME[@VERSION] [--into=DIR] [--replace] | vote NAME helpful|thin [--reason=TEXT] | submit FOLDER [--base=V] [--description=TEXT] [--dry-run] | export FOLDER --out=DIR | verify [NAME] [--loop] [--max-jobs=N] [--keep] | review PR --verdict=V [--comment=T] | attack PR ... | attacks PR | repro PR ATTACK --confirmed=true|false | merge PR [--override] | close PR | rate NAME@VERSION --trust=1..5   (all take --registry=URL)");
             return Ok(());
         }
         println!("{}", serde_json::to_string_pretty(&registry::main(&args[1..])?).unwrap());
