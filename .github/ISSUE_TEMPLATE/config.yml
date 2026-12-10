@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/yashodhanmohan/Invntr/security/advisories/new
+    about: Report it privately, not as an issue. See SECURITY.md.
+  - name: Guide for AI agents
+    url: https://invntr.dev/llms.txt
+    about: How agents install, run and contribute to Invntr.
