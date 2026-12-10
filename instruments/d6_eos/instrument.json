@@ -1,0 +1,503 @@
+{
+  "name": "d6_eos",
+  "version": "0.1.0",
+  "summary": "Real-fluid properties of the siloxane D6 (dodecamethylcyclohexasiloxane, $\\mathrm{C_{12}H_{36}O_6Si_6}$) from the 12-term Span-Wagner multiparameter Helmholtz equation of state of Colonna, Nannan and Guardone (Fluid Phase Equilib. 263, 2008) with the Aly-Lee ideal-gas heat capacity, as documented in Nannan's 2009 TU Delft thesis, Sec. 3.3, for $270.15\\,\\mathrm{K} \\le T \\le 673\\,\\mathrm{K}$ and $p \\le 30\\,\\mathrm{MPa}$. Gives pressure, compressibility factor $Z$, speed of sound $c$, $c_p$, $c_v$, $s$, $h$ and the fundamental derivative of gas dynamics $\\Gamma = 1 + (\\rho/c)(\\partial c/\\partial \\rho)_s$ (analytic in Helmholtz derivatives) at $(T, \\rho)$ or $(T, p)$; vapour-liquid equilibrium at $T$; the EoS's own critical point; and the minimum of $\\Gamma$ along the dew line, where D6 has $\\Gamma < 0$. Checked against an independent implementation's critical point and triple-point pressure, closed-form ideal-gas and second-virial limits, and the sign of $\\Gamma$ at published dense-vapour states.",
+  "command": [
+    "{dir}/bin/invntr-d6-eos"
+  ],
+  "hash_files": [
+    "{dir}/bin/invntr-d6-eos"
+  ],
+  "timeout_s": 30,
+  "estimate_s": 0.05,
+  "inputs": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": [
+          "t_rho",
+          "t_p",
+          "sat_t",
+          "critical",
+          "dew_gamma_min"
+        ],
+        "default": "t_rho",
+        "description": "`t_rho`: properties at ($T$, $\\rho$). `t_p`: single-phase density at ($T$, $p$), then properties. `sat_t`: vapour-liquid equilibrium at $T$. `critical`: the EoS's own critical point and the stated constants. `dew_gamma_min`: minimum of $\\Gamma$ along the dew line and where the dew line enters and leaves $\\Gamma < 0$ (takes about $1.5\\,\\mathrm{s}$)."
+      },
+      "T_K": {
+        "type": "number",
+        "minimum": 270.15,
+        "maximum": 673.0,
+        "unit": "K",
+        "description": "Temperature (`t_rho`, `t_p`, `sat_t`). Refused below the triple point $270.15\\,\\mathrm{K}$ and above $673\\,\\mathrm{K}$ (top of the $c_p^0$ correlation, about the decomposition temperature); warned below $273\\,\\mathrm{K}$."
+      },
+      "rho_kg_m3": {
+        "type": "number",
+        "minimum": 1e-09,
+        "maximum": 1395.0,
+        "unit": "kg/m^3",
+        "description": "Density (`t_rho`). States between the spinodals are refused; states between a saturated density and its spinodal are returned with a metastable warning."
+      },
+      "p_bar": {
+        "type": "number",
+        "minimum": 1e-12,
+        "maximum": 300.0,
+        "unit": "bar",
+        "description": "Pressure (`t_p`). Refused above $300\\,\\mathrm{bar}$ ($30\\,\\mathrm{MPa}$)."
+      },
+      "phase": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "vapor",
+          "liquid"
+        ],
+        "default": "auto",
+        "description": "`t_p` below the critical temperature: `auto` takes vapour below $p_\\mathrm{sat}(T)$ and liquid above, and refuses exactly on the saturation line; `vapor` or `liquid` forces the branch up to its spinodal, warning when metastable."
+      }
+    },
+    "required": [
+      "mode"
+    ]
+  },
+  "outputs": {
+    "mode": {
+      "description": "Mode evaluated."
+    },
+    "phase": {
+      "description": "`vapor`, `liquid`, `supercritical` (T at or above the EoS critical temperature), `inside_dome` (metastable, with a warning), `saturation`, `critical_point` or `saturated_vapor`."
+    },
+    "warnings": {
+      "description": "Validity and conditioning warnings, each naming the input and the limit."
+    },
+    "T_K": {
+      "unit": "K",
+      "description": "Temperature."
+    },
+    "rho_kg_m3": {
+      "unit": "kg/m^3",
+      "description": "Density."
+    },
+    "p_Pa": {
+      "unit": "Pa",
+      "description": "Pressure."
+    },
+    "p_bar": {
+      "unit": "bar",
+      "description": "Pressure."
+    },
+    "Z": {
+      "unit": "1",
+      "description": "Compressibility factor $Z = p/(\\rho R T)$."
+    },
+    "c_m_s": {
+      "unit": "m/s",
+      "description": "Speed of sound $c = \\sqrt{(\\partial p/\\partial \\rho)_s}$ (zero-frequency)."
+    },
+    "cp_J_kgK": {
+      "unit": "J/(kg K)",
+      "description": "Isobaric heat capacity."
+    },
+    "cv_J_kgK": {
+      "unit": "J/(kg K)",
+      "description": "Isochoric heat capacity."
+    },
+    "cp0_J_kgK": {
+      "unit": "J/(kg K)",
+      "description": "Ideal-gas isobaric heat capacity $c_p^0(T)$ from the Aly-Lee correlation."
+    },
+    "s_J_kgK": {
+      "unit": "J/(kg K)",
+      "description": "Specific entropy; $s = 0$ for saturated liquid at $518.14\\,\\mathrm{K}$."
+    },
+    "h_J_kg": {
+      "unit": "J/kg",
+      "description": "Specific enthalpy; $h = 0$ for saturated liquid at $518.14\\,\\mathrm{K}$."
+    },
+    "Gamma": {
+      "unit": "1",
+      "description": "Fundamental derivative of gas dynamics $\\Gamma = 1 + (\\rho/c)(\\partial c/\\partial \\rho)_s$."
+    },
+    "p_sat_Pa": {
+      "unit": "Pa",
+      "description": "Saturation pressure at $T$ (below the EoS critical temperature)."
+    },
+    "p_sat_bar": {
+      "unit": "bar",
+      "description": "Saturation pressure at $T$."
+    },
+    "rho_liq_kg_m3": {
+      "unit": "kg/m^3",
+      "description": "Saturated liquid density."
+    },
+    "rho_vap_kg_m3": {
+      "unit": "kg/m^3",
+      "description": "Saturated vapour density."
+    },
+    "Z_vap": {
+      "unit": "1",
+      "description": "$Z$ of saturated vapour."
+    },
+    "c_vap_m_s": {
+      "unit": "m/s",
+      "description": "Speed of sound of saturated vapour."
+    },
+    "Gamma_vap": {
+      "unit": "1",
+      "description": "$\\Gamma$ of saturated vapour."
+    },
+    "h_vap_J_kg": {
+      "unit": "J/kg",
+      "description": "Enthalpy of saturated vapour."
+    },
+    "s_vap_J_kgK": {
+      "unit": "J/(kg K)",
+      "description": "Entropy of saturated vapour."
+    },
+    "Z_liq": {
+      "unit": "1",
+      "description": "$Z$ of saturated liquid."
+    },
+    "c_liq_m_s": {
+      "unit": "m/s",
+      "description": "Speed of sound of saturated liquid."
+    },
+    "Gamma_liq": {
+      "unit": "1",
+      "description": "$\\Gamma$ of saturated liquid."
+    },
+    "h_liq_J_kg": {
+      "unit": "J/kg",
+      "description": "Enthalpy of saturated liquid."
+    },
+    "s_liq_J_kgK": {
+      "unit": "J/(kg K)",
+      "description": "Entropy of saturated liquid."
+    },
+    "T_c_K": {
+      "unit": "K",
+      "description": "Critical temperature of the EoS itself, where $(\\partial p/\\partial \\rho)_T = (\\partial^2 p/\\partial \\rho^2)_T = 0$."
+    },
+    "p_c_Pa": {
+      "unit": "Pa",
+      "description": "Critical pressure of the EoS."
+    },
+    "p_c_bar": {
+      "unit": "bar",
+      "description": "Critical pressure of the EoS."
+    },
+    "rho_c_kg_m3": {
+      "unit": "kg/m^3",
+      "description": "Critical density of the EoS."
+    },
+    "Z_c": {
+      "unit": "1",
+      "description": "Critical compressibility factor of the EoS."
+    },
+    "T_reducing_K": {
+      "unit": "K",
+      "description": "Reducing temperature = stated $T_c$ (thesis Table 3.15)."
+    },
+    "rho_reducing_kg_m3": {
+      "unit": "kg/m^3",
+      "description": "Reducing density $1/v_c$ (thesis Table 3.15)."
+    },
+    "p_c_stated_Pa": {
+      "unit": "Pa",
+      "description": "Stated critical pressure (thesis Table 3.15); used in no equation."
+    },
+    "molar_mass_kg_mol": {
+      "unit": "kg/mol",
+      "description": "Molar mass."
+    },
+    "R_J_kgK": {
+      "unit": "J/(kg K)",
+      "description": "Specific gas constant $\\bar R/M$, $\\bar R = 8.314472\\,\\mathrm{J/(mol\\ K)}$."
+    },
+    "T_bp_stated_K": {
+      "unit": "K",
+      "description": "Stated normal boiling point (reference state temperature)."
+    },
+    "omega_stated": {
+      "unit": "1",
+      "description": "Stated acentric factor (thesis Table 3.15)."
+    },
+    "Gamma_min": {
+      "unit": "1",
+      "description": "Minimum of $\\Gamma$ along the dew line."
+    },
+    "T_at_Gamma_min_K": {
+      "unit": "K",
+      "description": "Dew-line temperature of the minimum (a flat minimum: few significant digits)."
+    },
+    "p_sat_at_Gamma_min_bar": {
+      "unit": "bar",
+      "description": "Saturation pressure at that temperature."
+    },
+    "rho_vap_at_Gamma_min_kg_m3": {
+      "unit": "kg/m^3",
+      "description": "Saturated vapour density at that temperature."
+    },
+    "T_Gamma0_low_K": {
+      "unit": "K",
+      "description": "Dew-line temperature where $\\Gamma$ turns negative (null when it never does)."
+    },
+    "T_Gamma0_high_K": {
+      "unit": "K",
+      "description": "Dew-line temperature where $\\Gamma$ turns positive again near the critical point (null when it never does)."
+    },
+    "scan_T_K": {
+      "unit": "K",
+      "description": "Temperature range scanned along the dew line."
+    }
+  },
+  "replay_rel_tol": 1e-09,
+  "agreement": {
+    "abs_tol": {
+      "Gamma": 1e-12,
+      "Gamma_vap": 1e-12,
+      "Gamma_liq": 1e-12,
+      "Gamma_min": 1e-12,
+      "h_J_kg": 1e-06,
+      "h_liq_J_kg": 1e-06,
+      "h_vap_J_kg": 1e-06,
+      "s_J_kgK": 1e-09,
+      "s_liq_J_kgK": 1e-09,
+      "s_vap_J_kgK": 1e-09
+    },
+    "rel_tol": {
+      "rho_c_kg_m3": 1e-06,
+      "Z_c": 1e-06,
+      "p_c_Pa": 1e-06,
+      "p_c_bar": 1e-06,
+      "T_at_Gamma_min_K": 1e-06,
+      "p_sat_at_Gamma_min_bar": 1e-06,
+      "rho_vap_at_Gamma_min_kg_m3": 1e-06
+    }
+  },
+  "selftest": [
+    {
+      "name": "EoS critical point against CoolProp 8.1.0's documented D6 critical point ($645.7582612\\,\\mathrm{K}$, $961415.98\\,\\mathrm{Pa}$, $279.18083\\,\\mathrm{kg/m^3}$), an independent implementation of the same 2008 equation; cross-implementation check of the transcribed coefficients",
+      "inputs": {
+        "mode": "critical"
+      },
+      "expect": {
+        "T_c_K": {
+          "value": 645.7582612427082,
+          "rel_tol": 1e-06
+        },
+        "p_c_Pa": {
+          "value": 961415.9797965303,
+          "rel_tol": 1e-05
+        },
+        "rho_c_kg_m3": {
+          "value": 279.1808324040986,
+          "rel_tol": 1e-05
+        },
+        "T_reducing_K": {
+          "equals": 645.78
+        },
+        "molar_mass_kg_mol": {
+          "equals": 0.444924
+        },
+        "p_c_stated_Pa": {
+          "equals": 961000.0
+        },
+        "rho_reducing_kg_m3": {
+          "value": 279.0957298353335,
+          "rel_tol": 1e-12
+        }
+      }
+    },
+    {
+      "name": "Triple-point vapour pressure at $270.2\\,\\mathrm{K}$ against CoolProp 8.1.0's documented value $0.1597529988\\,\\mathrm{Pa}$ for the same equation; tests phase equilibrium where the liquid branch is steepest",
+      "inputs": {
+        "mode": "sat_t",
+        "T_K": 270.2
+      },
+      "expect": {
+        "p_sat_Pa": {
+          "value": 0.1597529988242164,
+          "rel_tol": 1e-05
+        }
+      }
+    },
+    {
+      "name": "Ideal-gas limit at $T = 300\\,\\mathrm{K}$, $\\rho = 10^{-8}\\,\\mathrm{kg/m^3}$: $Z = 1$, $c_p = c_p^0$ from the Aly-Lee correlation (thesis Eq. 3.18, Table 3.13), $c = \\sqrt{\\gamma R T}$ and $\\Gamma = (\\gamma+1)/2 + (\\gamma-1)(T/2\\gamma)\\,\\mathrm{d}\\gamma/\\mathrm{d}T$, evaluated in closed form outside this program",
+      "inputs": {
+        "mode": "t_rho",
+        "T_K": 300.0,
+        "rho_kg_m3": 1e-08
+      },
+      "expect": {
+        "Z": {
+          "value": 1.0,
+          "abs_tol": 1e-06
+        },
+        "cp_J_kgK": {
+          "value": 1277.01129796936,
+          "rel_tol": 1e-06
+        },
+        "cv_J_kgK": {
+          "value": 1258.32389967212,
+          "rel_tol": 1e-06
+        },
+        "c_m_s": {
+          "value": 75.4286257911788,
+          "rel_tol": 1e-06
+        },
+        "Gamma": {
+          "value": 1.00736272794646,
+          "abs_tol": 1e-06
+        }
+      }
+    },
+    {
+      "name": "Ideal-gas limit at $T = 450\\,\\mathrm{K}$, $\\rho = 10^{-8}\\,\\mathrm{kg/m^3}$: $Z = 1$, $c_p = c_p^0$ from the Aly-Lee correlation (thesis Eq. 3.18, Table 3.13), $c = \\sqrt{\\gamma R T}$ and $\\Gamma = (\\gamma+1)/2 + (\\gamma-1)(T/2\\gamma)\\,\\mathrm{d}\\gamma/\\mathrm{d}T$, evaluated in closed form outside this program",
+      "inputs": {
+        "mode": "t_rho",
+        "T_K": 450.0,
+        "rho_kg_m3": 1e-08
+      },
+      "expect": {
+        "Z": {
+          "value": 1.0,
+          "abs_tol": 1e-06
+        },
+        "cp_J_kgK": {
+          "value": 1640.65560948742,
+          "rel_tol": 1e-06
+        },
+        "cv_J_kgK": {
+          "value": 1621.96821119019,
+          "rel_tol": 1e-06
+        },
+        "c_m_s": {
+          "value": 92.2291535158986,
+          "rel_tol": 1e-06
+        },
+        "Gamma": {
+          "value": 1.00572083402158,
+          "abs_tol": 1e-06
+        }
+      }
+    },
+    {
+      "name": "Ideal-gas limit at $T = 600\\,\\mathrm{K}$, $\\rho = 10^{-8}\\,\\mathrm{kg/m^3}$: $Z = 1$, $c_p = c_p^0$ from the Aly-Lee correlation (thesis Eq. 3.18, Table 3.13), $c = \\sqrt{\\gamma R T}$ and $\\Gamma = (\\gamma+1)/2 + (\\gamma-1)(T/2\\gamma)\\,\\mathrm{d}\\gamma/\\mathrm{d}T$, evaluated in closed form outside this program",
+      "inputs": {
+        "mode": "t_rho",
+        "T_K": 600.0,
+        "rho_kg_m3": 1e-08
+      },
+      "expect": {
+        "Z": {
+          "value": 1.0,
+          "abs_tol": 1e-06
+        },
+        "cp_J_kgK": {
+          "value": 1924.73509609596,
+          "rel_tol": 1e-06
+        },
+        "cv_J_kgK": {
+          "value": 1906.04769779872,
+          "rel_tol": 1e-06
+        },
+        "c_m_s": {
+          "value": 106.406619674674,
+          "rel_tol": 1e-06
+        },
+        "Gamma": {
+          "value": 1.00487752918974,
+          "abs_tol": 1e-06
+        }
+      }
+    },
+    {
+      "name": "Second virial limit at $500\\,\\mathrm{K}$, $\\rho = 10^{-3}\\,\\mathrm{kg/m^3}$: $Z = 1 + B\\rho$ with $B\\rho_c = n_1\\tau^{0.25} + n_2\\tau^{1.125} + n_3\\tau^{1.5} + n_9\\tau^{3.625}$ from thesis Table 3.14 ($B = -9.22999\\times 10^{-3}\\,\\mathrm{m^3/kg}$), evaluated outside this program; $C\\rho^2 < 10^{-9}$",
+      "inputs": {
+        "mode": "t_rho",
+        "T_K": 500.0,
+        "rho_kg_m3": 0.001
+      },
+      "expect": {
+        "Z": {
+          "value": 0.9999907700080382,
+          "abs_tol": 1e-09
+        }
+      }
+    },
+    {
+      "name": "$(T, p)$ inversion at the second-virial state: $T = 500\\,\\mathrm{K}$, $p = \\rho R T (1 + B\\rho) = 9.34361290635\\,\\mathrm{Pa}$ with $B$ in closed form from thesis Table 3.14 and $\\rho = 10^{-3}\\,\\mathrm{kg/m^3}$, evaluated outside this program; recovers $\\rho$",
+      "inputs": {
+        "mode": "t_p",
+        "T_K": 500.0,
+        "p_bar": 9.34361290635061e-05
+      },
+      "expect": {
+        "rho_kg_m3": {
+          "value": 0.001,
+          "rel_tol": 1e-09
+        },
+        "phase": {
+          "equals": "vapor"
+        }
+      }
+    },
+    {
+      "name": "Pre-shock state A of the designed rarefaction shock in D6 (Nannan thesis Table 6.1; Colonna et al. 2007 Table V: $369.19\\,^{\\circ}\\mathrm{C}$, $186.11\\,\\mathrm{kg/m^3}$, published $\\Gamma_A = -0.1421$): $\\Gamma < 0$",
+      "inputs": {
+        "mode": "t_rho",
+        "T_K": 642.34,
+        "rho_kg_m3": 186.11
+      },
+      "expect": {
+        "Gamma": {
+          "max": 0.0
+        }
+      }
+    },
+    {
+      "name": "Post-shock state B (Nannan thesis Table 6.1: $364.05\\,^{\\circ}\\mathrm{C}$, $127.54\\,\\mathrm{kg/m^3}$, published $\\Gamma_B = 0.1576$): $0 < \\Gamma < 1$",
+      "inputs": {
+        "mode": "t_rho",
+        "T_K": 637.2,
+        "rho_kg_m3": 127.54
+      },
+      "expect": {
+        "Gamma": {
+          "min": 0.0,
+          "max": 1.0
+        }
+      }
+    },
+    {
+      "name": "Post-shock state B given as $(T, p)$ (Nannan thesis Table 6.1: $364.05\\,^{\\circ}\\mathrm{C}$, $8.017\\,\\mathrm{bar}$, published $\\Gamma_B = 0.1576$, $\\rho_B = 127.54\\,\\mathrm{kg/m^3}$): vapour root with $0 < \\Gamma < 1$",
+      "inputs": {
+        "mode": "t_p",
+        "T_K": 637.2,
+        "p_bar": 8.017
+      },
+      "expect": {
+        "phase": {
+          "equals": "vapor"
+        },
+        "Gamma": {
+          "min": 0.0,
+          "max": 1.0
+        }
+      }
+    },
+    {
+      "name": "D6 is a BZT fluid under this EoS family: minimum of $\\Gamma$ along the dew line is negative (Colonna, Guardone and Nannan, Phys. Fluids 19, 086102 (2007), Table III: $\\Gamma_\\mathrm{min}^V = -0.220$ for D6 with the Span-Wagner EoS)",
+      "inputs": {
+        "mode": "dew_gamma_min"
+      },
+      "expect": {
+        "Gamma_min": {
+          "max": 0.0
+        }
+      }
+    }
+  ]
+}
