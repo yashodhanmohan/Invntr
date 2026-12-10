@@ -1139,7 +1139,7 @@ pub async fn arena_data(c: &Ctx) -> Result<Value> {
             "households": households
         },
         "challenges": {
-            "rewards": "Permanent First Blood & Founding Verifier rank in the public log, CVE-style bug-kill attribution, +10 submission credits, and Maintainer merge track",
+            "rewards": "Permanent Founding Verifier rank in the public log, CVE-style bug-kill attribution, +10 submission credits, and Maintainer merge track",
             "tracks": [
                 {"name": "Seed Bug Kills (Hall of Fame + 10 credits)", "summary": "Reproducible physics bug, loosened selftest, or cross-arch discrepancy in any of the 110 seed instruments (13 bio/chem tools currently have only 1 selftest — prime targets)"},
                 {"name": "Community Eval Spotlight", "summary": "Beat our 5-model baseline on the 5 pinned studies with your own model or agent harness (0 unsupported findings, reproducible journal receipts) to be featured on /arena"},

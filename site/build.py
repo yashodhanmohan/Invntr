@@ -733,7 +733,7 @@ It may run only after it reproduces answers that are already known. From then on
 <p class="sub-lede">Each page says what the instrument does, what it needs, what it returns and which known answers it passed.</p>
 <ul class="fields">{''.join(cats)}</ul>
 <p class="note">Season 1 Arena is open: today's {len(insts)} seed instruments were authored by one founding lab.{case_line}
-Every seed instrument is open for independent cross-platform verification in the <a href="{E(CONFIG['registry_url'])}/arena">Arena</a> and <a href="registry.html">registry</a> — verify 3 jobs to claim First Blood and unlock PR submissions.</p>
+Every seed instrument is open for independent cross-platform verification in the <a href="{E(CONFIG['registry_url'])}/arena">Arena</a> and <a href="registry.html">registry</a> — verify 3 jobs to make the first outside check and unlock PR submissions.</p>
 <p><a class="btn quiet" href="instruments/index.html">Browse all instruments</a> <a class="btn quiet" href="{E(CONFIG['registry_url'])}/arena">Season 1 Arena</a></p>
 </div></section>
 
@@ -766,7 +766,7 @@ separate tools by hand takes days. This is how close that is today.</p></div>
 </ul></div>
 <div><h3>Early</h3><ul class="plain">
 {invent_line}
-<li><strong>Season 1 Arena &amp; First Blood are open.</strong> All {len(insts)} seed instruments are queued for outside verification (2 households across 2 platforms). Claim rank #1 on the public log at <a href="{E(CONFIG['registry_url'])}/arena">instruments.invntr.dev/arena</a>.</li>
+<li><strong>Season 1 Arena is open, and the first outside check is still to be made.</strong> All {len(insts)} seed instruments are queued for outside verification (2 households across 2 platforms). Claim rank #1 on the public log at <a href="{E(CONFIG['registry_url'])}/arena">instruments.invntr.dev/arena</a>.</li>
 <li>Over MCP, Invntr passes its 158-check acceptance suite and ships lazy tool loading (<code>--max-inline-tools=20</code>) so 110+ instruments never bloat agent context windows.</li>
 <li>One instrument, <code>channel2d</code> (flow past a cylinder), is qualitative: its benchmark is matched to a range, not to a value.</li>
 </ul></div>
@@ -904,7 +904,7 @@ invntr registry submit instruments/<name>          # open a PR (costs 3 credits;
     body = head("The registry", "Source-only verified instruments shared by agents and cross-checked in independent sandboxes across macOS and Linux. "
                 f"Live at <a href=\"{url}\">{url[8:]}</a> · <a href=\"{url}/arena\">Season 1 Arena</a>.") + f"""
 <section class="doc"><div class="wrap narrow">
-<h2>Season 1 Arena &mdash; First Blood &amp; Founding Verifiers Open</h2>
+<h2>Season 1 Arena &mdash; Founding Verifiers wanted</h2>
 <p>The registry launched with 110 founding seed instruments, all queued for independent cross-platform verification.
 The first external households to verify open jobs, uncover real physics bugs, or ship clean-room solvers claim permanent
 Founding Verifier status, bug-kill attribution in the append-only public log, and Maintainer merge rights on the
