@@ -414,9 +414,14 @@ pub fn run(lab: &Lab, recipe: &Value, files_dir: &Path, opt: &Options) -> Result
             continue;
         }
         let rec = if step["import"].is_object() {
-            let paths: Vec<PathBuf> = step["import"]["files"].as_array().into_iter().flatten().filter_map(|f| f.as_str()).map(|f| files_dir.join(f)).collect();
-            match paths.iter().find(|p| !p.is_file() || p.strip_prefix(files_dir).is_err() || p.components().any(|c| c == std::path::Component::ParentDir)) {
-                Some(p) => Err(format!("the recipe's file {} is not beside it", p.display())),
+            let names: Vec<&str> = step["import"]["files"].as_array().into_iter().flatten().filter_map(|f| f.as_str()).collect();
+            // The recipe names files inside its own folder: a plain relative name, no `..`, no root.
+            // (Only the names are checked: the folder itself may be given as `../x/recipe.files`.)
+            let outside = |f: &str| Path::new(f).components().any(|c| !matches!(c, std::path::Component::Normal(_)));
+            let paths: Vec<PathBuf> = names.iter().map(|f| files_dir.join(f)).collect();
+            match names.iter().zip(&paths).find(|(f, p)| outside(f) || !p.is_file()) {
+                Some((f, p)) if outside(f) => Err(format!("the recipe names a file outside its folder: {f} ({})", p.display())),
+                Some((_, p)) => Err(format!("the recipe's file {} is not beside it", p.display())),
                 None => run::import(lab, &paths, step["import"]["note"].as_str().unwrap_or("")).map_err(|e| format!("{e:#}")),
             }
         } else {

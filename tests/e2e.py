@@ -310,6 +310,21 @@ try:
     ok(err and by["beam"]["status"] == "differs" and by["beam"]["differences"][0]["reading"] == "max_deflection", "a reading that does not match the recipe is named, with both values")
     ok(by["ghost"]["status"] == "skipped" and "no instrument called" in by["ghost"]["why"] and by["after_ghost"]["status"] == "skipped" and "needs step ghost" in by["after_ghost"]["why"]
        and by["plot"]["status"] == "agrees", "a step this lab cannot run is skipped with the reason, and so is the step that needs it; the rest still run")
+    # A recipe given by a relative path that climbs (`../papers/x.json`, as a reader runs it from a lab
+    # beside a clone) finds the files beside it; a recipe that names a file outside its own folder does not.
+    rdir = os.path.join(tmp, "papers"); os.makedirs(os.path.join(rdir, "imp.files"), exist_ok=True)
+    open(os.path.join(rdir, "imp.files", "data.csv"), "w").write("x,y\n1,2\n")
+    open(os.path.join(tmp, "outside.csv"), "w").write("x,y\n3,4\n")
+    json.dump({"format": "invntr-recipe-1", "name": "imp", "instruments": {}, "steps": [{"id": "files", "import": {"files": ["data.csv"], "note": "n"}}]},
+              open(os.path.join(rdir, "imp.json"), "w"))
+    json.dump({"format": "invntr-recipe-1", "name": "evil", "instruments": {}, "steps": [{"id": "files", "import": {"files": ["../outside.csv"], "note": "n"}}]},
+              open(os.path.join(rdir, "evil.json"), "w"))
+    beside = os.path.join(tmp, "readerlab"); os.makedirs(beside, exist_ok=True)
+    renv = {**os.environ, "BENCH_LAB": lab, "BENCH_INSTRUMENTS": inst}
+    rel = json.loads(subprocess.run([os.path.abspath(BIN), "recipe", "run", "../papers/imp.json"], capture_output=True, text=True, env=renv, cwd=beside).stdout)
+    evil = json.loads(subprocess.run([os.path.abspath(BIN), "recipe", "run", "../papers/evil.json"], capture_output=True, text=True, env=renv, cwd=beside).stdout)
+    ok(rel["steps"][0]["status"] == "agrees" and evil["steps"][0]["status"] == "skipped" and "outside its folder" in evil["steps"][0]["why"],
+       "a recipe run by a relative path with .. imports the files beside it; a recipe naming ../ for a file is refused")
 
     # 7. The design engine: sweeps, stale runs, reports.
     def pct(xs, p):  # numpy's default percentile (linear between order statistics)
