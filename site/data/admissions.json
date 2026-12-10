@@ -10023,8 +10023,8 @@
   ]
  },
  "hypothesis_test": {
-  "instrument_hash": "b4be37596cdd8efa92424d4891f7c69897d0e8e4a350526a7402dadcd508c7e1",
-  "version": "0.1.2",
+  "instrument_hash": "117fa183ec7218816afd2bc0e3cb635bdd6e9043bb5b51244d0e4997d6279827",
+  "version": "0.2.0",
   "cases": [
    {
     "name": "Cauchy closed form: $t$ with 1 df, two-sided $p(t = 1) = 1 - (2/\\pi) \\arctan(1) = 0.5$, tails 1/4 and 3/4",
@@ -10050,7 +10050,7 @@
      "p_lower": 0.749999999999998
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.378,
+    "duration_s": 0.671,
     "error": null
    },
    {
@@ -10067,7 +10067,7 @@
      "p_value": 0.16666666666666546
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.028,
     "error": null
    },
    {
@@ -10089,7 +10089,7 @@
      "critical_value": 4.302652729749443
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.025,
     "error": null
    },
    {
@@ -10150,7 +10150,7 @@
      "critical_value": 18.512820512820333
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10240,7 +10240,7 @@
      "reject_null": true
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10271,7 +10271,7 @@
      "reject_null": false
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.051,
     "error": null
    },
    {
@@ -10318,7 +10318,7 @@
      "cohen_d": 1.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10372,7 +10372,7 @@
      "se": 1.35400640077266
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10404,7 +10404,7 @@
      "estimate": 7.0
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10483,7 +10483,7 @@
      "cohens_w": 0.408248290463863
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.029,
+    "duration_s": 0.05,
     "error": null
    },
    {
@@ -10515,7 +10515,7 @@
      "cramers_v": 0.23570226039551584
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.103,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10547,7 +10547,7 @@
      "phi": 0.30000000000000004
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.023,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10564,7 +10564,7 @@
      "p_value": 0.1991482734714557
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.021,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10586,7 +10586,7 @@
      "critical_value": 6.944271909999168
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.023,
     "error": null
    },
    {
@@ -10634,7 +10634,7 @@
      "p_value": 0.749999999999998
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.025,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10668,7 +10668,7 @@
      "p_value": 0.23919827757583412
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.026,
+    "duration_s": 0.024,
     "error": null
    },
    {
@@ -10715,7 +10715,7 @@
      "eta_squared": 0.8125
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.022,
+    "duration_s": 0.026,
     "error": null
    },
    {
@@ -10732,7 +10732,206 @@
      "p_value": 0.5062141716528523
     },
     "sandbox": "macos-seatbelt",
-    "duration_s": 0.024,
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Fisher exact classic lady tasting tea [[3,1],[1,3]]: OR = 9, exact upper tail 17/70, two-sided 34/70",
+    "expect": {
+     "odds_ratio": {
+      "value": 9.0,
+      "rel_tol": 1e-12
+     },
+     "p_upper": {
+      "value": 0.24285714285714285,
+      "rel_tol": 1e-09
+     },
+     "p_value": {
+      "value": 0.4857142857142857,
+      "rel_tol": 1e-09
+     }
+    },
+    "status": "ok",
+    "run": "r0027",
+    "values": {
+     "odds_ratio": 9.0,
+     "p_upper": 0.24285714285714394,
+     "p_value": 0.4857142857142879
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Fisher exact rare-event 2x2 [[144,107711],[1,33398]]: exact two-sided p = 7.949159e-16, rate ratio 44.5919, exact conditional 95% RR CI [7.8772, 1773.36]",
+    "expect": {
+     "p_value": {
+      "value": 7.949159115220283e-16,
+      "rel_tol": 1e-06
+     },
+     "rate_ratio": {
+      "value": 44.59186871262343,
+      "rel_tol": 1e-09
+     },
+     "rate_ratio_ci_low": {
+      "value": 7.877174354468949,
+      "rel_tol": 1e-06
+     },
+     "rate_ratio_ci_high": {
+      "value": 1773.3610500742914,
+      "rel_tol": 1e-06
+     }
+    },
+    "status": "ok",
+    "run": "r0028",
+    "values": {
+     "p_value": 7.94915911692528e-16,
+     "rate_ratio": 44.59186871262343,
+     "rate_ratio_ci_low": 7.8771743544689015,
+     "rate_ratio_ci_high": 1773.3610500731634
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Exact Poisson rate_ratio counts=[144,1], exposures=[107855,33399]: RR = 44.5919, exact Clopper-Pearson conditional 95% CI [7.8772, 1773.36]",
+    "expect": {
+     "estimate": {
+      "value": 44.59186871262343,
+      "rel_tol": 1e-09
+     },
+     "ci_low": {
+      "value": 7.877174354468949,
+      "rel_tol": 1e-06
+     },
+     "ci_high": {
+      "value": 1773.3610500742914,
+      "rel_tol": 1e-06
+     }
+    },
+    "status": "ok",
+    "run": "r0029",
+    "values": {
+     "estimate": 44.59186871262343,
+     "ci_low": 7.8771743544689015,
+     "ci_high": 1773.3610500731634
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.023,
+    "error": null
+   },
+   {
+    "name": "Exact binomial k=27, n=27, p0=0.5: two-sided p = 2^-26, exact Clopper-Pearson low = 0.025^(1/27), Wilson low = 0.875445",
+    "expect": {
+     "p_value": {
+      "value": 1.4901161193847656e-08,
+      "rel_tol": 1e-09
+     },
+     "ci_low": {
+      "value": 0.8722971323845676,
+      "rel_tol": 1e-07
+     },
+     "ci_high": {
+      "value": 1.0,
+      "abs_tol": 1e-12
+     },
+     "wilson_low": {
+      "value": 0.8754449702581327,
+      "rel_tol": 1e-06
+     }
+    },
+    "status": "ok",
+    "run": "r0030",
+    "values": {
+     "p_value": 1.4901161193847648e-08,
+     "ci_low": 0.8722971323845679,
+     "ci_high": 1.0,
+     "wilson_low": 0.8754449702581332
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.021,
+    "error": null
+   },
+   {
+    "name": "Exact Mann-Whitney U [1,2,3] vs [4,5,6]: U1 = 0, U2 = 9, exact two-sided p = 2/C(6,3) = 0.1, rank-biserial = -1, Hodges-Lehmann = -3",
+    "expect": {
+     "statistic": {
+      "value": 0.0,
+      "abs_tol": 1e-12
+     },
+     "u2": {
+      "value": 9.0,
+      "abs_tol": 1e-12
+     },
+     "p_value": {
+      "value": 0.1,
+      "rel_tol": 1e-12
+     },
+     "rank_biserial": {
+      "value": -1.0,
+      "abs_tol": 1e-12
+     },
+     "hodges_lehmann": {
+      "value": -3.0,
+      "abs_tol": 1e-12
+     }
+    },
+    "status": "ok",
+    "run": "r0031",
+    "values": {
+     "statistic": 0.0,
+     "u2": 9.0,
+     "p_value": 0.1,
+     "rank_biserial": -1.0,
+     "hodges_lehmann": -3.0
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.023,
+    "error": null
+   },
+   {
+    "name": "Exact two-sample KS [1,2] vs [3,4]: D = 1, exact two-sided p = 2/C(4,2) = 1/3",
+    "expect": {
+     "statistic": {
+      "value": 1.0,
+      "abs_tol": 1e-12
+     },
+     "p_value": {
+      "value": 0.3333333333333333,
+      "rel_tol": 1e-12
+     }
+    },
+    "status": "ok",
+    "run": "r0032",
+    "values": {
+     "statistic": 1.0,
+     "p_value": 0.3333333333333333
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "Exact two-sample KS interleaved [1,3,5] vs [2,4,6]: D = 1/3, exact two-sided p = 1.0",
+    "expect": {
+     "statistic": {
+      "value": 0.3333333333333333,
+      "rel_tol": 1e-12
+     },
+     "p_value": {
+      "value": 1.0,
+      "abs_tol": 1e-12
+     }
+    },
+    "status": "ok",
+    "run": "r0033",
+    "values": {
+     "statistic": 0.33333333333333337,
+     "p_value": 1.0
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
     "error": null
    }
   ]
@@ -22114,6 +22313,142 @@
      "ra_um": 59.367513656615714,
      "rq_um": 70.84863347880687,
      "normal_unit_error": 2.220446049250313e-16
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   }
+  ]
+ },
+ "table_query": {
+  "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+  "version": "0.1.0",
+  "cases": [
+   {
+    "name": "CSV filter & aggregation (z >= 8.0 nm): 2 of 4 rows match, D_ions sum = 144, total_ions sum = 107855",
+    "expect": {
+     "row_count_total": {
+      "value": 4,
+      "abs_tol": 0
+     },
+     "row_count_matched": {
+      "value": 2,
+      "abs_tol": 0
+     },
+     "aggregates.d_sum": {
+      "value": 144.0,
+      "abs_tol": 1e-12
+     },
+     "aggregates.n_sum": {
+      "value": 107855.0,
+      "abs_tol": 1e-12
+     },
+     "aggregates.z_mean": {
+      "value": 8.75,
+      "abs_tol": 1e-12
+     }
+    },
+    "status": "ok",
+    "run": "r0001",
+    "values": {
+     "row_count_total": 4,
+     "row_count_matched": 2,
+     "aggregates.d_sum": 144.0,
+     "aggregates.n_sum": 107855.0,
+     "aggregates.z_mean": 8.75
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.224,
+    "error": null
+   },
+   {
+    "name": "CSV crosstab builds exact 2x2 contingency table [[2,1],[1,2]]",
+    "expect": {
+     "row_count_matched": {
+      "value": 6,
+      "abs_tol": 0
+     },
+     "crosstab.table": {
+      "equals": [
+       [
+        1,
+        2
+       ],
+       [
+        2,
+        1
+       ]
+      ]
+     }
+    },
+    "status": "ok",
+    "run": "r0002",
+    "values": {
+     "row_count_matched": 6,
+     "crosstab.table": [
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       1
+      ]
+     ]
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.025,
+    "error": null
+   },
+   {
+    "name": "TSV with 2 leading metadata rows (skip_rows=2) and group_by aggregation",
+    "expect": {
+     "header_row": {
+      "value": 3,
+      "abs_tol": 0
+     },
+     "row_count_matched": {
+      "value": 3,
+      "abs_tol": 0
+     }
+    },
+    "status": "ok",
+    "run": "r0003",
+    "values": {
+     "header_row": 3,
+     "row_count_matched": 3
+    },
+    "sandbox": "macos-seatbelt",
+    "duration_s": 0.026,
+    "error": null
+   },
+   {
+    "name": "OOXML .xlsx font-run awareness: detects Symbol-font 'm' in B3 (raw 'Current (mA)' -> display 'Current (\u03bcA)'), skips title row via header_row=3, filters Bias == 0.42",
+    "expect": {
+     "font_run_alerts_count": {
+      "value": 1,
+      "abs_tol": 0
+     },
+     "row_count_total": {
+      "value": 3,
+      "abs_tol": 0
+     },
+     "row_count_matched": {
+      "value": 2,
+      "abs_tol": 0
+     },
+     "aggregates.mean_uA": {
+      "value": 1.83,
+      "rel_tol": 1e-12
+     }
+    },
+    "status": "ok",
+    "run": "r0004",
+    "values": {
+     "font_run_alerts_count": 1,
+     "row_count_total": 3,
+     "row_count_matched": 2,
+     "aggregates.mean_uA": 1.83
     },
     "sandbox": "macos-seatbelt",
     "duration_s": 0.026,

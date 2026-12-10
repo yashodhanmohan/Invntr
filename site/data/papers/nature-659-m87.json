@@ -1,0 +1,4302 @@
+{
+ "audited": "10 December 2026",
+ "authors": "S. Lai, N. Thyagarajan, O. I. Wong & F. Diakogiannis",
+ "doi": "10.1038/s41586-026-11241-9",
+ "essay_subtitle": "A new way to confirm M87*'s shadow throws away every telescope's gain and phase calibration \u2014 and still sees the 42-microarcsecond crescent. Here is how closure invariants work, and what two independent AI models found inside the Nature code, equations, and raw EHT files.",
+ "essay_title": "Seeing a Black Hole Without Calibrating the Telescopes",
+ "issue": "ISSUE 03",
+ "journal": "Nature",
+ "paper_title": "Independent interferometric observable confirms black hole shadow in M87*",
+ "paper_url": "https://www.nature.com/articles/s41586-026-11241-9",
+ "published": "11 November 2026 (Issue 8140, 12 November 2026)",
+ "receipts": {
+  "r0076": {
+   "duration_s": null,
+   "error": null,
+   "files": {
+    "CI_torch_v2.py": "33b9d93751eb4117d761c93f3a285a74db9c6aab875894743480d507de9c9e9b",
+    "Diffusion_M87_eht2022_230_thnoise_1.uvfits": "41d82192a11cab71054841c0e31ad133bee5606985ef26ccf59054477f9e725f",
+    "EHT2017.txt": "a5eade30d6fd7a16abded53e180c60e2aa8587980b4ed254390affd4e12390be",
+    "EHT2025.txt": "2ed169d74787e46386210a383db938da50868b2a9c58df8791afc58de0aba41e",
+    "L2V1_M87_2018_111_b3b4_hops_netcal_StokesI.uvfits": "6afa5f629ee2aad2c5954aac0721e25760bf74b7ecd7c7b75070ce9dd4bccdff",
+    "M87_2017_101_225_sample.npy": "8b696744ef7e23b6337ccf68a41e4c905b03100fdbd8206310e2979743a30c4b",
+    "M87_2018_111_225_sample.npy": "2c13bb32d1ff4c19c179390e78c559b58aa7c6cdad67ee01e08a64f0d29b1607",
+    "M87_2021_108_225_sample.npy": "16ecb5d668773032d219a3c063ada64b622b64ebefc2eba07b7849fe827888f4",
+    "SR1_M87_2017_101_hilo_hops_netcal_StokesI.uvfits": "1dc55c84df3bb0dca8311fc6e87b28eee86cb68bbc775a55d46bf48f563823a1",
+    "SR1_M87_2021_108_hilo_hops_netcal_StokesI.uvfits": "9950632253d98ae1b7d5651b9c7dd32d1e3b63ef62dc44deb3b57710b359a281",
+    "article.html": "b5a3bc2c8aceca66785299f117d86d188f7a5a38ef7ead75c51d2a7cbe852fe7",
+    "ehtuv.npz": "447cc19bd147ff0d9794a9291f4dcf63857e9ae4170d6f9a17824a678c317df1",
+    "ext_table1.jpg": "351a2b488305544a82f2a7f2b492a200103efc2346d45da0b7aeec88b5786c57",
+    "ngEHTMetrics.py": "38ad9b46d38df66cd26dfad6a21328b88f1720a271926996ca3683f4e4c4942d",
+    "ringFitting.py": "ee08bd5955ff9031b2f6c6738371f15bb85ceebaeac6e65578f5365136042171",
+    "s_crescent.fits": "c1a39cf17c34b0c2e32d45dd59bca248d26e930253961d0b72cc07d1904f65ae",
+    "s_disk.fits": "a6a86d17f5e602ed2043199db88c24b1277eb5d8f996680dc7c359fc4d043753",
+    "s_double.fits": "80e2e3da92b7e95dbfcd2a14f268846fd849fe4f1e0fa731774b7e310f9dd0ec",
+    "s_ring.fits": "b888ee54753161ce1fb4b6d95671cb1986f282620503c6035c4879e632bc15e4",
+    "table1.html": "e45af8c83dbb932406d1823d3fc20ad8c65f62ef325623118417a99add29c551"
+   },
+   "id": "r0076",
+   "inputs": {
+    "note": "Primary sources: Nature 659:317-323 (2026) article HTML, tables, GenDIReCT v1.1.0-paperM87 code, EHT 2017/2018/2021 UVFITS, synthetic FITS, and posterior ensembles",
+    "sources": {
+     "CI_torch_v2.py": "downloads/GenDIReCT/data/CI_torch_v2.py",
+     "Diffusion_M87_eht2022_230_thnoise_1.uvfits": "downloads/GenDIReCT/Diffusion_M87_eht2022_230_thnoise_1.uvfits",
+     "EHT2017.txt": "downloads/GenDIReCT/data/EHT2017.txt",
+     "EHT2025.txt": "downloads/GenDIReCT/data/EHT2025.txt",
+     "L2V1_M87_2018_111_b3b4_hops_netcal_StokesI.uvfits": "downloads/GenDIReCT/uvfits/L2V1_M87_2018_111_b3b4_hops_netcal_StokesI.uvfits",
+     "M87_2017_101_225_sample.npy": "downloads/GenDIReCT/results/M87_2017_101_225_sample.npy",
+     "M87_2018_111_225_sample.npy": "downloads/GenDIReCT/results/M87_2018_111_225_sample.npy",
+     "M87_2021_108_225_sample.npy": "downloads/GenDIReCT/results/M87_2021_108_225_sample.npy",
+     "SR1_M87_2017_101_hilo_hops_netcal_StokesI.uvfits": "downloads/GenDIReCT/uvfits/SR1_M87_2017_101_hilo_hops_netcal_StokesI.uvfits",
+     "SR1_M87_2021_108_hilo_hops_netcal_StokesI.uvfits": "downloads/GenDIReCT/uvfits/SR1_M87_2021_108_hilo_hops_netcal_StokesI.uvfits",
+     "article.html": "downloads/article.html",
+     "ehtuv.npz": "downloads/GenDIReCT/data/ehtuv.npz",
+     "ext_table1.jpg": "downloads/ext_table1.jpg",
+     "ngEHTMetrics.py": "downloads/GenDIReCT/data/ngEHTMetrics.py",
+     "ringFitting.py": "downloads/GenDIReCT/data/ringFitting.py",
+     "s_crescent.fits": "downloads/GenDIReCT/Images/s_crescent.fits",
+     "s_disk.fits": "downloads/GenDIReCT/Images/s_disk.fits",
+     "s_double.fits": "downloads/GenDIReCT/Images/s_double.fits",
+     "s_ring.fits": "downloads/GenDIReCT/Images/s_ring.fits",
+     "table1.html": "downloads/table1.html"
+    }
+   },
+   "instrument": "import",
+   "instrument_hash": null,
+   "kind": "import",
+   "output_hash": "6f36433a1c7bb7867546cf44884a0a3a94e06ed18fb0123cd05581b4effe1084",
+   "sandbox": null,
+   "status": "ok",
+   "takeaway": "SHA-256 fingerprinted all 20 primary sources: article HTML, Table 1, Extended Data Table 1, GenDIReCT code, EHT 2017/2018/2021 Stokes-I UVFITS, and posterior ensembles.",
+   "title": "Source Import \u00b7 Nature 659 Article, Tables & GenDIReCT v1.1.0",
+   "values": {},
+   "verdict": "VERIFIED",
+   "version": null
+  },
+  "r0078": {
+   "duration_s": 0.045,
+   "error": null,
+   "files": {
+    "contributions.csv": "dcb8a605bb9f92611ab811735cae98406cb04ab66c85df484b8f96efe2ef602d",
+    "mc_histogram.csv": "7b65931a2c52c0a66940a8a6a0280109821c3557eb364537c10fe822473c09d2"
+   },
+   "id": "r0078",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.6826895,
+    "formula": "d_uas * D_Mpc / (alpha * 9.87062857)",
+    "mc_samples": 200000,
+    "quantities": {
+     "D_Mpc": {
+      "u": 0.75,
+      "value": 16.8
+     },
+     "alpha": {
+      "u": 0.4,
+      "value": 11.0
+     },
+     "d_uas": {
+      "u": 1.5,
+      "value": 42.2
+     }
+    },
+    "seed": 42,
+    "y_unit": "1e9_Msun"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "f49cb9bfb8bab802b3481cca9fed6007ff3c5c1cf79688ffc4ac3e3c7e3aad41",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "GUM 6.530 \u00b1 0.442 \u00d7 10\u2079 M\u2609; 68.3% MC [6.098, 6.981] \u00d7 10\u2079 M\u2609. Variance shares: Distance D 43.53%, GRMHD \u03b1 28.88%, ring diameter \u03b8_d 27.59%.",
+   "title": "M87* Black Hole Mass & Variance Budget (68.3% MC)",
+   "values": {
+    "U": 0.44183243042141906,
+    "contributions": {
+     "D_Mpc": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.0000000000013922,
+      "sensitivity": 0.3886645727941698,
+      "share_pct": 43.52685345299462,
+      "u": 0.75,
+      "u_y": 0.2914984295956274,
+      "value": 16.8
+     },
+     "alpha": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -1.000000000001619,
+      "sensitivity": -0.5935968020857758,
+      "share_pct": 28.879383786558,
+      "u": 0.4,
+      "u_y": 0.23743872083431034,
+      "value": 11.0
+     },
+     "d_uas": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.000000000001619,
+      "sensitivity": 0.15472902424036808,
+      "share_pct": 27.593762760447365,
+      "u": 1.5,
+      "u_y": 0.23209353636055213,
+      "value": 42.2
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.6826895,
+    "formula": "d_uas * D_Mpc / (alpha * 9.87062857)",
+    "high": 6.971397253354382,
+    "k": 1.0000000162476543,
+    "low": 6.087732392511544,
+    "mc_agrees": false,
+    "mc_check_delta": 0.005,
+    "mc_check_tol": 0.00948866212829958,
+    "mc_d_high": 0.009535493493069147,
+    "mc_d_low": 0.009858779062136946,
+    "mc_high": 6.980932746847452,
+    "mc_low": 6.097591171573681,
+    "mc_mean": 6.5388629902491955,
+    "mc_mean_se": 0.0009909329288434491,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 42.0,
+    "mc_u": 0.4431586780073829,
+    "mc_u_rel_diff": 0.0030017144395396143,
+    "mc_u_se": 0.0007146084743420979,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 0.4418324232426786,
+    "u_rel": 0.06766644259214435,
+    "warnings": [
+     "Monte Carlo interval [6.097591e0, 6.980933e0] differs from the GUM y +/- z u_c = [6.087732e0, 6.971397e0] by more than 9.489e-3: the linearised budget is not validated (non-linear over the uncertainty range)"
+    ],
+    "y": 6.529564822932963,
+    "y_unit": "1e9_Msun"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0079": {
+   "duration_s": 0.051,
+   "error": null,
+   "files": {
+    "contributions.csv": "dcb8a605bb9f92611ab811735cae98406cb04ab66c85df484b8f96efe2ef602d",
+    "mc_histogram.csv": "7b65931a2c52c0a66940a8a6a0280109821c3557eb364537c10fe822473c09d2"
+   },
+   "id": "r0079",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.95,
+    "formula": "d_uas * D_Mpc / (alpha * 9.87062857)",
+    "mc_samples": 200000,
+    "quantities": {
+     "D_Mpc": {
+      "u": 0.75,
+      "value": 16.8
+     },
+     "alpha": {
+      "u": 0.4,
+      "value": 11.0
+     },
+     "d_uas": {
+      "u": 1.5,
+      "value": 42.2
+     }
+    },
+    "seed": 42,
+    "y_unit": "1e9_Msun"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "4d4d6bf00857bcefd88c73a1c6a8ed2b69ea15a15e1e8a6f54d255978ca2c166",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "95% Monte Carlo interval [5.705, 7.444] \u00d7 10\u2079 M\u2609; consistent with stellar dynamics (6.6 \u00b1 0.4) and cleanly separated from gas dynamics (3.5).",
+   "title": "M87* Black Hole Mass (95% Monte Carlo Interval)",
+   "values": {
+    "U": 0.8659756367577078,
+    "contributions": {
+     "D_Mpc": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.0000000000013922,
+      "sensitivity": 0.3886645727941698,
+      "share_pct": 43.52685345299462,
+      "u": 0.75,
+      "u_y": 0.2914984295956274,
+      "value": 16.8
+     },
+     "alpha": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -1.000000000001619,
+      "sensitivity": -0.5935968020857758,
+      "share_pct": 28.879383786558,
+      "u": 0.4,
+      "u_y": 0.23743872083431034,
+      "value": 11.0
+     },
+     "d_uas": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.000000000001619,
+      "sensitivity": 0.15472902424036808,
+      "share_pct": 27.593762760447365,
+      "u": 1.5,
+      "u_y": 0.23209353636055213,
+      "value": 42.2
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.95,
+    "formula": "d_uas * D_Mpc / (alpha * 9.87062857)",
+    "high": 7.395540459690671,
+    "k": 1.959963984540054,
+    "low": 5.663589186175256,
+    "mc_agrees": false,
+    "mc_check_delta": 0.005,
+    "mc_check_tol": 0.012941269704079246,
+    "mc_d_high": 0.04888998256501065,
+    "mc_d_low": 0.041167325976359415,
+    "mc_high": 7.4444304422556815,
+    "mc_low": 5.704756512151615,
+    "mc_mean": 6.5388629902491955,
+    "mc_mean_se": 0.0009909329288434491,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 42.0,
+    "mc_u": 0.4431586780073829,
+    "mc_u_rel_diff": 0.0030017144395396143,
+    "mc_u_se": 0.0007146084743420979,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 0.4418324232426786,
+    "u_rel": 0.06766644259214435,
+    "warnings": [
+     "Monte Carlo interval [5.704757e0, 7.444430e0] differs from the GUM y +/- z u_c = [5.663589e0, 7.395540e0] by more than 1.294e-2: the linearised budget is not validated (non-linear over the uncertainty range)"
+    ],
+    "y": 6.529564822932963,
+    "y_unit": "1e9_Msun"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0081": {
+   "duration_s": 0.051,
+   "error": null,
+   "files": {
+    "contributions.csv": "36229b5153ba12d1e5c391ab095a6dac879d56e61676a9a35d111f63ef47b842",
+    "mc_histogram.csv": "0341e6f12e0cc756cfad8b337a3f334871b18e681f9e925116c9402b1ea2e60b"
+   },
+   "id": "r0081",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.6826895,
+    "formula": "d_uas * D_Mpc / (2 * sqrt(27) * 9.87062857)",
+    "mc_samples": 200000,
+    "quantities": {
+     "D_Mpc": {
+      "u": 0.75,
+      "value": 16.8
+     },
+     "d_uas": {
+      "u": 1.5,
+      "value": 42.2
+     }
+    },
+    "seed": 42,
+    "y_unit": "1e9_Msun"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "10cc73281f918a2edd7bd653b7fd4e3e74ca4d2f53b22d0faf76aca3b150f6a6",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Removing GRMHD calibration shifts mass +5.8% upward to 6.911 \u00b1 0.394 \u00d7 10\u2079 M\u2609 (mc_agrees: true).",
+   "title": "Pure Schwarzschild Limit (\u03b1 = 2\u221a27 \u2248 10.392)",
+   "values": {
+    "U": 0.39439931564085734,
+    "contributions": {
+     "D_Mpc": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.0000000000010816,
+      "sensitivity": 0.41139192549971115,
+      "share_pct": 61.201457144800614,
+      "u": 0.75,
+      "u_y": 0.30854394412478336,
+      "value": 16.8
+     },
+     "d_uas": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.00000000000151,
+      "sensitivity": 0.163776880293794,
+      "share_pct": 38.798542855199386,
+      "u": 1.5,
+      "u_y": 0.245665320440691,
+      "value": 42.2
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.6826895,
+    "formula": "d_uas * D_Mpc / (2 * sqrt(27) * 9.87062857)",
+    "high": 7.30578366402853,
+    "k": 1.0000000162476543,
+    "low": 6.516985032746815,
+    "mc_agrees": true,
+    "mc_check_delta": 0.005,
+    "mc_check_tol": 0.008993710189984391,
+    "mc_d_high": 0.00027920213130716576,
+    "mc_d_low": 0.00012625504460128667,
+    "mc_high": 7.305504461897223,
+    "mc_low": 6.517111287791416,
+    "mc_mean": 6.91133214293197,
+    "mc_mean_se": 0.000881665587941961,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 42.0,
+    "mc_u": 0.3942928376121087,
+    "mc_u_rel_diff": -0.00026995894311304566,
+    "mc_u_se": 0.0006224061833975512,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 0.3943993092327937,
+    "u_rel": 0.05706516804043772,
+    "warnings": [],
+    "y": 6.9113843483876725,
+    "y_unit": "1e9_Msun"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0082": {
+   "duration_s": 0.051,
+   "error": null,
+   "files": {
+    "contributions.csv": "2e382916c261b19019f4d833e109b5169dc778cb62bff023992144b9a551efba",
+    "mc_histogram.csv": "bbf137db3d5aa38b0f90039fc5dd0498ca734eae8083e4e3de47147e228718d7"
+   },
+   "id": "r0082",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.6826895,
+    "formula": "alpha * 9.87062857 * M_star / D_Mpc",
+    "mc_samples": 200000,
+    "quantities": {
+     "D_Mpc": {
+      "u": 0.75,
+      "value": 16.8
+     },
+     "M_star": {
+      "u": 0.4,
+      "value": 6.6
+     },
+     "alpha": {
+      "u": 0.4,
+      "value": 11.0
+     }
+    },
+    "seed": 42,
+    "y_unit": "uas"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "d51d325d5bb053d5b4990c08894abd3ec8017bd742e4e96e0a1899f201a38439",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "M_star = 6.6 \u00b1 0.4 \u00d7 10\u2079 M\u2609 maps to d_star = 42.75 \u00b1 3.57 \u03bcas (68% MC [39.18, 46.33] \u03bcas), matching GenDIReCT 42.2 \u00b1 1.5 \u03bcas.",
+   "title": "Stellar-Dynamics Ring Diameter Prior",
+   "values": {
+    "U": 3.5658315723022644,
+    "contributions": {
+     "D_Mpc": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -1.0000000000002347,
+      "sensitivity": -2.539000971450425,
+      "share_pct": 28.51849632678108,
+      "u": 0.75,
+      "u_y": 1.9042507285878187,
+      "value": 16.8
+     },
+     "M_star": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 0.9999999999999568,
+      "sensitivity": 6.462911563690196,
+      "share_pct": 52.559929171414986,
+      "u": 0.4,
+      "u_y": 2.5851646254760787,
+      "value": 6.6
+     },
+     "alpha": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.0000000000024556,
+      "sensitivity": 3.877746938223807,
+      "share_pct": 18.92157450180395,
+      "u": 0.4,
+      "u_y": 1.551098775289523,
+      "value": 11.0
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.6826895,
+    "formula": "alpha * 9.87062857 * M_star / D_Mpc",
+    "high": 46.2210478926594,
+    "k": 1.0000000162476543,
+    "low": 39.08938474805487,
+    "mc_agrees": false,
+    "mc_check_delta": 0.05,
+    "mc_check_tol": 0.0862863828100568,
+    "mc_d_high": 0.10486993545264056,
+    "mc_d_low": 0.09244070866036935,
+    "mc_high": 46.32591782811204,
+    "mc_low": 39.18182545671524,
+    "mc_mean": 42.74904822903762,
+    "mc_mean_se": 0.008010710224422625,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 42.0,
+    "mc_u": 3.582498521972317,
+    "mc_u_rel_diff": 0.004674087247056754,
+    "mc_u_se": 0.005770841114036848,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 3.5658315143658665,
+    "u_rel": 0.08359661073068053,
+    "warnings": [
+     "Monte Carlo interval [3.918183e1, 4.632592e1] differs from the GUM y +/- z u_c = [3.908938e1, 4.622105e1] by more than 8.629e-2: the linearised budget is not validated (non-linear over the uncertainty range)"
+    ],
+    "y": 42.655216320357134,
+    "y_unit": "uas"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0083": {
+   "duration_s": 0.051,
+   "error": null,
+   "files": {
+    "contributions.csv": "9bdfa5b8e4aed7f0a6caf1d693995d845fec92b132dcd62f31d80798fc2449db",
+    "mc_histogram.csv": "9352b76f9f62764961b2b9168b206434d5a483500f919219598388549a4a284f"
+   },
+   "id": "r0083",
+   "inputs": {
+    "correlations": [],
+    "coverage_p": 0.6826895,
+    "formula": "alpha * 9.87062857 * M_gas / D_Mpc",
+    "mc_samples": 200000,
+    "quantities": {
+     "D_Mpc": {
+      "u": 0.75,
+      "value": 16.8
+     },
+     "M_gas": {
+      "u": 0.8,
+      "value": 3.5
+     },
+     "alpha": {
+      "u": 0.4,
+      "value": 11.0
+     }
+    },
+    "seed": 42,
+    "y_unit": "uas"
+   },
+   "instrument": "uncertainty",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
+   "kind": "run",
+   "output_hash": "a0edb93aba83649c82a347925be01e2e5a1b282cbb6049786e6c45a8c7dab48d",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "M_gas = 3.5 \u00b1 0.8 \u00d7 10\u2079 M\u2609 maps to d_gas = 22.62 \u00b1 5.33 \u03bcas (M_gas drives 94.03% of variance).",
+   "title": "Gas-Dynamics Ring Diameter Prior",
+   "values": {
+    "U": 5.3318528109292425,
+    "contributions": {
+     "D_Mpc": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": -0.9999999999995045,
+      "sensitivity": -1.3464399091015151,
+      "share_pct": 3.587072782600786,
+      "u": 0.75,
+      "u_y": 1.0098299318261363,
+      "value": 16.8
+     },
+     "M_gas": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 0.9999999999987191,
+      "sensitivity": 6.462911563682198,
+      "share_pct": 94.03296075206241,
+      "u": 0.8,
+      "u_y": 5.170329250945759,
+      "value": 3.5
+     },
+     "alpha": {
+      "dist": "normal",
+      "dof": null,
+      "rel_sensitivity": 1.0000000000031695,
+      "sensitivity": 2.056380952089851,
+      "share_pct": 2.3799664653368113,
+      "u": 0.4,
+      "u_y": 0.8225523808359404,
+      "value": 11.0
+     }
+    },
+    "correlation_share_pct": 0.0,
+    "coverage_p": 0.6826895,
+    "formula": "alpha * 9.87062857 * M_gas / D_Mpc",
+    "high": 27.952043283845907,
+    "k": 1.0000000162476543,
+    "low": 17.288337661987423,
+    "mc_agrees": true,
+    "mc_check_delta": 0.05,
+    "mc_check_tol": 0.10413428779718142,
+    "mc_d_high": 0.05823649606814385,
+    "mc_d_low": 0.0678474312774533,
+    "mc_high": 28.01027977991405,
+    "mc_low": 17.356185093264877,
+    "mc_mean": 22.673446397610462,
+    "mc_mean_se": 0.011950876871557365,
+    "mc_nonfinite": 0,
+    "mc_samples": 200000,
+    "mc_seed": 42.0,
+    "mc_u": 5.344594615106458,
+    "mc_u_rel_diff": 0.0023897679598775703,
+    "mc_u_se": 0.008539930477922375,
+    "nu_eff": null,
+    "nu_used": null,
+    "u_c": 5.331852724299142,
+    "u_rel": 0.23571210554937688,
+    "warnings": [],
+    "y": 22.620190472916665,
+    "y_unit": "uas"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0084": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "maxima.csv": "b033ca71804cbb9f5ef5462f9df11ab95e9b76bd0063dc58aa7c510e15b472b3",
+    "pattern.csv": "b8f39e39fcaaa3c351afe835411214e128e94c9ea835eeb1c979ec7d33d7aa19"
+   },
+   "id": "r0084",
+   "inputs": {
+    "aperture": "circular",
+    "diameter_mm": 109079.3,
+    "focused": true,
+    "order": 1,
+    "points": 2001,
+    "screen_distance_m": 1.0,
+    "separation_urad": 0.00020459137,
+    "slit_spacing_um": 250,
+    "slit_width_um": 50,
+    "slits": 2,
+    "wavelength_nm": 13.0344547
+   },
+   "instrument": "diffraction",
+   "instrument_hash": "0303d1adb80a90f3f5b7a503f8336ab8444f850fee09fcf0db636d8ae0863f4e",
+   "kind": "run",
+   "output_hash": "210262e7d7230d8aa0723a1c65b90871e36876d22790ec217c8c58fe0eed7d95",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "At 230 GHz over 10,907.9 km (8.369 G\u03bb), \u03bb/B = 24.65 \u03bcas and Airy 1.22 \u03bb/B = 30.06 \u03bcas (1.404\u00d7 margin on 42.2 \u03bcas; filled-aperture analogy).",
+   "title": "Nominal 230 GHz Filled-Aperture Resolution Analogy (PV\u2013JCMT 10,908 km)",
+   "values": {
+    "airy_disc_energy_fraction": 0.8377848691733145,
+    "angle_max_deg": 2.3963000761607462e-08,
+    "aperture": "circular",
+    "central_fwhm_deg": 7.04508093882668e-09,
+    "central_fwhm_lambda_over_width": 1.0289939699621873,
+    "central_peak_width_mm": 2.914894383566301e-07,
+    "dark_rings": [
+     {
+      "angle_deg": 8.350557295236839e-09,
+      "energy_inside_fraction": 0.8377848691733145,
+      "lambda_over_D": 1.2196698912665045,
+      "name": "dark 1",
+      "radius_mm": 1.4574471917831505e-07
+     },
+     {
+      "angle_deg": 1.5289288609695286e-08,
+      "energy_inside_fraction": 0.9099305350856732,
+      "lambda_over_D": 2.233130594381529,
+      "name": "dark 2",
+      "radius_mm": 2.668484265268489e-07
+     },
+     {
+      "angle_deg": 2.2171358975257363e-08,
+      "energy_inside_fraction": 0.9376474743735275,
+      "lambda_over_D": 3.238315484166237,
+      "name": "dark 3",
+      "radius_mm": 3.8696321375983697e-07
+     },
+     {
+      "angle_deg": 2.9036740752905812e-08,
+      "energy_inside_fraction": 0.9523191692663576,
+      "lambda_over_D": 4.24106286379607,
+      "name": "dark 4",
+      "radius_mm": 5.067867301862237e-07
+     },
+     {
+      "angle_deg": 3.589496193024818e-08,
+      "energy_inside_fraction": 0.9614013578136825,
+      "lambda_over_D": 5.2427643768701815,
+      "name": "dark 5",
+      "radius_mm": 6.264852705608498e-07
+     }
+    ],
+    "far_field_distance_m": 1825668040948.4258,
+    "first_ring_lambda_over_D": 1.6347193503818447,
+    "first_ring_peak_rel": 0.017497862785774997,
+    "first_zero_deg": 8.350557295236839e-09,
+    "first_zero_lambda_over_D": 1.2196698912665045,
+    "first_zero_mm": 1.4574471917831505e-07,
+    "fresnel_number": 228208505118.55322,
+    "maxima": [
+     {
+      "angle_deg": 0.0,
+      "intensity_rel": 1.0,
+      "name": "central",
+      "position_mm": 0.0,
+      "sin_theta": 0.0
+     },
+     {
+      "angle_deg": 1.11922231537756e-08,
+      "intensity_rel": 0.017497862785774997,
+      "lambda_over_D": 1.6347193503818447,
+      "name": "ring 1",
+      "position_mm": 1.9534114465132783e-07,
+      "sin_theta": 1.9534114465132784e-10
+     },
+     {
+      "angle_deg": 1.834396480547254e-08,
+      "intensity_rel": 0.004157996384529217,
+      "lambda_over_D": 2.6792920243118603,
+      "name": "ring 2",
+      "position_mm": 3.20162583725457e-07,
+      "sin_theta": 3.20162583725457e-10
+     },
+     {
+      "angle_deg": 2.5323485211034543e-08,
+      "intensity_rel": 0.0016006376682176358,
+      "lambda_over_D": 3.6987103209804917,
+      "name": "ring 3",
+      "position_mm": 4.4197819501264383e-07,
+      "sin_theta": 4.4197819501264385e-10
+     },
+     {
+      "angle_deg": 3.224528292534788e-08,
+      "intensity_rel": 0.0007794453554722425,
+      "lambda_over_D": 4.7096977278210845,
+      "name": "ring 4",
+      "position_mm": 5.627863552844294e-07,
+      "sin_theta": 5.627863552844294e-10
+     },
+     {
+      "angle_deg": 3.914039930806206e-08,
+      "intensity_rel": 0.0004370255516213733,
+      "lambda_over_D": 5.716788099331,
+      "name": "ring 5",
+      "position_mm": 6.831288384709934e-07,
+      "sin_theta": 6.831288384709933e-10
+     }
+    ],
+    "pattern_points": 2001,
+    "rayleigh_limit_deg": 8.350557295236839e-09,
+    "rayleigh_limit_urad": 0.00014574471917831502,
+    "resolution_margin": 1.4037652352239778,
+    "resolved": true,
+    "warnings": [],
+    "zeros_deg": [
+     8.350557295236839e-09,
+     1.5289288609695286e-08,
+     2.2171358975257363e-08,
+     2.9036740752905812e-08,
+     3.589496193024818e-08
+    ]
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0085": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "maxima.csv": "b033ca71804cbb9f5ef5462f9df11ab95e9b76bd0063dc58aa7c510e15b472b3",
+    "pattern.csv": "b8f39e39fcaaa3c351afe835411214e128e94c9ea835eeb1c979ec7d33d7aa19"
+   },
+   "id": "r0085",
+   "inputs": {
+    "aperture": "circular",
+    "diameter_mm": 109079.3,
+    "focused": true,
+    "order": 1,
+    "points": 2001,
+    "screen_distance_m": 1.0,
+    "separation_urad": 0.00010956789,
+    "slit_spacing_um": 250,
+    "slit_width_um": 50,
+    "slits": 2,
+    "wavelength_nm": 13.0344547
+   },
+   "instrument": "diffraction",
+   "instrument_hash": "0303d1adb80a90f3f5b7a503f8336ab8444f850fee09fcf0db636d8ae0863f4e",
+   "kind": "run",
+   "output_hash": "d1628b5dfe3da413a7561fe373af01ca576433c066af523df19fbc6f87616bad",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "A 22.6 \u03bcas ring sits below the 30.06 \u03bcas filled-aperture Rayleigh limit (margin 0.752\u00d7, resolved: false).",
+   "title": "Gas-Dynamics Ring vs 30.06 \u03bcas Rayleigh Analogy",
+   "values": {
+    "airy_disc_energy_fraction": 0.8377848691733145,
+    "angle_max_deg": 2.3963000761607462e-08,
+    "aperture": "circular",
+    "central_fwhm_deg": 7.04508093882668e-09,
+    "central_fwhm_lambda_over_width": 1.0289939699621873,
+    "central_peak_width_mm": 2.914894383566301e-07,
+    "dark_rings": [
+     {
+      "angle_deg": 8.350557295236839e-09,
+      "energy_inside_fraction": 0.8377848691733145,
+      "lambda_over_D": 1.2196698912665045,
+      "name": "dark 1",
+      "radius_mm": 1.4574471917831505e-07
+     },
+     {
+      "angle_deg": 1.5289288609695286e-08,
+      "energy_inside_fraction": 0.9099305350856732,
+      "lambda_over_D": 2.233130594381529,
+      "name": "dark 2",
+      "radius_mm": 2.668484265268489e-07
+     },
+     {
+      "angle_deg": 2.2171358975257363e-08,
+      "energy_inside_fraction": 0.9376474743735275,
+      "lambda_over_D": 3.238315484166237,
+      "name": "dark 3",
+      "radius_mm": 3.8696321375983697e-07
+     },
+     {
+      "angle_deg": 2.9036740752905812e-08,
+      "energy_inside_fraction": 0.9523191692663576,
+      "lambda_over_D": 4.24106286379607,
+      "name": "dark 4",
+      "radius_mm": 5.067867301862237e-07
+     },
+     {
+      "angle_deg": 3.589496193024818e-08,
+      "energy_inside_fraction": 0.9614013578136825,
+      "lambda_over_D": 5.2427643768701815,
+      "name": "dark 5",
+      "radius_mm": 6.264852705608498e-07
+     }
+    ],
+    "far_field_distance_m": 1825668040948.4258,
+    "first_ring_lambda_over_D": 1.6347193503818447,
+    "first_ring_peak_rel": 0.017497862785774997,
+    "first_zero_deg": 8.350557295236839e-09,
+    "first_zero_lambda_over_D": 1.2196698912665045,
+    "first_zero_mm": 1.4574471917831505e-07,
+    "fresnel_number": 228208505118.55322,
+    "maxima": [
+     {
+      "angle_deg": 0.0,
+      "intensity_rel": 1.0,
+      "name": "central",
+      "position_mm": 0.0,
+      "sin_theta": 0.0
+     },
+     {
+      "angle_deg": 1.11922231537756e-08,
+      "intensity_rel": 0.017497862785774997,
+      "lambda_over_D": 1.6347193503818447,
+      "name": "ring 1",
+      "position_mm": 1.9534114465132783e-07,
+      "sin_theta": 1.9534114465132784e-10
+     },
+     {
+      "angle_deg": 1.834396480547254e-08,
+      "intensity_rel": 0.004157996384529217,
+      "lambda_over_D": 2.6792920243118603,
+      "name": "ring 2",
+      "position_mm": 3.20162583725457e-07,
+      "sin_theta": 3.20162583725457e-10
+     },
+     {
+      "angle_deg": 2.5323485211034543e-08,
+      "intensity_rel": 0.0016006376682176358,
+      "lambda_over_D": 3.6987103209804917,
+      "name": "ring 3",
+      "position_mm": 4.4197819501264383e-07,
+      "sin_theta": 4.4197819501264385e-10
+     },
+     {
+      "angle_deg": 3.224528292534788e-08,
+      "intensity_rel": 0.0007794453554722425,
+      "lambda_over_D": 4.7096977278210845,
+      "name": "ring 4",
+      "position_mm": 5.627863552844294e-07,
+      "sin_theta": 5.627863552844294e-10
+     },
+     {
+      "angle_deg": 3.914039930806206e-08,
+      "intensity_rel": 0.0004370255516213733,
+      "lambda_over_D": 5.716788099331,
+      "name": "ring 5",
+      "position_mm": 6.831288384709934e-07,
+      "sin_theta": 6.831288384709933e-10
+     }
+    ],
+    "pattern_points": 2001,
+    "rayleigh_limit_deg": 8.350557295236839e-09,
+    "rayleigh_limit_urad": 0.00014574471917831502,
+    "resolution_margin": 0.7517794855122428,
+    "resolved": false,
+    "warnings": [],
+    "zeros_deg": [
+     8.350557295236839e-09,
+     1.5289288609695286e-08,
+     2.2171358975257363e-08,
+     2.9036740752905812e-08,
+     3.589496193024818e-08
+    ]
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0087": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "lobes.csv": "ae85fd8c4bf04c8bfc13a5ba2388d1bf1bd56cef3f7bb8306d8437c2e0ca5302",
+    "nulls.csv": "7e335491437526a926520a7a439fcfa51a028a5608daf2a211218df90e473330",
+    "pattern.csv": "badb108c9d93f9db3a8986776b363e626f127ff970b584c9e2e9ea7e9864674a",
+    "weights.csv": "cf086ef366586c2504aea7b58d0188a3861af64b0612c7c379d48dff6602afa3"
+   },
+   "id": "r0087",
+   "inputs": {
+    "n_elements": 7,
+    "phase_deg": 0,
+    "sidelobe_db": 26,
+    "spacing_wavelengths": 0.5,
+    "steer_angle_deg": null,
+    "taper": "uniform",
+    "weights": null
+   },
+   "instrument": "antenna_array",
+   "instrument_hash": "846a076fcfac2a9456a1b26e030e31f400dc070d177a09023c9f3bb378d6dd00",
+   "kind": "run",
+   "output_hash": "4c3d99854f5aebb8162d8eff61e657614fb75b013af691c91c1dfb58f9d8ae07",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Nyquist-sampled 7-element array produces zero grating lobes across the field of view.",
+   "title": "Dense 7-Element Array Baseline (d/\u03bb = 0.5)",
+   "values": {
+    "array_length_wavelengths": 3.0,
+    "beam_angle_deg": 90.0,
+    "beam_from_broadside_deg": 0.0,
+    "centre_over_edge": 1.0,
+    "directivity": 6.999999999999999,
+    "directivity_check_rel_diff": 1.5225915766287858e-15,
+    "directivity_db": 8.450980400142567,
+    "first_null_high_deg": 106.60154959902025,
+    "first_null_low_deg": 73.39845040097977,
+    "first_sidelobe_angle_deg": 114.30265280760858,
+    "first_sidelobe_db": -12.65218764434173,
+    "fnbw_deg": 33.203099198040476,
+    "grating_lobe_angles_deg": [],
+    "grating_lobe_count": 0,
+    "grating_lobe_free": true,
+    "half_power_high_deg": 97.33586432174864,
+    "half_power_low_deg": 82.66413567825137,
+    "hpbw_deg": 14.671728643497275,
+    "main_beam_visible": true,
+    "max_sidelobe_angle_deg": 114.30265280760858,
+    "max_sidelobe_db": -12.65218764434173,
+    "max_spacing_no_grating_wavelengths": 1.0,
+    "n_elements": 7,
+    "null_count": 6,
+    "nulls_deg": [
+     31.00271913387398,
+     55.15009542095352,
+     73.39845040097977,
+     106.60154959902025,
+     124.8499045790465,
+     148.99728086612603
+    ],
+    "phase_deg": 0.0,
+    "sidelobe_count": 6,
+    "single_main_beam": true,
+    "spacing_wavelengths": 0.5,
+    "taper": "uniform",
+    "taper_efficiency": 1.0,
+    "warnings": [],
+    "weights": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0088": {
+   "duration_s": 0.025,
+   "error": null,
+   "files": {
+    "lobes.csv": "ff5403c867dc83938b0fa7c13d1db16b130c44df90bf0d6fb29ea1294832f327",
+    "nulls.csv": "e711b158ab86ceecd163b8605e7b34fcfd4e05cabbcf4ef1401e9f4fd74dab54",
+    "pattern.csv": "5a33999a99863b783e00ed72c69c3790fa15ea602c6bf14350fb714eb36b8388",
+    "weights.csv": "cf086ef366586c2504aea7b58d0188a3861af64b0612c7c379d48dff6602afa3"
+   },
+   "id": "r0088",
+   "inputs": {
+    "n_elements": 7,
+    "phase_deg": 0,
+    "sidelobe_db": 26,
+    "spacing_wavelengths": 4.0,
+    "steer_angle_deg": null,
+    "taper": "uniform",
+    "weights": null
+   },
+   "instrument": "antenna_array",
+   "instrument_hash": "846a076fcfac2a9456a1b26e030e31f400dc070d177a09023c9f3bb378d6dd00",
+   "kind": "run",
+   "output_hash": "e9cde14271a38263a522b01a19d8371f4c6dabaeeb271c74e6f28bab04cb7d0c",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Sparse aperture spacing creates 8 full-strength grating lobes \u2014 illustrating why wide-FOV image priors risk aliasing without gain-invariant observables.",
+   "title": "Sparse 7-Element Array Aliasing (d/\u03bb = 4.0)",
+   "values": {
+    "array_length_wavelengths": 24.0,
+    "beam_angle_deg": 90.0,
+    "beam_from_broadside_deg": 0.0,
+    "centre_over_edge": 1.0,
+    "directivity": 7.000000000000001,
+    "directivity_check_rel_diff": 1.3957089452430541e-15,
+    "directivity_db": 8.45098040014257,
+    "first_null_high_deg": 92.0467130976726,
+    "first_null_low_deg": 87.95328690232742,
+    "first_sidelobe_angle_deg": 87.05114158122777,
+    "first_sidelobe_db": -12.652187644341733,
+    "fnbw_deg": 4.093426195345174,
+    "grating_lobe_angles_deg": [
+     0.0,
+     41.40962210927086,
+     60.00000000000001,
+     75.52248781407008,
+     104.47751218592994,
+     120.00000000000001,
+     138.59037789072914,
+     180.0
+    ],
+    "grating_lobe_count": 8,
+    "grating_lobe_free": false,
+    "half_power_high_deg": 90.91451857962856,
+    "half_power_low_deg": 89.08548142037144,
+    "hpbw_deg": 1.8290371592571262,
+    "main_beam_visible": true,
+    "max_sidelobe_angle_deg": 87.05114158122777,
+    "max_sidelobe_db": -12.652187644341733,
+    "max_spacing_no_grating_wavelengths": 1.0,
+    "n_elements": 7,
+    "null_count": 48,
+    "nulls_deg": [
+     15.35888558082269,
+     21.78678929826181,
+     26.76550057675608,
+     31.00271913387398,
+     34.7719440319486,
+     38.213210701738184,
+     44.41530859719296,
+     47.267889957397834,
+     49.99479911513976,
+     52.61680158213512,
+     55.15009542095352,
+     57.60763451415699,
+     62.33599550381066,
+     64.62306647484769,
+     66.86760360070214,
+     69.07516757236168,
+     71.25065915298116,
+     73.39845040097977,
+     77.62637488381145,
+     79.71343938852506,
+     81.78678929826181,
+     83.84936017205897,
+     85.90395624184767,
+     87.95328690232742,
+     92.0467130976726,
+     94.09604375815233,
+     96.15063982794105,
+     98.21321070173819,
+     100.28656061147494,
+     102.37362511618856,
+     106.60154959902025,
+     108.74934084701886,
+     110.92483242763832,
+     113.13239639929787,
+     115.37693352515231,
+     117.66400449618935,
+     122.39236548584302,
+     124.8499045790465,
+     127.3831984178649,
+     130.00520088486024,
+     132.73211004260216,
+     135.58469140280704,
+     141.78678929826182,
+     145.2280559680514,
+     148.99728086612603,
+     153.23449942324393,
+     158.2132107017382,
+     164.6411144191773
+    ],
+    "phase_deg": 0.0,
+    "sidelobe_count": 40,
+    "single_main_beam": false,
+    "spacing_wavelengths": 4.0,
+    "taper": "uniform",
+    "taper_efficiency": 1.0,
+    "warnings": [
+     "8 grating lobe(s) at full strength in visible space"
+    ],
+    "weights": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0092": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "fit.csv": "fce9f6385bb7a46fd0300e272ef1cba82f0d00dbb9cb71d62c35972e5b347772",
+    "fit.png": "4b787eebdcab5c4854dcd4c3a59d2121bb515eae9ec0ac48401d1a03a4a8a15d"
+   },
+   "id": "r0092",
+   "inputs": {
+    "csv": "@r0077/table1_vs_ext1_epochs.csv",
+    "max_evaluations": 20000,
+    "method": "lm",
+    "model": "a + b*(x - 2017.27)",
+    "params": {
+     "a": 42.5,
+     "b": -0.5
+    },
+    "x": "year_frac",
+    "y": "d_gen"
+   },
+   "instrument": "fit",
+   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "kind": "run",
+   "output_hash": "7412fb82c898db8df8091d700a608b674e642bae751b80ba43587587ac36f453",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "OLS slope \u22120.706 \u00b1 0.137 \u03bcas/yr (p = 0.0021), driven entirely by the two 2021 epochs across only 3 observing years (2017\u20132018 alone is +0.08 \u00b1 0.48).",
+   "title": "Linear Trend Fit \u00b7 GenDIReCT Table 1 Diameters (2017\u20132021)",
+   "values": {
+    "condition": 2.0282746336428197,
+    "converged": true,
+    "derivatives": "exact (complex step)",
+    "dof": 6,
+    "evaluations": 16,
+    "method": "lm",
+    "n": 8,
+    "params": {
+     "a": 43.14238343077408,
+     "b": -0.7060693745616263
+    },
+    "residual_sd": 0.6361612468049906,
+    "rss": 2.4282067916188814,
+    "status": "converged",
+    "std_errors": {
+     "a": 0.28354208054041524,
+     "b": 0.1366047242098603
+    },
+    "warnings": []
+   },
+   "verdict": "CAVEAT",
+   "version": "0.3.0"
+  },
+  "r0093": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "fit.csv": "0a3754471cae11be32aff5da17eb4ac9b6ccf5753b2efcec6ca7f410c916e976",
+    "fit.png": "158e0d3c6e12740727ef3a4f2be0883e4a4be3a1624c0ead83fa417aa99c6e4f"
+   },
+   "id": "r0093",
+   "inputs": {
+    "csv": "@r0077/table1_vs_ext1_epochs.csv",
+    "max_evaluations": 20000,
+    "method": "lm",
+    "model": "a + b*(x - 2017.27)",
+    "params": {
+     "a": 42.0,
+     "b": 0.5
+    },
+    "x": "year_frac",
+    "y": "d_xsr"
+   },
+   "instrument": "fit",
+   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "kind": "run",
+   "output_hash": "acac525cff7b3880fba946df174d64ed1c243d9ccd05e6e57864ecd85af76139",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "OLS slope +0.436 \u00b1 0.217 \u03bcas/yr (p = 0.091, not statistically significant); individual epochs diverge from GenDIReCT by up to 3.5 \u03bcas in both directions.",
+   "title": "Linear Trend Fit \u00b7 xsringauss Extended Data Table 1 Diameters",
+   "values": {
+    "condition": 2.0282746336428197,
+    "converged": true,
+    "derivatives": "exact (complex step)",
+    "dof": 6,
+    "evaluations": 106,
+    "method": "lm",
+    "n": 8,
+    "params": {
+     "a": 41.711359921885915,
+     "b": 0.4360716669877981
+    },
+    "residual_sd": 1.011166766961892,
+    "rss": 6.13474938364899,
+    "status": "converged",
+    "std_errors": {
+     "a": 0.45068499585229815,
+     "b": 0.2171307322235362
+    },
+    "warnings": []
+   },
+   "verdict": "CAVEAT",
+   "version": "0.3.0"
+  },
+  "r0094": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "fit.csv": "6b2924d9ecb4377a5235a20fb0fc75a2740b9ca809d0a4bbf51ae86e5c1df7e7",
+    "fit.png": "4b5d133a023a71f6f2d20acf492dcda50a9ebcf171a0676993918a331701669a"
+   },
+   "id": "r0094",
+   "inputs": {
+    "csv": "@r0077/table1_vs_ext1_epochs.csv",
+    "max_evaluations": 20000,
+    "method": "lm",
+    "model": "a + b*(x - 2017.27)",
+    "params": {
+     "a": 160.0,
+     "b": 10.0
+    },
+    "x": "year_frac",
+    "y": "eta_gen"
+   },
+   "instrument": "fit",
+   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "kind": "run",
+   "output_hash": "e10f9c3190b8d723f77bd4c3d12b4c7d1c68c018e5fd55cc7f0ccc2af7ebc419",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Position angle shifts anticlockwise (+8.01 \u00b1 4.71 \u00b0/yr across 2017\u20132021).",
+   "title": "Linear Trend Fit \u00b7 GenDIReCT Ring Position Angle \u03b7 (2017\u20132021)",
+   "values": {
+    "condition": 2.0282746336428197,
+    "converged": true,
+    "derivatives": "exact (complex step)",
+    "dof": 6,
+    "evaluations": 34,
+    "method": "lm",
+    "n": 8,
+    "params": {
+     "a": 169.12904322307315,
+     "b": 8.007877975217383
+    },
+    "residual_sd": 21.9346979541554,
+    "rss": 2886.785846040174,
+    "status": "converged",
+    "std_errors": {
+     "a": 9.776467719752999,
+     "b": 4.710100433974563
+    },
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.3.0"
+  },
+  "r0095": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "fit.csv": "7677c424f855b515d98f64a276d758b949ea26861a841d75c0714dbb5de34e95",
+    "fit.png": "bd03896f4c2deba862d45b939b57a7686695122f0aaf5baf451d147ae8a76781"
+   },
+   "id": "r0095",
+   "inputs": {
+    "csv": "@r0077/uv_radial_binned_2017_101.csv",
+    "max_evaluations": 20000,
+    "method": "lm",
+    "model": "v0 * sqrt((1 - (0.015230871*d*x)^2/4 + (0.015230871*d*x)^4/64 - (0.015230871*d*x)^6/2304 + (0.015230871*d*x)^8/147456 - (0.015230871*d*x)^10/14745600 + (0.015230871*d*x)^12/2123366400)^2 + 0.0001) * exp(-c * x^2)",
+    "params": {
+     "c": 0.02,
+     "d": 42.0,
+     "v0": 0.6
+    },
+    "x": "uv_glam",
+    "y": "vis_amp_Jy"
+   },
+   "instrument": "fit",
+   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "kind": "run",
+   "output_hash": "230d57d624875cdabba28f9b5e64fe6edf97603f39aad777e7dc1fa06fc45dfb",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "47.84 \u00b1 2.11 \u03bcas on binned 2017 |V(\u03c1)| (ranges 41.9\u201349.5 \u03bcas across weighting and binning choices).",
+   "title": "Direct Blurred-Ring Bessel Fit \u00b7 2017 Raw EHT Visibilities",
+   "values": {
+    "condition": 1.8473355914566547,
+    "converged": true,
+    "derivatives": "exact (complex step)",
+    "dof": 10,
+    "evaluations": 165,
+    "method": "lm",
+    "n": 13,
+    "params": {
+     "c": 0.01619792608068263,
+     "d": 47.83568014419351,
+     "v0": 0.5139866020361946
+    },
+    "residual_sd": 0.055618646850775506,
+    "rss": 0.0309343387751128,
+    "status": "converged",
+    "std_errors": {
+     "c": 0.008148742061338372,
+     "d": 2.1085014279763072,
+     "v0": 0.043854288205415565
+    },
+    "warnings": []
+   },
+   "verdict": "CAVEAT",
+   "version": "0.3.0"
+  },
+  "r0096": {
+   "duration_s": 0.024,
+   "error": null,
+   "files": {
+    "fit.csv": "f29fa9e6fb87120bb2118c952ba5437e6227042a71871146278db921bd8a4b4c",
+    "fit.png": "a0b9cd37e3cb5d8cd4917c35711dac8db63fb9ac6217ddfb0f74a92e899e67f5"
+   },
+   "id": "r0096",
+   "inputs": {
+    "csv": "@r0077/uv_radial_binned_2018_111.csv",
+    "max_evaluations": 20000,
+    "method": "lm",
+    "model": "v0 * sqrt((1 - (0.015230871*d*x)^2/4 + (0.015230871*d*x)^4/64 - (0.015230871*d*x)^6/2304 + (0.015230871*d*x)^8/147456 - (0.015230871*d*x)^10/14745600 + (0.015230871*d*x)^12/2123366400)^2 + 0.0001) * exp(-c * x^2)",
+    "params": {
+     "c": 0.02,
+     "d": 42.0,
+     "v0": 0.6
+    },
+    "x": "uv_glam",
+    "y": "vis_amp_Jy"
+   },
+   "instrument": "fit",
+   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "kind": "run",
+   "output_hash": "2c41edd57002ecb0cd188440b19e5078e32e0d1613b3b1266a572b26a2272d12",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "43.45 \u00b1 1.86 \u03bcas directly from binned 2018 Stokes-I |V(\u03c1)| (42.7\u201346.5 \u03bcas across 10 binnings; Gaussian fits 4\u00d7 worse in RSS).",
+   "title": "Direct Blurred-Ring Bessel Fit \u00b7 2018 Raw EHT Visibilities",
+   "values": {
+    "condition": 1.874455088330744,
+    "converged": true,
+    "derivatives": "exact (complex step)",
+    "dof": 9,
+    "evaluations": 49,
+    "method": "lm",
+    "n": 12,
+    "params": {
+     "c": 0.009629566176203712,
+     "d": 43.44941756736619,
+     "v0": 0.5314397045358249
+    },
+    "residual_sd": 0.05559154743123486,
+    "rss": 0.02781378131219311,
+    "status": "converged",
+    "std_errors": {
+     "c": 0.005464446134767095,
+     "d": 1.8570599125289449,
+     "v0": 0.0441433931773167
+    },
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.3.0"
+  },
+  "r0097": {
+   "duration_s": 0.022,
+   "error": null,
+   "files": {
+    "fit.csv": "ce6710e9e19627442200b69390445f1ff58780bebca66c085d1d523fe30c5545",
+    "fit.png": "953a0ecebd32b638bda44f6e9f2eedcda6b13112c330382fdbbc33b325582c06"
+   },
+   "id": "r0097",
+   "inputs": {
+    "csv": "@r0077/uv_radial_binned_2021_108.csv",
+    "max_evaluations": 20000,
+    "method": "lm",
+    "model": "v0 * sqrt((1 - (0.015230871*d*x)^2/4 + (0.015230871*d*x)^4/64 - (0.015230871*d*x)^6/2304 + (0.015230871*d*x)^8/147456 - (0.015230871*d*x)^10/14745600 + (0.015230871*d*x)^12/2123366400)^2 + 0.0001) * exp(-c * x^2)",
+    "params": {
+     "c": 0.02,
+     "d": 42.0,
+     "v0": 0.7
+    },
+    "x": "uv_glam",
+    "y": "vis_amp_Jy"
+   },
+   "instrument": "fit",
+   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "kind": "run",
+   "output_hash": "691329a4ef9389b3ec88963700672545f3035634bf8ba369e2a5b30b1d5ae6a2",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "42.65 \u00b1 1.21 \u03bcas directly from binned 2021 Stokes-I |V(\u03c1)| (41.1\u201343.4 \u03bcas across 10 binnings; long baselines fall to 0.0384 Jy at 8.19 G\u03bb).",
+   "title": "Direct Blurred-Ring Bessel Fit \u00b7 2021 Raw EHT Visibilities",
+   "values": {
+    "condition": 1.8547423654715758,
+    "converged": true,
+    "derivatives": "exact (complex step)",
+    "dof": 12,
+    "evaluations": 49,
+    "method": "lm",
+    "n": 15,
+    "params": {
+     "c": 0.007574073706858735,
+     "d": 42.64769226740247,
+     "v0": 0.7103014449104297
+    },
+    "residual_sd": 0.05922520381948437,
+    "rss": 0.0420914972095136,
+    "status": "converged",
+    "std_errors": {
+     "c": 0.003882832004891782,
+     "d": 1.2134550880757295,
+     "v0": 0.03841609603797472
+    },
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.3.0"
+  },
+  "r0098": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {},
+   "id": "r0098",
+   "inputs": {
+    "measured": {
+     "ci_0": {
+      "val": 0.9934965226792585
+     },
+     "ci_1": {
+      "val": 0.11386245836192654
+     },
+     "ci_10": {
+      "val": -0.12620035353189923
+     },
+     "ci_11": {
+      "val": 0.6747864871008654
+     },
+     "ci_12": {
+      "val": 0.709565022636957
+     },
+     "ci_13": {
+      "val": -0.13885467755694672
+     },
+     "ci_15": {
+      "val": 0.06677162506681777
+     },
+     "ci_17": {
+      "val": -0.11847313360891815
+     },
+     "ci_18": {
+      "val": 0.5915573898960075
+     },
+     "ci_2": {
+      "val": 0.9961606617026906
+     },
+     "ci_20": {
+      "val": 0.5471559288487092
+     },
+     "ci_21": {
+      "val": 0.5537136148535204
+     },
+     "ci_22": {
+      "val": -0.10960427212869693
+     },
+     "ci_23": {
+      "val": -0.11754969523161984
+     },
+     "ci_3": {
+      "val": 0.0875439094172611
+     },
+     "ci_4": {
+      "val": 0.9938968202171407
+     },
+     "ci_5": {
+      "val": 0.11031369254202654
+     },
+     "ci_6": {
+      "val": 0.9945799487603816
+     },
+     "ci_7": {
+      "val": 0.10397463884908137
+     },
+     "ci_8": {
+      "val": 0.9993281156808753
+     }
+    },
+    "reference": {
+     "ci_0": {
+      "val": 0.9934965226792585
+     },
+     "ci_1": {
+      "val": 0.11386245836192647
+     },
+     "ci_10": {
+      "val": -0.12620035353189918
+     },
+     "ci_11": {
+      "val": 0.6747864871008653
+     },
+     "ci_12": {
+      "val": 0.7095650226369568
+     },
+     "ci_13": {
+      "val": -0.13885467755694667
+     },
+     "ci_15": {
+      "val": 0.0667716250668177
+     },
+     "ci_17": {
+      "val": -0.11847313360891816
+     },
+     "ci_18": {
+      "val": 0.5915573898960075
+     },
+     "ci_2": {
+      "val": 0.9961606617026906
+     },
+     "ci_20": {
+      "val": 0.5471559288487091
+     },
+     "ci_21": {
+      "val": 0.5537136148535203
+     },
+     "ci_22": {
+      "val": -0.1096042721286969
+     },
+     "ci_23": {
+      "val": -0.11754969523161984
+     },
+     "ci_3": {
+      "val": 0.08754390941726115
+     },
+     "ci_4": {
+      "val": 0.9938968202171405
+     },
+     "ci_5": {
+      "val": 0.11031369254202668
+     },
+     "ci_6": {
+      "val": 0.9945799487603815
+     },
+     "ci_7": {
+      "val": 0.10397463884908142
+     },
+     "ci_8": {
+      "val": 0.9993281156808755
+     }
+    },
+    "tolerance_rel": 1e-12
+   },
+   "instrument": "compare",
+   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "kind": "run",
+   "output_hash": "53439214608c294750cc6ecca22389162b2ee8a21d8f3f5849608c6af68b4d02",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Max relative drift 1.26 \u00d7 10\u207b\u00b9\u00b3 % on 2017 invariants (recomputed independently from raw UVFITS by Claude Fable 5.2: \u2264 4.4 \u00d7 10\u207b\u00b9\u2076 in float64, 1.6 \u00d7 10\u207b\u2077 in float32).",
+   "title": "Closure Invariants Under 0.2\u00d7\u20135\u00d7 Gain & 0\u20132\u03c0 Phase Corruption (2017)",
+   "values": {
+    "all_within": true,
+    "cells": {
+     "ci_0 val": {
+      "error_pct": 0.0,
+      "measured": 0.9934965226792585,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.9934965226792585,
+      "row": "ci_0"
+     },
+     "ci_1 val": {
+      "error_pct": 6.094101606212524e-14,
+      "measured": 0.11386245836192654,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.11386245836192647,
+      "row": "ci_1"
+     },
+     "ci_10 val": {
+      "error_pct": -4.398652593094875e-14,
+      "measured": -0.12620035353189923,
+      "ok": true,
+      "quantity": "val",
+      "reference": -0.12620035353189918,
+      "row": "ci_10"
+     },
+     "ci_11 val": {
+      "error_pct": 1.6452952835423383e-14,
+      "measured": 0.6747864871008654,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.6747864871008653,
+      "row": "ci_11"
+     },
+     "ci_12 val": {
+      "error_pct": 3.1293059528194734e-14,
+      "measured": 0.709565022636957,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.7095650226369568,
+      "row": "ci_12"
+     },
+     "ci_13 val": {
+      "error_pct": -3.997787630056018e-14,
+      "measured": -0.13885467755694672,
+      "ok": true,
+      "quantity": "val",
+      "reference": -0.13885467755694667,
+      "row": "ci_13"
+     },
+     "ci_15 val": {
+      "error_pct": 1.0391979971976937e-13,
+      "measured": 0.06677162506681777,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.0667716250668177,
+      "row": "ci_15"
+     },
+     "ci_17 val": {
+      "error_pct": 1.1713869115360172e-14,
+      "measured": -0.11847313360891815,
+      "ok": true,
+      "quantity": "val",
+      "reference": -0.11847313360891816,
+      "row": "ci_17"
+     },
+     "ci_18 val": {
+      "error_pct": 0.0,
+      "measured": 0.5915573898960075,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.5915573898960075,
+      "row": "ci_18"
+     },
+     "ci_2 val": {
+      "error_pct": 0.0,
+      "measured": 0.9961606617026906,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.9961606617026906,
+      "row": "ci_2"
+     },
+     "ci_20 val": {
+      "error_pct": 2.0290797670075833e-14,
+      "measured": 0.5471559288487092,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.5471559288487091,
+      "row": "ci_20"
+     },
+     "ci_21 val": {
+      "error_pct": 2.005049171346194e-14,
+      "measured": 0.5537136148535204,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.5537136148535203,
+      "row": "ci_21"
+     },
+     "ci_22 val": {
+      "error_pct": -2.5323443216737415e-14,
+      "measured": -0.10960427212869693,
+      "ok": true,
+      "quantity": "val",
+      "reference": -0.1096042721286969,
+      "row": "ci_22"
+     },
+     "ci_23 val": {
+      "error_pct": 0.0,
+      "measured": -0.11754969523161984,
+      "ok": true,
+      "quantity": "val",
+      "reference": -0.11754969523161984,
+      "row": "ci_23"
+     },
+     "ci_3 val": {
+      "error_pct": -4.755712156399822e-14,
+      "measured": 0.0875439094172611,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.08754390941726115,
+      "row": "ci_3"
+     },
+     "ci_4 val": {
+      "error_pct": 1.1170405237664427e-14,
+      "measured": 0.9938968202171407,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.9938968202171405,
+      "row": "ci_4"
+     },
+     "ci_5 val": {
+      "error_pct": -1.258029487366437e-13,
+      "measured": 0.11031369254202654,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.11031369254202668,
+      "row": "ci_5"
+     },
+     "ci_6 val": {
+      "error_pct": 1.1162732830165232e-14,
+      "measured": 0.9945799487603816,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.9945799487603815,
+      "row": "ci_6"
+     },
+     "ci_7 val": {
+      "error_pct": -5.3389126277064484e-14,
+      "measured": 0.10397463884908137,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.10397463884908142,
+      "row": "ci_7"
+     },
+     "ci_8 val": {
+      "error_pct": -2.221938935178912e-14,
+      "measured": 0.9993281156808753,
+      "ok": true,
+      "quantity": "val",
+      "reference": 0.9993281156808755,
+      "row": "ci_8"
+     }
+    },
+    "compared": 20,
+    "max_abs_error_pct": 1.258029487366437e-13,
+    "tolerance_pct": 1e-10,
+    "warnings": [],
+    "worst": "ci_5 val"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0099": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {},
+   "id": "r0099",
+   "inputs": {
+    "measured": {
+     "vis_0": {
+      "amp_Jy": 0.04523951097567715
+     },
+     "vis_1": {
+      "amp_Jy": 0.3733452787898459
+     },
+     "vis_10": {
+      "amp_Jy": 0.11938054769426508
+     },
+     "vis_11": {
+      "amp_Jy": 0.10183305149221292
+     },
+     "vis_12": {
+      "amp_Jy": 0.5016857156074237
+     },
+     "vis_13": {
+      "amp_Jy": 0.2211610126392526
+     },
+     "vis_14": {
+      "amp_Jy": 0.1385050523112938
+     },
+     "vis_15": {
+      "amp_Jy": 0.8380351394379139
+     },
+     "vis_16": {
+      "amp_Jy": 0.03157782119792319
+     },
+     "vis_17": {
+      "amp_Jy": 1.4402789308435275
+     },
+     "vis_18": {
+      "amp_Jy": 0.0631255530361833
+     },
+     "vis_19": {
+      "amp_Jy": 0.42367766861998574
+     },
+     "vis_2": {
+      "amp_Jy": 0.09532571807971298
+     },
+     "vis_3": {
+      "amp_Jy": 0.017389550327662547
+     },
+     "vis_4": {
+      "amp_Jy": 0.07453146254056317
+     },
+     "vis_5": {
+      "amp_Jy": 0.5555516176008152
+     },
+     "vis_6": {
+      "amp_Jy": 0.10661012386823825
+     },
+     "vis_7": {
+      "amp_Jy": 5.716956336570816
+     },
+     "vis_8": {
+      "amp_Jy": 0.5034303354446499
+     },
+     "vis_9": {
+      "amp_Jy": 0.3211771521395026
+     }
+    },
+    "reference": {
+     "vis_0": {
+      "amp_Jy": 0.15923164071713639
+     },
+     "vis_1": {
+      "amp_Jy": 0.6000322440153716
+     },
+     "vis_10": {
+      "amp_Jy": 0.5999929722871621
+     },
+     "vis_11": {
+      "amp_Jy": 0.13976068612752074
+     },
+     "vis_12": {
+      "amp_Jy": 0.13904911895643257
+     },
+     "vis_13": {
+      "amp_Jy": 0.6001129205753578
+     },
+     "vis_14": {
+      "amp_Jy": 0.13362954506642577
+     },
+     "vis_15": {
+      "amp_Jy": 0.13422446643798083
+     },
+     "vis_16": {
+      "amp_Jy": 0.1273321513148517
+     },
+     "vis_17": {
+      "amp_Jy": 0.6000267195606206
+     },
+     "vis_18": {
+      "amp_Jy": 0.10779671136090002
+     },
+     "vis_19": {
+      "amp_Jy": 0.10472078337855707
+     },
+     "vis_2": {
+      "amp_Jy": 0.1516325723972383
+     },
+     "vis_3": {
+      "amp_Jy": 0.15883872191602444
+     },
+     "vis_4": {
+      "amp_Jy": 0.14347032042773378
+     },
+     "vis_5": {
+      "amp_Jy": 0.6000441035170382
+     },
+     "vis_6": {
+      "amp_Jy": 0.14256457437965703
+     },
+     "vis_7": {
+      "amp_Jy": 0.5999261696649276
+     },
+     "vis_8": {
+      "amp_Jy": 0.13784040737003744
+     },
+     "vis_9": {
+      "amp_Jy": 0.13717330984708423
+     }
+    },
+    "tolerance_rel": 0.05
+   },
+   "instrument": "compare",
+   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "kind": "run",
+   "output_hash": "646c8f800703a060ea3cf0ab37ef91c8a9839e5b976bcbd55faf064025e45281",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Raw |V| errors hit 852.9% and phases randomize to 1.81 rad white noise under the exact same station corruptions.",
+   "title": "Raw Visibility Amplitude Under Identical Gain Corruption (2017)",
+   "values": {
+    "all_within": false,
+    "cells": {
+     "vis_0 amp_Jy": {
+      "error_pct": -71.58886841086948,
+      "measured": 0.04523951097567715,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.15923164071713639,
+      "row": "vis_0"
+     },
+     "vis_1 amp_Jy": {
+      "error_pct": -37.77913061947358,
+      "measured": 0.3733452787898459,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.6000322440153716,
+      "row": "vis_1"
+     },
+     "vis_10 amp_Jy": {
+      "error_pct": -80.10300900039068,
+      "measured": 0.11938054769426508,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.5999929722871621,
+      "row": "vis_10"
+     },
+     "vis_11 amp_Jy": {
+      "error_pct": -27.13755612268661,
+      "measured": 0.10183305149221292,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.13976068612752074,
+      "row": "vis_11"
+     },
+     "vis_12 amp_Jy": {
+      "error_pct": 260.7974788855828,
+      "measured": 0.5016857156074237,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.13904911895643257,
+      "row": "vis_12"
+     },
+     "vis_13 amp_Jy": {
+      "error_pct": -63.146767040573856,
+      "measured": 0.2211610126392526,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.6001129205753578,
+      "row": "vis_13"
+     },
+     "vis_14 amp_Jy": {
+      "error_pct": 3.6485249144898932,
+      "measured": 0.1385050523112938,
+      "ok": true,
+      "quantity": "amp_Jy",
+      "reference": 0.13362954506642577,
+      "row": "vis_14"
+     },
+     "vis_15 amp_Jy": {
+      "error_pct": 524.3534891048591,
+      "measured": 0.8380351394379139,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.13422446643798083,
+      "row": "vis_15"
+     },
+     "vis_16 amp_Jy": {
+      "error_pct": -75.20043376959734,
+      "measured": 0.03157782119792319,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.1273321513148517,
+      "row": "vis_16"
+     },
+     "vis_17 amp_Jy": {
+      "error_pct": 140.03579905544797,
+      "measured": 1.4402789308435275,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.6000267195606206,
+      "row": "vis_17"
+     },
+     "vis_18 amp_Jy": {
+      "error_pct": -41.440186588957324,
+      "measured": 0.0631255530361833,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.10779671136090002,
+      "row": "vis_18"
+     },
+     "vis_19 amp_Jy": {
+      "error_pct": 304.57839881547255,
+      "measured": 0.42367766861998574,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.10472078337855707,
+      "row": "vis_19"
+     },
+     "vis_2 amp_Jy": {
+      "error_pct": -37.1337460199619,
+      "measured": 0.09532571807971298,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.1516325723972383,
+      "row": "vis_2"
+     },
+     "vis_3 amp_Jy": {
+      "error_pct": -89.05207110841894,
+      "measured": 0.017389550327662547,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.15883872191602444,
+      "row": "vis_3"
+     },
+     "vis_4 amp_Jy": {
+      "error_pct": -48.050954149708765,
+      "measured": 0.07453146254056317,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.14347032042773378,
+      "row": "vis_4"
+     },
+     "vis_5 amp_Jy": {
+      "error_pct": -7.4148692830142355,
+      "measured": 0.5555516176008152,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.6000441035170382,
+      "row": "vis_5"
+     },
+     "vis_6 amp_Jy": {
+      "error_pct": -25.21976491556042,
+      "measured": 0.10661012386823825,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.14256457437965703,
+      "row": "vis_6"
+     },
+     "vis_7 amp_Jy": {
+      "error_pct": 852.9433163023821,
+      "measured": 5.716956336570816,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.5999261696649276,
+      "row": "vis_7"
+     },
+     "vis_8 amp_Jy": {
+      "error_pct": 265.22696432053726,
+      "measured": 0.5034303354446499,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.13784040737003744,
+      "row": "vis_8"
+     },
+     "vis_9 amp_Jy": {
+      "error_pct": 134.13968249183395,
+      "measured": 0.3211771521395026,
+      "ok": false,
+      "quantity": "amp_Jy",
+      "reference": 0.13717330984708423,
+      "row": "vis_9"
+     }
+    },
+    "compared": 20,
+    "max_abs_error_pct": 852.9433163023821,
+    "tolerance_pct": 5.0,
+    "warnings": [
+     "vis_0 amp_Jy: -71.59 % is outside \u00b15 %",
+     "vis_1 amp_Jy: -37.78 % is outside \u00b15 %",
+     "vis_10 amp_Jy: -80.10 % is outside \u00b15 %",
+     "vis_11 amp_Jy: -27.14 % is outside \u00b15 %",
+     "vis_12 amp_Jy: +260.80 % is outside \u00b15 %",
+     "vis_13 amp_Jy: -63.15 % is outside \u00b15 %",
+     "vis_15 amp_Jy: +524.35 % is outside \u00b15 %",
+     "vis_16 amp_Jy: -75.20 % is outside \u00b15 %",
+     "vis_17 amp_Jy: +140.04 % is outside \u00b15 %",
+     "vis_18 amp_Jy: -41.44 % is outside \u00b15 %",
+     "vis_19 amp_Jy: +304.58 % is outside \u00b15 %",
+     "vis_2 amp_Jy: -37.13 % is outside \u00b15 %",
+     "vis_3 amp_Jy: -89.05 % is outside \u00b15 %",
+     "vis_4 amp_Jy: -48.05 % is outside \u00b15 %",
+     "vis_5 amp_Jy: -7.41 % is outside \u00b15 %",
+     "vis_6 amp_Jy: -25.22 % is outside \u00b15 %",
+     "vis_7 amp_Jy: +852.94 % is outside \u00b15 %",
+     "vis_8 amp_Jy: +265.23 % is outside \u00b15 %",
+     "vis_9 amp_Jy: +134.14 % is outside \u00b15 %"
+    ],
+    "worst": "vis_7 amp_Jy"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0100": {
+   "duration_s": 0.024,
+   "error": null,
+   "files": {},
+   "id": "r0100",
+   "inputs": {
+    "columns": [
+     "d_uas"
+    ],
+    "measured": {
+     "2017-04-05": {
+      "d_uas": 42.0,
+      "eta_deg": 143.0,
+      "w_uas": 17.0
+     },
+     "2017-04-06": {
+      "d_uas": 43.1,
+      "eta_deg": 148.0,
+      "w_uas": 14.0
+     },
+     "2017-04-10": {
+      "d_uas": 43.3,
+      "eta_deg": 177.0,
+      "w_uas": 22.0
+     },
+     "2017-04-11": {
+      "d_uas": 43.3,
+      "eta_deg": 167.0,
+      "w_uas": 16.0
+     },
+     "2018-04-21": {
+      "d_uas": 42.7,
+      "eta_deg": 205.0,
+      "w_uas": 11.0
+     },
+     "2018-04-25": {
+      "d_uas": 43.3,
+      "eta_deg": 206.0,
+      "w_uas": 36.0
+     },
+     "2021-04-13": {
+      "d_uas": 40.4,
+      "eta_deg": 191.0,
+      "w_uas": 17.0
+     },
+     "2021-04-18": {
+      "d_uas": 39.9,
+      "eta_deg": 197.0,
+      "w_uas": 12.0
+     }
+    },
+    "reference": {
+     "2017-04-05": {
+      "d_uas": 41.5,
+      "eta_deg": 165.7,
+      "w_uas": 5.0
+     },
+     "2017-04-06": {
+      "d_uas": 40.9,
+      "eta_deg": 87.2,
+      "w_uas": 5.2
+     },
+     "2017-04-10": {
+      "d_uas": 40.5,
+      "eta_deg": 166.1,
+      "w_uas": 8.5
+     },
+     "2017-04-11": {
+      "d_uas": 43.0,
+      "eta_deg": 167.7,
+      "w_uas": 6.1
+     },
+     "2018-04-21": {
+      "d_uas": 43.4,
+      "eta_deg": 204.3,
+      "w_uas": 5.8
+     },
+     "2018-04-25": {
+      "d_uas": 42.2,
+      "eta_deg": 190.5,
+      "w_uas": 5.5
+     },
+     "2021-04-13": {
+      "d_uas": 43.9,
+      "eta_deg": 184.8,
+      "w_uas": 5.0
+     },
+     "2021-04-18": {
+      "d_uas": 42.7,
+      "eta_deg": 195.6,
+      "w_uas": 8.1
+     }
+    },
+    "tolerance_rel": 0.05
+   },
+   "instrument": "compare",
+   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "kind": "run",
+   "output_hash": "dcf4ee440e1ef176c63a00aaa7242e1008d66f204775221b3dc55ce3a2dcf5e9",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Zero mean offset across 8 epochs, but individual nights disagree by up to 7.97% (2021-04-13: 40.4 vs 43.9 \u03bcas; 2017-04-10: 43.3 vs 40.5 \u03bcas).",
+   "title": "Epoch-by-Epoch Comparison \u00b7 GenDIReCT vs xsringauss Diameters",
+   "values": {
+    "all_within": false,
+    "cells": {
+     "2017-04-05 d_uas": {
+      "error_pct": 1.2048192771084338,
+      "measured": 42.0,
+      "ok": true,
+      "quantity": "d_uas",
+      "reference": 41.5,
+      "row": "2017-04-05"
+     },
+     "2017-04-06 d_uas": {
+      "error_pct": 5.378973105134482,
+      "measured": 43.1,
+      "ok": false,
+      "quantity": "d_uas",
+      "reference": 40.9,
+      "row": "2017-04-06"
+     },
+     "2017-04-10 d_uas": {
+      "error_pct": 6.913580246913573,
+      "measured": 43.3,
+      "ok": false,
+      "quantity": "d_uas",
+      "reference": 40.5,
+      "row": "2017-04-10"
+     },
+     "2017-04-11 d_uas": {
+      "error_pct": 0.6976744186046445,
+      "measured": 43.3,
+      "ok": true,
+      "quantity": "d_uas",
+      "reference": 43.0,
+      "row": "2017-04-11"
+     },
+     "2018-04-21 d_uas": {
+      "error_pct": -1.6129032258064417,
+      "measured": 42.7,
+      "ok": true,
+      "quantity": "d_uas",
+      "reference": 43.4,
+      "row": "2018-04-21"
+     },
+     "2018-04-25 d_uas": {
+      "error_pct": 2.6066350710900337,
+      "measured": 43.3,
+      "ok": true,
+      "quantity": "d_uas",
+      "reference": 42.2,
+      "row": "2018-04-25"
+     },
+     "2021-04-13 d_uas": {
+      "error_pct": -7.972665148063782,
+      "measured": 40.4,
+      "ok": false,
+      "quantity": "d_uas",
+      "reference": 43.9,
+      "row": "2021-04-13"
+     },
+     "2021-04-18 d_uas": {
+      "error_pct": -6.557377049180338,
+      "measured": 39.9,
+      "ok": false,
+      "quantity": "d_uas",
+      "reference": 42.7,
+      "row": "2021-04-18"
+     }
+    },
+    "compared": 8,
+    "max_abs_error_pct": 7.972665148063782,
+    "tolerance_pct": 5.0,
+    "warnings": [
+     "2017-04-06 d_uas: +5.38 % is outside \u00b15 %",
+     "2017-04-10 d_uas: +6.91 % is outside \u00b15 %",
+     "2021-04-13 d_uas: -7.97 % is outside \u00b15 %",
+     "2021-04-18 d_uas: -6.56 % is outside \u00b15 %"
+    ],
+    "worst": "2021-04-13 d_uas"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0101": {
+   "duration_s": 0.021,
+   "error": null,
+   "files": {},
+   "id": "r0101",
+   "inputs": {
+    "columns": [
+     "d_uas",
+     "w_uas",
+     "eta_deg"
+    ],
+    "measured": {
+     "2017-04-05": {
+      "d_uas": 42.0,
+      "eta_deg": 143.0,
+      "w_uas": 17.0
+     },
+     "2017-04-06": {
+      "d_uas": 43.1,
+      "eta_deg": 148.0,
+      "w_uas": 14.0
+     },
+     "2017-04-10": {
+      "d_uas": 43.3,
+      "eta_deg": 177.0,
+      "w_uas": 22.0
+     },
+     "2017-04-11": {
+      "d_uas": 43.3,
+      "eta_deg": 167.0,
+      "w_uas": 16.0
+     },
+     "2018-04-21": {
+      "d_uas": 42.7,
+      "eta_deg": 205.0,
+      "w_uas": 11.0
+     },
+     "2018-04-25": {
+      "d_uas": 43.3,
+      "eta_deg": 206.0,
+      "w_uas": 36.0
+     },
+     "2021-04-13": {
+      "d_uas": 40.4,
+      "eta_deg": 191.0,
+      "w_uas": 17.0
+     },
+     "2021-04-18": {
+      "d_uas": 39.9,
+      "eta_deg": 197.0,
+      "w_uas": 12.0
+     }
+    },
+    "reference": {
+     "2017-04-05": {
+      "d_uas": 41.5,
+      "eta_deg": 165.7,
+      "w_uas": 5.0
+     },
+     "2017-04-06": {
+      "d_uas": 40.9,
+      "eta_deg": 87.2,
+      "w_uas": 5.2
+     },
+     "2017-04-10": {
+      "d_uas": 40.5,
+      "eta_deg": 166.1,
+      "w_uas": 8.5
+     },
+     "2017-04-11": {
+      "d_uas": 43.0,
+      "eta_deg": 167.7,
+      "w_uas": 6.1
+     },
+     "2018-04-21": {
+      "d_uas": 43.4,
+      "eta_deg": 204.3,
+      "w_uas": 5.8
+     },
+     "2018-04-25": {
+      "d_uas": 42.2,
+      "eta_deg": 190.5,
+      "w_uas": 5.5
+     },
+     "2021-04-13": {
+      "d_uas": 43.9,
+      "eta_deg": 184.8,
+      "w_uas": 5.0
+     },
+     "2021-04-18": {
+      "d_uas": 42.7,
+      "eta_deg": 195.6,
+      "w_uas": 8.1
+     }
+    },
+    "tolerance_rel": 0.1
+   },
+   "instrument": "compare",
+   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "kind": "run",
+   "output_hash": "167e9415082cc41431f2b140988600fc231f24deb9123e035cddae99ac236b5e",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "GenDIReCT image-domain widths average +11.98 \u03bcas wider than xsringauss visibility-domain widths (up to +555%).",
+   "title": "Epoch-by-Epoch Comparison \u00b7 GenDIReCT vs xsringauss Widths",
+   "values": {
+    "all_within": false,
+    "cells": {
+     "2017-04-05 d_uas": {
+      "error_pct": 1.2048192771084338,
+      "measured": 42.0,
+      "ok": true,
+      "quantity": "d_uas",
+      "reference": 41.5,
+      "row": "2017-04-05"
+     },
+     "2017-04-05 eta_deg": {
+      "error_pct": -13.69945684972842,
+      "measured": 143.0,
+      "ok": false,
+      "quantity": "eta_deg",
+      "reference": 165.7,
+      "row": "2017-04-05"
+     },
+     "2017-04-05 w_uas": {
+      "error_pct": 240.0,
+      "measured": 17.0,
+      "ok": false,
+      "quantity": "w_uas",
+      "reference": 5.0,
+      "row": "2017-04-05"
+     },
+     "2017-04-06 d_uas": {
+      "error_pct": 5.378973105134482,
+      "measured": 43.1,
+      "ok": true,
+      "quantity": "d_uas",
+      "reference": 40.9,
+      "row": "2017-04-06"
+     },
+     "2017-04-06 eta_deg": {
+      "error_pct": 69.72477064220183,
+      "measured": 148.0,
+      "ok": false,
+      "quantity": "eta_deg",
+      "reference": 87.2,
+      "row": "2017-04-06"
+     },
+     "2017-04-06 w_uas": {
+      "error_pct": 169.23076923076923,
+      "measured": 14.0,
+      "ok": false,
+      "quantity": "w_uas",
+      "reference": 5.2,
+      "row": "2017-04-06"
+     },
+     "2017-04-10 d_uas": {
+      "error_pct": 6.913580246913573,
+      "measured": 43.3,
+      "ok": true,
+      "quantity": "d_uas",
+      "reference": 40.5,
+      "row": "2017-04-10"
+     },
+     "2017-04-10 eta_deg": {
+      "error_pct": 6.56231186032511,
+      "measured": 177.0,
+      "ok": true,
+      "quantity": "eta_deg",
+      "reference": 166.1,
+      "row": "2017-04-10"
+     },
+     "2017-04-10 w_uas": {
+      "error_pct": 158.8235294117647,
+      "measured": 22.0,
+      "ok": false,
+      "quantity": "w_uas",
+      "reference": 8.5,
+      "row": "2017-04-10"
+     },
+     "2017-04-11 d_uas": {
+      "error_pct": 0.6976744186046445,
+      "measured": 43.3,
+      "ok": true,
+      "quantity": "d_uas",
+      "reference": 43.0,
+      "row": "2017-04-11"
+     },
+     "2017-04-11 eta_deg": {
+      "error_pct": -0.41741204531901527,
+      "measured": 167.0,
+      "ok": true,
+      "quantity": "eta_deg",
+      "reference": 167.7,
+      "row": "2017-04-11"
+     },
+     "2017-04-11 w_uas": {
+      "error_pct": 162.29508196721315,
+      "measured": 16.0,
+      "ok": false,
+      "quantity": "w_uas",
+      "reference": 6.1,
+      "row": "2017-04-11"
+     },
+     "2018-04-21 d_uas": {
+      "error_pct": -1.6129032258064417,
+      "measured": 42.7,
+      "ok": true,
+      "quantity": "d_uas",
+      "reference": 43.4,
+      "row": "2018-04-21"
+     },
+     "2018-04-21 eta_deg": {
+      "error_pct": 0.3426333822809538,
+      "measured": 205.0,
+      "ok": true,
+      "quantity": "eta_deg",
+      "reference": 204.3,
+      "row": "2018-04-21"
+     },
+     "2018-04-21 w_uas": {
+      "error_pct": 89.65517241379311,
+      "measured": 11.0,
+      "ok": false,
+      "quantity": "w_uas",
+      "reference": 5.8,
+      "row": "2018-04-21"
+     },
+     "2018-04-25 d_uas": {
+      "error_pct": 2.6066350710900337,
+      "measured": 43.3,
+      "ok": true,
+      "quantity": "d_uas",
+      "reference": 42.2,
+      "row": "2018-04-25"
+     },
+     "2018-04-25 eta_deg": {
+      "error_pct": 8.136482939632545,
+      "measured": 206.0,
+      "ok": true,
+      "quantity": "eta_deg",
+      "reference": 190.5,
+      "row": "2018-04-25"
+     },
+     "2018-04-25 w_uas": {
+      "error_pct": 554.5454545454546,
+      "measured": 36.0,
+      "ok": false,
+      "quantity": "w_uas",
+      "reference": 5.5,
+      "row": "2018-04-25"
+     },
+     "2021-04-13 d_uas": {
+      "error_pct": -7.972665148063782,
+      "measured": 40.4,
+      "ok": true,
+      "quantity": "d_uas",
+      "reference": 43.9,
+      "row": "2021-04-13"
+     },
+     "2021-04-13 eta_deg": {
+      "error_pct": 3.354978354978349,
+      "measured": 191.0,
+      "ok": true,
+      "quantity": "eta_deg",
+      "reference": 184.8,
+      "row": "2021-04-13"
+     },
+     "2021-04-13 w_uas": {
+      "error_pct": 240.0,
+      "measured": 17.0,
+      "ok": false,
+      "quantity": "w_uas",
+      "reference": 5.0,
+      "row": "2021-04-13"
+     },
+     "2021-04-18 d_uas": {
+      "error_pct": -6.557377049180338,
+      "measured": 39.9,
+      "ok": true,
+      "quantity": "d_uas",
+      "reference": 42.7,
+      "row": "2021-04-18"
+     },
+     "2021-04-18 eta_deg": {
+      "error_pct": 0.7157464212678966,
+      "measured": 197.0,
+      "ok": true,
+      "quantity": "eta_deg",
+      "reference": 195.6,
+      "row": "2021-04-18"
+     },
+     "2021-04-18 w_uas": {
+      "error_pct": 48.14814814814816,
+      "measured": 12.0,
+      "ok": false,
+      "quantity": "w_uas",
+      "reference": 8.1,
+      "row": "2021-04-18"
+     }
+    },
+    "compared": 24,
+    "max_abs_error_pct": 554.5454545454546,
+    "tolerance_pct": 10.0,
+    "warnings": [
+     "2017-04-05 eta_deg: -13.70 % is outside \u00b110 %",
+     "2017-04-05 w_uas: +240.00 % is outside \u00b110 %",
+     "2017-04-06 eta_deg: +69.72 % is outside \u00b110 %",
+     "2017-04-06 w_uas: +169.23 % is outside \u00b110 %",
+     "2017-04-10 w_uas: +158.82 % is outside \u00b110 %",
+     "2017-04-11 w_uas: +162.30 % is outside \u00b110 %",
+     "2018-04-21 w_uas: +89.66 % is outside \u00b110 %",
+     "2018-04-25 w_uas: +554.55 % is outside \u00b110 %",
+     "2021-04-13 w_uas: +240.00 % is outside \u00b110 %",
+     "2021-04-18 w_uas: +48.15 % is outside \u00b110 %"
+    ],
+    "worst": "2018-04-25 w_uas"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0102": {
+   "duration_s": 0.025,
+   "error": null,
+   "files": {},
+   "id": "r0102",
+   "inputs": {
+    "columns": [
+     "width_uas"
+    ],
+    "measured": {
+     "2017_Apr11": {
+      "bg_pct": 11.83581752843963,
+      "width_uas": 11.13739013671875
+     },
+     "2018_Apr21": {
+      "bg_pct": 6.059338194045818,
+      "width_uas": 6.763458251953125
+     },
+     "2021_Apr18": {
+      "bg_pct": 10.58182700490244,
+      "width_uas": 7.97882080078125
+     }
+    },
+    "reference": {
+     "2017_Apr11": {
+      "bg_pct": 1.7117420509777341,
+      "width_uas": 12.819671630859375
+     },
+     "2018_Apr21": {
+      "bg_pct": 1.7623466442044473,
+      "width_uas": 7.31964111328125
+     },
+     "2021_Apr18": {
+      "bg_pct": 3.0958506078264163,
+      "width_uas": 9.0087890625
+     }
+    },
+    "tolerance_rel": 0.05
+   },
+   "instrument": "compare",
+   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "kind": "run",
+   "output_hash": "d328d70d732cf081aa0aab7739db784ab08a693ec588203bf37b6ceb338216dd",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Confirmed independently on the unmodified RingFit class: slicing axis 0 (azimuth) instead of axis 1 (radius 2 r_pk) biases median-image widths \u22127.6% to \u221213.1% low on the shipped 225-\u03bcas ensembles (Table 1 averages 3 FOVs we cannot rerun; diameter/mass unaffected).",
+   "title": "Code Bug Audit \u00b7 ringFitting.py Line 234 Axis-0 Slice (225-\u03bcas Samples)",
+   "values": {
+    "all_within": false,
+    "cells": {
+     "2017_Apr11 width_uas": {
+      "error_pct": -13.122656668452063,
+      "measured": 11.13739013671875,
+      "ok": false,
+      "quantity": "width_uas",
+      "reference": 12.819671630859375,
+      "row": "2017_Apr11"
+     },
+     "2018_Apr21 width_uas": {
+      "error_pct": -7.598499061913697,
+      "measured": 6.763458251953125,
+      "ok": false,
+      "quantity": "width_uas",
+      "reference": 7.31964111328125,
+      "row": "2018_Apr21"
+     },
+     "2021_Apr18 width_uas": {
+      "error_pct": -11.432926829268293,
+      "measured": 7.97882080078125,
+      "ok": false,
+      "quantity": "width_uas",
+      "reference": 9.0087890625,
+      "row": "2021_Apr18"
+     }
+    },
+    "compared": 3,
+    "max_abs_error_pct": 13.122656668452063,
+    "tolerance_pct": 5.0,
+    "warnings": [
+     "2017_Apr11 width_uas: -13.12 % is outside \u00b15 %",
+     "2018_Apr21 width_uas: -7.60 % is outside \u00b15 %",
+     "2021_Apr18 width_uas: -11.43 % is outside \u00b15 %"
+    ],
+    "worst": "2017_Apr11 width_uas"
+   },
+   "verdict": "DISCREPANCY",
+   "version": "0.1.2"
+  },
+  "r0103": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "groups.csv": "92b9d72506a36a20f74b0b16decafc7a4c28164e81c04fefa738e56e70ba1224",
+    "null_distribution.csv": "ea7cba9dbacaa8890b6e206d6afd8e5e15c139d40a4fcbb201a66d783ba3b3a1",
+    "summary.csv": "9b87643935fc6736f76255943fb8316eec284c75b643b078eb3b8c3ae1a9c7b8"
+   },
+   "id": "r0103",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "test": "paired_t",
+    "x": [
+     42.0,
+     43.1,
+     43.3,
+     43.3,
+     42.7,
+     43.3,
+     40.4,
+     39.9
+    ],
+    "y": [
+     41.5,
+     40.9,
+     40.5,
+     43.0,
+     43.4,
+     42.2,
+     43.9,
+     42.7
+    ],
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "982cb54b23d470e56c64064ec579b05f9f0da3acf9187caea650a618d77e57e2",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Paired t = \u22120.0159, p = 0.9878, mean delta \u22120.0125 \u03bcas (95% CI [\u22121.88, +1.85] \u03bcas): no systematic mean offset.",
+   "title": "Paired t-Test \u00b7 GenDIReCT vs xsringauss Mean Diameter (8 Epochs)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "ci_high": 1.8517851482882675,
+    "ci_low": -1.8767851482882696,
+    "cohen_d": -0.005605505965633747,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 2.3646242515927867,
+    "df": 7.0,
+    "df2": null,
+    "distribution": "t",
+    "effect_size": -0.005605505965633747,
+    "effect_size_name": "Cohen's d",
+    "estimate": -0.012500000000001066,
+    "eta_squared": null,
+    "groups": [
+     {
+      "ci_high": 43.399773033116304,
+      "ci_low": 41.10022696688368,
+      "mean": 42.24999999999999,
+      "n": 8,
+      "name": "x",
+      "sd": 1.3752921767495703,
+      "se": 0.48623921214621446
+     },
+     {
+      "ci_high": 43.2745811800771,
+      "ci_low": 41.25041881992289,
+      "mean": 42.262499999999996,
+      "n": 8,
+      "name": "y",
+      "sd": 1.210593124995229,
+      "se": 0.4280093039709701
+     },
+     {
+      "ci_high": 1.8517851482882675,
+      "ci_low": -1.8767851482882696,
+      "mean": -0.012500000000001066,
+      "n": 8,
+      "name": "x - y",
+      "sd": 2.2299503517855666,
+      "se": 0.7884065077284506
+     }
+    ],
+    "hedges_g": -0.004978826697652831,
+    "n_total": 8,
+    "null_retained": true,
+    "null_value": 0.0,
+    "omega_squared": null,
+    "p_lower": 0.4938963432189094,
+    "p_two_sided": 0.9877926864378188,
+    "p_upper": 0.5061036567810906,
+    "p_value": 0.9877926864378188,
+    "pooled_sd": null,
+    "reject_null": false,
+    "se": 0.7884065077284506,
+    "statistic": -0.015854765121125075,
+    "summary": "t = -0.0159 (df 7.0000), p = 9.8779e-1: H0 kept at alpha = 0.05",
+    "test": "paired_t",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0104": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "anova_table.csv": "1d3b44aa4927c65f41cb729e94c3c54571647bc812f0049db79713084d142440",
+    "groups.csv": "e8a09b81374f42c58f2eabdb5f0608936bd9bd7686a8c28f6f2140d1d0f0f1b1",
+    "null_distribution.csv": "e412b83d9e29cde593f09e432db7821303f255ecface73c5e642e79cf723df91",
+    "summary.csv": "e53242cf0fd0c8daff1e20f90ed4662824cbb640405eafe95019b6520ecb42b1"
+   },
+   "id": "r0104",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "groups": [
+     [
+      42.0,
+      43.1,
+      43.3,
+      43.3
+     ],
+     [
+      42.7,
+      43.3
+     ],
+     [
+      40.4,
+      39.9
+     ]
+    ],
+    "mu0": 0.0,
+    "test": "anova",
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "ad1ddd0a9f8078a46b50efc43757bc950509a5beea901d70da60d279eb1ccdd0",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Year-group ANOVA F(2, 5) = 19.98, p = 0.00412 (driven by the two lower 2021 epochs).",
+   "title": "One-Way ANOVA \u00b7 GenDIReCT Diameters by Observing Year (2017/18/21)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "anova_table": [
+     {
+      "F": 19.978777589134218,
+      "df": 2.0,
+      "ms": 5.883749999999998,
+      "name": "Between groups",
+      "p": 0.004124946269264596,
+      "ss": 11.767499999999997
+     },
+     {
+      "F": null,
+      "df": 5.0,
+      "ms": 0.29449999999999854,
+      "name": "Within groups",
+      "p": null,
+      "ss": 1.4724999999999928
+     },
+     {
+      "F": null,
+      "df": 7.0,
+      "ms": null,
+      "name": "Total",
+      "p": null,
+      "ss": 13.23999999999999
+     }
+    ],
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 5.7861350433499705,
+    "df": 2.0,
+    "df2": 5.0,
+    "distribution": "F",
+    "effect_size": 0.8887839879154082,
+    "effect_size_name": "eta squared",
+    "estimate": null,
+    "eta_squared": 0.8887839879154082,
+    "grand_mean": 42.24999999999999,
+    "groups": [
+     {
+      "ci_high": 43.91765630748265,
+      "ci_low": 41.93234369251734,
+      "mean": 42.925,
+      "n": 4,
+      "name": "group 1",
+      "sd": 0.6238322424070957,
+      "se": 0.31191612120354784
+     },
+     {
+      "ci_high": 46.811861420852345,
+      "ci_low": 39.188138579147655,
+      "mean": 43.0,
+      "n": 2,
+      "name": "group 2",
+      "sd": 0.42426406871192446,
+      "se": 0.2999999999999971
+     },
+     {
+      "ci_high": 43.32655118404365,
+      "ci_low": 36.973448815956345,
+      "mean": 40.15,
+      "n": 2,
+      "name": "group 3",
+      "sd": 0.3535533905932738,
+      "se": 0.25
+     }
+    ],
+    "hedges_g": null,
+    "ms_between": 5.883749999999998,
+    "ms_within": 0.29449999999999854,
+    "n_total": 8,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": 0.8259263363995721,
+    "p_lower": 0.9958750537307354,
+    "p_two_sided": null,
+    "p_upper": 0.004124946269264596,
+    "p_value": 0.004124946269264596,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "ss_between": 11.767499999999997,
+    "ss_within": 1.4724999999999928,
+    "statistic": 19.978777589134218,
+    "summary": "F = 19.9788 (df 2, 5), p = 4.1249e-3: H0 rejected at alpha = 0.05",
+    "test": "anova",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0105": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "groups.csv": "a7c616bd36d1727f39011c81487dc2563c53e6870b9e1763620dcd2085ac6bc7",
+    "null_distribution.csv": "578d6002b59dbecf57dd60c4e7be1046e6426bc8c2e150ba62023009f8daa903",
+    "summary.csv": "7c127f27d0ea891eb5d462ef0b96865df97c29ff3b83f1dad77f44019fc92bdf"
+   },
+   "id": "r0105",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "test": "welch_t",
+    "x": [
+     205.0,
+     206.0,
+     191.0,
+     197.0
+    ],
+    "y": [
+     143.0,
+     148.0,
+     177.0,
+     167.0
+    ],
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "b9e51302abb991e7c3632b7acd5595e4e9e3c6259752702f564e63834b6325ca",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Table 1 Welch t = 4.694, p = 0.00861, \u0394\u03b7 = +41.0\u00b0 (note: 2017-04-06 diverges 60.8\u00b0 between Table 1 and Ext. Table 1; same test on xsringauss gives p = 0.095).",
+   "title": "Welch t-Test \u00b7 Anticlockwise Orientation Shift (2017 vs 2018/2021)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "ci_high": 64.93414320486076,
+    "ci_low": 17.065856795139233,
+    "cohen_d": 3.319176198847402,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 2.74018152524096,
+    "df": 4.138500106469541,
+    "df2": null,
+    "distribution": "t",
+    "effect_size": 3.319176198847402,
+    "effect_size_name": "Cohen's d",
+    "estimate": 41.0,
+    "eta_squared": null,
+    "groups": [
+     {
+      "ci_high": 211.02974085941474,
+      "ci_low": 188.47025914058526,
+      "mean": 199.75,
+      "n": 4,
+      "name": "x",
+      "sd": 7.088723439378913,
+      "se": 3.5443617196894563
+     },
+     {
+      "ci_high": 184.15564379666972,
+      "ci_low": 133.34435620333028,
+      "mean": 158.75,
+      "n": 4,
+      "name": "y",
+      "sd": 15.96610994158147,
+      "se": 7.983054970790735
+     }
+    ],
+    "hedges_g": 2.8831250279204137,
+    "n_total": 8,
+    "null_retained": false,
+    "null_value": 0.0,
+    "omega_squared": null,
+    "p_lower": 0.9956969814413705,
+    "p_two_sided": 0.008606037117258913,
+    "p_upper": 0.0043030185586294565,
+    "p_value": 0.008606037117258913,
+    "pooled_sd": 12.352462642458521,
+    "reject_null": true,
+    "se": 8.73451009883592,
+    "statistic": 4.6940239963159724,
+    "summary": "t = 4.6940 (df 4.1385), p = 8.6060e-3: H0 rejected at alpha = 0.05",
+    "test": "welch_t",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0106": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "groups.csv": "728fb92608d4e3297864eb894c0ee398754d732e6744b85f0cb3f11194bd5d28",
+    "null_distribution.csv": "0bc300781451f2b793d231dd14ad69163a462e772e2eed80f55f363aafaa2b63",
+    "summary.csv": "e7f36d5ba215440ff96305725c14ff81acf73efd20a4fb175e23155368159aad"
+   },
+   "id": "r0106",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "distribution": "t",
+    "mu0": 0.0,
+    "test": "paired_t",
+    "x": [
+     17.0,
+     14.0,
+     22.0,
+     16.0,
+     11.0,
+     36.0,
+     17.0,
+     12.0
+    ],
+    "y": [
+     5.0,
+     5.2,
+     8.5,
+     6.1,
+     5.8,
+     5.5,
+     5.0,
+     8.1
+    ],
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "e32ba444c57bbc4f2b83efad1c8c085d6526efe422d81ce260fc34d7733db641",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "Paired t = 4.132, p = 0.00441, mean width difference +11.98 \u03bcas.",
+   "title": "Paired t-Test \u00b7 GenDIReCT vs xsringauss Ring Width",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "ci_high": 18.832665133532945,
+    "ci_low": 5.117334866467058,
+    "cohen_d": 1.4598774278962396,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 2.3646242515927867,
+    "df": 7.0,
+    "df2": null,
+    "distribution": "t",
+    "effect_size": 1.4598774278962396,
+    "effect_size_name": "Cohen's d",
+    "estimate": 11.975000000000001,
+    "eta_squared": null,
+    "groups": [
+     {
+      "ci_high": 24.804764562941287,
+      "ci_low": 11.445235437058713,
+      "mean": 18.125,
+      "n": 8,
+      "name": "x",
+      "sd": 7.9899490432846765,
+      "se": 2.824873574920781
+     },
+     {
+      "ci_high": 7.307562326024748,
+      "ci_low": 4.9924376739752505,
+      "mean": 6.1499999999999995,
+      "n": 8,
+      "name": "y",
+      "sd": 1.3846092795958205,
+      "se": 0.4895333054480125
+     },
+     {
+      "ci_high": 18.832665133532945,
+      "ci_low": 5.117334866467058,
+      "mean": 11.975000000000001,
+      "n": 8,
+      "name": "x - y",
+      "sd": 8.202743443507178,
+      "se": 2.9001077566187083
+     }
+    ],
+    "hedges_g": 1.296667376303253,
+    "n_total": 8,
+    "null_retained": false,
+    "null_value": 0.0,
+    "omega_squared": null,
+    "p_lower": 0.9977956782421187,
+    "p_two_sided": 0.004408643515762547,
+    "p_upper": 0.0022043217578812733,
+    "p_value": 0.004408643515762547,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": 2.9001077566187083,
+    "statistic": 4.1291569158664245,
+    "summary": "t = 4.1292 (df 7.0000), p = 4.4086e-3: H0 rejected at alpha = 0.05",
+    "test": "paired_t",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0107": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "null_distribution.csv": "7353129e339ab5abd927f2ed3b481a4af83460e8e4b3f248f9e9478bbfd72d04",
+    "summary.csv": "85539717001176dc8ca4ffe79db7b60bf5d7ed2098c461a28117ae0f5e025ee5"
+   },
+   "id": "r0107",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "df": 7,
+    "distribution": "chi2",
+    "mu0": 0.0,
+    "statistic": 576.48,
+    "test": "p_value",
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "da456fb838a7642a8408a61c515db432e943b98a70f187d2bc60378bed193f36",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "\u03c7\u00b2 = 576.48 on 7 dof (p = 2.82 \u00d7 10\u207b\u00b9\u00b2\u2070): formal \u00b10.1\u20130.2 \u03bcas posterior widths are ~9.1\u00d7 smaller than actual epoch-to-epoch scatter (which the paper separately quotes as \u00b11.1 \u03bcas).",
+   "title": "Chi-Square Dispersion Check \u00b7 xsringauss Posterior Widths (8 Epochs)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 14.067140449340176,
+    "df": 7.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": null,
+    "effect_size_name": null,
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": null,
+    "null_retained": false,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 1.0,
+    "p_two_sided": null,
+    "p_upper": 2.8218761860715194e-120,
+    "p_value": 2.8218761860715194e-120,
+    "pooled_sd": null,
+    "reject_null": true,
+    "se": null,
+    "statistic": 576.48,
+    "summary": "chi2 = 576.4800 (df 7), p = 2.8219e-120: H0 rejected at alpha = 0.05",
+    "test": "p_value",
+    "warnings": []
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0108": {
+   "duration_s": 0.024,
+   "error": null,
+   "files": {
+    "null_distribution.csv": "603ab560aa61733ac3c00edd217fd05cf22aaf008adef029ca412eddbc813ac9",
+    "summary.csv": "7ca38e41f8fbad14c010cb0ccb3d792bdc8c3b7b7dd40434e873ab81c4168857"
+   },
+   "id": "r0108",
+   "inputs": {
+    "alpha": 0.05,
+    "alternative": "two_sided",
+    "confidence": 0.95,
+    "ddof": 0,
+    "df": 7,
+    "distribution": "chi2",
+    "mu0": 0.0,
+    "statistic": 6.33,
+    "test": "p_value",
+    "yates": false
+   },
+   "instrument": "hypothesis_test",
+   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "kind": "run",
+   "output_hash": "dfa5fd2eae071649b73bb1177d779f2a5340323aa0e569d52d1d0748fcdce0ba",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "\u03c7\u00b2 = 6.33 on 7 dof (p = 0.502): GenDIReCT's \u00b10.4\u20134.6 \u03bcas per-epoch uncertainties match observed night-to-night scatter.",
+   "title": "Chi-Square Dispersion Check \u00b7 GenDIReCT Posterior Widths (8 Epochs)",
+   "values": {
+    "alpha": 0.05,
+    "alternative": "greater",
+    "ci_high": null,
+    "ci_low": null,
+    "cohen_d": null,
+    "cohens_w": null,
+    "confidence": 0.95,
+    "cramers_v": null,
+    "critical_value": 14.067140449340176,
+    "df": 7.0,
+    "df2": null,
+    "distribution": "chi2",
+    "effect_size": null,
+    "effect_size_name": null,
+    "estimate": null,
+    "eta_squared": null,
+    "hedges_g": null,
+    "n_total": null,
+    "null_retained": true,
+    "null_value": null,
+    "omega_squared": null,
+    "p_lower": 0.49821191159814837,
+    "p_two_sided": null,
+    "p_upper": 0.5017880884018516,
+    "p_value": 0.5017880884018516,
+    "pooled_sd": null,
+    "reject_null": false,
+    "se": null,
+    "statistic": 6.33,
+    "summary": "chi2 = 6.3300 (df 7), p = 5.0179e-1: H0 kept at alpha = 0.05",
+    "test": "p_value",
+    "warnings": []
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0114": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "harmonics.csv": "809185b6bfa99cea377f0546dc82b6213312c35054db2973b02f15348cb32d3e",
+    "peaks.csv": "538f3e6b3ca3e019035feb751e7be69498541cc8170c367a23df9312efc7d9d9",
+    "psd.csv": "2636627f72985696fbec902d6fff8dcd7eef4f9334b9e98655425cc7e34f6013",
+    "spectrum.csv": "530691226a48db28284be4911a126f214e46fd0df40598d832148e7af40d1de0"
+   },
+   "id": "r0114",
+   "inputs": {
+    "column": 2,
+    "csv_file": "@r0113/azimuthal_4rev_2017_Apr11.csv",
+    "csv_text": "",
+    "detrend": "mean",
+    "fundamental_Hz": 1.0,
+    "harmonics": 10,
+    "min_peak_ratio": 0.001,
+    "n_peaks": 5,
+    "overlap": 0.5,
+    "sample_rate_Hz": 128.0,
+    "samples": [],
+    "segment_length": 0,
+    "synth": {},
+    "time_column": -1,
+    "unit": "1",
+    "window": "rect"
+   },
+   "instrument": "spectrum_fft",
+   "instrument_hash": "ee2a268d4642f8ef6e9b6e80b11f2c4aef92df69e3c36c59b81feda93de6c719",
+   "kind": "run",
+   "output_hash": "6f5c00bc4ef4c277404b9c61c86c63b03dce241f466199f319d2a5825085ba0f",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "FFT m=1 gives A = 0.253 (unmodified RingFit gives 0.264) vs Table 1 all-FOV mean 0.20 \u00b1 0.01.",
+   "title": "Azimuthal m=1 Asymmetry FFT \u00b7 2017-04-11 (225-\u03bcas Median)",
+   "values": {
+    "detrend": "mean",
+    "enbw_bins": 1.0,
+    "enob_bits": 0.7193523808357568,
+    "fundamental_Hz": 1.0,
+    "fundamental_amplitude": 0.0028563328757172926,
+    "fundamental_bin": 4,
+    "fundamental_bin_offset": 0.0,
+    "fundamental_phase_deg": -13.316550932576368,
+    "fundamental_rms": 0.0020197323457457695,
+    "harmonic_2_rel": 0.45992357790959665,
+    "harmonic_3_rel": 0.0760733329159306,
+    "harmonic_5_rel": 0.08654672482142517,
+    "harmonic_power": 9.721926099258891e-07,
+    "harmonics": [
+     {
+      "amplitude": 0.0013136948352462086,
+      "folded": false,
+      "frequency_Hz": 2.0,
+      "name": "H2",
+      "relative": 0.45992357790959665,
+      "relative_dB": -6.7462865163444965
+     },
+     {
+      "amplitude": 0.00021729076166490262,
+      "folded": false,
+      "frequency_Hz": 3.0,
+      "name": "H3",
+      "relative": 0.0760733329159306,
+      "relative_dB": -22.375351121386085
+     },
+     {
+      "amplitude": 0.0002148822540393162,
+      "folded": false,
+      "frequency_Hz": 4.0,
+      "name": "H4",
+      "relative": 0.07523011620009823,
+      "relative_dB": -22.472165347419917
+     },
+     {
+      "amplitude": 0.0002472062552699339,
+      "folded": false,
+      "frequency_Hz": 5.0,
+      "name": "H5",
+      "relative": 0.08654672482142517,
+      "relative_dB": -21.25498724875746
+     },
+     {
+      "amplitude": 0.0002118631854559748,
+      "folded": false,
+      "frequency_Hz": 6.0,
+      "name": "H6",
+      "relative": 0.07417314255024401,
+      "relative_dB": -22.595066410240566
+     },
+     {
+      "amplitude": 9.734748095722297e-05,
+      "folded": false,
+      "frequency_Hz": 7.0,
+      "name": "H7",
+      "relative": 0.03408128017336782,
+      "relative_dB": -29.349682009452067
+     },
+     {
+      "amplitude": 5.009042698675603e-05,
+      "folded": false,
+      "frequency_Hz": 8.0,
+      "name": "H8",
+      "relative": 0.01753662097213816,
+      "relative_dB": -35.12108169092386
+     },
+     {
+      "amplitude": 6.183838280388951e-05,
+      "folded": false,
+      "frequency_Hz": 9.0,
+      "name": "H9",
+      "relative": 0.021649571504920948,
+      "relative_dB": -33.29101389835083
+     },
+     {
+      "amplitude": 5.82660362897202e-05,
+      "folded": false,
+      "frequency_Hz": 10.0,
+      "name": "H10",
+      "relative": 0.020398895665869103,
+      "relative_dB": -33.80786686638516
+     }
+    ],
+    "harmonics_counted": 9,
+    "mean": 0.005646740642847703,
+    "noise_floor_psd": 0.0,
+    "noise_power": 3.104335728863012e-08,
+    "peak2_amplitude": 0.0013136948417641467,
+    "peak2_frequency_Hz": 2.0,
+    "peak_count": 5,
+    "peak_to_peak": 0.007162363094025534,
+    "peaks": [
+     {
+      "amplitude": 0.0028563328757172926,
+      "bin": 4,
+      "frequency_Hz": 1.0,
+      "name": "peak 1",
+      "phase_deg": -13.316550932576368,
+      "relative_dB": 0.0,
+      "rms": 0.0020197323457457695
+     },
+     {
+      "amplitude": 0.0013136948417641467,
+      "bin": 8,
+      "frequency_Hz": 2.0,
+      "name": "peak 2",
+      "phase_deg": -142.37952388698903,
+      "relative_dB": -6.74628647757658,
+      "rms": 0.0009289225310212166
+     },
+     {
+      "amplitude": 0.00024720687807646124,
+      "bin": 20,
+      "frequency_Hz": 4.999410313713499,
+      "name": "peak 3",
+      "phase_deg": -39.780743785911326,
+      "relative_dB": -21.254965370054663,
+      "rms": 0.0001748016598438218
+     },
+     {
+      "amplitude": 0.00021729071028416094,
+      "bin": 12,
+      "frequency_Hz": 3.000001517345907,
+      "name": "peak 4",
+      "phase_deg": 10.276846009473338,
+      "relative_dB": -22.375353179585908,
+      "rms": 0.00015364773473077167
+     },
+     {
+      "amplitude": 0.00021487982217569272,
+      "bin": 16,
+      "frequency_Hz": 3.9999787096735564,
+      "name": "peak 5",
+      "phase_deg": -178.4450048441685,
+      "relative_dB": -22.472263652180125,
+      "rms": 0.00015194297940059179
+     }
+    ],
+    "psd_integral": 5.0825547116015145e-06,
+    "psd_method": "periodogram",
+    "psd_resolution_Hz": 0.25,
+    "record_length_s": 4.0,
+    "resolution_Hz": 0.25,
+    "rms": 0.0022544521976749724,
+    "sample_count": 512,
+    "sample_rate_Hz": 128.0,
+    "segment_count": 1,
+    "segment_length": 512,
+    "sfdr_dB": 6.7462865163444965,
+    "signal_power": 4.079318744386995e-06,
+    "sinad_dB": 6.091845472234061,
+    "snr_dB": 21.18618957599629,
+    "source": "csv",
+    "thd": 0.48818264631056596,
+    "thd_dB": -6.228353254849946,
+    "thd_percent": 48.81826463105659,
+    "unit": "1",
+    "variance": 5.082554711601513e-06,
+    "warnings": [],
+    "window": "rect"
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  },
+  "r0115": {
+   "duration_s": 0.025,
+   "error": null,
+   "files": {
+    "harmonics.csv": "32fefb8a48a3757a5cfed4b96e2eda732178b28a1ab970a5055f6a90d2213cd2",
+    "peaks.csv": "2e50aa4a21a259d1ca54a39febc54b83bd67a51baeb6bed6ffc4d157138db6a3",
+    "psd.csv": "a0de7e0acd06ff0063e53a10e37badd380e70aedde07e3fd0c69e9b6978a6a10",
+    "spectrum.csv": "179c64996fdde436d592cfcd471a992a8534de62cf4d14aaede6f655e1ec7375"
+   },
+   "id": "r0115",
+   "inputs": {
+    "column": 2,
+    "csv_file": "@r0113/azimuthal_4rev_2018_Apr21.csv",
+    "csv_text": "",
+    "detrend": "mean",
+    "fundamental_Hz": 1.0,
+    "harmonics": 10,
+    "min_peak_ratio": 0.001,
+    "n_peaks": 5,
+    "overlap": 0.5,
+    "sample_rate_Hz": 128.0,
+    "samples": [],
+    "segment_length": 0,
+    "synth": {},
+    "time_column": -1,
+    "unit": "1",
+    "window": "rect"
+   },
+   "instrument": "spectrum_fft",
+   "instrument_hash": "ee2a268d4642f8ef6e9b6e80b11f2c4aef92df69e3c36c59b81feda93de6c719",
+   "kind": "run",
+   "output_hash": "854238c3a7165fd8c25902d4da6d98d061c98f083e2d3bd5da4e0484764261cd",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "FFT m=1 gives A = 0.317 (unmodified RingFit gives 0.318) \u2014 matching Table 1's 0.31 \u00b1 0.01.",
+   "title": "Azimuthal m=1 Asymmetry FFT \u00b7 2018-04-21 (225-\u03bcas Median)",
+   "values": {
+    "detrend": "mean",
+    "enbw_bins": 1.0,
+    "enob_bits": 1.2817067881608266,
+    "fundamental_Hz": 0.9999995461939429,
+    "fundamental_amplitude": 0.006484987268288151,
+    "fundamental_bin": 4,
+    "fundamental_bin_offset": -1.8152242282631903e-06,
+    "fundamental_phase_deg": 29.266029647295024,
+    "fundamental_rms": 0.004585578473314976,
+    "harmonic_2_rel": 0.19277829484547354,
+    "harmonic_3_rel": 0.0340307232317703,
+    "harmonic_5_rel": 0.16391967291226553,
+    "harmonic_power": 2.162841572868458e-06,
+    "harmonics": [
+     {
+      "amplitude": 0.0012501649233740133,
+      "folded": false,
+      "frequency_Hz": 1.9999990923878859,
+      "name": "H2",
+      "relative": 0.19277829484547354,
+      "relative_dB": -14.298837309025442
+     },
+     {
+      "amplitude": 0.00022068883084327848,
+      "folded": false,
+      "frequency_Hz": 2.999998638581829,
+      "name": "H3",
+      "relative": 0.0340307232317703,
+      "relative_dB": -29.362576420828844
+     },
+     {
+      "amplitude": 0.0005402150761994556,
+      "folded": false,
+      "frequency_Hz": 3.9999981847757717,
+      "name": "H4",
+      "relative": 0.08330240218105402,
+      "relative_dB": -21.586849494329062
+     },
+     {
+      "amplitude": 0.0010630171072429084,
+      "folded": false,
+      "frequency_Hz": 4.999997730969715,
+      "name": "H5",
+      "relative": 0.16391967291226553,
+      "relative_dB": -15.707378424072306
+     },
+     {
+      "amplitude": 0.000851464715677787,
+      "folded": false,
+      "frequency_Hz": 5.999997277163658,
+      "name": "H6",
+      "relative": 0.13129780954535916,
+      "relative_dB": -17.63485038457731
+     },
+     {
+      "amplitude": 0.0007026244779178229,
+      "folded": false,
+      "frequency_Hz": 6.9999968233576,
+      "name": "H7",
+      "relative": 0.10834630394534435,
+      "relative_dB": -19.303717986564006
+     },
+     {
+      "amplitude": 0.0002342656361688569,
+      "folded": false,
+      "frequency_Hz": 7.9999963695515435,
+      "name": "H8",
+      "relative": 0.036124297712367796,
+      "relative_dB": -28.84401174428333
+     },
+     {
+      "amplitude": 0.00011756095131179784,
+      "folded": false,
+      "frequency_Hz": 8.999995915745487,
+      "name": "H9",
+      "relative": 0.018128167980537676,
+      "relative_dB": -34.832921663423605
+     },
+     {
+      "amplitude": 6.967974327193389e-05,
+      "folded": false,
+      "frequency_Hz": 9.99999546193943,
+      "name": "H10",
+      "relative": 0.01074477602281526,
+      "relative_dB": -39.37605266081554
+     }
+    ],
+    "harmonics_counted": 9,
+    "mean": 0.01023901956917313,
+    "noise_floor_psd": 0.0,
+    "noise_power": 2.0871078585587836e-07,
+    "peak2_amplitude": 0.001250164975037967,
+    "peak2_frequency_Hz": 1.99997428060494,
+    "peak_count": 5,
+    "peak_to_peak": 0.016009942285196734,
+    "peaks": [
+     {
+      "amplitude": 0.006484987268288151,
+      "bin": 4,
+      "frequency_Hz": 0.9999995461939429,
+      "name": "peak 1",
+      "phase_deg": 29.266029647295024,
+      "relative_dB": 0.0,
+      "rms": 0.004585578473314976
+     },
+     {
+      "amplitude": 0.001250164975037967,
+      "bin": 8,
+      "frequency_Hz": 1.99997428060494,
+      "name": "peak 2",
+      "phase_deg": -142.802020931899,
+      "relative_dB": -14.298836007267264,
+      "rms": 0.0008840001314512573
+     },
+     {
+      "amplitude": 0.0010630182837655167,
+      "bin": 20,
+      "frequency_Hz": 5.0004182017496825,
+      "name": "peak 3",
+      "phase_deg": -88.82733591290624,
+      "relative_dB": -15.707367867929385,
+      "rms": 0.0007516674369758825
+     },
+     {
+      "amplitude": 0.0008514601232658647,
+      "bin": 24,
+      "frequency_Hz": 5.999976077682307,
+      "name": "peak 4",
+      "phase_deg": -175.9747265068124,
+      "relative_dB": -17.634896289619004,
+      "rms": 0.0006020732270712266
+     },
+     {
+      "amplitude": 0.0007026245447532272,
+      "bin": 28,
+      "frequency_Hz": 7.000326297869969,
+      "name": "peak 5",
+      "phase_deg": -168.00063947482116,
+      "relative_dB": -19.303716217532788,
+      "rms": 0.0004968305802231178
+     }
+    ],
+    "psd_integral": 2.339908685851004e-05,
+    "psd_method": "periodogram",
+    "psd_resolution_Hz": 0.25,
+    "record_length_s": 4.0,
+    "resolution_Hz": 0.25,
+    "rms": 0.004837260263673029,
+    "sample_count": 512,
+    "sample_rate_Hz": 128.0,
+    "segment_count": 1,
+    "segment_length": 512,
+    "sfdr_dB": 14.298837309025442,
+    "signal_power": 2.1027534499785703e-05,
+    "sinad_dB": 9.477556368207791,
+    "snr_dB": 20.032434608697677,
+    "source": "csv",
+    "thd": 0.32071419115055244,
+    "thd_dB": -9.877636454563733,
+    "thd_percent": 32.07141911505524,
+    "unit": "1",
+    "variance": 2.339908685851006e-05,
+    "warnings": [],
+    "window": "rect"
+   },
+   "verdict": "VERIFIED",
+   "version": "0.1.2"
+  },
+  "r0116": {
+   "duration_s": 0.026,
+   "error": null,
+   "files": {
+    "harmonics.csv": "2c7802258fedb502037b28101d8257d89f4c33383cc381e2a670df21ee40f987",
+    "peaks.csv": "c9e34ea0268787bdcdf405662f38f6fafb1aa0fa29abf6df3a82cadb09cdf5ed",
+    "psd.csv": "bcfc27c68390ae95acc2253d0dfec156bbf77f3088eed6ff07657d7e5913352c",
+    "spectrum.csv": "5ac27bf8eb5c6db851218f3ca2c78f30e2adc9b62dc41b25a3bb6b2558c510cc"
+   },
+   "id": "r0116",
+   "inputs": {
+    "column": 2,
+    "csv_file": "@r0113/azimuthal_4rev_2021_Apr18.csv",
+    "csv_text": "",
+    "detrend": "mean",
+    "fundamental_Hz": 1.0,
+    "harmonics": 10,
+    "min_peak_ratio": 0.001,
+    "n_peaks": 5,
+    "overlap": 0.5,
+    "sample_rate_Hz": 128.0,
+    "samples": [],
+    "segment_length": 0,
+    "synth": {},
+    "time_column": -1,
+    "unit": "1",
+    "window": "rect"
+   },
+   "instrument": "spectrum_fft",
+   "instrument_hash": "ee2a268d4642f8ef6e9b6e80b11f2c4aef92df69e3c36c59b81feda93de6c719",
+   "kind": "run",
+   "output_hash": "47dcf1353f475d234dac7ce42a91c477ca7e05edf53e26e7d0d68993c9790073",
+   "sandbox": "macos-seatbelt",
+   "status": "ok",
+   "takeaway": "FFT m=1 gives A = 0.292 (unmodified RingFit gives 0.305) vs Table 1 all-FOV mean 0.26 \u00b1 0.01.",
+   "title": "Azimuthal m=1 Asymmetry FFT \u00b7 2021-04-18 (225-\u03bcas Median)",
+   "values": {
+    "detrend": "mean",
+    "enbw_bins": 1.0,
+    "enob_bits": 1.512750997931161,
+    "fundamental_Hz": 1.0,
+    "fundamental_amplitude": 0.0049123985628423995,
+    "fundamental_bin": 4,
+    "fundamental_bin_offset": 0.0,
+    "fundamental_phase_deg": 20.71116522931481,
+    "fundamental_rms": 0.003473590335676911,
+    "harmonic_2_rel": 0.1046612130462787,
+    "harmonic_3_rel": 0.1312739861885315,
+    "harmonic_5_rel": 0.19510496431497995,
+    "harmonic_power": 9.372081295935614e-07,
+    "harmonics": [
+     {
+      "amplitude": 0.0005141375838517273,
+      "folded": false,
+      "frequency_Hz": 2.0,
+      "name": "H2",
+      "relative": 0.1046612130462787,
+      "relative_dB": -19.604284719988957
+     },
+     {
+      "amplitude": 0.0006448701301762368,
+      "folded": false,
+      "frequency_Hz": 3.0,
+      "name": "H3",
+      "relative": 0.1312739861885315,
+      "relative_dB": -17.636426540525076
+     },
+     {
+      "amplitude": 0.00029733599433164157,
+      "folded": false,
+      "frequency_Hz": 4.0,
+      "name": "H4",
+      "relative": 0.06052766190702303,
+      "relative_dB": -24.36092203818376
+     },
+     {
+      "amplitude": 0.0009584333300821405,
+      "folded": false,
+      "frequency_Hz": 5.0,
+      "name": "H5",
+      "relative": 0.19510496431497995,
+      "relative_dB": -14.194633602660808
+     },
+     {
+      "amplitude": 7.144452182482048e-05,
+      "folded": false,
+      "frequency_Hz": 6.0,
+      "name": "H6",
+      "relative": 0.014543714668121755,
+      "relative_dB": -36.74649308848698
+     },
+     {
+      "amplitude": 0.00038323414998294765,
+      "folded": false,
+      "frequency_Hz": 7.0,
+      "name": "H7",
+      "relative": 0.07801365291657439,
+      "relative_dB": -22.156587723765128
+     },
+     {
+      "amplitude": 3.15173813143524e-05,
+      "folded": false,
+      "frequency_Hz": 8.0,
+      "name": "H8",
+      "relative": 0.006415884510309483,
+      "relative_dB": -43.854869244187114
+     },
+     {
+      "amplitude": 0.00018479655674463974,
+      "folded": false,
+      "frequency_Hz": 9.0,
+      "name": "H9",
+      "relative": 0.03761839710447477,
+      "relative_dB": -28.49199426795749
+     },
+     {
+      "amplitude": 1.0115898658458262e-05,
+      "folded": false,
+      "frequency_Hz": 10.0,
+      "name": "H10",
+      "relative": 0.0020592585679416056,
+      "relative_dB": -53.72578236749482
+     }
+    ],
+    "harmonics_counted": 9,
+    "mean": 0.008425478118004773,
+    "noise_floor_psd": 0.0,
+    "noise_power": 5.066021523434288e-08,
+    "peak2_amplitude": 0.0009584345160551704,
+    "peak2_frequency_Hz": 4.999599890900565,
+    "peak_count": 5,
+    "peak_to_peak": 0.011356731667765461,
+    "peaks": [
+     {
+      "amplitude": 0.0049123985628423995,
+      "bin": 4,
+      "frequency_Hz": 1.0,
+      "name": "peak 1",
+      "phase_deg": 20.71116522931481,
+      "relative_dB": 0.0,
+      "rms": 0.003473590335676911
+     },
+     {
+      "amplitude": 0.0009584345160551704,
+      "bin": 20,
+      "frequency_Hz": 4.999599890900565,
+      "name": "peak 2",
+      "phase_deg": 167.768775603708,
+      "relative_dB": -14.194623001693529,
+      "rms": 0.0006777155456258578
+     },
+     {
+      "amplitude": 0.0006448719158356641,
+      "bin": 12,
+      "frequency_Hz": 3.0006370164354554,
+      "name": "peak 3",
+      "phase_deg": 177.2749609636095,
+      "relative_dB": -17.636402636155935,
+      "rms": 0.0004559933046841586
+     },
+     {
+      "amplitude": 0.0005141341577395914,
+      "bin": 8,
+      "frequency_Hz": 1.99998688393869,
+      "name": "peak 4",
+      "phase_deg": -114.43175462077738,
+      "relative_dB": -19.604342748263768,
+      "rms": 0.0003635477493772992
+     },
+     {
+      "amplitude": 0.0003832340159970304,
+      "bin": 28,
+      "frequency_Hz": 6.9999426515296435,
+      "name": "peak 5",
+      "phase_deg": -149.10170436573583,
+      "relative_dB": -22.15659090753222,
+      "rms": 0.000270987371492854
+     }
+    ],
+    "psd_integral": 1.3053697756489972e-05,
+    "psd_method": "periodogram",
+    "psd_resolution_Hz": 0.25,
+    "record_length_s": 4.0,
+    "resolution_Hz": 0.25,
+    "rms": 0.0036129901406577315,
+    "sample_count": 512,
+    "sample_rate_Hz": 128.0,
+    "segment_count": 1,
+    "segment_length": 512,
+    "sfdr_dB": 14.194633602660808,
+    "signal_power": 1.2065829411662068e-05,
+    "sinad_dB": 10.868581117514825,
+    "snr_dB": 23.768901503128802,
+    "source": "csv",
+    "thd": 0.27870158148236346,
+    "thd_dB": -11.097211337817521,
+    "thd_percent": 27.870158148236346,
+    "unit": "1",
+    "variance": 1.3053697756489975e-05,
+    "warnings": [],
+    "window": "rect"
+   },
+   "verdict": "CAVEAT",
+   "version": "0.1.2"
+  }
+ },
+ "recipe_file": "nature-659-m87.json",
+ "replay": {
+  "instruments_count": 8,
+  "invntr_version": "0.2.1",
+  "readings_agreed": 1082,
+  "recipe_file": "nature-659-m87.json",
+  "sandbox": "macos-seatbelt",
+  "selftests_passed": 74,
+  "steps_replayed": 39
+ },
+ "series": {
+  "epochs": [
+   {
+    "d_gen": 42.0,
+    "d_xsr": 41.5,
+    "date": "2017-04-05",
+    "eta_gen": 143.0,
+    "eta_xsr": 165.7,
+    "sd_gen": 3.6,
+    "sd_xsr": 0.1,
+    "w_gen": 17.0,
+    "w_xsr": 5.0,
+    "year": 2017,
+    "year_frac": 2017.26
+   },
+   {
+    "d_gen": 43.1,
+    "d_xsr": 40.9,
+    "date": "2017-04-06",
+    "eta_gen": 148.0,
+    "eta_xsr": 87.2,
+    "sd_gen": 2.3,
+    "sd_xsr": 0.1,
+    "w_gen": 14.0,
+    "w_xsr": 5.2,
+    "year": 2017,
+    "year_frac": 2017.263
+   },
+   {
+    "d_gen": 43.3,
+    "d_xsr": 40.5,
+    "date": "2017-04-10",
+    "eta_gen": 177.0,
+    "eta_xsr": 166.1,
+    "sd_gen": 0.4,
+    "sd_xsr": 0.2,
+    "w_gen": 22.0,
+    "w_xsr": 8.5,
+    "year": 2017,
+    "year_frac": 2017.274
+   },
+   {
+    "d_gen": 43.3,
+    "d_xsr": 43.0,
+    "date": "2017-04-11",
+    "eta_gen": 167.0,
+    "eta_xsr": 167.7,
+    "sd_gen": 1.0,
+    "sd_xsr": 0.1,
+    "w_gen": 16.0,
+    "w_xsr": 6.1,
+    "year": 2017,
+    "year_frac": 2017.277
+   },
+   {
+    "d_gen": 42.7,
+    "d_xsr": 43.4,
+    "date": "2018-04-21",
+    "eta_gen": 205.0,
+    "eta_xsr": 204.3,
+    "sd_gen": 0.5,
+    "sd_xsr": 0.1,
+    "w_gen": 11.0,
+    "w_xsr": 5.8,
+    "year": 2018,
+    "year_frac": 2018.304
+   },
+   {
+    "d_gen": 43.3,
+    "d_xsr": 42.2,
+    "date": "2018-04-25",
+    "eta_gen": 206.0,
+    "eta_xsr": 190.5,
+    "sd_gen": 4.6,
+    "sd_xsr": 0.1,
+    "w_gen": 36.0,
+    "w_xsr": 5.5,
+    "year": 2018,
+    "year_frac": 2018.315
+   },
+   {
+    "d_gen": 40.4,
+    "d_xsr": 43.9,
+    "date": "2021-04-13",
+    "eta_gen": 191.0,
+    "eta_xsr": 184.8,
+    "sd_gen": 1.7,
+    "sd_xsr": 0.2,
+    "w_gen": 17.0,
+    "w_xsr": 5.0,
+    "year": 2021,
+    "year_frac": 2021.282
+   },
+   {
+    "d_gen": 39.9,
+    "d_xsr": 42.7,
+    "date": "2021-04-18",
+    "eta_gen": 197.0,
+    "eta_xsr": 195.6,
+    "sd_gen": 1.8,
+    "sd_xsr": 0.2,
+    "w_gen": 12.0,
+    "w_xsr": 8.1,
+    "year": 2021,
+    "year_frac": 2021.296
+   }
+  ],
+  "mass_shares": [
+   {
+    "color": "terracotta",
+    "label": "Distance D (16.8 \u00b1 0.75 Mpc)",
+    "pct": 43.53
+   },
+   {
+    "color": "amber",
+    "label": "GRMHD calibration \u03b1 (11.0 \u00b1 0.4)",
+    "pct": 28.88
+   },
+   {
+    "color": "teal",
+    "label": "Shadow diameter \u03b8_d (42.2 \u00b1 1.5 \u03bcas)",
+    "pct": 27.59
+   }
+  ],
+  "ringfit_bug": [
+   {
+    "bg_buggy": 11.84,
+    "bg_fixed": 1.71,
+    "epoch": "2017_Apr11",
+    "w_buggy": 11.14,
+    "w_fixed": 12.82
+   },
+   {
+    "bg_buggy": 6.06,
+    "bg_fixed": 1.76,
+    "epoch": "2018_Apr21",
+    "w_buggy": 6.76,
+    "w_fixed": 7.32
+   },
+   {
+    "bg_buggy": 10.58,
+    "bg_fixed": 3.1,
+    "epoch": "2021_Apr18",
+    "w_buggy": 7.98,
+    "w_fixed": 9.01
+   }
+  ],
+  "tuned_ci_2021": [
+   {
+    "chi2": 30.1,
+    "model": "Crescent (tuned)",
+    "ring": true
+   },
+   {
+    "chi2": 124.0,
+    "model": "Double source (tuned)",
+    "ring": false
+   },
+   {
+    "chi2": 125.0,
+    "model": "Symmetric ring (tuned)",
+    "ring": true
+   },
+   {
+    "chi2": 186.0,
+    "model": "Uniform disk (tuned)",
+    "ring": false
+   },
+   {
+    "chi2": 205.0,
+    "model": "Elongated Gaussian (tuned)",
+    "ring": false
+   },
+   {
+    "chi2": 284.0,
+    "model": "Circular Gaussian (tuned)",
+    "ring": false
+   }
+  ],
+  "uv_2017": [
+   [
+    0.0016,
+    0.59999,
+    0.00547,
+    56
+   ],
+   [
+    1.3519,
+    0.32818,
+    0.06771,
+    29
+   ],
+   [
+    2.2645,
+    0.0916,
+    0.00817,
+    4
+   ],
+   [
+    2.6603,
+    0.11615,
+    0.03569,
+    10
+   ],
+   [
+    3.4364,
+    0.03976,
+    0.02021,
+    13
+   ],
+   [
+    3.7886,
+    0.06748,
+    0.02392,
+    22
+   ],
+   [
+    4.1418,
+    0.06808,
+    0.01317,
+    55
+   ],
+   [
+    4.9544,
+    0.11311,
+    0.00583,
+    7
+   ],
+   [
+    5.3824,
+    0.11736,
+    0.00665,
+    60
+   ],
+   [
+    5.7292,
+    0.13483,
+    0.01323,
+    12
+   ],
+   [
+    6.3124,
+    0.12424,
+    0.02242,
+    59
+   ],
+   [
+    6.8531,
+    0.07995,
+    0.02741,
+    56
+   ],
+   [
+    7.1564,
+    0.06106,
+    0.00495,
+    24
+   ]
+  ],
+  "uv_2018": [
+   [
+    0.0017,
+    0.59999,
+    0.00141,
+    72
+   ],
+   [
+    1.4299,
+    0.30388,
+    0.05194,
+    19
+   ],
+   [
+    2.8613,
+    0.13692,
+    0.04941,
+    19
+   ],
+   [
+    3.3523,
+    0.13343,
+    0.06108,
+    45
+   ],
+   [
+    3.8809,
+    0.05407,
+    0.03366,
+    54
+   ],
+   [
+    4.1289,
+    0.0708,
+    0.01078,
+    36
+   ],
+   [
+    4.9361,
+    0.16127,
+    0.03681,
+    13
+   ],
+   [
+    5.3545,
+    0.20414,
+    0.03244,
+    94
+   ],
+   [
+    5.7923,
+    0.11999,
+    0.03743,
+    10
+   ],
+   [
+    6.3255,
+    0.12599,
+    0.01432,
+    77
+   ],
+   [
+    6.584,
+    0.11821,
+    0.01129,
+    40
+   ],
+   [
+    7.2006,
+    0.08184,
+    0.03018,
+    112
+   ]
+  ],
+  "uv_2021": [
+   [
+    0.0017,
+    0.60146,
+    0.22887,
+    198
+   ],
+   [
+    0.6883,
+    0.77314,
+    0.12443,
+    58
+   ],
+   [
+    1.9844,
+    0.3918,
+    0.02594,
+    3
+   ],
+   [
+    2.2857,
+    0.39503,
+    0.07419,
+    58
+   ],
+   [
+    2.8032,
+    0.25161,
+    0.06174,
+    143
+   ],
+   [
+    3.3206,
+    0.15557,
+    0.04395,
+    177
+   ],
+   [
+    3.8108,
+    0.12227,
+    0.06118,
+    99
+   ],
+   [
+    4.3526,
+    0.12943,
+    0.04561,
+    23
+   ],
+   [
+    4.8394,
+    0.20521,
+    0.02261,
+    52
+   ],
+   [
+    5.3463,
+    0.2193,
+    0.02125,
+    234
+   ],
+   [
+    5.7616,
+    0.20677,
+    0.0428,
+    67
+   ],
+   [
+    6.3351,
+    0.18985,
+    0.03171,
+    159
+   ],
+   [
+    6.7749,
+    0.15705,
+    0.0144,
+    123
+   ],
+   [
+    7.1663,
+    0.12654,
+    0.01779,
+    241
+   ],
+   [
+    8.1908,
+    0.03843,
+    0.00458,
+    24
+   ]
+  ]
+ },
+ "slug": "nature-659-m87-shadow",
+ "source_data_repo": "https://github.com/samlaihei/GenDIReCT/releases/tag/v1.1.0-paperM87",
+ "volume": "Vol. 659, Issue 8140, pp. 317\u2013323"
+}

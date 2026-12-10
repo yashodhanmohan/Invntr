@@ -346,6 +346,7 @@ def svg_fig4_tiers(tiers, receipts):
 # ------------------------------------------------------------------ pages
 
 def papers_index_page(page_fn):
+    d3 = load_paper("nature-659-m87")
     d2 = load_paper("nature-660-rotor")
     d1 = load_paper("nature-659-h2")
     body = f"""
@@ -356,6 +357,26 @@ def papers_index_page(page_fn):
 </div></section>
 
 <section class="band"><div class="wrap paper-stack">
+  <article class="paper-card">
+    <div class="paper-card-meta">
+      <span class="paper-badge">ISSUE 03 · NATURE 659 (8140)</span>
+      <span class="paper-date">Published {E(d3['published'])} · Checked {E(d3['audited'])}</span>
+    </div>
+    <h2><a href="{E(d3['slug'])}.html">{E(d3['essay_title'])}</a></h2>
+    <p class="paper-card-sub">{E(d3['essay_subtitle'])}</p>
+    <p class="paper-card-cite">Paper: <em>{E(d3['paper_title'])}</em> — {E(d3['authors'])} (DOI: <code>{E(d3['doi'])}</code>)</p>
+    <dl class="paper-card-stats">
+      <div><dt>Gain immunity</dt><dd><strong>≤ 4.4 × 10⁻¹⁶</strong> drift under 5× gain &amp; 2π phase noise</dd></div>
+      <div><dt>Mass error budget</dt><dd><strong>72.4%</strong> owned by distance <em>D</em> &amp; GRMHD <em>α</em></dd></div>
+      <div><dt>Code &amp; equation catches</dt><dd><strong>Line 234</strong> axis-swap bug + 2 HTML equation typos</dd></div>
+      <div><dt>Cross-model replay</dt><dd><strong>39 / 39</strong> steps (1,082/1,082 exact)</dd></div>
+    </dl>
+    <div class="paper-card-actions">
+      <a class="btn" href="{E(d3['slug'])}.html">Read the essay</a>
+      <a class="paper-ghost-link" href="{E(d3['replay']['recipe_file'])}" download>Download 39-step recipe (.json)</a>
+    </div>
+  </article>
+
   <article class="paper-card">
     <div class="paper-card-meta">
       <span class="paper-badge">ISSUE 02 · NATURE 660 (8144)</span>
@@ -1030,3 +1051,502 @@ invntr recipe run {E(d['replay']['recipe_file'])}</code></pre><button type="butt
 """
     return page_fn(f"papers/{d['slug']}.html", f"{d['essay_title']} — Papers — Invntr", body,
                    d["essay_subtitle"])
+
+
+# ------------------------------------------------------------------ Paper #3 SVGs & Essay (Nature 659, M87* Shadow)
+
+def svg_m87_closure_triangle():
+    """Teaching diagram: why co-polar closure invariants cancel station gain/phase errors + M87* crescent scale."""
+    return """<figure class="paper-fig">
+  <div class="paper-fig-stage">
+    <svg viewBox="0 0 780 286" width="780" height="286" role="img" aria-labelledby="m87-t m87-d" class="paper-svg">
+      <title id="m87-t">Closure invariants cancel telescope gains across an Earth-sized EHT triangle</title>
+      <desc id="m87-d">Left panel shows three EHT dishes (ALMA, IRAM PV, JCMT) corrupted by atmospheric gain and phase terms g0, ga, gb whose closed-triangle product cancels every station factor. Right panel shows the 42.2 microarcsecond south-brightened M87* crescent compared against the 30.06 microarcsecond nominal 230 GHz Rayleigh analogy and the 22.6 microarcsecond gas-dynamics ring.</desc>
+
+      <!-- Left Panel: Earth-sized Closure Triangle -->
+      <g transform="translate(14,14)">
+        <rect x="0" y="0" width="388" height="258" fill="var(--p-card, #EFE7E0)" stroke="var(--line-strong, rgba(45,24,39,0.35))" stroke-width="1"/>
+        <text x="16" y="25" class="svg-kicker">OBSERVABLE · GAIN-FREE INTERFEROMETRY</text>
+        <text x="16" y="46" class="svg-title">Canceling the Atmosphere Around a Loop</text>
+        <text x="16" y="64" class="svg-sub">Each dish multiplies visibilities by unknown gain gᵢ</text>
+
+        <!-- Earth arc silhouette -->
+        <circle cx="194" cy="176" r="80" fill="#2F6E72" opacity="0.09" stroke="#2F6E72" stroke-opacity="0.32" stroke-dasharray="3 3"/>
+
+        <!-- Triangle baselines -->
+        <line x1="106" y1="130" x2="288" y2="118" stroke="var(--act, #7C2D32)" stroke-width="2.2"/>
+        <line x1="288" y1="118" x2="210" y2="210" stroke="var(--act, #7C2D32)" stroke-width="2.2"/>
+        <line x1="210" y1="210" x2="106" y2="130" stroke="var(--act, #7C2D32)" stroke-width="2.2"/>
+
+        <!-- Dish nodes -->
+        <circle cx="106" cy="130" r="9" fill="#2F6E72" stroke="#FAF6F2" stroke-width="1.8"/>
+        <text x="92" y="126" text-anchor="end" class="svg-ann-bold">JCMT</text>
+        <text x="92" y="139" text-anchor="end" class="svg-ann">Hawaii (gₐ)</text>
+
+        <circle cx="288" cy="118" r="9" fill="#2F6E72" stroke="#FAF6F2" stroke-width="1.8"/>
+        <text x="302" y="114" class="svg-ann-bold">PV</text>
+        <text x="302" y="127" class="svg-ann">Spain (g_b)</text>
+
+        <circle cx="210" cy="210" r="9" fill="var(--act, #7C2D32)" stroke="#FAF6F2" stroke-width="1.8"/>
+        <text x="225" y="213" class="svg-ann-bold">ALMA</text>
+        <text x="225" y="226" class="svg-ann">Chile (g₀)</text>
+
+        <!-- Baseline label -->
+        <rect x="148" y="96" width="102" height="19" rx="2" fill="#FAF6F2" stroke="var(--line-strong, rgba(45,24,39,0.3))"/>
+        <text x="199" y="109" text-anchor="middle" font-family="var(--mono, monospace)" font-size="9.5" fill="var(--ink, #10121E)">10,908 km</text>
+
+        <!-- Formula pill -->
+        <rect x="16" y="228" width="356" height="22" rx="2" fill="#10121E" opacity="0.06"/>
+        <text x="194" y="243" text-anchor="middle" font-family="var(--mono, monospace)" font-size="9.5" fill="var(--ink, #10121E)">A′₀ₐb = V′₀ₐ (V′*ₐb)⁻¹ V′b₀  →  gₐ, g_b cancel exactly</text>
+      </g>
+
+      <!-- Right Panel: M87* Ring Scale vs Resolution -->
+      <g transform="translate(414,14)">
+        <rect x="0" y="0" width="352" height="258" fill="var(--p-card, #EFE7E0)" stroke="var(--line-strong, rgba(45,24,39,0.35))" stroke-width="1"/>
+        <text x="16" y="25" class="svg-kicker svg-accent">SCALE · ANGULAR DIAMETER ON THE SKY</text>
+        <text x="16" y="46" class="svg-title">What the Array Can Resolve</text>
+        <text x="16" y="64" class="svg-sub">230 GHz Rayleigh analogy vs shadow priors</text>
+
+        <!-- Dark sky inset -->
+        <rect x="20" y="80" width="146" height="146" rx="4" fill="#10121E"/>
+        <!-- M87* south-brightened crescent (42.2 uas -> r = 46px) -->
+        <circle cx="93" cy="153" r="44" fill="none" stroke="#C99342" stroke-width="12" opacity="0.34"/>
+        <path d="M56 177 A44 44 0 0 0 130 177" fill="none" stroke="#E8A24A" stroke-width="13" stroke-linecap="round" opacity="0.92"/>
+        <path d="M64 185 A44 44 0 0 0 122 185" fill="none" stroke="#FAF0D8" stroke-width="6.5" stroke-linecap="round" opacity="0.95"/>
+        <!-- Gas dynamics ring (22.6 uas -> r = 23.5px) -->
+        <circle cx="93" cy="153" r="23.5" fill="none" stroke="#7CC8CC" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <!-- Central shadow -->
+        <circle cx="93" cy="153" r="18" fill="#06070C"/>
+        <text x="93" y="218" text-anchor="middle" font-family="var(--mono, monospace)" font-size="9" fill="#EAE0D8">42.2 μas crescent</text>
+
+        <!-- Scale bars on right -->
+        <g transform="translate(180,88)">
+          <text x="0" y="10" class="svg-bar-lbl">Stellar-dyn. prior</text>
+          <rect x="0" y="16" width="106" height="11" fill="#2F6E72" opacity="0.82"/>
+          <text x="112" y="25" class="svg-ann-bold">42.8 μas</text>
+
+          <text x="0" y="48" class="svg-bar-lbl">GenDIReCT shadow</text>
+          <rect x="0" y="54" width="104" height="11" fill="var(--act, #7C2D32)"/>
+          <text x="110" y="63" class="svg-ann-bold">42.2 μas</text>
+
+          <text x="0" y="86" class="svg-bar-lbl">1.22 λ/B (230 GHz)</text>
+          <rect x="0" y="92" width="75" height="11" fill="#C99342"/>
+          <text x="81" y="101" class="svg-ann">30.1 μas</text>
+
+          <text x="0" y="124" class="svg-bar-lbl">Gas-dyn. ring</text>
+          <rect x="0" y="130" width="56" height="11" fill="#7C8594" opacity="0.72"/>
+          <text x="62" y="139" class="svg-ann">22.6 μas</text>
+        </g>
+
+        <text x="16" y="246" class="svg-note">42.2 μas is 1.40× Rayleigh; gas ring (0.75×) is unresolved.</text>
+      </g>
+    </svg>
+  </div>
+  <figcaption><strong>Throwing away station calibration without losing the shadow.</strong> Every EHT station’s atmosphere scrambles visibility amplitudes and phases independently. Forming co-polar closure invariants around closed triangles eliminates station gains identically (leaving only <em>L</em>₂-normalized geometric shape), while the 10,908 km PV–JCMT baseline provides 1.40× resolution margin on a 42.2 μas ring versus a 30.1 μas filled-aperture analogy.</figcaption>
+</figure>"""
+
+
+def svg_m87_uv_visibilities(uv17, uv18, uv21, receipts):
+    """Exact-data plot: binned real EHT Stokes-I radial visibility amplitude |V(rho)| for 2017, 2018, 2021."""
+    w, h = 780, 344
+    pad_l, pad_r, pad_t, pad_b = 64, 24, 34, 52
+    pw, ph = w - pad_l - pad_r, h - pad_t - pad_b
+    xmin, xmax = 0.0, 8.6
+    ymin, ymax = 0.0, 0.84
+
+    def sx(x): return pad_l + (x - xmin) / (xmax - xmin) * pw
+    def sy(y): return pad_t + ph - (y - ymin) / (ymax - ymin) * ph
+
+    def poly_and_dots(pts, stroke, dash="", r=3.2):
+        d = " ".join(f"{'M' if i == 0 else 'L'}{sx(p[0]):.1f},{sy(p[1]):.1f}" for i, p in enumerate(pts))
+        dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+        path = f'<path d="{d}" fill="none" stroke="{stroke}" stroke-width="2.1"{dash_attr}/>'
+        dots = "".join(f'<circle cx="{sx(p[0]):.1f}" cy="{sy(p[1]):.1f}" r="{r}" fill="{stroke}" stroke="#FAF6F2" stroke-width="0.9"/>' for p in pts)
+        return path + dots
+
+    grid = []
+    for gv in (0.0, 0.2, 0.4, 0.6, 0.8):
+        yy = sy(gv)
+        grid.append(f'<line x1="{pad_l}" y1="{yy:.1f}" x2="{w-pad_r}" y2="{yy:.1f}" stroke="var(--line, rgba(45,24,39,0.16))"/>'
+                    f'<text x="{pad_l-9}" y="{yy+4:.1f}" text-anchor="end" class="svg-axis">{gv:.1f}</text>')
+    for gx in (0, 2, 4, 6, 8):
+        xx = sx(gx)
+        grid.append(f'<line x1="{xx:.1f}" y1="{pad_t}" x2="{xx:.1f}" y2="{pad_t+ph}" stroke="var(--line, rgba(45,24,39,0.12))"/>'
+                    f'<text x="{xx:.1f}" y="{pad_t+ph+18}" text-anchor="middle" class="svg-axis">{gx}</text>')
+
+    # Shaded regions for 1st Bessel dip and 2nd lobe rebound
+    dip_x1, dip_x2 = sx(3.4), sx(4.2)
+    lobe_x1, lobe_x2 = sx(5.1), sx(5.9)
+    p21_end = uv21[-1]
+
+    return f"""<figure class="paper-fig">
+  <div class="paper-fig-head">
+    <span>RAW EHT STOKES-I UVFITS · BINNED VISIBILITY AMPLITUDE |V(ρ)| (2017 / 2018 / 2021)</span>
+    <span>{chip('r0095', receipts)} {chip('r0096', receipts)} {chip('r0097', receipts)}</span>
+  </div>
+  <div class="paper-fig-stage">
+    <svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-labelledby="uv-t uv-d" class="paper-svg">
+      <title id="uv-t">Binned EHT Stokes-I visibility amplitude versus baseline length in gigalambda</title>
+      <desc id="uv-d">All three EHT epochs (2017, 2018, 2021) drop from about 0.6 Jy to a first dip near 3.4 to 4.2 gigalambda, rebound into a second lobe at 5.3 to 5.7 gigalambda that a Gaussian cannot produce, and in 2021 fall to 0.0384 Jy at 8.19 gigalambda heading toward the second Bessel null.</desc>
+      {''.join(grid)}
+
+      <rect x="{dip_x1:.1f}" y="{pad_t}" width="{dip_x2-dip_x1:.1f}" height="{ph}" fill="#7C2D32" opacity="0.09"/>
+      <rect x="{lobe_x1:.1f}" y="{pad_t}" width="{lobe_x2-lobe_x1:.1f}" height="{ph}" fill="#2F6E72" opacity="0.09"/>
+
+      {poly_and_dots(uv17, "#8C7A6B", "4 3", 2.9)}
+      {poly_and_dots(uv18, "#2F6E72", "", 3.2)}
+      {poly_and_dots(uv21, "#7C2D32", "", 3.5)}
+
+      <!-- Callouts -->
+      <text x="{(dip_x1+dip_x2)/2:.1f}" y="{pad_t+46}" text-anchor="middle" class="svg-ann-bold" fill="#7C2D32">1st dip</text>
+      <text x="{(dip_x1+dip_x2)/2:.1f}" y="{pad_t+59}" text-anchor="middle" class="svg-ann">3.4–4.2 Gλ</text>
+
+      <text x="{(lobe_x1+lobe_x2)/2:.1f}" y="{pad_t+82}" text-anchor="middle" class="svg-ann-bold" fill="#2F6E72">2nd lobe rebound</text>
+      <text x="{(lobe_x1+lobe_x2)/2:.1f}" y="{pad_t+95}" text-anchor="middle" class="svg-ann">0.12–0.22 Jy</text>
+
+      <!-- 2021 8.19 Glam callout -->
+      <circle cx="{sx(p21_end[0]):.1f}" cy="{sy(p21_end[1]):.1f}" r="6.5" fill="none" stroke="#7C2D32" stroke-width="1.6"/>
+      <line x1="{sx(p21_end[0])-6:.1f}" y1="{sy(p21_end[1])-6:.1f}" x2="{sx(6.65):.1f}" y2="{sy(0.38):.1f}" stroke="#7C2D32" stroke-width="1.1" stroke-dasharray="2 2"/>
+      <text x="{sx(6.55):.1f}" y="{sy(0.45):.1f}" text-anchor="middle" class="svg-ann-bold" fill="#7C2D32">2021 long baselines</text>
+      <text x="{sx(6.55):.1f}" y="{sy(0.40):.1f}" text-anchor="middle" class="svg-ann">0.0384 Jy at 8.19 Gλ</text>
+
+      <!-- Legend -->
+      <g transform="translate({w-pad_r-218},{pad_t+8})">
+        <rect x="0" y="0" width="210" height="58" fill="var(--p-card, #EFE7E0)" stroke="var(--line-strong, rgba(45,24,39,0.3))"/>
+        <line x1="10" y1="15" x2="32" y2="15" stroke="#7C2D32" stroke-width="2.2"/>
+        <text x="38" y="19" class="svg-ann-bold">2021 (1,659 vis · NOEMA+KP)</text>
+        <line x1="10" y1="32" x2="32" y2="32" stroke="#2F6E72" stroke-width="2.2"/>
+        <text x="38" y="36" class="svg-ann">2018 (592 vis)</text>
+        <line x1="10" y1="49" x2="32" y2="49" stroke="#8C7A6B" stroke-width="2.2" stroke-dasharray="4 3"/>
+        <text x="38" y="53" class="svg-ann">2017 (408 vis)</text>
+      </g>
+
+      <text x="{pad_l + pw/2:.1f}" y="{h-12}" text-anchor="middle" class="svg-axis-lbl">Projected baseline length ρ = √(u² + v²)  (Gλ)</text>
+      <text x="18" y="{pad_t + ph/2:.1f}" text-anchor="middle" transform="rotate(-90 18 {pad_t + ph/2:.1f})" class="svg-axis-lbl">Visibility amplitude |V| (Jy)</text>
+    </svg>
+  </div>
+  <figcaption><strong>A ring leaves its Bessel-<em>J</em>₀ fingerprint before any image is reconstructed.</strong> Even in raw binned amplitudes, 2017 and 2018 drop sharply to ~0.06 Jy around 3.8–4.2 Gλ before rebounding to 0.12–0.20 Jy at 5.3–5.7 Gλ (a Gaussian fits 3–4× worse in residual sum of squares). In 2021, the azimuthally averaged first dip is shallower (~0.11 Jy, direction-dependent), while the new NOEMA and Kitt Peak baselines fall to 0.0384 Jy at 8.19 Gλ heading toward the second null.</figcaption>
+</figure>"""
+
+
+def svg_m87_mass_and_ci(mass_shares, tuned_ci, receipts):
+    """Two-panel exact chart: M87* mass variance shares (r0078) + Claude's tuned 2021 CI morphology chi2."""
+    w, h = 780, 294
+
+    # Left panel: Mass variance budget (x: 14..380)
+    bar_x = 30
+    bar_w = 326
+    mass_bars = []
+    colors = {"terracotta": "#7C2D32", "amber": "#C99342", "teal": "#2F6E72"}
+    for i, item in enumerate(mass_shares):
+        yy = 96 + i * 52
+        bw = item["pct"] / 100.0 * bar_w
+        col = colors[item["color"]]
+        mass_bars.append(
+            f'<text x="{bar_x}" y="{yy-7}" class="svg-bar-lbl">{E(item["label"])}</text>'
+            f'<rect x="{bar_x}" y="{yy}" width="{bar_w}" height="18" fill="var(--ink, #10121E)" opacity="0.07"/>'
+            f'<rect x="{bar_x}" y="{yy}" width="{bw:.1f}" height="18" fill="{col}"/>'
+            f'<text x="{bar_x + bw + 8:.1f}" y="{yy+13}" class="svg-ann-bold">{item["pct"]:.1f}%</text>'
+        )
+
+    # Right panel: Tuned 2021 CI chi2 (x: 406..766)
+    ci_bars = []
+    ci_x = 148
+    ci_max_w = 160
+    max_chi = 300.0
+    for i, item in enumerate(tuned_ci):
+        yy = 82 + i * 26
+        bw = min(item["chi2"] / max_chi, 1.0) * ci_max_w
+        is_best = i == 0
+        col = "#7C2D32" if is_best else ("#2F6E72" if item["ring"] else "#8B827B")
+        cls = "svg-ann-bold" if is_best else "svg-ann"
+        ci_bars.append(
+            f'<text x="{ci_x-8}" y="{yy+12}" text-anchor="end" class="{cls}">{E(item["model"])}</text>'
+            f'<rect x="{ci_x}" y="{yy}" width="{bw:.1f}" height="15" fill="{col}" opacity="{"1.0" if is_best else "0.78"}"/>'
+            f'<text x="{ci_x + bw + 6:.1f}" y="{yy+12}" class="{cls}">{item["chi2"]:.1f}</text>'
+        )
+
+    return f"""<figure class="paper-fig">
+  <div class="paper-fig-head">
+    <span>MASS VARIANCE BUDGET (<code>r0078</code>) &amp; TUNED 2021 CLOSURE-INVARIANT χ²_CI (CLAUDE FABLE 5.2 AUDIT)</span>
+    <span>{chip('r0078', receipts)} {chip('r0098', receipts)} {chip('r0099', receipts)}</span>
+  </div>
+  <div class="paper-fig-stage">
+    <svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-labelledby="mc-t mc-d" class="paper-svg">
+      <title id="mc-t">M87* black hole mass variance shares and tuned closure-invariant model comparison</title>
+      <desc id="mc-d">Left panel shows M87* mass variance shares: distance 43.5%, GRMHD alpha 28.9%, and ring diameter 27.6%. Right panel shows multi-start Nelder-Mead tuned 2021 closure-invariant reduced chi-squared: crescent 30.1 versus tuned double source 124, symmetric ring 125, uniform disk 186, elongated Gaussian 205, and circular Gaussian 284.</desc>
+
+      <!-- Left Panel -->
+      <g transform="translate(14,14)">
+        <rect x="0" y="0" width="374" height="266" fill="var(--p-card, #EFE7E0)" stroke="var(--line-strong, rgba(45,24,39,0.35))" stroke-width="1"/>
+        <text x="16" y="25" class="svg-kicker">ERROR BUDGET · M = 6.53 ± 0.44 × 10⁹ M☉</text>
+        <text x="16" y="46" class="svg-title">What Limits the Mass?</text>
+        <text x="16" y="64" class="svg-sub">Share of total variance (GUM &amp; 10⁶ MC draws)</text>
+        {''.join(mass_bars)}
+        <text x="16" y="250" class="svg-note">A zero-error shadow ring still leaves 85% of the mass error bar.</text>
+      </g>
+
+      <!-- Right Panel -->
+      <g transform="translate(400,14)">
+        <rect x="0" y="0" width="366" height="266" fill="var(--p-card, #EFE7E0)" stroke="var(--line-strong, rgba(45,24,39,0.35))" stroke-width="1"/>
+        <text x="16" y="25" class="svg-kicker svg-accent">ADVERSARIAL FIT · 2021 REAL EHT DATA</text>
+        <text x="16" y="46" class="svg-title">Every Rival Tuned (Lower χ² Better)</text>
+        <text x="16" y="64" class="svg-sub">Multi-start Nelder–Mead on closure invariants</text>
+        {''.join(ci_bars)}
+        <text x="16" y="252" class="svg-note">Fair margin (2017–21): 2.3×–10×; asymmetry wins.</text>
+      </g>
+    </svg>
+  </div>
+  <figcaption><strong>Two quantitative guardrails.</strong> Left: distance (<em>D</em> = 16.8 ± 0.75 Mpc) and GRMHD calibration (<em>α</em> = 11.0 ± 0.4) already control 72.4% of M87*’s mass variance — shadow precision is no longer the bottleneck. Right: after our second model optimized every rival morphology freely against the real 2021 EHT closure invariants (fixing an earlier untuned comparison), a 41.9 μas crescent (χ² = 30.1) still beats every non-ring family by 4.1×–9.4× (2.3×–10× across all three epochs), while a symmetric ring scores no better than a double source.</figcaption>
+</figure>"""
+
+
+def svg_m87_epochs_and_bug(epochs, ringfit_bug, receipts):
+    """Two-panel exact chart: 8-epoch GenDIReCT vs xsringauss diameters + ringFitting.py line-234 width bias."""
+    w, h = 780, 316
+
+    # Left panel: 8 epochs diameters (panel 0..456)
+    pl, pr, pt, pb = 54, 18, 76, 56
+    pw = 456 - pl - pr
+    ph = 288 - pt - pb
+    ymin, ymax = 37.5, 48.5
+
+    def sx_ep(i): return pl + (i + 0.5) / len(epochs) * pw
+    def sy_ep(v): return pt + ph - (v - ymin) / (ymax - ymin) * ph
+
+    ep_grid = []
+    for gv in (38, 40, 42, 44, 46, 48):
+        yy = sy_ep(gv)
+        ep_grid.append(f'<line x1="{pl}" y1="{yy:.1f}" x2="{456-pr}" y2="{yy:.1f}" stroke="var(--line, rgba(45,24,39,0.14))"/>'
+                       f'<text x="{pl-8}" y="{yy+4:.1f}" text-anchor="end" class="svg-axis">{gv}</text>')
+
+    mean_y = sy_ep(42.2)
+    ep_pts = []
+    for i, ep in enumerate(epochs):
+        cx = sx_ep(i)
+        # GenDIReCT with error bar (slightly left)
+        gx = cx - 6
+        gy = sy_ep(ep["d_gen"])
+        gy1 = sy_ep(min(ymax, ep["d_gen"] + ep["sd_gen"]))
+        gy2 = sy_ep(max(ymin, ep["d_gen"] - ep["sd_gen"]))
+        ep_pts.append(f'<line x1="{gx:.1f}" y1="{gy1:.1f}" x2="{gx:.1f}" y2="{gy2:.1f}" stroke="#7C2D32" stroke-width="1.6"/>'
+                      f'<circle cx="{gx:.1f}" cy="{gy:.1f}" r="4.0" fill="#7C2D32" stroke="#FAF6F2" stroke-width="1"/>')
+        # xsringauss with tiny posterior bar (slightly right)
+        xx = cx + 6
+        xy = sy_ep(ep["d_xsr"])
+        xy1 = sy_ep(ep["d_xsr"] + ep["sd_xsr"])
+        xy2 = sy_ep(ep["d_xsr"] - ep["sd_xsr"])
+        ep_pts.append(f'<line x1="{xx:.1f}" y1="{xy1:.1f}" x2="{xx:.1f}" y2="{xy2:.1f}" stroke="#2F6E72" stroke-width="1.8"/>'
+                      f'<rect x="{xx-3.2:.1f}" y="{xy-3.2:.1f}" width="6.4" height="6.4" fill="#2F6E72" stroke="#FAF6F2" stroke-width="0.9"/>')
+        short_d = ep["date"][2:4] + "/" + ep["date"][8:10]
+        ep_pts.append(f'<text x="{cx:.1f}" y="{pt+ph+17}" text-anchor="middle" class="svg-axis">{short_d}</text>')
+
+    # Right panel: ringFitting.py line 234 width bias on 225-uas median images (panel 480..766)
+    bug_bars = []
+    bx = 78
+    bmax = 166
+    wmax = 15.0
+    for i, row in enumerate(ringfit_bug):
+        yy = 94 + i * 54
+        wb = row["w_buggy"] / wmax * bmax
+        wf = row["w_fixed"] / wmax * bmax
+        pct = (row["w_buggy"] - row["w_fixed"]) / row["w_fixed"] * 100.0
+        lbl = row["epoch"].replace("_", " ")
+        bug_bars.append(
+            f'<text x="{bx-8}" y="{yy+14}" text-anchor="end" class="svg-bar-lbl">{lbl}</text>'
+            f'<rect x="{bx}" y="{yy}" width="{wf:.1f}" height="13" fill="#2F6E72" opacity="0.82"/>'
+            f'<text x="{bx+wf+5:.1f}" y="{yy+10}" class="svg-ann">{row["w_fixed"]:.1f} μas</text>'
+            f'<rect x="{bx}" y="{yy+16}" width="{wb:.1f}" height="13" fill="#7C2D32"/>'
+            f'<text x="{bx+wb+5:.1f}" y="{yy+26}" class="svg-ann-bold" fill="#7C2D32">{row["w_buggy"]:.1f} ({pct:.1f}%)</text>'
+        )
+
+    return f"""<figure class="paper-fig">
+  <div class="paper-fig-head">
+    <span>ALL 8 EHT EPOCHS (TABLE 1 VS EXT. TABLE 1) &amp; <code>ringFitting.py</code> LINE-234 WIDTH AUDIT</span>
+    <span>{chip('r0100', receipts)} {chip('r0102', receipts)} {chip('r0107', receipts)}</span>
+  </div>
+  <div class="paper-fig-stage">
+    <svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-labelledby="ep-t ep-d" class="paper-svg">
+      <title id="ep-t">Eight-epoch diameter comparison and ringFitting.py line-234 width bias</title>
+      <desc id="ep-d">Left panel compares GenDIReCT and xsringauss ring diameters across all 8 observing nights from 2017 to 2021, showing zero mean offset but individual night gaps up to 3.5 microarcseconds and xsringauss posterior widths 9 times narrower than epoch scatter. Right panel compares ring width before and after fixing the axis-0 background slice in ringFitting.py line 234 on the shipped 225 microarcsecond median images.</desc>
+
+      <!-- Left Panel -->
+      <g transform="translate(14,14)">
+        <rect x="0" y="0" width="456" height="288" fill="var(--p-card, #EFE7E0)" stroke="var(--line-strong, rgba(45,24,39,0.35))" stroke-width="1"/>
+        <text x="16" y="25" class="svg-kicker">MULTI-EPOCH · 8 NIGHTS (2017–2021)</text>
+        <text x="16" y="46" class="svg-title">Same Mean (42.2 μas), Different Error Bars</text>
+        <text x="16" y="63" class="svg-sub">● GenDIReCT (± epoch σ)   ■ xsringauss (±0.1–0.2 posterior)</text>
+
+        {''.join(ep_grid)}
+        <line x1="{pl}" y1="{mean_y:.1f}" x2="{456-pr}" y2="{mean_y:.1f}" stroke="#C99342" stroke-width="1.3" stroke-dasharray="4 3"/>
+        {''.join(ep_pts)}
+        <text x="14" y="{pt+ph/2:.1f}" text-anchor="middle" transform="rotate(-90 14 {pt+ph/2:.1f})" class="svg-axis-lbl">Diameter (μas)</text>
+        <text x="{pl+pw/2:.1f}" y="276" text-anchor="middle" class="svg-axis-lbl">Observing night (YY/Apr-DD)</text>
+      </g>
+
+      <!-- Right Panel -->
+      <g transform="translate(482,14)">
+        <rect x="0" y="0" width="284" height="288" fill="var(--p-card, #EFE7E0)" stroke="var(--line-strong, rgba(45,24,39,0.35))" stroke-width="1"/>
+        <text x="16" y="25" class="svg-kicker svg-accent">CODE AUDIT · LINE 234 BUG</text>
+        <text x="16" y="46" class="svg-title">225-μas Median Widths</text>
+        <text x="16" y="63" class="svg-sub">Teal: Eq. (6) radius · Red: axis-0 bug</text>
+        {''.join(bug_bars)}
+        <text x="16" y="264" class="svg-note">Real bug on shipped 225-μas examples;</text>
+        <text x="16" y="279" class="svg-note">diameter and mass are unaffected.</text>
+      </g>
+    </svg>
+  </div>
+  <figcaption><strong>Left:</strong> Across all eight observing nights, GenDIReCT and <code>xsringauss</code> agree on the mean diameter to within 0.01 μas (paired <em>p</em> = 0.988), yet individual nights differ by up to 3.5 μas in both directions (2017-04-10: +2.8 μas; 2021-04-13: −3.5 μas), and <code>xsringauss</code>’s ±0.1–0.2 μas posterior widths are 9× narrower than actual night-to-night scatter (χ² = 576.5 / 7 dof). <strong>Right:</strong> Fixing the axis-0 slice bug at <code>ringFitting.py</code> line 234 increases measured FWHM widths by 8–13% on the repository’s 225-μas median images.</figcaption>
+</figure>"""
+
+
+def paper3_essay_page(page_fn):
+    d = load_paper("nature-659-m87")
+    R = d["receipts"]
+    c = lambda rid: chip(rid, R)
+    receipts_json = json.dumps(R, separators=(",", ":"), sort_keys=True).replace("</", "<\\/")
+
+    body = f"""
+<article class="essay">
+  <header class="essay-hero"><div class="wrap essay-head-wrap">
+    <p class="essay-kicker">
+      <a href="index.html">Papers</a>
+      <span aria-hidden="true">/</span>
+      <span>{E(d['journal'])} {E(d['volume'])} · Astrophysics · {E(d['published'])}</span>
+    </p>
+    <h1>{E(d['essay_title'])}</h1>
+    <p class="essay-dek">{E(d['essay_subtitle'])}</p>
+
+    <div class="essay-byline">
+      <div><span>Paper</span> <div><a href="{E(d['paper_url'])}">{E(d['paper_title'])}</a> <span class="muted">({E(d['doi'])})</span></div></div>
+      <div><span>Authors</span> <div>{E(d['authors'])}</div></div>
+      <div><span>Source data</span> <div><a href="{E(d['source_data_repo'])}">GenDIReCT v1.1.0-paperM87 + EHT 2017/18/21 UVFITS</a> · Fingerprinted {c('r0076')}</div></div>
+      <div><span>Cross-model check</span> <div>{d['replay']['instruments_count']} compiled Rust instruments · {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} steps ({d['replay']['readings_agreed']:,}/{d['replay']['readings_agreed']:,} readings exact) · Audited independently by Gemini 4 Neon &amp; Claude Fable 5.2</div></div>
+    </div>
+  </div></header>
+
+  <div class="essay-body"><div class="wrap essay-col">
+
+    <p class="essay-drop">When the Event Horizon Telescope unveiled the first image of the supermassive black hole M87* in 2019, it looked unmistakably like a glowing asymmetric ring. Yet every radio astronomer knew the hardest part of making that picture wasn’t pointing the dishes — it was calibrating them. Water vapour racing above eight mountaintops scrambles the arrival time and strength of 1.3-millimetre radio waves every few seconds. Critics soon asked a sharp question: if imaging algorithms have to guess telescope calibration while reconstructing the sky, could the ring be partly a self-calibration or field-of-view artifact?</p>
+
+    <p>In <em>Nature</em> (Vol. 659, Issue 8140, pp. 317–323; published 11 November 2026), Samuel Lai, Nithyanandan Thyagarajan, O. Ivy Wong, and Foivos Diakogiannis answered that challenge by refusing to calibrate the telescopes at all. Instead of feeding raw complex visibilities into an imager, they trained a generative diffusion model (<strong>GenDIReCT</strong>) strictly on <strong>co-polar closure invariants</strong> — algebraic combinations of three-station visibilities in which every station’s amplitude and phase error cancels out identically — and cross-checked it across eight EHT observing nights from 2017, 2018, and 2021.</p>
+
+    <p>We ran an independent reproduction against the authors’ public <code>GenDIReCT</code> release (<code>v1.1.0-paperM87</code>) and raw calibrated EHT Stokes-I UVFITS files {c('r0076')}, then had a second adversarial model (Claude Fable 5.2) re-derive every visibility, closure-invariant, and code-level calculation directly from the raw files. The black hole shadow survives cleanly — and along the way, the dual-model audit caught a real axis-swap bug in the released ring-fitting code, two published HTML equation typos, and the exact honest margin by which a crescent beats non-ring rivals.</p>
+
+    <h2>1. Throwing away gain calibration without losing the shadow</h2>
+
+    <p>Every baseline connecting two EHT dishes measures a single spatial Fourier component of the sky — a complex visibility <em>V</em><sub>ab</sub>. Above each station, however, turbulent atmosphere multiplies every baseline touching that dish by an unknown complex gain <em>g</em><sub>a</sub> = |<em>g</em><sub>a</sub>|<em>e</em><sup>iφ<sub>a</sub></sup>. If you multiply visibilities around a closed triangle of three dishes (say ALMA, IRAM PV in Spain, and JCMT in Hawaii) in the covariant form <em>A</em>′<sub>0ab</sub> = <em>V</em>′<sub>0a</sub>(<em>V</em>′*<sub>ab</sub>)<sup>−1</sup><em>V</em>′<sub>b0</sub> and <em>L</em>₂-normalize per timestamp, every station gain drops out algebraically.</p>
+
+    <p>To test that guarantee on real data, our independent audit injected brutal synthetic station corruptions — random 0.2× to 5× amplitude scaling and full 0–2π phase scrambling across 50 Monte Carlo trials — directly into the real 2017, 2018, and 2021 EHT UVFITS files. Raw visibility amplitudes blew up by <strong>852.9%</strong> and raw phases collapsed into pure 1.81-radian white noise {c('r0099')}; meanwhile, the per-timestamp <em>L</em>₂-normalized closure invariants stayed invariant to <strong>≤ 4.4 × 10⁻¹⁶</strong> in double precision (1.6 × 10⁻⁷ in the UVFITS files’ native single precision) {c('r0098')}. Because the Earth’s longest M87*-visible baseline (PV–JCMT, 10,908 km; 8.37 Gλ at nominal 230 GHz) has a fringe spacing of 24.65 μas and a filled-aperture Rayleigh analogy of 30.06 μas, a 42.2 μas ring sits <strong>1.40× above</strong> that benchmark {c('r0084')}, whereas the older gas-dynamics prediction (22.6 μas) sits sub-Rayleigh at 0.75× {c('r0085')} — and sparse aperture spacing illustrates why wide-FOV reconstructions risk grating-lobe aliasing without tight geometric constraints {c('r0087')} {c('r0088')}.</p>
+
+    {svg_m87_closure_triangle()}
+
+    <h2>2. The Bessel-<em>J</em>₀ fingerprint is already in the raw visibilities</h2>
+
+    <p>Before running any neural network or Bayesian sampler, you can check whether M87* looks like a ring straight from the Fourier transform of a thin circle: a zeroth-order Bessel function <em>J</em>₀(π<em>dρ</em>) whose amplitude plunges to a first null, then rebounds into a second lobe. No circular or elliptical Gaussian can ever rebound — Gaussians fall monotonically.</p>
+
+    <p>Parsing all 408 (2017), 592 (2018), and 1,659 (2021) Stokes-I visibilities directly confirms the rebound across all three observing years. In 2017 and 2018, binned amplitudes drop from 0.60 Jy to a sharp first dip around 0.062 Jy at 3.8–4.2 Gλ before climbing back to 0.120–0.191 Jy at 5.3–5.7 Gλ (a Gaussian fits 3–4× worse in residual sum of squares). In 2021, the azimuthally averaged first dip is shallower (~0.108 Jy, varying with baseline orientation) before rebounding to 0.216 Jy, and on the newly added NOEMA and Kitt Peak baselines (8.01–8.30 Gλ) amplitude drops to <strong>0.0384 Jy at 8.19 Gλ</strong> — heading downward toward the second Bessel null. A simple blurred-ring fit to binned amplitudes recovers <strong>42–44 μas</strong> in 2018 and 2021 (with roughly ±1.5 μas sensitivity to binning and weighting; 2017 spans 42–50 μas) {c('r0095')} {c('r0096')} {c('r0097')}.</p>
+
+    {svg_m87_uv_visibilities(d['series']['uv_2017'], d['series']['uv_2018'], d['series']['uv_2021'], R)}
+
+    <h2>3. Do closure invariants truly beat non-ring rivals — and what limits the black hole mass?</h2>
+
+    <p>A critical test of any shadow claim is whether a non-ring lookalike — a double point source, a uniform disk, or an elongated bright spot (as proposed in external reanalyses) — can match the same gain-free observables. In our first pass, comparing a crescent against fixed-size rivals produced huge χ² ratios. When Claude Fable 5.2 stress-tested that claim by running multi-start Nelder–Mead optimization so <em>every</em> rival family could pick its own best size, orientation, and flux ratio on the real UVFITS closure invariants, the inflated gap shrank — yet <strong>the crescent still won cleanly in all three years</strong>:</p>
+
+    <ul class="essay-list">
+      <li><strong>Fair, fully tuned margin of 2.3× to ~10×:</strong> On 2021 data, a tuned crescent reaches reduced χ²<sub>CI</sub> = <strong>30.1</strong> versus 124 for the best rival (a tuned double source), 186 for a uniform disk, 205 for an elongated Gaussian, and 284 for a circular Gaussian. Across 2018 (2.3 vs 22.7) and 2017 (6.1 vs 14.1), the crescent wins every time, and scanning crescent diameter bottoms out at <strong>42.3 μas (2017), 44.9 μas (2018), and 41.9 μas (2021)</strong>.</li>
+      <li><strong>Asymmetry does the heavy lifting:</strong> A tuned <em>symmetric</em> ring scores 125 in 2021 — essentially tied with a tuned double source (124). It is the combination of a ~42 μas ring <em>and</em> its strong south-side brightness asymmetry that locks onto the closure invariants.</li>
+    </ul>
+
+    <p>Turning the 42.2 ± 1.5 μas ring into a black hole mass reproduces the paper’s headline value: GUM propagation gives <strong>6.53 ± 0.44 × 10⁹ M☉</strong> (68% Monte Carlo interval [6.10, 6.98] × 10⁹ M☉; 95% [5.71, 7.44] × 10⁹ M☉) {c('r0078')} {c('r0079')}, matching stellar dynamics (42.8 μas prior) {c('r0082')} and sitting well above gas dynamics (22.6 μas) {c('r0083')}, while a pure Schwarzschild shadow without GRMHD calibration shifts mass +5.8% upward to 6.91 × 10⁹ M☉ {c('r0081')}. More importantly, decomposing the variance budget reveals a sobering fact for future observatories: <strong>distance <em>D</em> (43.5%) and GRMHD scaling <em>α</em> (28.9%) already own 72.4% of the mass variance</strong>, while the ring diameter itself accounts for only <strong>27.6%</strong> {c('r0078')}. Even a zero-error space-VLBI shadow measurement would leave 85% of M87*’s mass uncertainty untouched.</p>
+
+    {svg_m87_mass_and_ci(d['series']['mass_shares'], d['series']['tuned_ci_2021'], R)}
+
+    <h2>4. Inside the released code and HTML equations: one real bug, two typos</h2>
+
+    <p>Reading the released repository and the published <em>Nature</em> HTML version of record line by line turned up three concrete technical defects — none of which threatens the shadow diameter or mass, but all of which matter for anyone reusing the code or equations:</p>
+
+    <div class="essay-two-cards">
+      <div class="essay-mini">
+        <p class="essay-mini-kicker">CODE AUDIT · <code>ringFitting.py</code> LINE 234 {c('r0102')}</p>
+        <h3>An axis-0 / axis-1 swap biases 225-μas widths by −8% to −13%</h3>
+        <p>In <code>GenDIReCT/data/ringFitting.py</code>, <code>cv2.warpPolar</code> returns an image with <strong>axis 0 = angle θ</strong> and <strong>axis 1 = radius r</strong>. Equation (6) defines the background floor as the azimuthal average at twice the peak radius, ⟨<em>I</em>(<em>r</em> = 2<em>r</em><sub>pk</sub>, θ)⟩<sub>θ</sub>. Yet line 234 slices <code>pol_img[r_bg-1:r_bg+1, :]</code> — averaging two <em>azimuth</em> rows straight across the bright ring instead of columns at 2<em>r</em><sub>pk</sub>. Running the unmodified <code>RingFit</code> class on the repository’s shipped 225-μas median images inflates the floor 3.4×–6.9× and biases FWHM widths low by <strong>−13.1% (2017), −7.6% (2018), and −11.4% (2021)</strong>. Because Table 1 averages across three fields of view (only the 225-μas ensembles ship), the exact size on the published table is unproven; ring diameter and black-hole mass do not depend on it.</p>
+      </div>
+      <div class="essay-mini">
+        <p class="essay-mini-kicker">HTML VERSION OF RECORD · EQUATION CHECK {c('r0114')} {c('r0115')} {c('r0116')}</p>
+        <h3>Two printing typos in the published equations</h3>
+        <p>As rendered in the <em>Nature</em> HTML version of record, <strong>Equation (8)</strong> for azimuthal asymmetry puts <em>e</em><sup>iθ</sup> inside the denominator (∫<em>I</em>(θ)<em>e</em><sup>iθ</sup><em>d</em>θ), making the ratio identically have modulus 1; the released code at line 318 correctly divides by ∫<em>I</em>(θ)<em>d</em>θ. Likewise, in the Methods geometric-modelling section, the Gaussian blur transform is printed with a spurious imaginary <em>i</em> (<em>e</em><sup>−i2π²σ<sub>b</sub>²ρ²</sup>, an all-pass phase chirp rather than a real taper <em>e</em><sup>−2π²σ<sub>b</sub>²ρ²</sup>). On the shipped 225-μas median images, FFT and unmodified <code>RingFit</code> asymmetries match Table 1 in 2018 (0.317 vs 0.31) and run 0.03–0.06 higher in 2017 and 2021.</p>
+      </div>
+    </div>
+
+    <h2>5. Eight observing nights: same mean, different error bars</h2>
+
+    <p>Transcribing all 80 cells of Table 1 (GenDIReCT) and all 80 cells of Extended Data Table 1 (<code>xsringauss</code>) confirms zero systematic mean offset between the two pipelines: 42.25 vs 42.26 μas across all eight nights (paired <em>t</em> = −0.016, <em>p</em> = 0.988) {c('r0103')}. Yet looking night by night adds three useful caveats {c('r0100')} {c('r0104')} {c('r0105')} {c('r0106')} {c('r0107')} {c('r0108')}:</p>
+
+    <ul class="essay-list">
+      <li><strong>Night-by-night spread up to 3.5 μas in both directions:</strong> On 10 April 2017, GenDIReCT sits +2.8 μas above <code>xsringauss</code> (43.3 vs 40.5 μas); on 13 April 2021, it sits −3.5 μas below (40.4 vs 43.9 μas). While a year-group ANOVA on Table 1 is significant (<em>F</em> = 19.98, <em>p</em> = 0.0041) {c('r0104')} and an OLS line slopes −0.71 ± 0.14 μas/yr (<em>p</em> = 0.0021) {c('r0092')}, it rests on only three observing years and disappears if 2021 is dropped; the <code>xsringauss</code> slope (+0.44 ± 0.22 μas/yr, <em>p</em> = 0.091) is not significant {c('r0093')}.</li>
+      <li><strong>Posterior widths vs epoch scatter:</strong> <code>xsringauss</code>’s ±0.1–0.2 μas numbers are single-epoch posterior widths, ~9× narrower than actual night-to-night scatter (χ² = 576.5 on 7 dof, <em>p</em> = 2.8 × 10⁻¹²⁰) {c('r0107')}, which the authors separately summarize as ±1.1 μas. GenDIReCT’s larger per-epoch uncertainties match epoch scatter cleanly (χ² = 6.33 on 7 dof, <em>p</em> = 0.502) {c('r0108')}.</li>
+      <li><strong>Orientation evolution &amp; 6 April 2017 split:</strong> Table 1 shows a +41.0° anticlockwise shift between 2017 and 2018/2021 (Welch <em>p</em> = 0.0086; same test on <code>xsringauss</code> gives <em>p</em> = 0.095) {c('r0105')}, with one notable single-night disagreement on 6 April 2017 (148° in Table 1 vs 87.2° in Extended Data Table 1 — a 60.8° gap).</li>
+    </ul>
+
+    {svg_m87_epochs_and_bug(d['series']['epochs'], d['series']['ringfit_bug'], R)}
+
+    <h2>The takeaway</h2>
+
+    <p>Lai et al. deliver one of the cleanest sanity checks in black hole imaging: even after discarding all telescope amplitude and phase calibration, the Event Horizon Telescope’s closure invariants independently confirm a ~42 μas asymmetric ring in M87* across 2017, 2018, and 2021, outperforming every tuned non-ring shape by 2.3×–10×. At the same time, dual-model verification against the raw files pins down the exact engineering caveats: M87*’s mass precision is now bounded by galaxy distance and GRMHD theory rather than shadow diameter, <code>ringFitting.py</code> line 234 needs an axis transpose before anyone reuses its width extractor, and the HTML version of record carries two small equation typos.</p>
+
+    <aside class="colophon" aria-label="Verification colophon">
+      <div class="colophon-top">
+        <p class="eyebrow">Colophon · How this page was checked</p>
+        <span class="colophon-pill">39 / 39 steps · 2-model corroborated</span>
+      </div>
+      <p>Every bracketed <code>[rNNNN]</code> citation links to a sandboxed run executed with <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>). Because UVFITS parsing, closure-invariant stress tests, and <code>RingFit</code> execution ran outside the kernel before feeding derived CSVs into the recipe, a second independent model (Claude Fable 5.2) re-derived those raw-file calculations from scratch — including multi-start Nelder–Mead rival tuning — alongside replaying all {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} recipe steps ({d['replay']['readings_agreed']:,}/{d['replay']['readings_agreed']:,} readings exact):</p>
+      <figure class="code colophon-code"><pre><code>curl -fsSLO https://invntr.dev/papers/{E(d['replay']['recipe_file'])}
+invntr recipe run {E(d['replay']['recipe_file'])}</code></pre><button type="button" class="copy">Copy</button></figure>
+      <p class="colophon-links">
+        <a href="{E(d['replay']['recipe_file'])}" download>Download {E(d['replay']['recipe_file'])}</a>
+        <span aria-hidden="true">·</span>
+        <a href="../start.html">Install Invntr</a>
+        <span aria-hidden="true">·</span>
+        <a href="../agents.html">Connect over MCP</a>
+        <span aria-hidden="true">·</span>
+        <a href="index.html">All papers</a>
+      </p>
+    </aside>
+
+  </div></div>
+</article>
+
+<!-- Receipt Inspector Drawer (populated from real journal.jsonl bundle) -->
+<div class="rdrawer-backdrop" id="rdrawer-backdrop" hidden></div>
+<aside class="rdrawer" id="rdrawer" role="dialog" aria-modal="true" aria-labelledby="rd-title" hidden>
+  <div class="rdrawer-head">
+    <div>
+      <span class="rd-id" id="rd-id">r0000</span>
+      <span class="rd-verdict" id="rd-verdict">VERIFIED</span>
+    </div>
+    <button type="button" class="rd-close" id="rd-close" aria-label="Close receipt">Close ×</button>
+  </div>
+  <div class="rdrawer-body">
+    <h2 id="rd-title">Receipt</h2>
+    <p class="rd-takeaway" id="rd-takeaway"></p>
+    <dl class="rd-meta" id="rd-meta"></dl>
+    <div class="rd-block" id="rd-files-wrap" hidden>
+      <h3>Source SHA-256 Fingerprints</h3>
+      <pre><code id="rd-files"></code></pre>
+    </div>
+    <div class="rd-block">
+      <h3>Inputs</h3>
+      <pre><code id="rd-inputs"></code></pre>
+    </div>
+    <div class="rd-block">
+      <h3>Journaled Output</h3>
+      <pre><code id="rd-values"></code></pre>
+    </div>
+  </div>
+</aside>
+<script type="application/json" id="paper-receipts">{receipts_json}</script>
+"""
+    return page_fn(f"papers/{d['slug']}.html", f"{d['essay_title']} — Papers — Invntr", body,
+                   d["essay_subtitle"])
+

@@ -78,7 +78,7 @@ CATEGORIES = {
     "Electrochemistry and batteries": ["battery_ecm", "nernst_cell"],
     "Space and orbits": ["orbit_kepler", "orbit_transfer"],
     "Measurement and data": ["allan_deviation", "calibration_curve", "compare", "control_chart", "fit", "hypothesis_test", "measure",
-                             "plot", "spectrum_fft", "uncertainty"],
+                             "plot", "spectrum_fft", "table_query", "uncertainty"],
 }
 INST_TO_CAT = {n: c for c, ns in CATEGORIES.items() for n in ns}
 FONTS = ("https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700"
@@ -1489,13 +1489,15 @@ def build():
              "instruments/index.html": catalogue_page(insts),
              "papers/index.html": P.papers_index_page(page),
              "papers/nature-659-interstitial-hydrogen.html": P.paper1_essay_page(page),
-             "papers/nature-660-molecular-machine.html": P.paper2_essay_page(page)}
+             "papers/nature-660-molecular-machine.html": P.paper2_essay_page(page),
+             "papers/nature-659-m87-shadow.html": P.paper3_essay_page(page)}
     for i in insts:
         pages[f"instruments/{i['name']}.html"] = inst_page(i, adms.get(i["name"]), shows.get(i["name"]))
     for p, html_ in pages.items():
         (DIST / p).write_text(html_)
     for rel_recipe in ("examples/papers/nature-659-h2/nature-659-h2.json",
-                       "examples/papers/nature-660-rotor/nature-660-rotor.json"):
+                       "examples/papers/nature-660-rotor/nature-660-rotor.json",
+                       "examples/papers/nature-659-m87/nature-659-m87.json"):
         rp = REPO / rel_recipe
         if rp.is_file():
             shutil.copy(rp, DIST / "papers" / rp.name)

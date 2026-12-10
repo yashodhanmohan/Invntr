@@ -20,13 +20,31 @@ use crate::instrument::Instrument;
 use anyhow::{bail, Context, Result};
 use invntr_registry_core::{cargo, Files};
 use serde_json::{json, Value};
-use std::fs;
+use sha2::{Digest, Sha256};
+use std::fs::{self, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
 /// Compiler flags every instrument is built with, so that two machines build the same arithmetic.
 pub const SAME_MATHS: &str = "-C llvm-args=-disable-fp-call-folding";
+
+fn shared_cache_enabled() -> bool {
+    !crate::setting("BUILD_CACHE")
+        .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "false" | "off" | "none"))
+}
+
+fn cache_key(rustc: &str) -> String {
+    let mut h = Sha256::new();
+    h.update(rustc.as_bytes());
+    h.update(b"\n");
+    h.update(SAME_MATHS.as_bytes());
+    h.update(b"\n");
+    h.update(std::env::consts::OS.as_bytes());
+    h.update(b"-");
+    h.update(std::env::consts::ARCH.as_bytes());
+    format!("{:x}", h.finalize())[..16].to_string()
+}
 
 pub fn build(inst: &Instrument) -> Result<Value> {
     if !inst.is_source_package() {
@@ -40,7 +58,41 @@ pub fn build(inst: &Instrument) -> Result<Value> {
     cargo::check(&files).map_err(|e| anyhow::anyhow!("{} cannot be built: {e}", inst.name))?;
 
     let started = Instant::now();
-    let work = std::env::temp_dir().join(format!("invntr-build-{}-{}", inst.name, std::process::id()));
+    let home = invntr_home()?;
+    let cache = cargo_home(&home)?;
+
+    // Probe rustc first in a minimal ephemeral directory so the shared target cache is keyed by
+    // the exact compiler version + portable-math flags + platform.
+    let probe = std::env::temp_dir().join(format!("invntr-probe-{}-{}", inst.name, std::process::id()));
+    let _ = fs::remove_dir_all(&probe);
+    for d in ["home", "tmp"] {
+        fs::create_dir_all(probe.join(d))?;
+    }
+    let probe = fs::canonicalize(&probe)?;
+    let rustc = tool_version(&probe, &cache, "rustc");
+    let _ = fs::remove_dir_all(&probe);
+    let rustc = rustc?;
+
+    let use_shared = shared_cache_enabled();
+    let (_lock_guard, work, target_dir) = if use_shared {
+        let root = home.join("build-cache").join(cache_key(&rustc));
+        fs::create_dir_all(&root)?;
+        let root = fs::canonicalize(&root)?;
+        // Serialize concurrent builds sharing the same target cache and fixed `work/src` path.
+        // Keeping `work/src` at a fixed path makes RUSTFLAGS (--remap-path-prefix) identical across
+        // packages so Cargo reuses all compiled dependency artifacts (serde, syn, libm, etc.).
+        let lock = OpenOptions::new().create(true).read(true).write(true).open(root.join(".lock"))?;
+        lock.lock().context("locking shared build cache")?;
+        let work = root.join("work");
+        let target_dir = root.join("target");
+        fs::create_dir_all(&target_dir)?;
+        (Some(lock), work, fs::canonicalize(&target_dir)?)
+    } else {
+        let work = std::env::temp_dir().join(format!("invntr-build-{}-{}", inst.name, std::process::id()));
+        let target_dir = work.join("target");
+        (None, work, target_dir)
+    };
+
     let _ = fs::remove_dir_all(&work);
     let src = work.join("src");
     for (rel, body) in &files {
@@ -48,27 +100,33 @@ pub fn build(inst: &Instrument) -> Result<Value> {
         fs::create_dir_all(p.parent().unwrap())?;
         fs::write(&p, body)?;
     }
-    for d in ["target", "home", "tmp"] {
+    for d in ["home", "tmp"] {
         fs::create_dir_all(work.join(d))?;
     }
+    fs::create_dir_all(&target_dir)?;
     let work = fs::canonicalize(&work)?;
+    let target_dir = fs::canonicalize(&target_dir)?;
     let src = work.join("src");
-    let cache = cargo_home()?;
+
+    // Never allow a failed or partial build to pick up a stale binary from an earlier package.
+    for p in &programs {
+        let _ = fs::remove_file(target_dir.join("release").join(p));
+    }
+
     let result = (|| -> Result<Value> {
-        let rustc = tool_version(&work, &cache, "rustc")?;
-        run_cargo(&work, &cache, true, &["fetch", "--locked"]).context("fetching the libraries Cargo.lock names")?;
+        run_cargo(&work, &target_dir, &cache, true, &["fetch", "--locked"]).context("fetching the libraries Cargo.lock names")?;
         let mut args = vec!["build", "--release", "--frozen", "--offline"];
         for p in &programs {
             args.push("--bin");
             args.push(p);
         }
-        run_cargo(&work, &cache, false, &args).context("building")?;
+        run_cargo(&work, &target_dir, &cache, false, &args).context("building")?;
         let bin = inst.dir.join("bin");
         fs::create_dir_all(&bin)?;
         let expects_portable = cargo::has_portable_math(&files);
         let mut built = vec![];
         for p in &programs {
-            let from = work.join("target").join("release").join(p);
+            let from = target_dir.join("release").join(p);
             if !from.is_file() {
                 bail!("the build finished but made no program called {p}; the package's Cargo.toml must have a [[bin]] named {p}");
             }
@@ -98,6 +156,7 @@ pub fn build(inst: &Instrument) -> Result<Value> {
         let _ = src;
         Ok(json!({
             "built": inst.name, "programs": built, "rustc": rustc, "sandbox": mode(),
+            "cache": if use_shared { "shared" } else { "ephemeral" },
             "source_hash": inst.source_hash()?, "seconds": (started.elapsed().as_secs_f64() * 10.0).round() / 10.0,
         }))
     })();
@@ -107,10 +166,17 @@ pub fn build(inst: &Instrument) -> Result<Value> {
     result
 }
 
+fn invntr_home() -> Result<PathBuf> {
+    let home = crate::setting("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(".invntr"));
+    fs::create_dir_all(&home)?;
+    Ok(fs::canonicalize(&home)?)
+}
+
 /// Invntr's own cargo cache: `$INVNTR_HOME/cargo` (default `~/.invntr/cargo`). Libraries in it are
 /// checked against Cargo.lock's checksums on every build, so sharing it between packages is safe.
-fn cargo_home() -> Result<PathBuf> {
-    let home = crate::setting("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(".invntr"));
+fn cargo_home(home: &Path) -> Result<PathBuf> {
     let c = home.join("cargo");
     fs::create_dir_all(&c)?;
     Ok(fs::canonicalize(&c)?)
@@ -138,11 +204,11 @@ fn linux_mode() -> &'static str {
 }
 
 /// `cargo` with a clean environment, in its sandbox. `network`: the fetch step.
-fn run_cargo(work: &Path, cache: &Path, network: bool, args: &[&str]) -> Result<()> {
+fn run_cargo(work: &Path, target_dir: &Path, cache: &Path, network: bool, args: &[&str]) -> Result<()> {
     let src = work.join("src");
-    let mut c = sandboxed(work, cache, network, "cargo")?;
+    let mut c = sandboxed(work, if network { None } else { Some(target_dir) }, cache, network, "cargo")?;
     c.args(args).current_dir(&src).stdin(Stdio::null());
-    c.env("CARGO_TARGET_DIR", work.join("target"));
+    c.env("CARGO_TARGET_DIR", target_dir);
     c.env("CARGO_NET_OFFLINE", if network { "false" } else { "true" });
     // `-disable-fp-call-folding`: the compiler otherwise works out `sin`, `exp`, `pow` of constants
     // itself, with the maths library of the machine that builds, and two machines then build
@@ -159,7 +225,7 @@ fn run_cargo(work: &Path, cache: &Path, network: bool, args: &[&str]) -> Result<
 }
 
 fn tool_version(work: &Path, cache: &Path, tool: &str) -> Result<String> {
-    let out = sandboxed(work, cache, false, tool)?.arg("-V").current_dir(work).output().with_context(|| format!("{tool} is not installed: install Rust from https://rustup.rs to build compiled instruments"))?;
+    let out = sandboxed(work, None, cache, false, tool)?.arg("-V").current_dir(work).output().with_context(|| format!("{tool} is not installed: install Rust from https://rustup.rs to build compiled instruments"))?;
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
@@ -191,11 +257,16 @@ fn scan_os_math(binary: &Path) -> Vec<String> {
 }
 
 /// A command with a cleared environment (only what the Rust tools need), wrapped in the sandbox.
-fn sandboxed(work: &Path, cache: &Path, network: bool, program: &str) -> Result<Command> {
+fn sandboxed(work: &Path, target_dir: Option<&Path>, cache: &Path, network: bool, program: &str) -> Result<Command> {
     let real_home = std::env::var_os("HOME").map(PathBuf::from);
     let rustup_home = std::env::var_os("RUSTUP_HOME").map(PathBuf::from).or_else(|| real_home.as_ref().map(|h| h.join(".rustup")));
     let path = std::env::var_os("PATH").unwrap_or_default();
     let mut writable = vec![work.to_path_buf()];
+    if let Some(t) = target_dir {
+        if t != work {
+            writable.push(t.to_path_buf());
+        }
+    }
     if network {
         writable.push(cache.to_path_buf());
     }

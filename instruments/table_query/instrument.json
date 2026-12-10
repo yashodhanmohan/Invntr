@@ -1,0 +1,377 @@
+{
+ "name": "table_query",
+ "version": "0.1.0",
+ "summary": "Audited tabular data extractor and query engine for `.xlsx`, `.csv`, and `.tsv` files (or inline text). OOXML font-run aware: parses `sharedStrings.xml`, inline rich text, and `styles.xml` so Symbol-font runs (such as `m` rendered as `μ` in `(μA)` headers) are flagged and translated instead of silently misread by font-blind parsers. Supports sheet selection, `header_row`/`skip_rows`, `col_range`, `row_range`, `where` filters, `group_by` + `aggregate`, and `crosstab` contingency tables, writing clean `extracted.csv` and `summary.csv` for direct chaining into `fit`, `plot`, and `hypothesis_test`.",
+ "command": [
+  "{dir}/bin/bench-table-query"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-table-query"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 0.05,
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "Staged `.xlsx`, `.csv`, or `.tsv` file reference (e.g. \"@r0001/MOESM6.xlsx\")."
+   },
+   "data": {
+    "type": "string",
+    "description": "Inline CSV or TSV text, used when file is not given."
+   },
+   "xlsx_base64": {
+    "type": "string",
+    "description": "Inline base64-encoded `.xlsx` workbook (for self-contained tests or small workbooks)."
+   },
+   "format": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "csv",
+     "tsv",
+     "xlsx"
+    ],
+    "default": "auto",
+    "description": "Input format. `auto` detects XLSX magic bytes or file extension."
+   },
+   "delimiter": {
+    "type": "string",
+    "description": "Optional single-character delimiter override for delimited text (e.g. \";\" or \"\\t\")."
+   },
+   "sheet": {
+    "type": "string",
+    "description": "XLSX worksheet name or 1-based sheet index (defaults to the first sheet)."
+   },
+   "header_row": {
+    "type": "integer",
+    "minimum": 1,
+    "description": "1-based physical row number containing column headers (overrides skip_rows)."
+   },
+   "skip_rows": {
+    "type": "integer",
+    "minimum": 0,
+    "default": 0,
+    "description": "Leading metadata rows to skip before the header row (header_row = skip_rows + 1)."
+   },
+   "col_range": {
+    "type": "string",
+    "description": "Optional Excel column slice (e.g. \"A:C\" or \"E:G\") for multi-panel Source Data sheets."
+   },
+   "row_range": {
+    "type": "array",
+    "items": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "description": "Optional inclusive 1-based physical row range [start_row, end_row] for data rows."
+   },
+   "columns": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "description": "Columns to project into `extracted.csv` and summaries (by header name, raw header, Excel column letter, or 1-based index)."
+   },
+   "where": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "col": {
+       "type": "string"
+      },
+      "op": {
+       "type": "string",
+       "enum": [
+        "eq",
+        "ne",
+        "gt",
+        "ge",
+        "lt",
+        "le",
+        "in",
+        "contains",
+        "not_null",
+        "is_null"
+       ]
+      },
+      "value": {}
+     },
+     "required": [
+      "col",
+      "op"
+     ]
+    },
+    "description": "AND-combined row filter predicates."
+   },
+   "group_by": {
+    "type": "string",
+    "description": "Optional column name to group matched rows before applying `aggregate`."
+   },
+   "aggregate": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "col": {
+       "type": "string"
+      },
+      "fn": {
+       "type": "string",
+       "enum": [
+        "count",
+        "count_nonzero",
+        "sum",
+        "mean",
+        "sd",
+        "min",
+        "max",
+        "median"
+       ]
+      },
+      "as": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "col",
+      "fn"
+     ]
+    },
+    "description": "Summary aggregations across all matched rows (or per `group_by` group)."
+   },
+   "crosstab": {
+    "type": "object",
+    "properties": {
+     "rows": {
+      "type": "string"
+     },
+     "cols": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "rows",
+     "cols"
+    ],
+    "description": "Build a 2D integer contingency table from two categorical columns (directly usable in `hypothesis_test`)."
+   },
+   "normalize_symbol_font": {
+    "type": "boolean",
+    "default": true,
+    "description": "Translate OOXML Symbol-font runs (e.g. `m` -> `μ`) into Unicode display text while recording raw XML in `font_run_alerts`."
+   },
+   "inspect_only": {
+    "type": "boolean",
+    "default": false,
+    "description": "Inspect sheets, headers, font-run alerts, and preview rows without writing `extracted.csv`."
+   }
+  }
+ },
+ "outputs": {
+  "row_count_total": {
+   "unit": "1"
+  },
+  "row_count_matched": {
+   "unit": "1"
+  },
+  "column_count": {
+   "unit": "1"
+  },
+  "header_row": {
+   "unit": "1"
+  },
+  "font_run_alerts_count": {
+   "unit": "1"
+  },
+  "extracted.csv": {},
+  "summary.csv": {}
+ },
+ "replay_rel_tol": 1e-12,
+ "selftest": [
+  {
+   "name": "CSV filter & aggregation (z >= 8.0 nm): 2 of 4 rows match, D_ions sum = 144, total_ions sum = 107855",
+   "inputs": {
+    "data": "z_nm,D_ions,total_ions\n2.0,1,20000\n3.5,0,13399\n8.0,64,50000\n9.5,80,57855\n",
+    "where": [
+     {
+      "col": "z_nm",
+      "op": "ge",
+      "value": 8.0
+     }
+    ],
+    "aggregate": [
+     {
+      "col": "D_ions",
+      "fn": "sum",
+      "as": "d_sum"
+     },
+     {
+      "col": "total_ions",
+      "fn": "sum",
+      "as": "n_sum"
+     },
+     {
+      "col": "z_nm",
+      "fn": "mean",
+      "as": "z_mean"
+     }
+    ]
+   },
+   "expect": {
+    "row_count_total": {
+     "value": 4,
+     "abs_tol": 0
+    },
+    "row_count_matched": {
+     "value": 2,
+     "abs_tol": 0
+    },
+    "aggregates.d_sum": {
+     "value": 144.0,
+     "abs_tol": 1e-12
+    },
+    "aggregates.n_sum": {
+     "value": 107855.0,
+     "abs_tol": 1e-12
+    },
+    "aggregates.z_mean": {
+     "value": 8.75,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "CSV crosstab builds exact 2x2 contingency table [[2,1],[1,2]]",
+   "inputs": {
+    "data": "region,hit\nL12,yes\nL12,yes\nL12,no\nmatrix,yes\nmatrix,no\nmatrix,no\n",
+    "crosstab": {
+     "rows": "region",
+     "cols": "hit"
+    }
+   },
+   "expect": {
+    "row_count_matched": {
+     "value": 6,
+     "abs_tol": 0
+    },
+    "crosstab.table": {
+     "equals": [
+      [1, 2],
+      [2, 1]
+     ]
+    }
+   }
+  },
+  {
+   "name": "TSV with 2 leading metadata rows (skip_rows=2) and group_by aggregation",
+   "inputs": {
+    "format": "tsv",
+    "skip_rows": 2,
+    "data": "# Experiment export\n# Date: 2026-12-10\nstate\tcurrent\nA\t10\nA\t20\nB\t5\n",
+    "group_by": "state",
+    "aggregate": [
+     {
+      "col": "current",
+      "fn": "mean",
+      "as": "mean_i"
+     }
+    ]
+   },
+   "expect": {
+    "header_row": {
+     "value": 3,
+     "abs_tol": 0
+    },
+    "row_count_matched": {
+     "value": 3,
+     "abs_tol": 0
+    }
+   }
+  },
+  {
+   "name": "OOXML .xlsx font-run awareness: detects Symbol-font 'm' in B3 (raw 'Current (mA)' -> display 'Current (μA)'), skips title row via header_row=3, filters Bias == 0.42",
+   "inputs": {
+    "xlsx_base64": "UEsDBBQAAAAIALxdil1pQrcmtAAAABcBAAAPAAAAeGwvd29ya2Jvb2sueG1sjU+7DsIwDNz5Css7pDAgVPWxICR2+IDQum1EE1d2eHw+oag7253tu/MV9duP8CRRx6HE7SZDoNBw60Jf4vVyWh+wrlbFi+V+Y75DOg9a4hDjlBujzUDe6oYnCmnTsXgbE5Xe6CRkWx2Ioh/NLsv2xlsX8OeQyz8e3HWuoSM3D08h/kyERhvTszq4SbFaARRziH7hQiBYTyWeXA+7HmGendvUD0Fyl4Cc2y2aWW0WeWGWltUHUEsDBBQAAAAIALxdil2npOuprQAAABwBAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHONj80KgzAQhO8+Rdh7Xe2hlGL0Ugpei32AEFcT1CQk6d/bN/RQKvTQ0zI7s98yVfNYZnYjH7Q1HMq8AEZG2l6bkcOlO2320NRZdaZZxBQJSrvA0o0JHFSM7oAYpKJFhNw6MskZrF9ETNKP6IScxEi4LYod+m8G1BljKyxrew6+7Utg3dPRP3g7DFrS0crrQib++IJ366egiGKCCj9S5PBZBXyPMk9UwFQSVy3rF1BLAwQUAAAACAC8XYpdJpsvZtcAAABMAQAAFAAAAHhsL3NoYXJlZFN0cmluZ3MueG1sZY1BSwMxEIXv/RVDTu3BZi0iItkUrey5sOo9bsfdwCZZZyZF/73Zilbx8uC97xvGbN/DCEck9inW6nJdKcDYpYOPfa2eHpuLG7W1C8MsUMzItRpEplutuRswOF6nCWMhr4mCk1Kp1zwRugMPiBJGvamqax2cjwq6lKPU6kpBjv4t4+672wWAYW+N2Mb3mRA2PbQpU4fw4MQZLdboIpy9e+8Yls+rf4hmustEGAWWX5hOM+3naFLZj26sVfsRXtKo9CzsT2fhty72bvXT/z5vxQmeP5dksZ9QSwMEFAAAAAgAvF2KXVz+W8shAQAAzgIAABgAAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWyFkl1uhCAUhd9nFYT3ir900iCTdppuoO0CiNKRVMAA1Xb3RZ0xajTzYOK55xy+G4WcfmUNWm6s0CqHURBCwFWhS6EuOfz8eHs4whM9kE6bb1tx7oDPK5vDyrnmCSFbVFwyG+iGK+98aSOZ89JckG0MZ+VQkjWKwxAjyYSC9AAAGcavzLFeeW10B4znQ0qK/uU5gsDl0Hrd0pCglhJU+Mfnlo0EjtpPxmIyK0a34iLyMo/Em5HzPJIsIhs7pNPW6bhvkE7HXpE3A6+MczqAhKqF4u/O+JiwlDgqlONG8lIwxwlyvtLPt79BNvGzPf5oJEGYrvjZDr/Q0v8/a3l5j44nOr7Sj9GKPhrJYxDjFR7v4M2PYh3722YTNLs+BE13k/4DUEsBAhQDFAAAAAgAvF2KXWlCtya0AAAAFwEAAA8AAAAAAAAAAAAAAIABAAAAAHhsL3dvcmtib29rLnhtbFBLAQIUAxQAAAAIALxdil2npOuprQAAABwBAAAaAAAAAAAAAAAAAACAAeEAAAB4bC9fcmVscy93b3JrYm9vay54bWwucmVsc1BLAQIUAxQAAAAIALxdil0mmy9m1wAAAEwBAAAUAAAAAAAAAAAAAACAAcYBAAB4bC9zaGFyZWRTdHJpbmdzLnhtbFBLAQIUAxQAAAAIALxdil1c/lvLIQEAAM4CAAAYAAAAAAAAAAAAAACAAc8CAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWxQSwUGAAAAAAQABAANAQAAJgQAAAAA",
+    "sheet": "Fig 2g",
+    "header_row": 3,
+    "where": [
+     {
+      "col": "Bias (V)",
+      "op": "eq",
+      "value": 0.42
+     }
+    ],
+    "aggregate": [
+     {
+      "col": "Current (μA)",
+      "fn": "mean",
+      "as": "mean_uA"
+     }
+    ]
+   },
+   "expect": {
+    "font_run_alerts_count": {
+     "value": 1,
+     "abs_tol": 0
+    },
+    "row_count_total": {
+     "value": 3,
+     "abs_tol": 0
+    },
+    "row_count_matched": {
+     "value": 2,
+     "abs_tol": 0
+    },
+    "aggregates.mean_uA": {
+     "value": 1.83,
+     "rel_tol": 1e-12
+    }
+   }
+  }
+ ],
+ "present": {
+  "title": "Table query",
+  "key": [
+   {
+    "key": "summary",
+    "label": "Result"
+   },
+   {
+    "key": "format",
+    "label": "Format"
+   },
+   {
+    "key": "sheet",
+    "label": "Sheet"
+   },
+   {
+    "key": "header_row",
+    "label": "Header row",
+    "digits": 0
+   },
+   {
+    "key": "row_count_total",
+    "label": "Total data rows",
+    "digits": 0
+   },
+   {
+    "key": "row_count_matched",
+    "label": "Matched rows",
+    "digits": 0
+   },
+   {
+    "key": "font_run_alerts_count",
+    "label": "Font-run alerts",
+    "digits": 0
+   }
+  ],
+  "notes": [
+   "When reading `.xlsx` files, `table_query` inspects OOXML rich-text runs and styles for Symbol-font characters (e.g. `m` rendered as `μ`) so unit prefixes are never silently corrupted.",
+   "Matched rows are written to `out/extracted.csv` and can be chained directly via `@rNNNN/extracted.csv` into `fit`, `plot`, and `hypothesis_test`."
+  ]
+ }
+}

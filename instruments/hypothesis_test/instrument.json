@@ -1,7 +1,7 @@
 {
  "name": "hypothesis_test",
- "version": "0.1.2",
- "summary": "Classical tests on small data sets: one-sample, paired and two-sample $t$ (Student and Welch), one-way ANOVA, $\\chi^2$ goodness of fit and independence, or a plain p-value from a $t$, $z$, $\\chi^2$ or $F$ statistic. Gives the statistic, degrees of freedom, exact p-value (own incomplete beta and gamma functions), critical value, effect size and confidence interval.",
+ "version": "0.2.0",
+ "summary": "Classical, exact, and nonparametric hypothesis tests: one-sample, paired and two-sample $t$ (Student and Welch), one-way ANOVA, $\\chi^2$ goodness of fit and independence, Fisher's exact $2 \\times 2$ test (exact odds-ratio & rate-ratio CIs), exact Poisson rate-ratio test, exact binomial test (Clopper-Pearson & Wilson CIs), Mann-Whitney $U$ / Wilcoxon rank-sum (exact DP & rank-biserial/Hodges-Lehmann), two-sample Kolmogorov-Smirnov (exact Smirnov recurrence), or plain p-values from $t$, $z$, $\\chi^2$, $F$. Accepts inline arrays or a fingerprinted `csv` file.",
  "command": [
   "{dir}/bin/bench-hypothesis-test"
  ],
@@ -23,10 +23,46 @@
      "anova",
      "chi2_gof",
      "chi2_independence",
+     "fisher_exact",
+     "rate_ratio",
+     "binomial",
+     "mann_whitney",
+     "ks_two_sample",
      "p_value"
     ],
     "default": "welch_t",
     "description": "Which test to run."
+   },
+   "csv": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "Optional CSV file (e.g. \"@r0001/data.csv\") to load x, y, or grouped samples directly with SHA-256 provenance."
+   },
+   "skip_rows": {
+    "type": "integer",
+    "minimum": 0,
+    "default": 0,
+    "description": "Leading metadata rows to skip before the CSV header row."
+   },
+   "x_col": {
+    "type": "string",
+    "description": "CSV column name for x (or the value column when group_col is given). Defaults to the first column."
+   },
+   "y_col": {
+    "type": "string",
+    "description": "CSV column name for y (paired or two-column CSV tests)."
+   },
+   "group_col": {
+    "type": "string",
+    "description": "CSV column name defining group labels (splits x_col into groups for two-sample tests or ANOVA)."
+   },
+   "group_a": {
+    "type": "string",
+    "description": "Exact label in group_col to use as sample x."
+   },
+   "group_b": {
+    "type": "string",
+    "description": "Exact label in group_col to use as sample y."
    },
    "x": {
     "type": "array",
@@ -95,6 +131,45 @@
     "type": "boolean",
     "default": false,
     "description": "Independence: Yates' continuity correction ($2 \\times 2$ tables only)."
+   },
+   "counts": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "minimum": 0
+    },
+    "description": "rate_ratio: pair of non-negative integer event counts [k1, k2]."
+   },
+   "exposures": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "description": "rate_ratio: pair of positive exposures / denominators [t1, t2] matching counts."
+   },
+   "k": {
+    "type": "integer",
+    "minimum": 0,
+    "description": "binomial: number of successes."
+   },
+   "n": {
+    "type": "integer",
+    "minimum": 1,
+    "description": "binomial: number of trials."
+   },
+   "p0": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "default": 0.5,
+    "unit": "1",
+    "description": "binomial: null success probability."
+   },
+   "continuity": {
+    "type": "boolean",
+    "default": true,
+    "description": "mann_whitney: continuity correction for asymptotic normal p-values when exact DP is not used."
    },
    "statistic": {
     "type": "number",
@@ -210,6 +285,54 @@
    "unit": "1"
   },
   "n_total": {
+   "unit": "1"
+  },
+  "odds_ratio": {
+   "unit": "1"
+  },
+  "rate_ratio": {
+   "unit": "1"
+  },
+  "rate_ratio_ci_low": {
+   "unit": "1"
+  },
+  "rate_ratio_ci_high": {
+   "unit": "1"
+  },
+  "clopper_pearson_low": {
+   "unit": "1"
+  },
+  "clopper_pearson_high": {
+   "unit": "1"
+  },
+  "wilson_low": {
+   "unit": "1"
+  },
+  "wilson_high": {
+   "unit": "1"
+  },
+  "u1": {
+   "unit": "1"
+  },
+  "u2": {
+   "unit": "1"
+  },
+  "z_score": {
+   "unit": "1"
+  },
+  "rank_biserial": {
+   "unit": "1"
+  },
+  "cliffs_delta": {
+   "unit": "1"
+  },
+  "d_two_sided": {
+   "unit": "1"
+  },
+  "d_plus": {
+   "unit": "1"
+  },
+  "d_minus": {
    "unit": "1"
   }
  },
@@ -912,6 +1035,173 @@
     "p_value": {
      "value": 0.50621417165285,
      "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Fisher exact classic lady tasting tea [[3,1],[1,3]]: OR = 9, exact upper tail 17/70, two-sided 34/70",
+   "inputs": {
+    "test": "fisher_exact",
+    "table": [
+     [3, 1],
+     [1, 3]
+    ]
+   },
+   "expect": {
+    "odds_ratio": {
+     "value": 9.0,
+     "rel_tol": 1e-12
+    },
+    "p_upper": {
+     "value": 0.24285714285714285,
+     "rel_tol": 1e-09
+    },
+    "p_value": {
+     "value": 0.4857142857142857,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "Fisher exact rare-event 2x2 [[144,107711],[1,33398]]: exact two-sided p = 7.949159e-16, rate ratio 44.5919, exact conditional 95% RR CI [7.8772, 1773.36]",
+   "inputs": {
+    "test": "fisher_exact",
+    "table": [
+     [144, 107711],
+     [1, 33398]
+    ]
+   },
+   "expect": {
+    "p_value": {
+     "value": 7.949159115220283e-16,
+     "rel_tol": 1e-06
+    },
+    "rate_ratio": {
+     "value": 44.59186871262343,
+     "rel_tol": 1e-09
+    },
+    "rate_ratio_ci_low": {
+     "value": 7.877174354468949,
+     "rel_tol": 1e-06
+    },
+    "rate_ratio_ci_high": {
+     "value": 1773.3610500742914,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Exact Poisson rate_ratio counts=[144,1], exposures=[107855,33399]: RR = 44.5919, exact Clopper-Pearson conditional 95% CI [7.8772, 1773.36]",
+   "inputs": {
+    "test": "rate_ratio",
+    "counts": [144, 1],
+    "exposures": [107855, 33399]
+   },
+   "expect": {
+    "estimate": {
+     "value": 44.59186871262343,
+     "rel_tol": 1e-09
+    },
+    "ci_low": {
+     "value": 7.877174354468949,
+     "rel_tol": 1e-06
+    },
+    "ci_high": {
+     "value": 1773.3610500742914,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Exact binomial k=27, n=27, p0=0.5: two-sided p = 2^-26, exact Clopper-Pearson low = 0.025^(1/27), Wilson low = 0.875445",
+   "inputs": {
+    "test": "binomial",
+    "k": 27,
+    "n": 27,
+    "p0": 0.5
+   },
+   "expect": {
+    "p_value": {
+     "value": 1.4901161193847656e-08,
+     "rel_tol": 1e-09
+    },
+    "ci_low": {
+     "value": 0.8722971323845676,
+     "rel_tol": 1e-07
+    },
+    "ci_high": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "wilson_low": {
+     "value": 0.8754449702581327,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "Exact Mann-Whitney U [1,2,3] vs [4,5,6]: U1 = 0, U2 = 9, exact two-sided p = 2/C(6,3) = 0.1, rank-biserial = -1, Hodges-Lehmann = -3",
+   "inputs": {
+    "test": "mann_whitney",
+    "x": [1, 2, 3],
+    "y": [4, 5, 6]
+   },
+   "expect": {
+    "statistic": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "u2": {
+     "value": 9.0,
+     "abs_tol": 1e-12
+    },
+    "p_value": {
+     "value": 0.1,
+     "rel_tol": 1e-12
+    },
+    "rank_biserial": {
+     "value": -1.0,
+     "abs_tol": 1e-12
+    },
+    "hodges_lehmann": {
+     "value": -3.0,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "Exact two-sample KS [1,2] vs [3,4]: D = 1, exact two-sided p = 2/C(4,2) = 1/3",
+   "inputs": {
+    "test": "ks_two_sample",
+    "x": [1, 2],
+    "y": [3, 4]
+   },
+   "expect": {
+    "statistic": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "p_value": {
+     "value": 0.3333333333333333,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "Exact two-sample KS interleaved [1,3,5] vs [2,4,6]: D = 1/3, exact two-sided p = 1.0",
+   "inputs": {
+    "test": "ks_two_sample",
+    "x": [1, 3, 5],
+    "y": [2, 4, 6]
+   },
+   "expect": {
+    "statistic": {
+     "value": 0.3333333333333333,
+     "rel_tol": 1e-12
+    },
+    "p_value": {
+     "value": 1.0,
+     "abs_tol": 1e-12
     }
    }
   }
