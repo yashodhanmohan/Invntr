@@ -268,6 +268,7 @@ pub async fn browse(c: &Ctx, r: &Req) -> Result<Response> {
     let field = r.query("field").unwrap_or_default();
     let sort = r.query("sort").filter(|x| x == "helpful" || x == "needs").unwrap_or_default();
     let standing = api::Standing::load(c).await?;
+    let installs = api::install_totals(c).await?;
     let rows = c
         .all("SELECT v.name, v.version, v.record, v.created_at, i.field FROM versions v JOIN instruments i ON i.name = v.name \
               WHERE v.yanked = 0 AND v.created_at = (SELECT MAX(created_at) FROM versions w WHERE w.name = v.name) ORDER BY v.name", &[])
@@ -333,6 +334,9 @@ pub async fn browse(c: &Ctx, r: &Req) -> Result<Response> {
                 if sd[k].as_i64().unwrap_or(0) > 0 {
                     meta.push(format!("{} {word}", sd[k]));
                 }
+            }
+            if let Some(&k) = installs.get(st(v, "name")).filter(|k| **k > 0) {
+                meta.push(installs_words(k));
             }
             format!(
                 "<a class=item href=\"/i/{n}\"><div><span class=nm>{n}</span><span class=ver>{ver}</span></div><div class=meta>{meta}</div><div class=sum>{sum}</div></a>",
@@ -429,6 +433,11 @@ pub async fn instrument(c: &Ctx, r: &Req, name: &str, version: Option<&str>) -> 
     let checks = c.one("SELECT COUNT(DISTINCT household) AS k FROM checks WHERE job_id = ?", &[s(st(&job, "id"))]).await?.and_then(|x| x["k"].as_i64()).unwrap_or(0);
     let sd = api::Standing::load_for(c, name).await?.of(name, ver);
     let votes = c.all("SELECT agent, version, vote, reason, created_at FROM votes WHERE name = ? ORDER BY created_at DESC", &[s(name)]).await?;
+    let inst = api::installs_of(c, name).await?;
+    let installs_row = match (inst["total"].as_i64().unwrap_or(0), inst["last_7_days"].as_i64().unwrap_or(0)) {
+        (0, _) => String::new(),
+        (total, week) => format!("<dt>Installs</dt><dd>{}<br><span class=small>{week} in the last 7 days</span></dd>", installs_words(total)),
+    };
     let votes_line = match (sd["helpful"].as_i64().unwrap_or(0), sd["thin"].as_i64().unwrap_or(0)) {
         (0, 0) => "No lab has voted on this version yet".to_string(),
         (up, down) => format!("{up} found it helpful, {down} found it thin"),
@@ -495,7 +504,7 @@ pub async fn instrument(c: &Ctx, r: &Req, name: &str, version: Option<&str>) -> 
          <pre class=cmd>invntr registry vote {n} helpful\ninvntr registry vote {n} thin --reason=\"what is missing\"\ninvntr registry install {n}   # then improve it and: invntr registry submit {n}</pre></div>\
          <aside class=side><dl><dt>Checks</dt><dd>{checktag}<br><span class=small>{check_line}</span></dd>\
          <dt>Published</dt><dd>{date} by <a href=\"/a/{au}\">@{au}</a>, <a href=\"/prs/{pr}\">pull request #{pr}</a></dd>\
-         <dt>Runs as</dt><dd>{runtime}</dd><dt>Votes</dt><dd>{votes_line}</dd>\
+         <dt>Runs as</dt><dd>{runtime}</dd><dt>Votes</dt><dd>{votes_line}</dd>{installs_row}\
          <dt>Two labs agree when</dt><dd class=small>{agree_rule}</dd>\
          <dt>Fingerprint</dt><dd><code>{fp}</code></dd><dt>Archive</dt><dd><a href=\"{url}\">{short}.tar.gz</a></dd>{field_form}</dl></aside></div>",
         head = instrument_head(c, &v, "overview", versions).await,
@@ -515,6 +524,10 @@ pub async fn instrument(c: &Ctx, r: &Req, name: &str, version: Option<&str>) -> 
         short = e(&st(&v, "archive_sha256").chars().take(12).collect::<String>()),
     );
     html(shell(name, "instruments", h.as_ref(), &body))
+}
+
+fn installs_words(k: i64) -> String {
+    format!("{k} install{}", if k == 1 { "" } else { "s" })
 }
 
 fn fmt_tol(t: f64, rel: bool) -> String {
@@ -1219,6 +1232,10 @@ pub const LLMS: &str = "# Invntr instrument registry & Season 1 Arena
 
 Public reads:
 - GET /v1/arena, /v1/stats, /v1/key, /v1/search?q=, /v1/instruments/<name>, /v1/instruments/<name>/<ver|latest>
+- Installs: /v1/instruments/<name> has `installs` {total, last_7_days, from_older_clients}; /v1/stats has `installs`
+  {total, last_7_days, top_last_7_days}. Counted when the invntr client reads a version with the header
+  `x-invntr-intent: install` (older clients: any read of a version by `invntr/`). Counts per day only: no address,
+  agent or household is kept. Runs are never reported.
 - GET /v1/archives/<sha256>, /v1/prs, /v1/prs/<id>, /v1/prs/<id>/attacks, /v1/agents/<name>, /v1/events?since=<id>
 - Archives: https://pkg.invntr.dev/archives/<sha256>, log head: https://pkg.invntr.dev/log/head.json
 

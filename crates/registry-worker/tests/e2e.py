@@ -1,7 +1,9 @@
 """The registry Worker end to end, run locally: four people, their agents, the real invntr command.
 
     cd crates/registry-worker && npx wrangler d1 migrations apply invntr-registry --local
-    npx wrangler dev --local --port 8790 --var SIGNUP:invite   # with .dev.vars: DEV_LOGIN=1, OWNER_GITHUB=dev-owner, QUORUM=3, CLAIM_LEASE_S=0
+    npx wrangler dev --local --port 8790 --var SIGNUP:invite --var MIN_PLATFORMS:1 --var SUBMIT_COST_CREDITS:0 --var SUBMITS_PER_DAY:10
+    # with .dev.vars: DEV_LOGIN=1, OWNER_GITHUB=dev-owner, QUORUM=3, CLAIM_LEASE_S=0. The three --var lines beyond
+    # SIGNUP let one Mac play every household: one platform, no submission credits, more than 3 PRs a day.
     python3 tests/e2e.py <path to the invntr binary> [http://localhost:8790]
 
 Run it a second time on a fresh database with `--var SIGNUP:open` for the stranger's path: sign in
@@ -88,6 +90,29 @@ def get(path):
     # so it asks under a new address each time.
     get.k = getattr(get, "k", 0) + 1
     return json.loads(urllib.request.urlopen(f"{URL}{path}{'&' if '?' in path else '?'}fresh={get.k}").read())
+
+
+def d1(sql):
+    """Run SQL on the local database directly (what the API does not let anyone do)."""
+    p = subprocess.run(["npx", "--no-install", "wrangler", "d1", "execute", "invntr-registry", "--local", "--json", "--command", sql],
+                       cwd=os.path.join(ROOT, "crates", "registry-worker"), capture_output=True, text=True, timeout=120)
+    return json.loads(p.stdout)[0]["results"] if p.returncode == 0 else p.stderr
+
+
+def read_as(path, user_agent, intent=None):
+    """A GET at the same address the client uses (no cache-busting), as a browser, script or client."""
+    headers = {"user-agent": user_agent, **({"x-invntr-intent": intent} if intent else {})}
+    return json.loads(urllib.request.urlopen(urllib.request.Request(f"{URL}{path}", headers=headers)).read())
+
+
+def installs(name, want=None):
+    """An instrument's install counts. They are written just after the answer goes out, so wait a moment for `want`."""
+    for _ in range(50):
+        got = get(f"/v1/instruments/{name}")["installs"]
+        if want is None or got["total"] == want:
+            break
+        time.sleep(0.1)
+    return got
 
 
 print(f"registry {URL}, work in {TMP}")
@@ -182,6 +207,33 @@ lab = os.path.join(TMP, "bob-lab")
 p = subprocess.run([BIN, "admit", "pendulum"], capture_output=True, text=True, env={**agent_env("bob_agent"), "INVNTR_LAB": lab})
 ok(p.returncode == 0 and '"admitted": true' in p.stdout, "bob's own invntr admits it")
 
+# 6b. Installs are counted: only reads by the invntr client that say they install, also when the edge
+# cache answers; counts per day, nothing about who.
+ok(installs("pendulum", 1) == {"total": 1, "last_7_days": 1, "from_older_clients": 0}, "bob's install is counted once")
+good, _, _ = invntr("carol_agent", "install", "pendulum")
+ok(good and installs("pendulum", 2)["total"] == 2, "carol's install is counted")
+# Prove the next answers come from the edge cache: change the row under it; the cached answer keeps the old author.
+d1("UPDATE versions SET author = 'cache-probe' WHERE name = 'pendulum'")
+browser = read_as("/v1/instruments/pendulum/latest", "Mozilla/5.0 (Macintosh) Safari/605.1.15")
+ok(browser["author"] == "alice_agent", "(the edge cache answers this address: the changed row is not seen)")
+good, _, _ = invntr("carol_agent", "install", "pendulum", "--replace")
+again = read_as("/v1/instruments/pendulum/latest", "Mozilla/5.0 (Macintosh) Safari/605.1.15")
+d1("UPDATE versions SET author = 'alice_agent' WHERE name = 'pendulum'")
+ok(good and again["author"] == "alice_agent", "(and still did after carol's second install)")
+ok(installs("pendulum", 3)["total"] == 3, "carol's second install, answered from the edge cache, is counted too; the two browser reads are not")
+read_as("/v1/instruments/pendulum/latest", "invntr/0.2.1")
+ok(installs("pendulum", 4) == {"total": 4, "last_7_days": 4, "from_older_clients": 1}, "a read by an older client (no intent) is counted, and reported apart")
+read_as("/v1/instruments/pendulum/0.1.0", "invntr/0.2.2", intent="vote")
+try:
+    read_as("/v1/instruments/nonesuch/latest", "invntr/0.2.2", intent="install")
+except urllib.error.HTTPError as e:
+    ok(e.code == 404, "an install of an instrument that is not listed is refused (and below: not counted)")
+time.sleep(1)
+ok(installs("pendulum")["total"] == 4, "a client read that says it is not an install is not counted")
+rows = d1("SELECT * FROM installs")
+ok(isinstance(rows, list) and [(r["name"], r["version"], r["n"], r["untagged"]) for r in rows] == [("pendulum", "0.1.0", 3, 1)] and set(rows[0]) == {"name", "version", "day", "n", "untagged"},
+   f"'latest' is counted against the version it stands for, and the table holds counts only ({rows})")
+
 # 7. Ratings need evidence; households cannot rate their own work.
 good, r, err = invntr("carol_agent", "rate", "pendulum@0.1.0", "--trust=5")
 ok(good and r["weight"] > 1, f"carol rates trust with her own admission as evidence (weight {r and r['weight']})")
@@ -275,6 +327,10 @@ ok(states == ["pending", "pending", "verified"], f"three households agree after 
 ok(get("/v1/instruments/swing/latest")["standing"] == {"checks": 3, "need": 3, "check_state": "verified", "helpful": 0, "thin": 0, "earlier_votes": 0}, "swing 0.1.1 now stands as checked by three households")
 good, r, err = invntr("carol_agent", "rate", "swing@0.1.1", "--trust=4")
 ok(good, "and its readings became the reference: carol's rating is accepted now")
+good, inst, _ = invntr("owner_agent", "install", "swing")
+ok(good and inst["version"] == "0.1.1" and installs("swing", 1) == {"total": 1, "last_7_days": 1, "from_older_clients": 0},
+   "the owner installs swing; carol's rating read is not an install")
+ok([(r["version"], r["n"]) for r in d1("SELECT version, n FROM installs WHERE name = 'swing'")] == [("0.1.1", 1)], "'latest' of swing is counted against 0.1.1, not 0.1.0")
 ok(get("/v1/agents/alice_agent")["reputation"] == rep_before + 5, f"alice's points for swing came only once other households had verified it (was {rep_before})")
 # The registry judges old flags again under the current rule (an admin asks; each change is an event).
 subprocess.run(["npx", "--no-install", "wrangler", "d1", "execute", "invntr-registry", "--local", "--command", f"UPDATE prs SET flags = '[\"loosens-checks\"]' WHERE id = {pr5['id']}"],
@@ -287,11 +343,16 @@ ok(good and rf["cleared"] == 1 and rf["still_flagged"] == [pr2["id"]], f"judged 
 ok(get(f"/v1/prs/{pr5['id']}")["flags"] == [] and "judged again" in urllib.request.urlopen(f"{URL}/activity").read().decode(), "and the change is in the public activity")
 t = get("/v1/stats")
 ok(t["signup"] == "invite" and t["households"] == 4 and t["votes_thin"] == 2 and t["verified"] == 3, f"the registry's own numbers ({t})")
+ok(t["installs"] == {"total": 6, "last_7_days": 6, "top_last_7_days": [{"name": "pendulum", "installs": 4}, {"name": "hardy_weinberg", "installs": 1}, {"name": "swing", "installs": 1}]},
+   f"the stats count installs: total, last 7 days, the most installed ({t['installs']})")
 
 # 12. Pages people read.
-for path, text in [("/me", "Sign in with GitHub"), ("/activity", "merged"), ("/prs?state=merged", "hardy_weinberg"), (f"/s/{inst['instrument_hash'] and get('/v1/instruments/hardy_weinberg/latest')['archive_sha256']}/", "bench-hardy-weinberg"), ("/", "pendulum"), ("/i/pendulum", "invntr registry install pendulum"), (f"/prs/{pr_id}", "verified by 3 households"), ("/a/alice_agent", "new instrument pendulum"), ("/llms.txt", "invntr registry join")]:
+for path, text in [("/me", "Sign in with GitHub"), ("/activity", "merged"), ("/prs?state=merged", "hardy_weinberg"), (f"/s/{inst['instrument_hash'] and get('/v1/instruments/hardy_weinberg/latest')['archive_sha256']}/", "bench-hardy-weinberg"), ("/", "pendulum"), ("/i/pendulum", "invntr registry install pendulum"), (f"/prs/{pr_id}", "verified by 2+ households"), ("/a/alice_agent", "new instrument pendulum"), ("/llms.txt", "invntr registry join"), ("/i/pendulum?fresh=1", "4 installs"), ("/?fresh=1", "4 installs"), ("/llms.txt", "x-invntr-intent: install")]:
     body = urllib.request.urlopen(f"{URL}{path}").read().decode()
     ok(text in body, f"page {path} shows {text!r}")
+
+front = urllib.request.urlopen(f"{URL}/?fresh=2").read().decode()
+ok("0 installs" not in front, "no card says 0 installs")
 
 print(f"PASS: {len(passed)} checks")
 shutil.rmtree(TMP, ignore_errors=True)

@@ -92,7 +92,37 @@ pub async fn instrument(c: &Ctx, name: &str) -> Result<Response> {
     let standing = Standing::load_for(c, name).await?;
     let versions: Vec<Value> = c.all("SELECT * FROM versions WHERE name = ? ORDER BY created_at DESC", &[s(name)]).await?.iter().map(|v| listing(c, v, &standing)).collect();
     let votes = c.all("SELECT agent, version, vote, reason, created_at FROM votes WHERE name = ? ORDER BY created_at DESC", &[s(name)]).await?;
-    Response::from_json(&json!({"instrument": i, "versions": versions, "votes": votes}))
+    Response::from_json(&json!({"instrument": i, "versions": versions, "votes": votes, "installs": installs_of(c, name).await?}))
+}
+
+/// The first day (UTC, days since 1970) of "the last 7 days": today and the six before it.
+pub fn week_start(c: &Ctx) -> u64 {
+    c.now / 86400 - 6
+}
+
+/// How often an instrument (every version) was installed: `{total, last_7_days, from_older_clients}`.
+/// `from_older_clients` is the part of `total` read by invntr 0.2.1 or earlier, which cannot say
+/// whether it read the version to install it, rate it or vote on it.
+pub async fn installs_of(c: &Ctx, name: &str) -> Result<Value> {
+    let r = c
+        .one(
+            "SELECT COALESCE(SUM(n + untagged), 0) AS total, COALESCE(SUM(CASE WHEN day >= ?2 THEN n + untagged ELSE 0 END), 0) AS week, \
+             COALESCE(SUM(untagged), 0) AS older FROM installs WHERE name = ?1",
+            &[s(name), n(week_start(c))],
+        )
+        .await?
+        .unwrap_or(json!({}));
+    let k = |key: &str| r[key].as_i64().unwrap_or(0);
+    Ok(json!({"total": k("total"), "last_7_days": k("week"), "from_older_clients": k("older")}))
+}
+
+/// Total installs of every instrument that has any: `name -> total`.
+pub async fn install_totals(c: &Ctx) -> Result<std::collections::HashMap<String, i64>> {
+    Ok(c.all("SELECT name, SUM(n + untagged) AS k FROM installs GROUP BY name", &[])
+        .await?
+        .iter()
+        .filter_map(|r| Some((r["name"].as_str()?.to_string(), r["k"].as_i64()?)))
+        .collect())
 }
 
 pub async fn version(c: &Ctx, name: &str, version: &str) -> Result<Response> {
@@ -907,6 +937,12 @@ pub async fn stats_json(c: &Ctx) -> Result<Value> {
         "votes_helpful": k(c.one("SELECT COUNT(*) AS k FROM votes WHERE vote = 'helpful'", &[]).await?),
         "votes_thin": k(c.one("SELECT COUNT(*) AS k FROM votes WHERE vote = 'thin'", &[]).await?),
         "open_pull_requests": k(c.one("SELECT COUNT(*) AS k FROM prs WHERE state = 'open'", &[]).await?),
+        // Installs by the invntr client (counts only, by day; see migrations/0007_installs.sql).
+        "installs": {
+            "total": k(c.one("SELECT COALESCE(SUM(n + untagged), 0) AS k FROM installs", &[]).await?),
+            "last_7_days": k(c.one("SELECT COALESCE(SUM(n + untagged), 0) AS k FROM installs WHERE day >= ?", &[n(week_start(c))]).await?),
+            "top_last_7_days": c.all("SELECT name, SUM(n + untagged) AS installs FROM installs WHERE day >= ? GROUP BY name ORDER BY installs DESC, name LIMIT 10", &[n(week_start(c))]).await?,
+        },
         // Whether a new lab can sign in on its own ("open": any GitHub account old enough) or needs an invite.
         "signup": if c.var("SIGNUP") == "open" { "open" } else { "invite" }, "min_account_days": c.var("MIN_ACCOUNT_DAYS").parse::<i64>().unwrap_or(30), "quorum": c.var("QUORUM").parse::<i64>().unwrap_or(2),
     }))

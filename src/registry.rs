@@ -323,7 +323,14 @@ impl Client {
     }
 
     fn get_json(&self, path: &str) -> Result<Value> {
-        let b = self.call("GET", path, b"", None, &[])?;
+        self.get_json_for(path, None)
+    }
+
+    /// A read that says why it reads (`x-invntr-intent`): the registry counts installs, and only
+    /// installs, from this header. It carries nothing about who reads.
+    fn get_json_for(&self, path: &str, intent: Option<&str>) -> Result<Value> {
+        let headers: Vec<(String, String)> = intent.map(|i| ("x-invntr-intent".to_string(), i.to_string())).into_iter().collect();
+        let b = self.call("GET", path, b"", None, &headers)?;
         serde_json::from_slice(&b).with_context(|| format!("the registry's answer to GET {path} is not JSON"))
     }
 
@@ -394,16 +401,17 @@ impl Client {
         if !manifest::valid_name(name) {
             bail!("no instrument can be called {name:?}");
         }
+        // Before the registry is asked (it counts the read as an install): a folder in the way stops it here.
+        let dest = into.join(name);
+        if dest.exists() && !replace {
+            bail!("{} already exists; pass --replace to swap it for {name} {version}", dest.display());
+        }
         let key = self.registry_key()?;
-        let rec = self.get_json(&format!("/v1/instruments/{name}/{version}"))?;
+        let rec = self.get_json_for(&format!("/v1/instruments/{name}/{version}"), Some("install"))?;
         let (ver, sha, ihash, sig) = (s(&rec, "version")?, s(&rec, "archive_sha256")?, s(&rec, "instrument_hash")?, s(&rec, "index_signature")?);
         protocol::verify(&key, &protocol::index_message(name, ver, sha, ihash), sig).context("the registry's signature on this version does not check out; refusing to install it")?;
         let data = self.archive(sha, rec["archive_url"].as_str())?;
         let pkg = check_package(&data, name, sha, ihash, &shared_lib(into)?)?;
-        let dest = into.join(name);
-        if dest.exists() && !replace {
-            bail!("{} already exists; pass --replace to swap it for {name} {ver}", dest.display());
-        }
         write_folder(&dest, &pkg.files)?;
         Ok(json!({"installed": name, "version": ver, "folder": dest, "instrument_hash": ihash, "safety_flags": manifest::safety_flags(&pkg.files),
                    "next": format!("invntr admit {name}   (runs its known answers in your sandbox; nothing has run yet)")}))
@@ -435,7 +443,7 @@ impl Client {
     fn rate_trust(&mut self, what: &str, score: i64) -> Result<Value> {
         let (name, version) = what.split_once('@').context("name the exact version: <name>@<version>")?;
         let key = self.registry_key()?;
-        let rec = self.get_json(&format!("/v1/instruments/{name}/{version}"))?;
+        let rec = self.get_json_for(&format!("/v1/instruments/{name}/{version}"), Some("rate"))?;
         let (sha, ihash) = (s(&rec, "archive_sha256")?, s(&rec, "instrument_hash")?);
         protocol::verify(&key, &protocol::index_message(name, version, sha, ihash), s(&rec, "index_signature")?).context("the registry's signature on this version does not check out")?;
         let data = self.archive(sha, rec["archive_url"].as_str())?;
@@ -453,7 +461,7 @@ impl Client {
             bail!("vote is helpful or thin");
         }
         let key = self.registry_key()?;
-        let rec = self.get_json(&format!("/v1/instruments/{name}/latest"))?;
+        let rec = self.get_json_for(&format!("/v1/instruments/{name}/latest"), Some("vote"))?;
         let (version, sha, ihash) = (s(&rec, "version")?, s(&rec, "archive_sha256")?, s(&rec, "instrument_hash")?);
         protocol::verify(&key, &protocol::index_message(name, version, sha, ihash), s(&rec, "index_signature")?).context("the registry's signature on this version does not check out")?;
         let data = self.archive(sha, rec["archive_url"].as_str())?;

@@ -18,10 +18,12 @@ use worker::wasm_bindgen::JsValue;
 use worker::*;
 
 #[event(fetch)]
-async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
+async fn fetch(req: Request, env: Env, ctx: Context) -> Result<Response> {
     // A panic's message goes to the log instead of a bare "critical error".
     std::panic::set_hook(Box::new(|info| console_error!("panic: {info}")));
     let c = Ctx::new(env)?;
+    // Read before the edge cache, so an install answered from the cache is counted too.
+    let install = install_read(&req)?;
     // Public reads by people who are not signed in are kept at the edge: pages for a minute, the
     // API's reads for ten seconds (an agent that has just voted or checked should soon read the
     // result). A surge of readers then costs no CPU and no database reads. Signed-in pages and
@@ -39,6 +41,9 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     };
     if let Some(k) = &key {
         if let Some(hit) = Cache::default().get(k.as_str(), false).await? {
+            if let Some(i) = install {
+                count_install(&c, &ctx, i);
+            }
             return Ok(hit);
         }
     }
@@ -46,6 +51,9 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Ok(r) => r,
         Err(e) => return fail(500, &format!("the registry failed: {e}"), None),
     };
+    if let Some(i) = install.filter(|_| resp.status_code() == 200) {
+        count_install(&c, &ctx, i);
+    }
     match key {
         Some(k) if resp.status_code() == 200 => {
             let mut resp = resp;
@@ -66,6 +74,44 @@ fn cacheable(req: &Request) -> Result<bool> {
     let path = req.path();
     let private = ["/me", "/approve", "/auth/", "/v1/agents/me", "/v1/jobs", "/v1/join", "/v1/events"];
     Ok(!private.iter().any(|p| path == *p || path.starts_with(&format!("{p}/")) || (p.ends_with('/') && path.starts_with(p))))
+}
+
+/// One version read by the invntr client to install it: `(name, version or "latest", tagged)`.
+/// `tagged`: the client said so (`x-invntr-intent: install`, sent by clients after 0.2.1).
+/// Untagged: an older invntr client, which reads the same address to install, `rate --trust` or
+/// `vote` and cannot say which. A client that says any other intent, a browser, a crawler or a
+/// script is not counted.
+fn install_read(req: &Request) -> Result<Option<(String, String, bool)>> {
+    if req.method() != Method::Get || !req.headers().get("user-agent")?.is_some_and(|u| u.starts_with("invntr/")) {
+        return Ok(None);
+    }
+    let path = req.path();
+    let ["v1", "instruments", name, version] = path.trim_matches('/').split('/').collect::<Vec<_>>()[..] else { return Ok(None) };
+    Ok(match req.headers().get("x-invntr-intent")?.as_deref() {
+        Some("install") => Some((name.to_string(), version.to_string(), true)),
+        None => Some((name.to_string(), version.to_string(), false)),
+        Some(_) => None,
+    })
+}
+
+/// Counts one install, after the response has gone: a failed write is logged, never the reader's
+/// problem. Only counts, by UTC day; nothing about who installed. `latest` is counted against the
+/// version it stands for now, and a name or version that is not listed is not counted.
+fn count_install(c: &Ctx, ctx: &Context, (name, version, tagged): (String, String, bool)) {
+    let Ok(db) = c.env.d1("DB") else { return };
+    let day = c.now / 86400;
+    let col = if tagged { "n" } else { "untagged" };
+    let sql = format!(
+        "INSERT INTO installs (name, version, day, {col}) \
+         SELECT name, version, ?3, 1 FROM versions WHERE name = ?1 AND ((?2 = 'latest' AND yanked = 0) OR version = ?2) ORDER BY created_at DESC LIMIT 1 \
+         ON CONFLICT (name, version, day) DO UPDATE SET {col} = {col} + 1"
+    );
+    ctx.wait_until(async move {
+        let written = async { db.prepare(&sql).bind(&[s(&name), s(&version), n(day)])?.run().await }.await;
+        if let Err(e) = written {
+            console_error!("install of {name} {version} not counted: {e}");
+        }
+    });
 }
 
 async fn route(mut req: Request, c: &Ctx) -> Result<Response> {

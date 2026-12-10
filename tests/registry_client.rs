@@ -26,6 +26,7 @@ struct State {
     jobs: Vec<Value>,
     checks: HashMap<String, Vec<evidence::Check>>,
     tamper: bool,
+    intents: Vec<String>, // the x-invntr-intent of each version read, "" when absent
 }
 
 struct Request {
@@ -158,6 +159,7 @@ fn route(req: &Request, st: &Mutex<State>) -> (u16, &'static str, Vec<u8>) {
             ok(json!({"results": st.versions.iter().filter(|v| v["name"].as_str().unwrap().contains(&q)).collect::<Vec<_>>()}))
         }
         ("GET", path) if path.starts_with("/v1/instruments/") => {
+            st.intents.push(req.headers.get("x-invntr-intent").cloned().unwrap_or_default());
             let name = path.trim_start_matches("/v1/instruments/").split('/').next().unwrap();
             match st.versions.iter().rev().find(|v| v["name"] == name) {
                 Some(v) => ok(v.clone()),
@@ -191,7 +193,7 @@ fn route(req: &Request, st: &Mutex<State>) -> (u16, &'static str, Vec<u8>) {
             st.checks.entry("job1".into()).or_default().push(check);
             let names: Vec<String> = job["case_names"].as_array().unwrap().iter().map(|n| n.as_str().unwrap().to_string()).collect();
             let inputs = job["challenge_inputs"].as_array().unwrap().clone();
-            let v = evidence::quorum(&evidence::Job { instrument_hash: job["instrument_hash"].as_str().unwrap(), case_names: &names, challenge_inputs: &inputs, rule: &invntr_registry_core::agreement::Rule::plain(1e-9), need: 1 }, &st.checks["job1"]);
+            let v = evidence::quorum(&evidence::Job { instrument_hash: job["instrument_hash"].as_str().unwrap(), case_names: &names, challenge_inputs: &inputs, rule: &invntr_registry_core::agreement::Rule::plain(1e-9), need: 1, min_platforms: 1 }, &st.checks["job1"]);
             st.jobs.clear();
             ok(v.to_json())
         }
@@ -266,8 +268,10 @@ fn join_submit_install_verify_end_to_end() {
     assert!(good, "install failed: {err}");
     assert!(instruments.join("pendulum/instrument.json").exists() && instruments.join("pendulum/run.py").exists());
     assert!(inst["next"].as_str().unwrap().starts_with("invntr admit pendulum"));
+    assert_eq!(state.lock().unwrap().intents, ["install"], "an install says so, so the registry can count it");
     let (good, _, err) = invntr(&home, &instruments, &url, &["install", "pendulum"]);
     assert!(!good && err.contains("--replace"), "an existing folder is not overwritten silently: {err}");
+    assert_eq!(state.lock().unwrap().intents.len(), 1, "and the registry was not asked, so no install is counted");
 
     // 4. A tampered download is refused before anything is unpacked.
     state.lock().unwrap().tamper = true;
