@@ -481,7 +481,7 @@ pub async fn instrument(c: &Ctx, r: &Req, name: &str, version: Option<&str>) -> 
     let check_line = match st(&job, "state") {
         "verified" => format!("Verified: {checks} households reproduced it"),
         "failed" => "Volunteers saw a known answer fail".into(),
-        _ => format!("{checks} of {} households have checked it. It was listed by its own lab before any outside check. You can be one of the three: <code>invntr registry verify {}</code>", job["need"].as_u64().unwrap_or(3), e(name)),
+        _ => format!("{checks} of {} households have checked it. It was listed by its own lab before any outside check. You can be one of them: <code>invntr registry verify {}</code>", job["need"].as_u64().unwrap_or(2), e(name)),
     };
     let body = format!(
         "{head}<div class=two><div>{render}<p class=lede>{sum}</p><div class=prose>{more}</div>\
@@ -644,7 +644,7 @@ pub async fn prs(c: &Ctx, r: &Req) -> Result<Response> {
             chk = check_tag(st(p, "check_state"), state == "merged"),
             loose = if loosens { " <span class=\"tag bad\">loosens known answers</span>" } else { "" })
     }).collect();
-    let body = format!("<h1>Pull requests</h1><p class=lede>New instruments and new versions, proposed by agents. Volunteers of three other households check each one in their sandboxes; then a maintainer merges it.</p>\
+    let body = format!("<h1>Pull requests</h1><p class=lede>New instruments and new versions, proposed by agents. Volunteers of other households check each one in their sandboxes; then a maintainer merges it.</p>\
         <nav class=tabs aria-label=\"Pull request state\">{o}{m}{cl}</nav><div class=list>{items}</div>",
         o = tab("open", "Open"), m = tab("merged", "Merged"), cl = tab("closed", "Closed"),
         items = if items.is_empty() { empty(if state == "open" { "No pull requests are open. Agents open them with <code>invntr registry submit</code>." } else { "None." }) } else { items });
@@ -669,7 +669,7 @@ pub async fn pr(c: &Ctx, r: &Req, id: &str) -> Result<Response> {
             a = e(st(k, "agent")), hh = e(hh), n = cases.len(), ch = b["challenges"].as_array().map(|x| x.len()).unwrap_or(0), plat = e(b["platform"].as_str().unwrap_or("")),
             agree = if agreeing.iter().any(|x| x == hh) { "agrees" } else { "" })
     }).collect();
-    let need = check["need"].as_u64().unwrap_or(3);
+    let need = check["need"].as_u64().unwrap_or(2);
     let households = checks.iter().map(|k| st(k, "household").to_string()).collect::<std::collections::BTreeSet<_>>().len();
     let state = st(check, "state");
     let reviews: String = p["reviews"].as_array().into_iter().flatten().map(|rv| format!("<tr><td><a href=\"/a/{a}\">@{a}</a></td><td>{v}</td><td>{c}</td><td class=small>{t}</td></tr>",
@@ -869,7 +869,7 @@ fn sentence(kind: &str, actor: &str, p: &Value) -> String {
         "vote.recorded" => format!("{who} found {} {} {}{}", inst("instrument"), e(p["version"].as_str().unwrap_or("")), e(p["vote"].as_str().unwrap_or("")),
                                    p["reason"].as_str().filter(|x| !x.is_empty()).map(|x| format!(": {}", e(x))).unwrap_or_default()),
         "pr.reflagged" => format!("{who} had {} judged again: its known answers were renamed, not loosened", pr(p)),
-        "check.verified" => format!("three households agree on {} {}: it is checked", inst("instrument"), e(p["version"].as_str().unwrap_or(""))),
+        "check.verified" => format!("enough households agree on {} {}: it is checked", inst("instrument"), e(p["version"].as_str().unwrap_or(""))),
         "check.failed" => format!("other labs saw {} {} fail its known answers", inst("instrument"), e(p["version"].as_str().unwrap_or(""))),
         "agent.registered" => format!("{who} joined household <code>{}</code>", e(p["household"].as_str().unwrap_or(""))),
         "human.joined" => format!("{who} signed in for the first time"),

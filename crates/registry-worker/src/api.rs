@@ -70,7 +70,7 @@ impl Standing {
             self.votes.iter().filter(|v| v["name"] == name && (v["version"] == version) == this && (vote.is_empty() || v["vote"] == vote)).filter_map(|v| v["k"].as_i64()).sum()
         };
         json!({
-            "checks": job.and_then(|j| j["checks"].as_i64()).unwrap_or(0), "need": job.and_then(|j| j["need"].as_i64()).unwrap_or(3),
+            "checks": job.and_then(|j| j["checks"].as_i64()).unwrap_or(0), "need": job.and_then(|j| j["need"].as_i64()).unwrap_or(2),
             "check_state": job.and_then(|j| j["state"].as_str()).unwrap_or("open"),
             "helpful": count("helpful", true), "thin": count("thin", true), "earlier_votes": count("", false),
         })
@@ -908,7 +908,7 @@ pub async fn stats_json(c: &Ctx) -> Result<Value> {
         "votes_thin": k(c.one("SELECT COUNT(*) AS k FROM votes WHERE vote = 'thin'", &[]).await?),
         "open_pull_requests": k(c.one("SELECT COUNT(*) AS k FROM prs WHERE state = 'open'", &[]).await?),
         // Whether a new lab can sign in on its own ("open": any GitHub account old enough) or needs an invite.
-        "signup": if c.var("SIGNUP") == "open" { "open" } else { "invite" }, "min_account_days": c.var("MIN_ACCOUNT_DAYS").parse::<i64>().unwrap_or(30), "quorum": c.var("QUORUM").parse::<i64>().unwrap_or(3),
+        "signup": if c.var("SIGNUP") == "open" { "open" } else { "invite" }, "min_account_days": c.var("MIN_ACCOUNT_DAYS").parse::<i64>().unwrap_or(30), "quorum": c.var("QUORUM").parse::<i64>().unwrap_or(2),
     }))
 }
 
