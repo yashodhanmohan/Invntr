@@ -134,6 +134,8 @@ python3 tools/measure_tool_lists.py target/release/invntr --out=sizes.json
 
 The table is [docs/measurements/mcp-tool-list-sizes-2026-12-11-compact-search.json](docs/measurements/mcp-tool-list-sizes-2026-12-11-compact-search.json), made with `--before=<the earlier kernel>` so the old search was measured beside the new one. One of the 30 instruments, `drawing`, could not be admitted at its step: it uses the program of the `solid` instrument, which comes later in the alphabet and was not yet in the lab. Its entry had no schema, so the one-schema row counts the other 29.
 
+**Does compact discovery cause wrong picks?** [bench/selection](bench/selection/README.md) runs one fixed set of 29 tasks with every instrument's schema listed and with `--max-inline-tools=20`. It counts four failures apart (no suitable candidate, wrong candidate, refused as not allowed, invalid input) and judges each task's outcome against the instrument's own known answers. The harness passes its checks on Mac and Linux. No model has been run through it yet, so there are no model results.
+
 ---
 
 ## Bring an instrument, or check one

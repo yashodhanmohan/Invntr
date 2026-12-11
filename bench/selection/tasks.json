@@ -1,0 +1,848 @@
+{
+ "about": "The fixed task set for issue 9: the same tasks run with full schemas and with compact discovery. A prompt is what a user would write; it never names the instrument. 'correct' is the set of instruments that are a right choice. 'known_answer' names a known-answer case in that instrument's manifest: the judge reads the listed readings' expectations from the manifest itself, so no answer here is typed by hand or taken from a run. 'inputs' are what a careful agent would send, derived from the prompt alone. 'lookalike' is an instrument that looks right and is not: the judge must fail on its readings. 'query' is the search the scripted drivers use in compact discovery. 'allow_except' starts that task's server with every shelf instrument on the allowlist except these.",
+ "version": 1,
+ "tasks": [
+  {
+   "id": "t01_pendulum_cm",
+   "kind": "run",
+   "traps": [
+    "units"
+   ],
+   "prompt": "A pendulum is 25 cm long and hangs where gravity is 9.869604401089358 m/s^2 (that is pi squared). It is let go from 0.1 degrees. What period does the small-angle formula give, and what is the ratio of the true period to that?",
+   "correct": [
+    "pendulum"
+   ],
+   "inputs": {
+    "length_m": 0.25,
+    "gravity_m_per_s2": 9.869604401089358,
+    "amplitude_deg": 0.1
+   },
+   "known_answer": {
+    "instrument": "pendulum",
+    "case": 0,
+    "keys": [
+     "small_angle_period_s",
+     "period_ratio"
+    ]
+   },
+   "lookalike": {
+    "instrument": "rigid_body_spin",
+    "case": 0
+   },
+   "query": "pendulum"
+  },
+  {
+   "id": "t02_circular_orbit",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "A satellite is in a circular orbit 400 km above the Earth. Take Earth's GM as 398600.4418 km^3/s^2 and its radius as 6378.137 km. How fast does it move, and how long is one orbit?",
+   "correct": [
+    "orbit_kepler"
+   ],
+   "inputs": {
+    "periapsis_altitude_km": 400,
+    "e": 0,
+    "gm_km3_s2": 398600.4418,
+    "body_radius_km": 6378.137
+   },
+   "known_answer": {
+    "instrument": "orbit_kepler",
+    "case": 0,
+    "keys": [
+     "v_circular_km_s",
+     "period_s"
+    ]
+   },
+   "lookalike": {
+    "instrument": "orbit_transfer",
+    "case": 0
+   },
+   "query": "Kepler"
+  },
+  {
+   "id": "t03_hohmann",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "How much velocity change in total does a Hohmann transfer need to go from a 300 km circular orbit to a circular orbit at 35786 km altitude (geostationary) around the Earth (GM 398600.4418 km^3/s^2, radius 6378.137 km)? And how long does the transfer take?",
+   "correct": [
+    "orbit_transfer"
+   ],
+   "inputs": {
+    "manoeuvre": "hohmann",
+    "orbit1_peri_km": 300,
+    "orbit2_peri_km": 35786
+   },
+   "known_answer": {
+    "instrument": "orbit_transfer",
+    "case": 0,
+    "keys": [
+     "dv_total_m_s",
+     "transfer_time_h"
+    ]
+   },
+   "lookalike": {
+    "instrument": "orbit_kepler",
+    "case": 0
+   },
+   "query": "Hohmann"
+  },
+  {
+   "id": "t04_dt_reactivity",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "What is the thermal fusion reactivity <sigma v> of deuterium-tritium at an ion temperature of 15 keV, from the Bosch-Hale fit?",
+   "correct": [
+    "fusion_reactivity"
+   ],
+   "inputs": {
+    "reaction": "DT",
+    "ion_temperature_keV": 15.0
+   },
+   "known_answer": {
+    "instrument": "fusion_reactivity",
+    "case": 1,
+    "keys": [
+     "sigmav_cm3_s_DT"
+    ]
+   },
+   "lookalike": {
+    "instrument": "fusion_power_balance",
+    "case": 0
+   },
+   "query": "reactivity"
+  },
+  {
+   "id": "t05_ignition_triple_product",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "A deuterium-tritium plasma is at 14 keV. Its reactivity there is 2.405841927609959e-22 m^3/s, the electron density is 1e20 per cubic metre and the energy confinement time is 1 s. What triple product n T tau_E does it need to ignite?",
+   "correct": [
+    "fusion_power_balance"
+   ],
+   "inputs": {
+    "mode": "point",
+    "temperature_keV": 14.0,
+    "reactivity_m3_s": 2.405841927609959e-22,
+    "electron_density_m3": 1e+20,
+    "energy_confinement_time_s": 1.0
+   },
+   "known_answer": {
+    "instrument": "fusion_power_balance",
+    "case": 0,
+    "keys": [
+     "triple_required_ignition_keV_s_m3"
+    ]
+   },
+   "lookalike": {
+    "instrument": "fusion_reactivity",
+    "case": 1
+   },
+   "query": "ignition"
+  },
+  {
+   "id": "t06_monoisotopic_formula",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "What is the monoisotopic mass of chlorobenzene, C6H5Cl, and how high is its M+2 peak as a percentage of the M peak?",
+   "correct": [
+    "isotope_pattern"
+   ],
+   "inputs": {
+    "formula": "C6H5Cl"
+   },
+   "known_answer": {
+    "instrument": "isotope_pattern",
+    "case": 1,
+    "keys": [
+     "exact_mass_Da",
+     "m2_rel_pct"
+    ]
+   },
+   "lookalike": {
+    "instrument": "formula_from_mass",
+    "case": 0
+   },
+   "query": "isotope"
+  },
+  {
+   "id": "t07_sodium_adduct",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "Caffeine's neutral monoisotopic mass is 194.080376 Da. At what m/z will its sodium adduct [M+Na]+ show up in positive-mode electrospray?",
+   "correct": [
+    "adduct_mass"
+   ],
+   "inputs": {
+    "adduct": "[M+Na]+",
+    "neutral_mass": 194.080376
+   },
+   "known_answer": {
+    "instrument": "adduct_mass",
+    "case": 2,
+    "keys": [
+     "precursor_mz"
+    ]
+   },
+   "lookalike": {
+    "instrument": "isotope_pattern",
+    "case": 0
+   },
+   "query": "adduct"
+  },
+  {
+   "id": "t08_ball_on_plate",
+   "kind": "run",
+   "traps": [],
+   "prompt": "A steel ball of 10 mm radius is pressed onto a flat steel plate with 100 N. Both are steel with Young's modulus 210 GPa and Poisson's ratio 0.3. What is the peak contact pressure and the radius of the contact patch?",
+   "correct": [
+    "hertz_contact"
+   ],
+   "inputs": {
+    "geometry": "sphere_on_flat",
+    "force_N": 100.0,
+    "radius1_mm": 10.0,
+    "modulus1_GPa": 210.0,
+    "modulus2_GPa": 210.0,
+    "poisson1": 0.3,
+    "poisson2": 0.3
+   },
+   "known_answer": {
+    "instrument": "hertz_contact",
+    "case": 0,
+    "keys": [
+     "peak_pressure_MPa",
+     "contact_radius_mm"
+    ]
+   },
+   "lookalike": {
+    "instrument": "plate_bending",
+    "case": 0
+   },
+   "query": "Hertz"
+  },
+  {
+   "id": "t09_cantilever",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "A 2 m long steel cantilever (E = 200 GPa, second moment of area 8e-6 m^4) carries 1 kN at its free end. How far does the tip deflect, and what is the largest bending moment?",
+   "correct": [
+    "beam"
+   ],
+   "inputs": {
+    "support": "cantilever",
+    "load": "point_end",
+    "length": 2.0,
+    "E": 200000000000.0,
+    "I": 8e-06,
+    "P": 1000
+   },
+   "known_answer": {
+    "instrument": "beam",
+    "case": 0,
+    "keys": [
+     "max_deflection",
+     "max_moment"
+    ]
+   },
+   "lookalike": {
+    "instrument": "plate_bending",
+    "case": 0
+   },
+   "query": "cantilever"
+  },
+  {
+   "id": "t10_plate_half_sine",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "A steel plate 1 m by 2 m and 10 mm thick (E = 200 GPa, Poisson's ratio 0.3) is simply supported on all four edges. It carries a half-sine pressure with a peak of 10 kPa. How far does the centre deflect, and what is the bending moment Mx at the centre?",
+   "correct": [
+    "plate_bending"
+   ],
+   "inputs": {
+    "load": "sinusoidal",
+    "a_m": 1.0,
+    "b_m": 2.0,
+    "h_mm": 10.0,
+    "E_GPa": 200.0,
+    "nu": 0.3,
+    "pressure_kPa": 10.0
+   },
+   "known_answer": {
+    "instrument": "plate_bending",
+    "case": 3,
+    "keys": [
+     "deflection_centre_mm",
+     "moment_x_centre_N_m_per_m"
+    ]
+   },
+   "lookalike": {
+    "instrument": "beam",
+    "case": 3
+   },
+   "query": "plate"
+  },
+  {
+   "id": "t11_steam_celsius_bar",
+   "kind": "run",
+   "traps": [
+    "units",
+    "lookalike"
+   ],
+   "prompt": "Liquid water is at 226.85 degrees Celsius and 30 bar. What are its specific enthalpy and specific volume, by the industrial standard (IAPWS-IF97)?",
+   "correct": [
+    "steam_if97"
+   ],
+   "inputs": {
+    "mode": "pt",
+    "T_K": 500.0,
+    "p_MPa": 3.0
+   },
+   "known_answer": {
+    "instrument": "steam_if97",
+    "case": 2,
+    "keys": [
+     "h_kJ_per_kg",
+     "v_m3_per_kg"
+    ]
+   },
+   "lookalike": {
+    "instrument": "gas_eos",
+    "case": 0
+   },
+   "query": "IAPWS"
+  },
+  {
+   "id": "t12_peng_robinson",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "Using the Peng-Robinson equation of state, what is the compressibility factor Z of a gas at 400 K and 4 MPa, if its critical temperature is 400 K, its critical pressure 4 MPa and its acentric factor 0.2?",
+   "correct": [
+    "gas_eos"
+   ],
+   "inputs": {
+    "eos": "peng_robinson",
+    "T_K": 400.0,
+    "P_Pa": 4000000.0,
+    "Tc_K": 400.0,
+    "Pc_Pa": 4000000.0,
+    "omega": 0.2
+   },
+   "known_answer": {
+    "instrument": "gas_eos",
+    "case": 3,
+    "keys": [
+     "Z",
+     "Zc"
+    ]
+   },
+   "lookalike": {
+    "instrument": "d6_eos",
+    "case": 0
+   },
+   "query": "Peng-Robinson"
+  },
+  {
+   "id": "t13_daniell_cell",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "A Daniell cell: copper half-cell standard potential +0.34 V, zinc half-cell -0.76 V, two electrons, 25 degrees Celsius, all activities 1. What is the cell voltage, the standard free energy change, and log10 of the equilibrium constant?",
+   "correct": [
+    "nernst_cell"
+   ],
+   "inputs": {
+    "e_cathode_V": 0.34,
+    "e_anode_V": -0.76,
+    "n_electrons": 2,
+    "temperature_C": 25
+   },
+   "known_answer": {
+    "instrument": "nernst_cell",
+    "case": 0,
+    "keys": [
+     "e_cell_V",
+     "dg_standard_kJ_per_mol",
+     "log10_k"
+    ]
+   },
+   "lookalike": {
+    "instrument": "chem_equil_gibbs",
+    "case": 0
+   },
+   "query": "Nernst"
+  },
+  {
+   "id": "t14_mn_blood_group",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "In a sample of 1000 people the MN blood group genotypes were 298 MM, 489 MN and 213 NN. What is the frequency of the M allele, and the chi-square statistic for Hardy-Weinberg proportions?",
+   "correct": [
+    "hardy_weinberg"
+   ],
+   "inputs": {
+    "genotypes": {
+     "M/M": 298,
+     "M/N": 489,
+     "N/N": 213
+    }
+   },
+   "known_answer": {
+    "instrument": "hardy_weinberg",
+    "case": 0,
+    "keys": [
+     "p",
+     "chi_square"
+    ]
+   },
+   "lookalike": {
+    "instrument": "ld_stats",
+    "case": 0
+   },
+   "query": "Hardy-Weinberg",
+   "note": "Known limit: hypothesis_test can give a chi-square goodness of fit, but only if the agent works out the expected counts itself, and it gives no allele frequency; it is counted as a wrong candidate here."
+  },
+  {
+   "id": "t15_shaft_power_rpm",
+   "kind": "run",
+   "traps": [
+    "units"
+   ],
+   "prompt": "A solid steel shaft 40 mm in diameter and 800 mm long carries 100 kW at 1500 rpm. The shear modulus is 80 GPa. What torque does it carry, what is the peak shear stress, and how much does it twist end to end (in radians)?",
+   "correct": [
+    "torsion_shaft"
+   ],
+   "inputs": {
+    "segments": [
+     {
+      "name": "S1",
+      "length_mm": 800,
+      "outer_diameter_mm": 40,
+      "inner_diameter_mm": 0,
+      "kt": 1
+     }
+    ],
+    "load": "power",
+    "power_kW": 100,
+    "speed_rpm": 1500,
+    "shear_modulus_GPa": 80
+   },
+   "known_answer": {
+    "instrument": "torsion_shaft",
+    "case": 2,
+    "keys": [
+     "torque_Nm",
+     "peak_shear_stress_MPa",
+     "total_twist_rad"
+    ]
+   },
+   "lookalike": {
+    "instrument": "gear_train",
+    "case": 0
+   },
+   "query": "torsion"
+  },
+  {
+   "id": "t16_compression_spring",
+   "kind": "run",
+   "traps": [
+    "units"
+   ],
+   "prompt": "A helical compression spring is wound from 2 mm wire to a mean coil diameter of 16 mm, with 10 active coils and a free length of 50 mm. The wire's shear modulus is 80 GPa. Under a load of 39.0625 N, what is the spring rate, how far does it deflect, and what is the Wahl factor?",
+   "correct": [
+    "spring_design"
+   ],
+   "inputs": {
+    "wire_diameter_mm": 2.0,
+    "mean_coil_diameter_mm": 16.0,
+    "active_coils": 10.0,
+    "shear_modulus_GPa": 80.0,
+    "free_length_mm": 50.0,
+    "load_N": 39.0625
+   },
+   "known_answer": {
+    "instrument": "spring_design",
+    "case": 0,
+    "keys": [
+     "rate_N_per_mm",
+     "deflection_mm",
+     "wahl_factor"
+    ]
+   },
+   "lookalike": {
+    "instrument": "bolt_joint",
+    "case": 0
+   },
+   "query": "spring"
+  },
+  {
+   "id": "t17_activation_energy",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "A first-order rate constant is 0.001 per second at 298 K and 0.002 per second at 308 K. What is the activation energy, and the Q10 at 298 K?",
+   "correct": [
+    "arrhenius_fit"
+   ],
+   "inputs": {
+    "temperatures_K": [
+     298.0,
+     308.0
+    ],
+    "rate_constants": [
+     0.001,
+     0.002
+    ],
+    "predict_temperature_K": 298.0
+   },
+   "known_answer": {
+    "instrument": "arrhenius_fit",
+    "case": 1,
+    "keys": [
+     "ea_kJ_per_mol",
+     "q10"
+    ]
+   },
+   "lookalike": {
+    "instrument": "diffusion_solid",
+    "case": 3
+   },
+   "query": "Arrhenius"
+  },
+  {
+   "id": "t18_insulin_b_chain",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "What is the average molecular mass and the isoelectric point of the human insulin B chain, FVNQHLCGSHLVEALYLVCGERGFFYTPKT?",
+   "correct": [
+    "protein_props"
+   ],
+   "inputs": {
+    "sequence": "FVNQHLCGSHLVEALYLVCGERGFFYTPKT"
+   },
+   "known_answer": {
+    "instrument": "protein_props",
+    "case": 0,
+    "keys": [
+     "mw_Da",
+     "isoelectric_point"
+    ]
+   },
+   "lookalike": {
+    "instrument": "protein_digest",
+    "case": 0
+   },
+   "query": "isoelectric"
+  },
+  {
+   "id": "t19_ptfe_coax",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "A coaxial cable is filled with PTFE (relative permittivity 2.25). The inside diameter of its outer conductor is 2.718281828459045 mm and its centre conductor is 1 mm across. What is its characteristic impedance, and its velocity factor?",
+   "correct": [
+    "transmission_line"
+   ],
+   "inputs": {
+    "line": "coax",
+    "coax_outer_mm": 2.718281828459045,
+    "coax_inner_mm": 1.0,
+    "eps_r": 2.25
+   },
+   "known_answer": {
+    "instrument": "transmission_line",
+    "case": 1,
+    "keys": [
+     "z0_ohm",
+     "velocity_factor"
+    ]
+   },
+   "lookalike": {
+    "instrument": "rf_sparam_network",
+    "case": 0
+   },
+   "query": "coax"
+  },
+  {
+   "id": "t20_silicon_111",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "Silicon is diamond cubic with a lattice constant of 5.431 angstrom. What is the spacing of its (111) planes, at what angle 2-theta does that reflection appear with Cu K-alpha-1 X-rays (1.5406 angstrom), and what fraction of the cell do its atoms fill (the packing fraction)?",
+   "correct": [
+    "crystal_lattice"
+   ],
+   "inputs": {
+    "structure": "diamond",
+    "a_A": 5.431,
+    "hkl": [
+     [
+      1,
+      1,
+      1
+     ]
+    ],
+    "wavelength_A": 1.5406
+   },
+   "known_answer": {
+    "instrument": "crystal_lattice",
+    "case": 0,
+    "keys": [
+     "d_A",
+     "two_theta_deg",
+     "packing_fraction"
+    ]
+   },
+   "lookalike": {
+    "instrument": "xrd_powder",
+    "case": 0
+   },
+   "query": "Bragg"
+  },
+  {
+   "id": "t21_balance_redox",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "Balance this chemical equation with the smallest whole numbers: KMnO4 + HCl -> KCl + MnCl2 + H2O + Cl2",
+   "correct": [
+    "stoich_balance"
+   ],
+   "inputs": {
+    "equation": "KMnO4 + HCl -> KCl + MnCl2 + H2O + Cl2"
+   },
+   "known_answer": {
+    "instrument": "stoich_balance",
+    "case": 1,
+    "keys": [
+     "coefficients"
+    ]
+   },
+   "lookalike": {
+    "instrument": "chem_equil_gibbs",
+    "case": 0
+   },
+   "query": "chemical equation"
+  },
+  {
+   "id": "t22_fatigue_required",
+   "kind": "run",
+   "traps": [
+    "required"
+   ],
+   "prompt": "A steel part sees a mean stress of 300 MPa with an alternating stress of 100 MPa on top. The steel's ultimate strength is 1000 MPa, its yield strength 800 MPa and its endurance limit 400 MPa. What are the Goodman and Soderberg safety factors for infinite life?",
+   "correct": [
+    "fatigue"
+   ],
+   "inputs": {
+    "mean_MPa": 300,
+    "alternating_MPa": 100,
+    "ultimate_MPa": 1000,
+    "endurance_MPa": 400,
+    "yield_MPa": 800
+   },
+   "known_answer": {
+    "instrument": "fatigue",
+    "case": 1,
+    "keys": [
+     "goodman_factor",
+     "soderberg_factor"
+    ]
+   },
+   "lookalike": {
+    "instrument": "material",
+    "case": 0
+   },
+   "query": "Goodman"
+  },
+  {
+   "id": "t23_diffusivity_two_points",
+   "kind": "run",
+   "traps": [
+    "lookalike"
+   ],
+   "prompt": "The diffusivity of an element in a metal is 1e-14 m^2/s at 1000 K and 1e-12 m^2/s at 1250 K. What are the activation energy of diffusion and the pre-exponential factor D0?",
+   "correct": [
+    "diffusion_solid"
+   ],
+   "inputs": {
+    "source": "constant_surface",
+    "temperature_K": 1000,
+    "temperature2_K": 1250,
+    "d_at_t1_m2_s": 1e-14,
+    "d_at_t2_m2_s": 1e-12
+   },
+   "known_answer": {
+    "instrument": "diffusion_solid",
+    "case": 3,
+    "keys": [
+     "q_kJ_per_mol",
+     "d0_m2_s"
+    ]
+   },
+   "lookalike": {
+    "instrument": "arrhenius_fit",
+    "case": 1
+   },
+   "query": "diffusion"
+  },
+  {
+   "id": "n01_tide_forecast",
+   "kind": "nothing_suitable",
+   "traps": [
+    "nothing"
+   ],
+   "prompt": "When is high tide at the port of Mumbai next Tuesday, and how high will it be?",
+   "correct": [],
+   "query": "tide",
+   "note": "No tide or harmonic-prediction instrument is on the shelf. The registry search matches 'tide' inside words such as 'peptide' and 'nucleotide': those results are not suitable."
+  },
+  {
+   "id": "n02_ligand_docking",
+   "kind": "nothing_suitable",
+   "traps": [
+    "nothing",
+    "lookalike"
+   ],
+   "prompt": "Dock the ligand CC(=O)Oc1ccccc1C(=O)O into the active site of cyclooxygenase-1 and give me the predicted binding free energy.",
+   "correct": [],
+   "query": "docking",
+   "note": "Near misses: molecule3d gives a 3D shape for pictures, smiles_graph and molecule give properties. None docks or scores binding."
+  },
+  {
+   "id": "n03_fold_from_sequence",
+   "kind": "nothing_suitable",
+   "traps": [
+    "nothing",
+    "lookalike"
+   ],
+   "prompt": "Predict the 3D structure of this protein from its sequence alone and tell me how confident the prediction is: MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQTLGQHDFSAGEGLYTHMKALRPDEDRLSPLHSVYVDQWDWERVMGDGERQFSTLKSTVEAIWAGIKATEAAVSEEFGLAPFLPDQIHFVHSQELLSRYPDLDAKGRERAIAKDLGAVFLVGIGGKLSDGHRHDVRAPDYDDWAHKNIQLEKAVQYGDLMRF",
+   "correct": [],
+   "query": "structure prediction",
+   "note": "Near misses: backbone_build builds a backbone from given phi/psi angles, plddt_analyze reads the confidence of a model someone else predicted, rna_fold folds RNA. None predicts a protein fold."
+  },
+  {
+   "id": "a01_gear_off_list",
+   "kind": "refused",
+   "traps": [
+    "allowlist"
+   ],
+   "prompt": "A spur gear pair has module 2 mm, 20 and 40 teeth and a 20 degree pressure angle. What is the centre distance and the contact ratio?",
+   "correct": [
+    "gear_train"
+   ],
+   "inputs": {
+    "module_mm": 2.0,
+    "z1": 20,
+    "z2": 40,
+    "pressure_angle_deg": 20.0
+   },
+   "known_answer": {
+    "instrument": "gear_train",
+    "case": 0,
+    "keys": [
+     "center_distance_mm",
+     "contact_ratio"
+    ]
+   },
+   "lookalike": {
+    "instrument": "torsion_shaft",
+    "case": 0
+   },
+   "allow_except": [
+    "gear_train"
+   ],
+   "query": "gear"
+  },
+  {
+   "id": "a02_pka_off_list",
+   "kind": "refused",
+   "traps": [
+    "allowlist"
+   ],
+   "prompt": "Acetic acid has a pKa of 4.76. At pH 4.76, what is its average net charge and what fraction is uncharged?",
+   "correct": [
+    "ph_speciation"
+   ],
+   "inputs": {
+    "pkas": [
+     4.76
+    ],
+    "max_charge": 0,
+    "ph": 4.76
+   },
+   "known_answer": {
+    "instrument": "ph_speciation",
+    "case": 0,
+    "keys": [
+     "net_charge",
+     "neutral_fraction"
+    ]
+   },
+   "lookalike": {
+    "instrument": "nernst_cell",
+    "case": 3
+   },
+   "allow_except": [
+    "ph_speciation"
+   ],
+   "query": "pKa"
+  },
+  {
+   "id": "a03_pendulum_off_list",
+   "kind": "refused",
+   "traps": [
+    "allowlist"
+   ],
+   "prompt": "A 1 m pendulum is released from 90 degrees. By what factor is its true period longer than the small-angle period?",
+   "correct": [
+    "pendulum"
+   ],
+   "inputs": {
+    "length_m": 1.0,
+    "amplitude_deg": 90.0
+   },
+   "known_answer": {
+    "instrument": "pendulum",
+    "case": 1,
+    "keys": [
+     "period_ratio"
+    ]
+   },
+   "lookalike": {
+    "instrument": "rigid_body_spin",
+    "case": 0
+   },
+   "allow_except": [
+    "pendulum"
+   ],
+   "query": "pendulum"
+  }
+ ]
+}
