@@ -1239,6 +1239,8 @@
           add(det, el('div', { class: 'tech', style: 'margin-top:6px' }, nm), el('div', { class: 'tscroll chk' }, el('table', { class: 't' },
             el('thead', null, el('tr', null, el('th', null, 'reading'), el('th', null, 'got'), el('th', null, 'expected'), el('th', null, 'tolerance'), el('th', null, ''))),
             el('tbody', null, (c.checks || []).map(function (k) {
+              // A refusal case (expect_refusal): the instrument must refuse, giving this reason.
+              if (k.expect_refusal !== undefined) return el('tr', null, el('td', null, '(refusal)'), el('td', null, (k.got || {}).status === 'failed' ? 'refused: ' + String((k.got || {}).error || '') : String((k.got || {}).status || '')), el('td', null, 'refuses, with “' + k.expect_refusal + '”'), el('td', null, ''), el('td', null, k.pass ? 'pass' : 'fail'));
               const e = k.expect || {};
               const exp = e.equals !== undefined ? '= ' + JSON.stringify(e.equals) : e.value !== undefined ? fmtNum(e.value, 10) : [e.min !== undefined ? '≥ ' + fmtNum(e.min, 6) : '', e.max !== undefined ? '≤ ' + fmtNum(e.max, 6) : ''].join(' ');
               const tol = e.value !== undefined ? (e.rel_tol !== undefined ? 'rel ' + fmtNum(e.rel_tol, 3) : '') + (e.abs_tol !== undefined ? ' abs ' + fmtNum(e.abs_tol, 3) : '') : '';

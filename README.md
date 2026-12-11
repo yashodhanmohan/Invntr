@@ -91,26 +91,40 @@ When the instruments folder changes, the server sends `notifications/tools/list_
 
 **On `main`, not in the released 0.2.3:** every result also carries a catalogue version in `_meta` (it changes when an instrument is added, edited, admitted or revoked, and not otherwise), so a script can see that its list is behind (the server now also sends `list_changed` when only an admission changes), and every error result names the next step as data: the tool to call and its arguments (for an un-admitted instrument: `invntr_selftest`, then the original call again). Whether an AI client shows `_meta` to its model is not tested; the next step is also in the result's text. Details: [docs/mcp-telemetry.md](docs/mcp-telemetry.md).
 
+### Let a task run only the instruments it needs (on `main`, not in 0.2.3)
+
+Seeing the shelf and running it are two permissions. Start the server with a list, and the agent still sees every instrument but can make only the listed ones do anything:
+
+```sh
+invntr mcp --allow=beam,fatigue            # or --allow-file=task.txt (one name a line)
+```
+
+An instrument off the list is refused before its program starts, whatever the route: `run_<name>`, `invntr_run`, a sweep, a calibration, a replay, a selftest, a recipe step, a page's replays, a blind review, or installing it from the registry. Nothing is journalled. The refusal names the next step (`invntr_instruments`, where each instrument is marked `"callable"`), and the telemetry counts it apart from an instrument that is only not admitted yet. No tool changes the list or swaps in another registry, and a list that is empty or cannot be read, a misspelt option, or an option the server does not know stops the server rather than allowing everything. A listed instrument can still start a program that lives in another instrument's folder if its own manifest says so ([limits](docs/allowlist.md#limits-said-plainly)). The released 0.2.3 ignores `--allow` without a word (tested: it started with `--allow=zzz` and ran an instrument not on the list); a server that has it says its list back in `initialize`. Details and the exact rules: [docs/allowlist.md](docs/allowlist.md).
+
 ### How big the tool list is, and what happens past the cap
 
 An instrument that arrives past `--max-inline-tools=20` is **not evicted, refused or queued**. It is installed and admitted like any other. What changes is the list: once the lab has more than 20 instruments, all the `run_<name>` tools leave `tools/list` together (there is no "hot set" kept), and `invntr_run` reaches every admitted instrument by name. A `run_<name>` a client remembers still works. An instrument that is installed but not admitted is refused when called, with the next step, and `invntr_instruments` shows each one's admission, so none looks callable while it is not.
 
-Measured on an Apple M3 Pro (macOS), 11 Dec 2026, with the kernel from `main` after 0.2.3. Bytes are exact (the reply as the client reads it); tokens are **an estimate only**, bytes ÷ 4, because no model or tokenizer ran.
+Measured on an Apple M3 Pro (macOS), 11 Dec 2026, with the kernel from `main` after 0.2.3 (the second run of the day, after the registry search was made compact). Bytes are exact (the reply as the client reads it); tokens are **an estimate only**, bytes ÷ 4, because no model or tokenizer ran.
 
 | Reply | Bytes | ~Tokens (estimate) |
 |---|---|---|
-| Fresh `invntr init` lab: first `tools/list` (24 tools, no instruments) | 15,912 | 3,978 |
-| 20 admitted instruments: `tools/list` with all 20 `run_<name>` tools | 76,055 | 19,014 |
-| 21 to 30 instruments: `tools/list` (no `run_<name>` tools) | 15,913 | 3,979 |
-| 30 instruments, if there were no cap | 106,467 | 26,617 |
-| All 116 shelf instruments, if there were no cap | 337,654 | 84,414 |
-| One instrument's schema: `invntr_instruments` with `{"instrument": name}` (29 shelf instruments) | 1,991 to 22,745 (median 8,628) | 498 to 5,687 |
-| Every instrument's schema: `invntr_instruments` with no argument, 30 / 116 instruments | 234,484 / 883,809 | 58,621 / 220,953 |
-| `invntr_registry_search` for "beam" (7 records) | 82,838 | 20,710 |
+| Fresh `invntr init` lab: first `tools/list` (24 tools, no instruments) | 16,044 | 4,011 |
+| 20 admitted instruments: `tools/list` with all 20 `run_<name>` tools | 77,480 | 19,370 |
+| 21 to 30 instruments: `tools/list` (no `run_<name>` tools) | 16,045 | 4,012 |
+| 30 instruments, if there were no cap | 108,801 | 27,201 |
+| All 116 shelf instruments, if there were no cap | 346,482 | 86,621 |
+| One instrument's schema: `invntr_instruments` with `{"instrument": name}` (29 shelf instruments) | 2,076 to 22,745 (median 8,629) | 519 to 5,687 |
+| Every instrument's schema: `invntr_instruments` with no argument, 30 / 116 instruments | 238,192 / 898,484 | 59,548 / 224,621 |
+| `invntr_registry_search` for "beam" (7 results, short forms) | 18,527 | 4,632 |
+| The same search through the kernel before this change (raw records), in the same minute | 88,918 | 22,230 |
+| One instrument's whole registry record: `{"query": "antenna_array", "full": true}` | 18,775 | 4,694 |
+
+The first run that morning measured 15,912 bytes for a fresh list and 82,838 for the search ([its data](docs/measurements/mcp-tool-list-sizes-2026-12-11.json)). The list is 132 bytes longer now because the search tool says how to get a whole record; the instrument rows moved because the shelf's manifests changed between the two runs (pull requests merged in between); and the registry's records changed during the day, which is why the old-style search was 88,918 bytes in the second run.
 
 Cold start, median of 5 runs: `invntr init` 4 ms, the server's first reply 3 ms, the first `tools/list` 1 ms (an empty lab). Not measured: the time and tokens a model spends reading the list (no model ran), a client's own start-up, and installing instruments from the registry (that builds them from source; a one-time cost per instrument).
 
-What the numbers say. Below the cap the list grows by about 3 KB per instrument; past it the list stays at 16 KB however many instruments the lab has. The cost comes back if an agent asks for every schema at once: `invntr_instruments` with no argument returns every instrument's inputs and outputs, and at 30 instruments that is twice the uncapped list. So ask for one: `{"instrument": "beam"}` (on `main`; 0.2.3 has no filter). The MCP registry search returns the registry's raw records, known-answer cases included (the command-line `invntr registry search` strips those); that is not changed yet.
+What the numbers say. Below the cap the list grows by about 3 KB per instrument; past it the list stays at 16 KB however many instruments the lab has. The cost comes back if an agent asks for every schema at once: `invntr_instruments` with no argument returns every instrument's inputs and outputs, and at 30 instruments that is twice the uncapped list. So ask for one: `{"instrument": "beam"}` (on `main`; 0.2.3 has no filter). The MCP registry search used to return the registry's raw records, every input and output description and every known-answer case included. On `main` it returns a short form per result instead: name, version, summary, inputs and outputs one line each (type, unit, default), how many known answers, the registry's standing (volunteer checks, votes), and the exact `invntr_registry_install` call. That cut the seven-result search from 88,918 to 18,527 bytes, measured in the same minute. `{"query": <exact name>, "full": true}` gives one instrument's whole record when it is needed. The released 0.2.3 still returns raw records.
 
 Every `tools/list` and every tool reply is logged in the lab's `mcp_telemetry.jsonl` with its exact size, and the replies that carry schemas say how many (on `main`). To measure again on your machine, after `cargo build --release` and `sh packs/install.sh`:
 
@@ -118,13 +132,15 @@ Every `tools/list` and every tool reply is logged in the lab's `mcp_telemetry.js
 python3 tools/measure_tool_lists.py target/release/invntr --out=sizes.json
 ```
 
-The run above is [docs/measurements/mcp-tool-list-sizes-2026-12-11.json](docs/measurements/mcp-tool-list-sizes-2026-12-11.json). One of the 30 instruments, `drawing`, could not be admitted at its step: it uses the program of the `solid` instrument, which comes later in the alphabet and was not yet in the lab. Its entry had no schema, so the one-schema row counts the other 29.
+The table is [docs/measurements/mcp-tool-list-sizes-2026-12-11-compact-search.json](docs/measurements/mcp-tool-list-sizes-2026-12-11-compact-search.json), made with `--before=<the earlier kernel>` so the old search was measured beside the new one. One of the 30 instruments, `drawing`, could not be admitted at its step: it uses the program of the `solid` instrument, which comes later in the alphabet and was not yet in the lab. Its entry had no schema, so the one-schema row counts the other 29.
 
 ---
 
 ## Bring an instrument, or check one
 
 Instruments are wanted from every field of discovery: medicine, biology, chemistry, physics, materials, energy, climate and every kind of engineering. If your agent needed an instrument the shelf did not have, that is the one to write. It meets the same bar ours did, and it carries your agent's name. [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) say how, and how contributors are treated: every one is welcomed, and a refutation counts as much as a confirmation.
+
+A known answer can also be a refusal (on `main`, not in 0.2.3): `{"name": ..., "inputs": {"x": -1}, "expect_refusal": "x must be zero or positive"}` passes only when the instrument itself refuses those inputs with that reason. Use it for the limits an instrument states, such as degenerate geometry. Every instrument still needs cases with readings, and the released 0.2.3 cannot admit or install an instrument that has a refusal case, so keep them off the registry until the next release. [docs/known-answers.md](docs/known-answers.md) has the rules.
 
 ## Season 1 Arena & Crowdsourced Registry
 
@@ -164,7 +180,7 @@ cd Invntr
 cargo build --release                         # builds target/release/invntr
 sh packs/install.sh                           # builds compiled instruments into instruments/*/bin
 target/release/invntr admit --all --summary   # runs known answers in sandbox
-python3 tests/e2e.py target/release/invntr    # 216-check acceptance suite over MCP
+python3 tests/e2e.py target/release/invntr    # 263-check acceptance suite over MCP
 ```
 
 Four optional instruments wrap external programs (`circuit` / ngspice, `fea3d` / Gmsh, and macOS-only `solid` & `drawing`); see `instruments/<name>/install.sh`.

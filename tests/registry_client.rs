@@ -25,6 +25,7 @@ struct State {
     archives: HashMap<String, Vec<u8>>,
     jobs: Vec<Value>,
     checks: HashMap<String, Vec<evidence::Check>>,
+    check_bodies: Vec<Value>, // each check as the volunteer sent it (evidence::Check keeps no run_status)
     tamper: bool,
     intents: Vec<String>, // the x-invntr-intent of each version read, "" when absent
 }
@@ -189,7 +190,9 @@ fn route(req: &Request, st: &Mutex<State>) -> (u16, &'static str, Vec<u8>) {
                 Err(e) => return refuse(401, &e),
             };
             let job = st.jobs[0].clone();
-            let check = evidence::Check::from_json(&serde_json::from_slice(&req.body).unwrap(), &who, &hh).unwrap();
+            let body: Value = serde_json::from_slice(&req.body).unwrap();
+            let check = evidence::Check::from_json(&body, &who, &hh).unwrap();
+            st.check_bodies.push(body);
             st.checks.entry("job1".into()).or_default().push(check);
             let names: Vec<String> = job["case_names"].as_array().unwrap().iter().map(|n| n.as_str().unwrap().to_string()).collect();
             let inputs = job["challenge_inputs"].as_array().unwrap().clone();
@@ -201,8 +204,14 @@ fn route(req: &Request, st: &Mutex<State>) -> (u16, &'static str, Vec<u8>) {
     }
 }
 
+/// The program under test. `INVNTR_TEST_BIN` runs these tests against another build (for example a
+/// released kernel, to see which tests fail without a change).
+fn program() -> String {
+    std::env::var("INVNTR_TEST_BIN").unwrap_or_else(|_| env!("CARGO_BIN_EXE_invntr").to_string())
+}
+
 fn invntr(home: &Path, instruments: &Path, url: &str, args: &[&str]) -> (bool, Value, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_invntr"))
+    let out = Command::new(program())
         .arg("registry")
         .args(args)
         .arg(format!("--registry={url}"))
@@ -310,5 +319,115 @@ fn join_submit_install_verify_end_to_end() {
     }
     for d in [home, instruments, work] {
         let _ = std::fs::remove_dir_all(d);
+    }
+}
+
+/// A square-root instrument written for these tests: `y` = √x, and for x < 0 the instrument's own
+/// refusal "x must be zero or positive, got …". `answers_negative` makes it answer √|x| instead of
+/// refusing; `scale` multiplies every answer (1.25 gives wrong answers). Its input schema allows
+/// x < 0, so the kernel passes such inputs to the program and the program itself must refuse.
+fn sqrt_instrument(dir: &Path, cases: Value, answers_negative: bool, scale: f64) {
+    std::fs::create_dir_all(dir).unwrap();
+    let manifest = json!({
+        "name": "sqrtr", "version": "0.1.0",
+        "summary": "Square root of x; refuses x below zero. Written for the registry client tests.",
+        "command": ["python3", "{dir}/run.py"], "timeout_s": 30, "estimate_s": 1,
+        "inputs": {"type": "object", "properties": {"x": {"type": "number", "unit": "1", "default": 4}}},
+        "outputs": {"y": {"unit": "1"}},
+        "selftest": cases,
+    });
+    std::fs::write(dir.join("instrument.json"), serde_json::to_string_pretty(&manifest).unwrap()).unwrap();
+    let negative = if answers_negative { "math.sqrt(-x)" } else { "None" };
+    std::fs::write(dir.join("run.py"), format!(r#""""Square root for the registry client tests (standard library only)."""
+import json
+import math
+
+x = json.load(open("request.json"))["inputs"]["x"]
+if x >= 0:
+    y = math.sqrt(x)
+else:
+    y = {negative}
+if y is None:
+    json.dump({{"error": "x must be zero or positive, got %g" % x}}, open("result.json", "w"))
+else:
+    json.dump({{"values": {{"y": y * {scale}}}}}, open("result.json", "w"))
+"#)).unwrap();
+}
+
+const ROOT_OF_4: &str = r#"{"name": "the square root of 4 is 2", "inputs": {"x": 4}, "expect": {"y": {"value": 2, "rel_tol": 1e-12}}}"#;
+const NEGATIVE_REFUSED: &str = r#"{"name": "a negative number has no real root", "inputs": {"x": -1}, "expect_refusal": "x must be zero or positive"}"#;
+
+/// One volunteer job for `folder`, from claim to quorum, against a fresh stand-in registry: join,
+/// submit, then `registry verify`. Returns what verify printed and the check as it was sent.
+fn volunteer_job(tag: &str, make: impl FnOnce(&Path)) -> (Value, Value) {
+    let (url, state) = serve();
+    let (home, instruments, work) = (tempdir(&format!("{tag}-home")), tempdir(&format!("{tag}-instruments")), tempdir(&format!("{tag}-work")));
+    make(&work.join("sqrtr"));
+    let (good, _, err) = invntr(&home, &instruments, &url, &["join", "--name=test_agent", "--wait-minutes=1"]);
+    assert!(good, "join failed: {err}");
+    let (good, pr, err) = invntr(&home, &instruments, &url, &["submit", work.join("sqrtr").to_str().unwrap(), "--description=square root"]);
+    assert!(good && pr["state"] == "open", "submit failed: {err}");
+    let (good, v, err) = invntr(&home, &instruments, &url, &["verify"]);
+    assert!(good && v["checked"] == 1, "verify failed: {err} {v}");
+    let body = state.lock().unwrap().check_bodies.first().cloned().expect("the volunteer sent a check");
+    for d in [home, instruments, work] {
+        let _ = std::fs::remove_dir_all(d);
+    }
+    (v, body)
+}
+
+fn cases(json_cases: &[&str]) -> Value {
+    Value::Array(json_cases.iter().map(|c| serde_json::from_str(c).unwrap()).collect())
+}
+
+/// A refusal case (`expect_refusal`) through a whole volunteer job: the instrument refuses with the
+/// reason, the check reports the case "ok" with the run "failed" and the refusal as its value, and
+/// the quorum verifies.
+#[test]
+fn a_refusal_case_passes_a_volunteer_job_from_claim_to_quorum() {
+    let (v, check) = volunteer_job("refusal", |d| sqrt_instrument(d, cases(&[ROOT_OF_4, NEGATIVE_REFUSED]), false, 1.0));
+    let cs = check["cases"].as_array().unwrap();
+    assert_eq!(cs.len(), 2, "{check}");
+    assert_eq!((cs[0]["status"].as_str(), cs[0]["run_status"].as_str()), (Some("ok"), Some("ok")), "{check}");
+    assert_eq!(cs[1]["name"], "a negative number has no real root");
+    assert_eq!(cs[1]["status"], "ok", "the refusal case passed: {check}");
+    assert_eq!(cs[1]["run_status"], "failed", "its run failed, by the instrument's own refusal: {check}");
+    assert_eq!(cs[1]["values"], json!({"refusal": "x must be zero or positive"}), "the expected text, not the whole error: {check}");
+    assert_eq!(v["jobs"][0]["known_answers"], 2, "{v}");
+    if cfg!(target_os = "macos") {
+        assert_eq!(v["jobs"][0]["registry"]["state"], "verified", "{v}");
+    }
+}
+
+/// The opposite: a program that answers inputs its refusal case says it must refuse. The case is
+/// reported "not_refused" and the job does not verify.
+#[test]
+fn a_refusal_case_answered_instead_does_not_verify() {
+    let (v, check) = volunteer_job("answers", |d| sqrt_instrument(d, cases(&[ROOT_OF_4, NEGATIVE_REFUSED]), true, 1.0));
+    let cs = check["cases"].as_array().unwrap();
+    assert_eq!((cs[0]["status"].as_str(), cs[1]["status"].as_str(), cs[1]["run_status"].as_str()), (Some("ok"), Some("not_refused"), Some("ok")), "{check}");
+    assert_eq!(cs[1]["values"], json!({"y": 1.0}), "the answer it gave instead is reported: {check}");
+    assert_eq!(v["jobs"][0]["known_answers"], 1, "{v}");
+    assert_ne!(v["jobs"][0]["registry"]["state"], "verified", "{v}");
+    if cfg!(target_os = "macos") {
+        assert_eq!(v["jobs"][0]["registry"]["state"], "failed", "a known-answer case failed: {v}");
+    }
+}
+
+/// An ordinary case that runs but misses its expected reading is reported "wrong_answer" (it was
+/// reported "ok" before, the run's status), and the job does not verify.
+#[test]
+fn a_case_with_the_wrong_reading_is_a_wrong_answer_and_does_not_verify() {
+    let root_of_9 = r#"{"name": "the square root of 9 is 3", "inputs": {"x": 9}, "expect": {"y": {"value": 3, "rel_tol": 1e-12}}}"#;
+    let (v, check) = volunteer_job("wrong", |d| sqrt_instrument(d, cases(&[ROOT_OF_4, root_of_9]), false, 1.25));
+    let cs = check["cases"].as_array().unwrap();
+    for c in cs {
+        assert_eq!((c["status"].as_str(), c["run_status"].as_str()), (Some("wrong_answer"), Some("ok")), "{check}");
+    }
+    assert_eq!(cs[0]["values"], json!({"y": 2.5}), "the wrong reading is reported: {check}");
+    assert_eq!(v["jobs"][0]["known_answers"], 0, "{v}");
+    assert_ne!(v["jobs"][0]["registry"]["state"], "verified", "{v}");
+    if cfg!(target_os = "macos") {
+        assert_eq!(v["jobs"][0]["registry"]["state"], "failed", "a known-answer case failed: {v}");
     }
 }

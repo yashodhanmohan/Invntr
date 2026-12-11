@@ -821,8 +821,28 @@ pub fn run(lab: &Lab, study: &str, opt: &Options) -> Result<Value> {
             v
         }
     };
+    // The session's allowlist (allow.rs): the reviewer may use only instruments on it (named ones
+    // outside it are refused; "all" and the study's own are narrowed to it), and a session with a
+    // list cannot hand the review a command of its own to run in place of the reviewer.
+    let instruments: Vec<String> = match &lab.allow {
+        None => instruments,
+        Some(a) => {
+            if opt.reviewer.is_some() {
+                return Err(crate::refusal::Refusal::new(crate::refusal::Reason::OutsideAllowlist, "reviewer",
+                    "this session has an allowlist, so invntr_review runs only the built-in reviewer: a \"reviewer\" command of your own would run outside the lab and its list; nothing ran"));
+            }
+            if let Some(n) = opt.instruments.iter().flatten().find(|n| !a.permits(n)) {
+                return Err(a.refusal(n, "be given to a blind reviewer"));
+            }
+            let kept: Vec<String> = instruments.iter().filter(|n| a.permits(n)).cloned().collect();
+            if kept.is_empty() && !instruments.is_empty() {
+                return Err(a.refusal(&instruments.join(", "), "be given to a blind reviewer (none of the review's instruments is on the list)"));
+            }
+            kept
+        }
+    };
     if instruments.is_empty() {
-        bail!("no instrument for the reviewer: the study used none that is installed; pass --instruments=a,b or --instruments=all");
+        bail!("no instrument for the reviewer: the study used none that is installed{}; pass --instruments=a,b or --instruments=all", if lab.allow.is_some() { " and on this session's allowlist" } else { "" });
     }
 
     let id = lab.next_id()?;

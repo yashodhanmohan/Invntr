@@ -32,7 +32,9 @@ use serde_json::{json, Map, Value};
 pub fn inputs(manifest: &Value, seed: u64, count: usize) -> Vec<Value> {
     let mut rng = SplitMix(seed ^ 0x9e37_79b9_7f4a_7c15);
     let props = manifest["inputs"]["properties"].as_object().cloned().unwrap_or_default();
-    let cases: Vec<&Map<String, Value>> = manifest["selftest"].as_array().into_iter().flatten().filter_map(|c| c["inputs"].as_object()).collect();
+    // Seeds are the cases with readings: a refusal case's inputs sit on a limit (degenerate
+    // geometry, an impossible input), and a nudge off it asks a different question.
+    let cases: Vec<&Map<String, Value>> = manifest["selftest"].as_array().into_iter().flatten().filter(|c| crate::cases::expected_refusal(c).is_none()).filter_map(|c| c["inputs"].as_object()).collect();
     (0..count)
         .map(|_| {
             if !cases.is_empty() {
@@ -182,6 +184,17 @@ mod tests {
             }
         }
         assert!(from_a > 50 && from_b > 50 && as_it_stands > 50, "{from_a} {from_b} {as_it_stands}");
+    }
+
+    #[test]
+    fn a_refusal_case_is_never_a_seed_and_the_others_draw_as_before() {
+        let mut m = manifest();
+        m["selftest"] = json!([{"name": "a", "inputs": {"length": 2.0, "steps": 40}}, {"name": "b", "inputs": {"length": 9.9, "steps": 7}}]);
+        let mut with = m.clone();
+        with["selftest"].as_array_mut().unwrap().push(json!({"name": "too short", "inputs": {"length": 0.0, "steps": 3}, "expect_refusal": "length must be positive"}));
+        for seed in 0..50 {
+            assert_eq!(inputs(&with, seed, 3), inputs(&m, seed, 3), "same draws as without the refusal case");
+        }
     }
 
     #[test]

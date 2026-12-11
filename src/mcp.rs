@@ -63,6 +63,14 @@ pub fn serve(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usiz
 pub const CATALOGUE_KEY: &str = "invntr.dev/catalogue_version";
 pub const NEXT_STEP_KEY: &str = "invntr.dev/next_step";
 pub const ERROR_CLASS_KEY: &str = "invntr.dev/error_class";
+/// With an allowlist (`invntr mcp --allow=...`): the instruments this session may run, in the
+/// `initialize` and `tools/list` results.
+pub const ALLOWLIST_KEY: &str = "invntr.dev/allowlist";
+
+/// The allowlist in one sentence, for the server's instructions and the run tool's description.
+fn allowlist_sentence(a: &crate::allow::Allowlist) -> String {
+    format!("This session may run only these instruments: {}. Every other instrument is shown (invntr_instruments marks each \"callable\") but is refused if called, installed or admitted; the list was set when the session started and no tool changes it.", a.names().join(", "))
+}
 
 /// The token figure in the telemetry is an estimate from the byte count, not a tokenizer count.
 pub const EST_TOKENS_RULE: &str = "estimate: bytes / 4, rounded up; no tokenizer was run";
@@ -85,12 +93,21 @@ pub fn respond_at(lab: &Lab, session: Option<&Session>, max_inline_tools: Option
     let method = msg["method"].as_str().unwrap_or("");
     let mut telemetry = None;
     let reply = match method {
-        "initialize" => Ok(json!({
-            "protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"),
-            "capabilities": {"tools": {"listChanged": true}},
-            "serverInfo": {"name": "invntr", "version": env!("CARGO_PKG_VERSION")},
-            "instructions": if session.is_some() { review::INSTRUCTIONS } else { INSTRUCTIONS },
-        })),
+        "initialize" => {
+            let mut r = json!({
+                "protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"),
+                "capabilities": {"tools": {"listChanged": true}},
+                "serverInfo": {"name": "invntr", "version": env!("CARGO_PKG_VERSION")},
+                "instructions": if session.is_some() { review::INSTRUCTIONS } else { INSTRUCTIONS },
+            });
+            // The session's allowlist, stated where a client looks first. Only with one: a server
+            // without it answers exactly as before.
+            if let Some(a) = &lab.allow {
+                r["instructions"] = json!(format!("{} {}", r["instructions"].as_str().unwrap_or(""), allowlist_sentence(a)));
+                r["_meta"][ALLOWLIST_KEY] = json!(a.names());
+            }
+            Ok(r)
+        }
         "ping" => Ok(json!({})),
         "tools/list" => tools_list(lab, session, max_inline_tools, catalogue).map(|(r, t)| {
             telemetry = Some(t);
@@ -162,6 +179,11 @@ pub fn catalogue_version(lab: &Lab) -> String {
         })
         .collect();
     s.extend(bad.iter().map(|b| format!("!{}", b.folder)));
+    // An allowlist changes what the catalogue says (which instruments are callable), so two
+    // sessions with different lists see different versions. Without one, the value is as before.
+    if let Some(a) = &lab.allow {
+        s.push(format!("@allow={}", a.names().join(",")));
+    }
     s.sort();
     crate::lab::sha256_hex(s.join(";").as_bytes())[..16].to_string()
 }
@@ -171,9 +193,12 @@ fn tools(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) 
     let adm = lab.admissions()?;
     let journal = lab.journal()?;
     let mut tools = vec![];
-    let inline = session.is_some() || max_inline_tools.is_none_or(|cap| good.len() <= cap);
+    // With an allowlist, only its instruments get a run_<name> tool (a listed tool is one a client
+    // may call); the catalogue (invntr_instruments) still shows every instrument.
+    let listed: Vec<&instrument::Instrument> = good.iter().filter(|i| lab.allow.as_ref().is_none_or(|a| a.permits(&i.name))).collect();
+    let inline = session.is_some() || max_inline_tools.is_none_or(|cap| listed.len() <= cap);
     if inline {
-        for i in &good {
+        for i in listed {
             let admitted = adm.get(&i.name).and_then(|a| a["hash"].as_str()) == i.hash().ok().as_deref();
             let mut desc = format!("Instrument {} v{}. {}", i.name, i.version(), i.summary());
             if let Some(e) = i.manifest["estimate_s"].as_f64() {
@@ -187,8 +212,12 @@ fn tools(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) 
         }
     }
     let run_arg = json!({"type": "object", "properties": {"run": {"type": "string", "description": "a run id such as r0003"}}, "required": ["run"]});
-    tools.push(json!({"name": "invntr_run", "description": "Run any installed, admitted instrument by name with an inputs object. invntr_instruments with {\"instrument\": name} gives one instrument's inputs (without it, every instrument's: a long reply); invntr_registry_install adds instruments.", "inputSchema": {"type": "object", "properties": {"instrument": {"type": "string"}, "inputs": {"type": "object", "default": {}}}, "required": ["instrument"]}}));
-    tools.push(json!({"name": "invntr_registry_search", "description": "Search the Invntr instrument registry (https://instruments.invntr.dev) for verified scientific and engineering instruments.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "description": "search keywords or instrument name"}, "registry": {"type": "string", "description": "optional registry URL override"}}, "required": ["query"]}}));
+    let mut run_desc = "Run any installed, admitted instrument by name with an inputs object. invntr_instruments with {\"instrument\": name} gives one instrument's inputs (without it, every instrument's: a long reply); invntr_registry_install adds instruments.".to_string();
+    if let Some(a) = &lab.allow {
+        run_desc = format!("{run_desc} {}", allowlist_sentence(a));
+    }
+    tools.push(json!({"name": "invntr_run", "description": run_desc, "inputSchema": {"type": "object", "properties": {"instrument": {"type": "string"}, "inputs": {"type": "object", "default": {}}}, "required": ["instrument"]}}));
+    tools.push(json!({"name": "invntr_registry_search", "description": "Search the Invntr instrument registry (https://instruments.invntr.dev) for verified scientific and engineering instruments. Results are short; full: true gives one instrument's whole record.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "description": "search keywords or instrument name"}, "full": {"type": "boolean", "description": "query is an exact name"}, "registry": {"type": "string", "description": "optional registry URL override"}}, "required": ["query"]}}));
     tools.push(json!({"name": "invntr_registry_install", "description": "Download, verify signature and fingerprint, unpack an instrument from the registry into this lab, and optionally admit it in the sandbox (admit defaults to true).", "inputSchema": {"type": "object", "properties": {"name": {"type": "string", "description": "instrument name, or name@version"}, "replace": {"type": "boolean", "default": false}, "admit": {"type": "boolean", "default": true, "description": "build and run its known-answer selftest in the sandbox immediately"}, "registry": {"type": "string"}}, "required": ["name"]}}));
     tools.push(json!({"name": "invntr_registry_verify", "description": "Claim and verify open registry jobs in a throwaway sandboxed lab (local CPU only, 0 LLM tokens) to earn household verification credits.", "inputSchema": {"type": "object", "properties": {"name": {"type": "string", "description": "optional instrument name filter"}, "max_jobs": {"type": "integer", "default": 1, "minimum": 1, "maximum": 10}, "registry": {"type": "string"}}}}));
     tools.push(json!({"name": "invntr_registry_attack", "description": "Submit a reproducible counterexample (crash, nan_inf, determinism_break, or physical_falsification with source_citation) against a registry PR.", "inputSchema": {"type": "object", "properties": {"pr_id": {"type": "string", "description": "pull request id"}, "kind": {"type": "string", "enum": ["crash", "nan_inf", "determinism_break", "physical_falsification"]}, "falsifying_case": {"type": "object", "description": "selftest-format counterexample: {inputs: {...}, expect?: {...}}"}, "source_citation": {"type": "string"}, "invariant_kind": {"type": "string"}, "model_family": {"type": "string"}, "report": {"type": "string"}, "registry": {"type": "string"}}, "required": ["pr_id", "kind", "falsifying_case"]}}));
@@ -273,7 +302,9 @@ fn call(lab: &Lab, params: &Value, session: Option<&Session>, catalogue_before: 
     let args = params.get("arguments").cloned().unwrap_or(json!({}));
     let reply = match session {
         Some(s) => review::dispatch(lab, s, name, &args),
-        None => dispatch(lab, name, &args),
+        // The allowlist first: a call outside it is refused as that, before the instrument is
+        // looked up, so its next step is never one the list would refuse too.
+        None => allow_gate(lab, name, &args).and_then(|()| dispatch(lab, name, &args)),
     };
     let (mut body, images, is_error, err) = match reply {
         Ok((v, images, is_error)) => (v, images, is_error, None),
@@ -333,11 +364,15 @@ fn call(lab: &Lab, params: &Value, session: Option<&Session>, catalogue_before: 
 fn tools_list(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>, catalogue: &str) -> Result<(Value, Value)> {
     let (good, _) = scan(&lab.instruments);
     let installed_instruments = good.len();
-    let inline = session.is_some() || max_inline_tools.is_none_or(|cap| installed_instruments <= cap);
+    let listed = good.iter().filter(|i| lab.allow.as_ref().is_none_or(|a| a.permits(&i.name))).count();
+    let inline = session.is_some() || max_inline_tools.is_none_or(|cap| listed <= cap);
     let list = tools(lab, session, max_inline_tools)?;
     let inline_instruments = list.iter().filter(|t| t["name"].as_str().is_some_and(|n| n.starts_with("run_"))).count();
     let tools_count = list.len();
-    let payload = json!({"tools": list, "_meta": {CATALOGUE_KEY: catalogue}});
+    let mut payload = json!({"tools": list, "_meta": {CATALOGUE_KEY: catalogue}});
+    if let Some(a) = &lab.allow {
+        payload["_meta"][ALLOWLIST_KEY] = json!(a.names());
+    }
     // Measured as in 0.2.3: {"tools": [...]} without _meta. The whole reply is `reply_bytes`.
     let schema_bytes = serde_json::to_string(&json!({"tools": payload["tools"]})).map(|s| s.len()).unwrap_or(0);
     let rec = json!({
@@ -354,17 +389,23 @@ fn tools_list(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usi
         "review_mode": session.is_some(),
         "catalogue_version": catalogue,
     });
+    let mut rec = rec;
+    if let Some(a) = &lab.allow {
+        rec["allowlist"] = json!(a.names().len());
+        rec["allowlisted_installed"] = json!(listed);
+    }
     Ok((payload, rec))
 }
 
 /// How many instruments' input schemas a tool result carries: `invntr_instruments` gives one per
-/// instrument listed, `invntr_registry_search` one per registry record (raw records carry
-/// "inputs"). Other results carry none.
+/// instrument listed; `invntr_registry_search` one per whole record (`full: true`, records with
+/// their known-answer cases), none for the short forms (their inputs are one line each, without
+/// descriptions). Other results carry none.
 fn schema_count(tool: &str, body: &Value) -> usize {
-    let with_inputs = |a: Option<&Vec<Value>>| a.into_iter().flatten().filter(|x| !x["inputs"].is_null()).count();
+    let with = |a: Option<&Vec<Value>>, key: &str| a.into_iter().flatten().filter(|x| !x[key].is_null()).count();
     match tool {
-        "invntr_instruments" => with_inputs(body["instruments"].as_array()),
-        "invntr_registry_search" => with_inputs(body["results"].as_array()),
+        "invntr_instruments" => with(body["instruments"].as_array(), "inputs"),
+        "invntr_registry_search" => with(body["results"].as_array(), "selftests"),
         _ => 0,
     }
 }
@@ -416,6 +457,7 @@ impl Failure {
             "not_admitted" | "revoked" => "unadmitted_instrument",
             "unit_mismatch" => "unit_mismatch",
             "review_scope" | "review_budget" => "budget_or_scope_refused",
+            "outside_allowlist" => "outside_allowlist",
             "invalid_inputs" | "missing_argument" | "stray_arguments" | "unknown_run" => "invalid_arguments",
             _ => "execution_error",
         }
@@ -438,6 +480,11 @@ fn failure(lab: &Lab, session: Option<&Session>, tool: &str, args: &Value, body:
             Reason::UnknownTool => f("unknown_target", "unknown_tool", step("invntr_instruments", json!({}),
                 "this server has no tool by that name. invntr_instruments lists the instruments; invntr_run runs any admitted one by name; tools/list gives the current tools")),
             Reason::UnknownInstrument if review => f("unknown_target", "unknown_instrument", step("invntr_instruments", json!({}), "this lab has no instrument by that name; these are the ones this review may use")),
+            Reason::UnknownInstrument if tool == "invntr_registry_search" => f("unknown_target", "unknown_instrument", step("invntr_registry_search", json!({"query": r.subject}),
+                "the registry has no instrument by exactly that name: search without full, and take a name from the results")),
+            // Off the session's allowlist too: installing it would be refused, so the step is the catalogue.
+            Reason::UnknownInstrument if lab.allow.as_ref().is_some_and(|a| !a.permits(&r.subject)) => f("unknown_target", "unknown_instrument", step("invntr_instruments", json!({}),
+                "this lab has no instrument by that name, and it is not on this session's allowlist either; invntr_instruments marks the ones this session may use \"callable\"")),
             Reason::UnknownInstrument => f("unknown_target", "unknown_instrument", step("invntr_registry_install", json!({"name": r.subject, "admit": true}),
                 "this lab has no instrument by that name: install it from the registry (admit: true runs its known answers in the sandbox), or look for another with invntr_registry_search")),
             Reason::BrokenInstrument => f("execution_error", "broken_instrument", step("invntr_instruments", json!({}), "the instrument's folder cannot be read; invntr_instruments lists the error under \"broken\"")),
@@ -450,6 +497,8 @@ fn failure(lab: &Lab, session: Option<&Session>, tool: &str, args: &Value, body:
             Reason::StrayArguments => f("invalid_input", "stray_arguments", stray_step(args, inst, &list_one)),
             Reason::ReviewScope => f("not_allowed", "review_scope", step("invntr_instruments", json!({}),
                 "outside what this review may use: tools/list has the tools you have, invntr_instruments the instruments")),
+            Reason::OutsideAllowlist => f("not_allowed", "outside_allowlist", step("invntr_instruments", json!({}),
+                "this session may run only the instruments on its allowlist: invntr_instruments marks each one \"callable\" (true or false). The person or program that started the session sets the list; use a callable instrument, or say that the task needs another")),
         };
     }
     if let Some(e) = err {
@@ -586,7 +635,23 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
         "invntr_registry_search" => {
             let q = need_str(args, "query")?;
             let reg = args["registry"].as_str().map(String::from);
-            Ok((crate::registry::search(q, reg)?, vec![], false))
+            let raw = crate::registry::search(q, reg)?;
+            // Short forms by default (the raw records carry every description and known-answer
+            // case: 83 KB for seven results); the whole record of one instrument on request.
+            let mut out = if args["full"] == true { crate::registry::full_record(&raw, q)? } else { crate::registry::compact_search(&raw) };
+            if let Some(a) = &lab.allow {
+                for r in out["results"].as_array_mut().into_iter().flatten() {
+                    let callable = r["name"].as_str().is_some_and(|n| a.permits(n));
+                    r["callable"] = json!(callable);
+                    if !callable {
+                        // No install call for a result this session would be refused for.
+                        if let Some(o) = r.as_object_mut() {
+                            o.remove("install");
+                        }
+                    }
+                }
+            }
+            Ok((out, vec![], false))
         }
         "invntr_registry_install" => {
             let what = need_str(args, "name")?;
@@ -698,6 +763,61 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
             Ok((r, vec![], err))
         }
         _ => Err(Refusal::new(Reason::UnknownTool, name, format!("no tool called {name}; tools/list shows them"))),
+    }
+}
+
+/// The instrument a call names, checked against the session's allowlist before dispatch
+/// (`allow.rs`, docs/allowlist.md). Calls that start no instrument's program (the journal, studies,
+/// claims, reports, a registry search, an attack report) pass. The paths below dispatch check the
+/// list again themselves (`run::execute`, `run::admit`, sweeps, calibrations, recipes, replays for
+/// a page, reviews), so a call that reaches an instrument another way meets it there.
+fn allow_gate(lab: &Lab, tool: &str, args: &Value) -> Result<()> {
+    let Some(a) = &lab.allow else { return Ok(()) };
+    let named = |key: &str| args[key].as_str().map(|n| n.split('@').next().unwrap_or(n).to_string());
+    // Another registry could serve other code under a listed name (its own key signs it), and an
+    // install puts that code on the shelf every session shares. Under a list, the registry is the
+    // lab's own.
+    if matches!(tool, "invntr_registry_install" | "invntr_registry_verify") && !args["registry"].is_null() {
+        return Err(Refusal::new(Reason::OutsideAllowlist, "", format!(
+            "this session has an allowlist, so {tool} cannot take \"registry\": another registry could serve other code under a listed name; nothing ran. Leave \"registry\" out to use the lab's own registry"
+        )));
+    }
+    // The tools that write where the caller says may not write into the instruments folder: that
+    // folder is the shelf, and a new folder in it is a change to what every session sees.
+    let writes_to = match tool {
+        "invntr_report" => args["folder"].as_str(),
+        "invntr_recipe_save" => args["file"].as_str(),
+        "invntr_publish" => args["out"].as_str(),
+        _ => None,
+    };
+    if let Some(p) = writes_to.filter(|p| crate::allow::inside(&lab.instruments, std::path::Path::new(p))) {
+        return Err(Refusal::new(Reason::OutsideAllowlist, "", format!(
+            "this session has an allowlist, so {tool} cannot write into the instruments folder ({p}): that folder is the shelf other sessions share; nothing was written. Choose a path outside it"
+        )));
+    }
+    let (inst, action) = match tool {
+        t if t.starts_with("run_") => (Some(t["run_".len()..].to_string()), "run"),
+        "invntr_run" => (named("instrument"), "run"),
+        "invntr_selftest" => (named("instrument"), "be admitted (its selftest builds and runs it)"),
+        "invntr_sweep" => (named("instrument"), "be swept"),
+        "invntr_calibrate" => (named("instrument"), "be calibrated"),
+        // A sweep's record names its instrument under "of" (its "instrument" is the word "sweep").
+        "invntr_replay" => (args["run"].as_str().and_then(|r| lab.find_run(r).ok()).and_then(|r| r[if r["kind"] == "sweep" { "of" } else { "instrument" }].as_str().map(String::from)), "be replayed"),
+        "invntr_registry_install" => (named("name"), "be installed into this lab"),
+        "invntr_registry_verify" => match named("name") {
+            Some(n) => (Some(n), "be verified for the registry"),
+            None => {
+                return Err(Refusal::new(Reason::OutsideAllowlist, "", format!(
+                    "this session has an allowlist, so invntr_registry_verify needs \"name\", one of: {}; without it the registry could hand over a job for any instrument; nothing ran",
+                    a.names().join(", ")
+                )))
+            }
+        },
+        _ => (None, ""),
+    };
+    match inst {
+        Some(n) if !a.permits(&n) => Err(a.refusal(&n, action)),
+        _ => Ok(()),
     }
 }
 
@@ -971,6 +1091,154 @@ mod tests {
         assert_eq!(rows(&lab).last().unwrap()["event"], "tool_call");
         assert_eq!(rows(&lab).iter().rev().nth(1).unwrap()["reason"], "review_budget");
         let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// With an allowlist, every way of making an instrument off the list do something is refused
+    /// before anything is journalled, counted as its own reason, with a next step the session may
+    /// take; the catalogue still shows every instrument, marked callable or not; the list's own
+    /// instruments run as before.
+    #[test]
+    fn an_allowlist_refuses_every_way_of_running_an_instrument_off_it() {
+        let mut lab = temp_lab("allow");
+        lin(&lab, "lin", 3);
+        lin(&lab, "other", 2);
+        for i in ["lin", "other"] {
+            rpc(&lab, None, "tools/call", json!({"name": "invntr_selftest", "arguments": {"instrument": i}}));
+        }
+        // What the person did before the session: a run of `other`, in a study with a claim, saved as a recipe.
+        let (_, r) = rpc(&lab, None, "tools/call", json!({"name": "run_other", "arguments": {"x": 1}}));
+        let other_run = body(&r)["run"].as_str().unwrap().to_string();
+        rpc(&lab, None, "tools/call", json!({"name": "invntr_study", "arguments": {"name": "s", "runs": [other_run]}}));
+        let (_, c) = rpc(&lab, None, "tools/call", json!({"name": "invntr_claim", "arguments": {"study": "s", "run": other_run, "reading": "y", "at_least": 0, "text": "y is not negative"}}));
+        assert_eq!(c["isError"], false, "{c}");
+        let recipe = lab.root.parent().unwrap().join("s.recipe.json");
+        let (_, rs) = rpc(&lab, None, "tools/call", json!({"name": "invntr_recipe_save", "arguments": {"study": "s", "file": recipe}}));
+        assert_eq!(rs["isError"], false, "{rs}");
+        let open_version = catalogue_version(&lab);
+        let (_, open_list) = rpc(&lab, None, "tools/list", json!({}));
+        assert!(open_list["_meta"].get(ALLOWLIST_KEY).is_none(), "no allowlist field without a list");
+        let (_, open_cat) = rpc(&lab, None, "tools/call", json!({"name": "invntr_instruments", "arguments": {}}));
+        assert!(body(&open_cat)["instruments"][0].get("callable").is_none() && body(&open_cat).get("allowlist").is_none());
+
+        lab.allow = Some(crate::allow::Allowlist::of(&["lin".to_string()], "--allow"));
+        assert_ne!(catalogue_version(&lab), open_version, "a list changes what the catalogue says");
+        let (_, list) = rpc(&lab, None, "tools/list", json!({}));
+        let names: Vec<&str> = list["tools"].as_array().unwrap().iter().filter_map(|t| t["name"].as_str()).collect();
+        assert!(names.contains(&"run_lin") && !names.contains(&"run_other") && names.contains(&"invntr_run"), "{names:?}");
+        assert_eq!(list["_meta"][ALLOWLIST_KEY], json!(["lin"]));
+        let (_, cat) = rpc(&lab, None, "tools/call", json!({"name": "invntr_instruments", "arguments": {}}));
+        let callable: Vec<(String, bool)> = body(&cat)["instruments"].as_array().unwrap().iter().map(|i| (i["name"].as_str().unwrap().to_string(), i["callable"].as_bool().unwrap())).collect();
+        assert_eq!(callable, [("lin".to_string(), true), ("other".to_string(), false)], "the catalogue shows both");
+
+        let journal = lab.journal().unwrap().len();
+        let page = lab.root.parent().unwrap().join("s.html");
+        let calls = [
+            json!({"name": "run_other", "arguments": {"x": 1}}),
+            json!({"name": "invntr_run", "arguments": {"instrument": "other", "inputs": {"x": 1}}}),
+            json!({"name": "invntr_selftest", "arguments": {"instrument": "other"}}),
+            json!({"name": "invntr_sweep", "arguments": {"instrument": "other", "grid": {"x": [1, 2]}}}),
+            json!({"name": "invntr_calibrate", "arguments": {"instrument": "other", "parameters": {"x": {"min": 0, "max": 2}}, "compare": [{"name": "c", "model": {"reading": "y"}, "measured": {"value": 1}}]}}),
+            json!({"name": "invntr_replay", "arguments": {"run": other_run}}),
+            json!({"name": "invntr_registry_install", "arguments": {"name": "other@1", "admit": false}}),
+            json!({"name": "invntr_registry_verify", "arguments": {}}),
+            json!({"name": "invntr_registry_verify", "arguments": {"name": "other"}}),
+            json!({"name": "invntr_recipe_run", "arguments": {"file": recipe, "admit": true}}),
+            json!({"name": "invntr_publish", "arguments": {"study": "s", "out": page, "replay": true}}),
+            json!({"name": "invntr_review", "arguments": {"study": "s", "instruments": ["other"]}}),
+            json!({"name": "invntr_review", "arguments": {"study": "s", "reviewer": "true"}}),
+            json!({"name": "invntr_review", "arguments": {"study": "s"}}),
+            json!({"name": "invntr_run", "arguments": {"instrument": "never_installed", "inputs": {}}}),
+        ];
+        for c in &calls {
+            let (_, r) = rpc(&lab, None, "tools/call", c.clone());
+            assert_eq!((r["isError"].as_bool(), r["_meta"][ERROR_CLASS_KEY].as_str()), (Some(true), Some("not_allowed")), "{c} -> {r}");
+            let row = rows(&lab).pop().unwrap();
+            assert_eq!((row["reason"].as_str(), row["category"].as_str()), (Some("outside_allowlist"), Some("outside_allowlist")), "{c} -> {row}");
+            let step = &r["_meta"][NEXT_STEP_KEY];
+            let (_, done) = rpc(&lab, None, "tools/call", json!({"name": step["tool"], "arguments": step["arguments"]}));
+            assert_eq!(done["isError"], false, "{c}: its next step must be one this session may take: {done}");
+        }
+        assert_eq!(lab.journal().unwrap().len(), journal, "nothing was journalled: no program ran");
+        assert!(!page.exists(), "the page was not written");
+        // Asking the catalogue about a name the lab lacks and the list does not hold: the next step
+        // is the catalogue, never an install the list would refuse.
+        let (_, r) = rpc(&lab, None, "tools/call", json!({"name": "invntr_instruments", "arguments": {"instrument": "never_installed"}}));
+        assert_eq!((r["_meta"][ERROR_CLASS_KEY].as_str(), r["_meta"][NEXT_STEP_KEY]["tool"].as_str()), (Some("unknown_target"), Some("invntr_instruments")), "{r}");
+
+        // Below dispatch, the same list: a direct run, sweep or replay of `other` is refused there too.
+        let other = instrument::find(&lab.instruments, "other").unwrap();
+        for e in [
+            run::execute(&lab, &other, &json!({"x": 1}), Plan::default()).unwrap_err(),
+            run::admit(&lab, &other).unwrap_err(),
+            crate::sweep::sweep(&lab, &json!({"instrument": "other", "grid": {"x": [1]}}), false).unwrap_err(),
+            run::replay(&lab, &other_run).unwrap_err(),
+        ] {
+            assert_eq!(Refusal::of(&e).map(|r| r.reason), Some(Reason::OutsideAllowlist), "{e:#}");
+        }
+        assert_eq!(lab.journal().unwrap().len(), journal);
+
+        // The list's own instrument runs; publishing without replays runs nothing and is allowed.
+        let (_, ok) = rpc(&lab, None, "tools/call", json!({"name": "run_lin", "arguments": {"x": 2}}));
+        assert_eq!((ok["isError"].as_bool(), body(&ok)["values"]["y"].as_f64()), (Some(false), Some(6.0)));
+        let (_, pubd) = rpc(&lab, None, "tools/call", json!({"name": "invntr_publish", "arguments": {"study": "s", "out": page}}));
+        assert_eq!(pubd["isError"], false, "{pubd}");
+        let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// What an independent review of the allowlist found (11 December 2026). Each is refused now,
+    /// before anything runs or is written: another registry for a listed name, a write into the
+    /// instruments folder, a recipe step that carries two instrument names, and the replay of a
+    /// sweep of an instrument off the list.
+    #[test]
+    fn an_allowlist_is_not_widened_by_another_registry_a_shelf_write_or_a_two_name_recipe_step() {
+        let mut lab = temp_lab("allow-review");
+        lin(&lab, "lin", 3);
+        lin(&lab, "other", 2);
+        for i in ["lin", "other"] {
+            rpc(&lab, None, "tools/call", json!({"name": "invntr_selftest", "arguments": {"instrument": i}}));
+        }
+        let (_, r) = rpc(&lab, None, "tools/call", json!({"name": "run_lin", "arguments": {"x": 1}}));
+        let lin_run = body(&r)["run"].as_str().unwrap().to_string();
+        rpc(&lab, None, "tools/call", json!({"name": "invntr_study", "arguments": {"name": "s", "runs": [lin_run]}}));
+        let (_, sw) = rpc(&lab, None, "tools/call", json!({"name": "invntr_sweep", "arguments": {"instrument": "other", "grid": {"x": [1, 2]}}}));
+        let sweep_run = body(&sw)["run"].as_str().unwrap().to_string();
+        let base = lab.root.parent().unwrap().to_path_buf();
+        let recipe = base.join("two-names.recipe.json");
+        let steps = json!([{"id": "s1", "instrument": "lin", "inputs": {"x": 1}}, {"id": "s2", "instrument": "lin", "sweep": {"instrument": "other", "grid": {"x": [1, 2]}}}]);
+        std::fs::write(&recipe, json!({"format": crate::recipe::FORMAT, "name": "two names", "steps": steps}).to_string()).unwrap();
+
+        lab.allow = Some(crate::allow::Allowlist::of(&["lin".to_string()], "--allow"));
+        let journal = lab.journal().unwrap().len();
+        let shelf = || std::fs::read_dir(&lab.instruments).unwrap().count();
+        let shelf_before = shelf();
+        let elsewhere = "http://127.0.0.1:9";
+        let calls = [
+            json!({"name": "invntr_registry_install", "arguments": {"name": "lin", "replace": true, "registry": elsewhere}}),
+            json!({"name": "invntr_registry_verify", "arguments": {"name": "lin", "registry": elsewhere}}),
+            json!({"name": "invntr_report", "arguments": {"study": "s", "folder": lab.instruments}}),
+            json!({"name": "invntr_report", "arguments": {"study": "s", "folder": lab.instruments.join("new")}}),
+            json!({"name": "invntr_recipe_save", "arguments": {"study": "s", "file": lab.instruments.join("zz").join("instrument.json")}}),
+            json!({"name": "invntr_publish", "arguments": {"study": "s", "out": lab.instruments.join("p.html")}}),
+            json!({"name": "invntr_recipe_run", "arguments": {"file": recipe}}),
+            json!({"name": "invntr_replay", "arguments": {"run": sweep_run}}),
+        ];
+        for c in &calls {
+            let (_, r) = rpc(&lab, None, "tools/call", c.clone());
+            assert_eq!((r["isError"].as_bool(), r["_meta"][ERROR_CLASS_KEY].as_str()), (Some(true), Some("not_allowed")), "{c} -> {r}");
+            let row = rows(&lab).pop().unwrap();
+            assert_eq!(row["reason"].as_str(), Some("outside_allowlist"), "{c} -> {row}");
+        }
+        let (_, r) = rpc(&lab, None, "tools/call", calls[7].clone());
+        assert!(r["content"][0]["text"].as_str().unwrap().contains("other is not on this session's allowlist"), "the refusal names the swept instrument, not the word sweep: {r}");
+        assert_eq!(lab.journal().unwrap().len(), journal, "nothing was journalled: the recipe did not run its first step");
+        assert_eq!(shelf(), shelf_before, "nothing was written into the instruments folder");
+
+        // Outside the shelf the same tools work, and the lab's own registry is not refused by the list.
+        let (_, rep) = rpc(&lab, None, "tools/call", json!({"name": "invntr_report", "arguments": {"study": "s", "folder": base.join("report")}}));
+        assert_eq!(rep["isError"], false, "{rep}");
+        let (_, saved) = rpc(&lab, None, "tools/call", json!({"name": "invntr_recipe_save", "arguments": {"study": "s", "file": base.join("s.recipe.json")}}));
+        assert_eq!(saved["isError"], false, "{saved}");
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     /// A stale client that sends a run's inputs beside "instrument", or a version it remembers,

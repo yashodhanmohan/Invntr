@@ -43,7 +43,12 @@ def describe(m):
         inputs.append(item)
     outputs = [{"name": k, "unit": (v if isinstance(v, dict) else {}).get("unit"), "description": (v if isinstance(v, dict) else {}).get("description")}
                for k, v in (m.get("outputs") or {}).items()]
-    selftests = [{"name": c.get("name"), "checks": sorted((c.get("expect") or {}).keys())} for c in m.get("selftest") or []]
+    selftests = []
+    for c in m.get("selftest") or []:
+        t = {"name": c.get("name"), "checks": sorted((c.get("expect") or {}).keys())}
+        if c.get("expect_refusal"):
+            t["refuses"] = c["expect_refusal"]  # a refusal case: the reason the instrument must give (registry-core's cases)
+        selftests.append(t)
     cmd0 = (m.get("command") or [""])[0]
     runtime = "native" if cmd0.startswith("{dir}/") else ("python-uv" if cmd0 == "uv" else "python")
     return {"name": m.get("name"), "version": m.get("version"), "summary": m.get("summary"), "runtime": runtime,
@@ -106,8 +111,10 @@ def instruments(only=None):
         rec["runtime"] = "native" if native else rec["runtime"]
         rec["needs_build"] = native or (d / "install.sh").exists()
         rec["category"] = INST_TO_CAT.get(rec["name"], "Other")
-        rec["known_answers"] = sum(len(c.get("expect") or {}) for c in (m.get("selftest") or []))
-        rec["selftest_detail"] = [{"name": c.get("name"), "expect": c.get("expect")} for c in (m.get("selftest") or [])]
+        # Checks: each expected reading, and each expected refusal (one check).
+        rec["known_answers"] = sum(len(c.get("expect") or {}) + (1 if c.get("expect_refusal") else 0) for c in (m.get("selftest") or []))
+        rec["selftest_detail"] = [{"name": c.get("name"), "expect": c.get("expect"), **({"expect_refusal": c["expect_refusal"]} if c.get("expect_refusal") else {})}
+                                  for c in (m.get("selftest") or [])]
         out.append(rec)
     return out
 
@@ -654,7 +661,7 @@ def index_page(insts, tools, s, renders, adms, shows, case=None, attack=None):
     lockdemo = hud_lock({"name": "beam"}, adms.get("beam")) or ""
     gears = showcase("gear_train", shows.get("gear_train")) or ""
     # What the recorders measured on this machine, for "where it stands".
-    adm_ok = sum(1 for a_ in adms.values() if a_.get("cases") and all(c_.get("status") == "ok" for c_ in a_["cases"]))
+    adm_ok = sum(1 for a_ in adms.values() if a_.get("cases") and all(case_passed(c_) for c_ in a_["cases"]))
     adm_s = sum(float(c_.get("duration_s") or 0) for a_ in adms.values() for c_ in a_.get("cases") or [])
     durs = sorted(r_["duration_s"] for n_, r_ in renders.items() if r_.get("duration_s") is not None and any(g[0] == n_ for g in GALLERY))
     hist = case["history"] if case else None
@@ -769,7 +776,7 @@ separate tools by hand takes days. This is how close that is today.</p></div>
 <div><h3>Early</h3><ul class="plain">
 {invent_line}
 <li><strong>Season 1 Arena is open, and the first outside check is still to be made.</strong> All {len(insts)} seed instruments are queued for outside verification (2 households across 2 platforms). Claim rank #1 on the public log at <a href="{E(CONFIG['registry_url'])}/arena">instruments.invntr.dev/arena</a>.</li>
-<li>Over MCP, Invntr passes its 204-check acceptance suite and ships lazy tool loading (<code>--max-inline-tools=20</code>) so 110+ instruments never bloat agent context windows.</li>
+<li>Over MCP, Invntr passes its 263-check acceptance suite and ships lazy tool loading (<code>--max-inline-tools=20</code>) so 110+ instruments never bloat agent context windows.</li>
 <li>One instrument, <code>channel2d</code> (flow past a cylinder), is qualitative: its benchmark is matched to a range, not to a value.</li>
 </ul></div>
 <div><h3>Not yet</h3><ul class="plain">
@@ -1076,6 +1083,9 @@ def inst_page(i, adm=None, sc=None):
     cases = ""
     for c in i["selftest_detail"]:
         checks = "".join(f"<li><code>{E(k)}</code> {E(expect_words(v))}</li>" for k, v in (c["expect"] or {}).items())
+        if c.get("expect_refusal"):
+            # The reason is the instrument's own words, shown as written (not typeset as maths).
+            checks += f"<li>refuses, with “{E(c['expect_refusal'])}”</li>"
         cases += f"<li><p>{T.html(c['name'] or '')}</p><ul class='expects'>{checks}</ul></li>"
     fields = ""
     for x in [x for x in i["inputs"] if x.get("type") in ("number", "integer", "string")][:6]:
@@ -1175,6 +1185,18 @@ def gauge(c, k):
             f'<line class="g-mark" data-x="{x:.3f}" data-from="{start:.3f}" x1="{x:.3f}" y1="-3" x2="{x:.3f}" y2="19"/></svg>')
 
 
+# A recorded case's status is its verdict (site/record_instruments.py, the same words a volunteer's
+# check sends): "ok", "wrong_answer", "not_refused", or the run's own status when the run did not finish.
+VERDICT_WORDS = {"ok": "passed", "wrong_answer": "wrong answer", "not_refused": "answered instead of refusing"}
+
+
+def case_passed(c):
+    """Whether a recorded known-answer case passed, by its verdict. (A refusal case's run fails when the
+    case passes, so the run's own status, "run_status", is never the test.) Recordings made before
+    verdicts were recorded carry the run's status here; none of them has a refusal case."""
+    return c.get("status") == "ok"
+
+
 def hud_lock(i, adm):
     if not adm or not adm.get("cases"):
         return None
@@ -1185,6 +1207,14 @@ def hud_lock(i, adm):
         # The case's words from the manifest as it is now (the recording may predate an edit).
         c = {**c, "name": names[idx] if idx < len(names) and names[idx] else c.get("name")}
         rows = ""
+        if c.get("expect_refusal"):
+            # A refusal case has no needle: the row is final as drawn ("locked"), so the panel's
+            # animation, which waits for a needle, does not hide it.
+            passed = case_passed(c)
+            got = c.get("error") or ("answered instead" if c.get("run_status") == "ok" else "")
+            rows += (f'<div class="chk {"ok" if passed else "bad"} locked"><code class="ck">refusal</code>'
+                     f'<span class="rd"><span class="want">refuses, with “{E(c["expect_refusal"])}”</span></span>'
+                     f'<span class="rd"><span class="got">{E(got)}</span><span class="lock">{"locked" if passed else "missed"}</span></span></div>')
         for key, e in (c.get("expect") or {}).items():
             r = check_row(key, e, dig(c.get("values"), key))
             state = "ok" if r["ok"] else ("bad" if r["ok"] is False else "")
@@ -1193,10 +1223,10 @@ def hud_lock(i, adm):
                      f'<span class="lock">{"locked" if r["ok"] else ("missed" if r["ok"] is False else "")}</span></span>'
                      f'<span class="nt">{T.html(r["note"])}</span></div>')
             k += 1
-        status = "passed" if c.get("status") == "ok" else (c.get("status") or "did not run")
+        status = VERDICT_WORDS.get(c.get("status"), c.get("status") or "did not run")
         blocks.append(f'<li class="case"><p class="cn"><span class="rid">{E(c.get("run") or "")}</span><span class="ctext">{T.html(c.get("name") or "")}</span>'
-                      f'<span class="st {"ok" if c.get("status") == "ok" else "bad"}">{E(status)}</span></p>{rows}</li>')
-    n_ok = sum(1 for c in adm["cases"] if c.get("status") == "ok")
+                      f'<span class="st {"ok" if case_passed(c) else "bad"}">{E(status)}</span></p>{rows}</li>')
+    n_ok = sum(1 for c in adm["cases"] if case_passed(c))
     sb = {c.get("sandbox") for c in adm["cases"]} - {None}
     return f"""<figure class="hud lockon" data-anim="lock">
 <div class="hud-bar"><span>Admission replay</span><span class="hud-r">{E(i['name'])} {E(adm.get('version') or '')} · files {E(h[:12])}…{E(h[-4:])}</span></div>

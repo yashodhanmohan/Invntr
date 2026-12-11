@@ -19,6 +19,9 @@ use std::time::UNIX_EPOCH;
 pub struct Lab {
     pub root: PathBuf,
     pub instruments: PathBuf,
+    /// The session's allowlist (`invntr mcp --allow=...`): when set, only these instruments may
+    /// run, be admitted or be installed (`allow.rs`). None: every admitted instrument, as before.
+    pub allow: Option<crate::allow::Allowlist>,
 }
 
 pub fn sha256_hex(bytes: &[u8]) -> String {
@@ -93,7 +96,17 @@ impl Lab {
             .with_context(|| format!("cannot create the lab at {}", root.display()))?;
         fs::create_dir_all(root.join("scratch"))?;
         fs::create_dir_all(&instruments)?;
-        Ok(Lab { root, instruments })
+        Ok(Lab { root, instruments, allow: None })
+    }
+
+    /// May this session make `name` do `action` ("run", "be admitted", ...)? Always, without an
+    /// allowlist; otherwise only an instrument on it. The error is a typed refusal
+    /// (`Reason::OutsideAllowlist`), raised before anything is journalled.
+    pub fn may(&self, name: &str, action: &str) -> Result<()> {
+        match &self.allow {
+            Some(a) if !a.permits(name) => Err(a.refusal(name, action)),
+            _ => Ok(()),
+        }
     }
 
     /// Stores bytes under their hash and returns the hash.

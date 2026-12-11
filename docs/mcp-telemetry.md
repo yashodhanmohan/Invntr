@@ -12,7 +12,9 @@ It is 16 hex digits, made from the lab's instruments as a client sees them: each
 the hash of its files, and whether its admission matches those files; and each broken folder. So it
 **changes** when an instrument is added, removed or edited, when one is admitted, when an edit
 revokes an admission, and when a folder breaks or is fixed. It **does not change** for runs,
-studies, or a selftest that admits the same files again.
+studies, or a selftest that admits the same files again. A server started with an allowlist
+(`--allow`, [allowlist.md](allowlist.md)) folds the list into the value, so sessions with different
+lists on one lab see different versions; without a list the value is computed exactly as before.
 
 A client that keeps an old tool list can compare the value it had at `tools/list` with the value
 on any later result. A different value means its list may be behind: list again. The server also
@@ -62,6 +64,8 @@ this and gets the answer each time.
 | A unit mismatch in a reference | `invalid_input` | `invntr_instruments` `{"instrument": ...}`; the error says what to write |
 | Outside a blind review's scope | `not_allowed` | `invntr_instruments` `{}` (the instruments the review may use) |
 | Past a blind review's budget | `not_allowed` | `invntr_budget` `{}` |
+| An instrument off the session's allowlist (`--allow`, [allowlist.md](allowlist.md)) | `not_allowed` | `invntr_instruments` `{}`: it marks each instrument `callable` |
+| `invntr_registry_search` with `full: true` and a name the registry does not have exactly | `unknown_target` | `invntr_registry_search` `{"query": ...}` without `full` |
 | The instrument ran and failed | `execution_error` | `invntr_show` `{"run": ...}` |
 | Anything else that failed | `execution_error` | `invntr_instruments` |
 
@@ -83,11 +87,13 @@ Every row says so in `est_tokens_rule`.
 **`tools_list` rows:** `reply_bytes`, `schema_bytes` (`{"tools": [...]}` alone, as 0.2.3 measured it),
 `tools_count`, `installed_instruments`, `inline_instruments`, `collapsed` (true when the list
 left out `run_<name>` tools because of `--max-inline-tools`), `max_inline_tools`, `schemas`,
-`catalogue_version`, `review_mode`, `pid`, `ts`.
+`catalogue_version`, `review_mode`, `pid`, `ts`. With an allowlist, also `allowlist` (how many
+names it has) and `allowlisted_installed` (how many of them are installed).
 
 **`tool_call` rows (success) and `tool_error` rows (failure):** `tool`, `instrument` (when the
 call was about one), `reply_bytes`, `est_tokens`, `schemas` (how many instruments' input schemas
-the reply carries: `invntr_instruments` and `invntr_registry_search` carry them), `catalogue_version`,
+the reply carries: `invntr_instruments` one per instrument listed; `invntr_registry_search` one per
+whole record asked for with `full: true`, none for its short forms), `catalogue_version`,
 `review_mode`, `pid`, `ts`. A registry search also records `query` and `results` (how many records
 came back). A `tool_error` row adds `error_class`, `reason`, `category` (the older class names,
 kept), `error` and `next_step_tool` (the tool `next_step` names).
@@ -107,8 +113,11 @@ hides what went wrong:
    instrument looks like any other call. Every row records the tool and the instrument, so a test
    harness that knows which instrument a task needs can compare. **Not counted by the server.**
 3. **A well-formed call was refused because it is not allowed.** `error_class: "not_allowed"`:
-   the instrument was never admitted (`reason: not_admitted`), was edited since (`revoked`), or a
-   blind review's limits (`review_scope`, `review_budget`).
+   the instrument was never admitted (`reason: not_admitted`), was edited since (`revoked`), a
+   blind review's limits (`review_scope`, `review_budget`), or it is off the session's allowlist
+   (`outside_allowlist`, on `main`; see [allowlist.md](allowlist.md)). The last one is the case the
+   reviewer described: a well-formed call to an instrument this task may not use. It is counted on
+   its own as well (`3_not_allowed_outside_allowlist`), so it is never mixed with "not admitted yet".
 4. **The inputs failed validation.** `error_class: "invalid_input"`: `invalid_inputs`,
    `unit_mismatch`, `stray_arguments`, `missing_argument`, `unknown_run`.
 

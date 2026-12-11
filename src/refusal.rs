@@ -24,6 +24,8 @@ pub enum Reason {
     StrayArguments,
     /// A blind reviewer asked for a tool, instrument or run outside the review.
     ReviewScope,
+    /// A well-formed call to an instrument that is not on the session's allowlist (`allow.rs`).
+    OutsideAllowlist,
 }
 
 #[derive(Debug)]

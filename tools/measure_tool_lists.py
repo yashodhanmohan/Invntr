@@ -2,7 +2,7 @@
 """Measure what Invntr's MCP tool lists cost on the wire, from a fresh lab to past the inline cap.
 
 Usage:
-    python3 tools/measure_tool_lists.py target/release/invntr [--steps=30] [--out=FILE] [--no-admit] [--no-registry]
+    python3 tools/measure_tool_lists.py target/release/invntr [--steps=30] [--out=FILE] [--no-admit] [--no-registry] [--before=OLD_BINARY]
 
 What it measures (bytes are exact: the length of the JSON-RPC line the client reads, without its
 newline; tokens are NOT measured, only estimated as bytes / 4 rounded up, the kernel's own rule):
@@ -20,7 +20,10 @@ newline; tokens are NOT measured, only estimated as bytes / 4 rounded up, the ke
   (c) the whole shelf in one lab, not admitted: tools/list with and without the cap, and the
       full `invntr_instruments` fetch.
   (d) one `invntr_registry_search` ("beam") as an MCP reply, unless --no-registry (it needs the
-      network; it is retried, and recorded as not measured if the registry cannot be reached).
+      network; it is retried, and recorded as not measured if the registry cannot be reached), and
+      the whole record of its first result (`full: true`). With --before=OLD_BINARY, the same search
+      through that older kernel too, straight after, so both replies read the registry as it is in
+      the same minute (its records change as instruments are listed).
 
 Every server-side figure is also read back from the lab's mcp_telemetry.jsonl and must agree with
 what this script read on the wire; a disagreement stops the script.
@@ -264,20 +267,41 @@ def main():
                           "schema_fetch_all_bytes": every,
                           "est_tokens": {"capped_tools_list": est(cb), "uncapped_tools_list": est(ub), "schema_fetch_all": est(every)}}
 
-    # (d) One registry search, as the MCP reply.
+    # (d) One registry search, as the MCP reply; with --before, the older kernel's reply too.
+    def search(server, lab, args):
+        for attempt in range(4):
+            nb, r = server.call("invntr_registry_search", args)
+            if not r["isError"]:
+                agree(lab, "call", nb, "invntr_registry_search")
+                return nb, json.loads(r["content"][0]["text"])
+            time.sleep(20)
+        return None, None
+
     if flag("no-registry"):
         out["registry_search"] = {"not_measured": "--no-registry"}
     else:
-        got = None
-        for attempt in range(4):
-            nb, r = c.call("invntr_registry_search", {"query": "beam"})
-            if not r["isError"]:
-                body = json.loads(r["content"][0]["text"])
-                got = {"query": "beam", "results": len(body.get("results", [])), "reply_bytes": nb, "est_tokens": est(nb),
-                       "note": "the MCP search returns the registry's raw records, known-answer cases included; `invntr registry search` on the command line strips those"}
-                break
-            time.sleep(20)
-        out["registry_search"] = got or {"not_measured": "the registry could not be reached after 4 tries"}
+        nb, body = search(c, fl, {"query": "beam"})
+        if nb is None:
+            out["registry_search"] = {"not_measured": "the registry could not be reached after 4 tries"}
+        else:
+            got = {"query": "beam", "results": len(body.get("results", [])), "reply_bytes": nb, "est_tokens": est(nb),
+                   "form": "short forms (this kernel's default): name, version, summary, inputs and outputs one line each, known answers, standing, the install call"}
+            names = [x["name"] for x in body.get("results", [])]
+            if names:
+                fb, fbody = search(c, fl, {"query": names[0], "full": True})
+                if fb is not None:
+                    got["one_full_record"] = {"query": names[0], "full": True, "results": len(fbody.get("results", [])), "reply_bytes": fb, "est_tokens": est(fb)}
+            before = arg("before")
+            if before:
+                bdir = os.path.join(work, "before")
+                subprocess.run([os.path.abspath(before), "init", f"--dir={bdir}"], capture_output=True, check=True)
+                bs = Server(os.path.abspath(before), os.path.join(bdir, "lab"), os.path.join(bdir, "instruments"), CAP)
+                bb, bbody = search(bs, os.path.join(bdir, "lab"), {"query": "beam"})
+                bs.close()
+                got["before"] = {"binary": os.path.basename(before), "reports_version": bs.version,
+                                 "results": len(bbody.get("results", [])) if bbody else None, "reply_bytes": bb, "est_tokens": est(bb) if bb else None,
+                                 "form": "the registry's raw records, known-answer cases included"}
+            out["registry_search"] = got
     c.close()
     u.close()
 

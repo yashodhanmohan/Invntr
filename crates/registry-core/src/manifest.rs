@@ -126,13 +126,11 @@ pub fn check(name: &str, files: &Files) -> Result<Value> {
         return Err(Refusal::new("inputs must be a JSON schema object"));
     }
     let cases = m["selftest"].as_array().filter(|a| !a.is_empty()).ok_or_else(|| {
-        Refusal::new("selftest is missing or empty").hint("list known-answer cases: {name, inputs, expect: {reading: {value, rel_tol} | {min, max} | {equals}}}")
+        Refusal::new("selftest is missing or empty").hint("list known-answer cases: {name, inputs, expect: {reading: {value, rel_tol} | {min, max} | {equals}}}, or {name, inputs, expect_refusal: \"the reason it must give\"} for inputs it must refuse")
     })?;
+    // Readings or a refusal, and at least one case with readings (crate::cases).
+    crate::cases::check(cases, &|k, _| format!("selftest case {}", k + 1))?;
     for (k, case) in cases.iter().enumerate() {
-        if !case["expect"].as_object().is_some_and(|e| !e.is_empty()) {
-            return Err(Refusal::new(format!("selftest case {} has no expect", k + 1))
-                .hint("a case that only checks the program exits proves nothing: give expected readings with tolerances"));
-        }
         if case["name"].as_str().unwrap_or("").trim().is_empty() {
             return Err(Refusal::new(format!("selftest case {} has no name", k + 1)).hint("name it after its known answer and where that answer comes from"));
         }
@@ -322,7 +320,12 @@ pub fn describe(m: &Value) -> Value {
                 .map(|c| {
                     let mut checks: Vec<&String> = c["expect"].as_object().map(|e| e.keys().collect()).unwrap_or_default();
                     checks.sort();
-                    json!({"name": c["name"], "checks": checks})
+                    let mut rec = json!({"name": c["name"], "checks": checks});
+                    // A refusal case: the reason the instrument must give (shown as plain text).
+                    if let Some(r) = crate::cases::expected_refusal(c) {
+                        rec["refuses"] = json!(r);
+                    }
+                    rec
                 })
                 .collect()
         })
@@ -472,6 +475,11 @@ mod tests {
         let sites = d["inputs"].as_array().unwrap().iter().find(|i| i["name"] == "sites").unwrap();
         assert_eq!(sites["items"]["properties"]["species"]["type"], "string");
         assert_eq!(d["selftests"][0]["checks"][0], "period");
+        assert!(d["selftests"][0].get("refuses").is_none(), "a case with readings carries no refusal");
+        let mut m2 = m.clone();
+        m2["selftest"].as_array_mut().unwrap().push(json!({"name": "a negative length is refused", "inputs": {"length": -1.0}, "expect_refusal": "length must be positive"}));
+        let d2 = describe(&m2);
+        assert_eq!((d2["selftests"][1]["refuses"].as_str(), d2["selftests"][1]["checks"].as_array().map(|c| c.len())), (Some("length must be positive"), Some(0)));
     }
 
     #[test]

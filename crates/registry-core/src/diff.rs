@@ -17,6 +17,15 @@ use serde_json::{json, Value};
 
 pub const LOOSENS: &str = "loosens-checks";
 
+/// The same check: the same readings expected, or the same refusal (`crate::cases`).
+fn same_check(a: &Value, b: &Value) -> bool {
+    match (crate::cases::expected_refusal(a), crate::cases::expected_refusal(b)) {
+        (Some(x), Some(y)) => x == y && a["expect"] == b["expect"],
+        (None, None) => a["expect"] == b["expect"] && b["expect"].is_object(),
+        _ => false,
+    }
+}
+
 /// The diff between a base version and a PR: `(diff, flags)`.
 pub fn packages(base_files: &Files, base_manifest: &Value, new_files: &Files, new_manifest: &Value) -> (Value, Vec<String>) {
     let added: Vec<&String> = new_files.keys().filter(|k| !base_files.contains_key(*k)).collect();
@@ -37,7 +46,7 @@ pub fn packages(base_files: &Files, base_manifest: &Value, new_files: &Files, ne
             continue;
         }
         let twin = new_cases.iter().find(|(n, nc)| {
-            find(&base_cases, n).is_none() && !renamed.iter().any(|(_, to)| to == n) && nc["inputs"] == bc["inputs"] && nc["expect"] == bc["expect"] && bc["expect"].is_object()
+            find(&base_cases, n).is_none() && !renamed.iter().any(|(_, to)| to == n) && nc["inputs"] == bc["inputs"] && same_check(nc, bc)
         });
         match twin {
             Some((n, _)) => renamed.push((name.clone(), n.clone())),
@@ -52,6 +61,14 @@ pub fn packages(base_files: &Files, base_manifest: &Value, new_files: &Files, ne
         };
         if nc["inputs"] != bc["inputs"] {
             loosened.push(format!("case {name:?} changed its inputs"));
+        }
+        // A refusal case (crate::cases): its expected reason may not change or go.
+        if let Some(br) = crate::cases::expected_refusal(bc) {
+            match crate::cases::expected_refusal(&nc) {
+                Some(nr) if nr == br => {}
+                Some(_) => loosened.push(format!("case {name:?} changed its expected refusal")),
+                None => loosened.push(format!("case {name:?} no longer expects a refusal")),
+            }
         }
         for (reading, be) in bc["expect"].as_object().into_iter().flatten() {
             let ne = &nc["expect"][reading];
@@ -117,6 +134,26 @@ mod tests {
     }
     fn case(name: &str, value: f64, tol: f64) -> Value {
         json!({"name": name, "inputs": {"a": 1}, "expect": {"x": {"value": value, "rel_tol": tol}}})
+    }
+
+    #[test]
+    fn a_refusal_case_changed_or_dropped_is_loosening_and_a_renamed_one_is_not() {
+        let refusal = |name: &str, text: &str| json!({"name": name, "inputs": {"a": -1}, "expect_refusal": text});
+        let base = m(json!([case("c1", 1.0, 1e-6), refusal("neg", "a must be positive")]));
+        let f = Files::new();
+        let (d, flags) = packages(&f, &base, &f, &m(json!([case("c1", 1.0, 1e-6), refusal("neg", "a must be positive")])));
+        assert!(flags.is_empty(), "{d}");
+        for (new, why) in [
+            (refusal("neg", "positive"), "changed its expected refusal"),
+            (json!({"name": "neg", "inputs": {"a": -1}, "expect": {"x": {"value": 0.0}}}), "no longer expects a refusal"),
+            (refusal("neg2", "a must be negative"), "removed known-answer cases: neg"),
+        ] {
+            let (d, flags) = packages(&f, &base, &f, &m(json!([case("c1", 1.0, 1e-6), new])));
+            assert_eq!(flags, vec![LOOSENS.to_string()], "{why}: {d}");
+            assert!(d["loosened_reasons"].to_string().contains(why), "{why}: {d}");
+        }
+        let (d, flags) = packages(&f, &base, &f, &m(json!([case("c1", 1.0, 1e-6), refusal("a negative $a$ is refused", "a must be positive")])));
+        assert!(flags.is_empty() && d["renamed_selftests"][0]["to"] == "a negative $a$ is refused", "{d}");
     }
 
     #[test]

@@ -451,26 +451,7 @@ pub async fn instrument(c: &Ctx, r: &Req, name: &str, version: Option<&str>) -> 
                 reason = if st(x, "reason").is_empty() { String::new() } else { format!("<p>{}</p>", e(st(x, "reason"))) })
     }).collect();
     let said = if said.is_empty() { "<p class=muted>Nobody from another lab has said anything about it yet.</p>".to_string() } else { format!("<ul class=said>{said}</ul>") };
-    let cases: String = m["selftest"].as_array().into_iter().flatten().map(|cs| {
-        let readings: Vec<String> = cs["expect"].as_object().map(|o| o.iter().map(|(k, x)| {
-            let num = |v: &Value| v.as_f64().map(trim_g).unwrap_or_else(|| v.to_string());
-            let want = if let Some(v) = x.get("value").filter(|v| !v.is_null()) {
-                let tol = x["rel_tol"].as_f64().filter(|t| *t > 0.0).map(|t| format!(", within {}", fmt_tol(t, true))).or_else(|| x["abs_tol"].as_f64().filter(|t| *t > 0.0).map(|t| format!(", within {}", trim_g(t)))).unwrap_or_else(|| ", exactly".into());
-                format!("= {}{tol}", num(v))
-            } else if let Some(v) = x.get("equals") {
-                match v { Value::Null => "is absent".to_string(), Value::String(t) => format!("is {t}"), o => format!("is {o}") }
-            } else {
-                match (x.get("min").filter(|v| !v.is_null()), x.get("max").filter(|v| !v.is_null())) {
-                    (Some(a), Some(b)) => format!("between {} and {}", num(a), num(b)),
-                    (Some(a), None) => format!("at least {}", num(a)),
-                    (None, Some(b)) => format!("at most {}", num(b)),
-                    _ => "is reported".into(),
-                }
-            };
-            format!("<code>{}</code> {}", e(k), typeset::html(&want))
-        }).collect()).unwrap_or_default();
-        format!("<tr><td>{}</td><td>{}</td></tr>", typeset::html(cs["name"].as_str().unwrap_or("")), readings.join("<br>"))
-    }).collect();
+    let cases: String = m["selftest"].as_array().into_iter().flatten().map(case_row).collect();
     let rows = |key: &str, cols: &[&str]| -> String {
         rec[key].as_array().into_iter().flatten().map(|x| format!("<tr>{}</tr>", cols.iter().enumerate().map(|(i, k)| {
             let t = match &x[*k] { Value::String(t) => t.clone(), Value::Null => String::new(), o => o.to_string() };
@@ -528,6 +509,33 @@ pub async fn instrument(c: &Ctx, r: &Req, name: &str, version: Option<&str>) -> 
 
 fn installs_words(k: i64) -> String {
     format!("{k} install{}", if k == 1 { "" } else { "s" })
+}
+
+/// One known-answer case as a row of the instrument page's table: its name (typeset), then what it
+/// expects: each reading in words, or for a refusal case (registry-core's `cases`) the reason the
+/// instrument must give, as plain escaped text (the instrument's own words, not maths).
+fn case_row(cs: &Value) -> String {
+    let mut readings: Vec<String> = cs["expect"].as_object().map(|o| o.iter().map(|(k, x)| {
+        let num = |v: &Value| v.as_f64().map(trim_g).unwrap_or_else(|| v.to_string());
+        let want = if let Some(v) = x.get("value").filter(|v| !v.is_null()) {
+            let tol = x["rel_tol"].as_f64().filter(|t| *t > 0.0).map(|t| format!(", within {}", fmt_tol(t, true))).or_else(|| x["abs_tol"].as_f64().filter(|t| *t > 0.0).map(|t| format!(", within {}", trim_g(t)))).unwrap_or_else(|| ", exactly".into());
+            format!("= {}{tol}", num(v))
+        } else if let Some(v) = x.get("equals") {
+            match v { Value::Null => "is absent".to_string(), Value::String(t) => format!("is {t}"), o => format!("is {o}") }
+        } else {
+            match (x.get("min").filter(|v| !v.is_null()), x.get("max").filter(|v| !v.is_null())) {
+                (Some(a), Some(b)) => format!("between {} and {}", num(a), num(b)),
+                (Some(a), None) => format!("at least {}", num(a)),
+                (None, Some(b)) => format!("at most {}", num(b)),
+                _ => "is reported".into(),
+            }
+        };
+        format!("<code>{}</code> {}", e(k), typeset::html(&want))
+    }).collect()).unwrap_or_default();
+    if let Some(r) = invntr_registry_core::cases::expected_refusal(cs) {
+        readings.push(format!("refuses, with “{}”", e(r)));
+    }
+    format!("<tr><td>{}</td><td>{}</td></tr>", typeset::html(cs["name"].as_str().unwrap_or("")), readings.join("<br>"))
 }
 
 fn fmt_tol(t: f64, rel: bool) -> String {
@@ -1269,3 +1277,18 @@ All errors return {\"error\", \"hint\"}.
 / instruments (?sort=needs for open work), /arena Season 1 Arena (Lane A hosted eval + Lane B households),
 /i/<name> instrument page, /s/<sha256>/<file> source browser, /prs pull requests, /activity feed, /me household.
 ";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refusal_case_shows_its_reason_as_plain_escaped_text() {
+        let reading = json!({"name": "root of 4", "inputs": {"x": 4}, "expect": {"y": {"value": 2.0, "rel_tol": 0}}});
+        assert_eq!(case_row(&reading), "<tr><td>root of 4</td><td><code>y</code> = 2, exactly</td></tr>", "a case with readings is shown as before");
+        let refusal = json!({"name": "a negative $x$ is refused", "inputs": {"x": -1}, "expect_refusal": "x < 0 & $x$ is not allowed"});
+        let row = case_row(&refusal);
+        assert!(row.contains("<td>refuses, with “x &lt; 0 &amp; $x$ is not allowed”</td>"), "the reason escaped, not typeset: {row}");
+        assert!(row.starts_with(&format!("<tr><td>{}</td>", typeset::html("a negative $x$ is refused"))), "the name typeset as today: {row}");
+    }
+}

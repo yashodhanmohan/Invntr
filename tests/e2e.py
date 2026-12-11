@@ -26,6 +26,17 @@ One `bench mcp` process stays open for the whole test. The test proves:
      invntr agree names build differences but never counts them as a disagreement; a run from
      before build records still agrees and replays.
 
+ 18. a session's allowlist (issue #10): `invntr mcp --allow=...` shows the whole catalogue, marks
+     each instrument callable or not, and refuses every way of making an instrument off the list do
+     something (run, invntr_run, selftest, sweep, calibrate, replay, install, verify, recipe,
+     published replays, review) before its program runs, as its own class with a next step the
+     session may take; a bad list stops the server instead of allowing everything.
+ 19. registry search over MCP (issue #13's measurement): short forms by default, the whole record
+     of one instrument on request, against a stand-in registry on this machine.
+ 20. a refusal as a known answer (issue #5): a case with "expect_refusal" passes only when the
+     instrument itself refuses with that reason; answering, crashing or another reason fails it;
+     refusal cases alone are never enough; challenges never start from a refusal case.
+
 Usage: python3 tests/e2e.py [path/to/bench]   (default: ../target/debug/bench)
 Skips channel2d (slow) unless BENCH_E2E_FLOW=1.
 """
@@ -41,6 +52,9 @@ ROOT = os.path.dirname(HERE)
 BIN = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "..", "target", "debug", "bench")
 
 tmp = tempfile.mkdtemp(prefix="bench-e2e-")
+# The run's folder (the lab, its instruments, everything the sections make) is about half a GB. A
+# run that passes deletes it, unless INVNTR_E2E_KEEP=1; a run that fails or stops keeps it and says where.
+KEEP_LAB = os.environ.get("INVNTR_E2E_KEEP") == "1"
 lab, inst = os.path.join(tmp, "lab"), os.path.join(tmp, "instruments")
 # The test installs examples/pendulum itself, as an agent would; the pack's own pendulum instrument stays out of its copy.
 shutil.copytree(os.path.join(ROOT, "instruments"), inst, ignore=lambda d, names: [n for n in names if n == "__pycache__" or (d == os.path.join(ROOT, "instruments") and n == "pendulum")])
@@ -73,11 +87,21 @@ def call(tool, **args):
     return body, r["isError"], images
 
 
+# INVNTR_E2E_KEEP_GOING=1: report every failed check and go on (used to show that each new check
+# fails on a kernel without its change); the run still ends with a failure.
+KEEP_GOING = os.environ.get("INVNTR_E2E_KEEP_GOING") == "1"
+failed = []
+
+
 def ok(cond, what):
     if not cond:
         print(f"FAIL: {what}")
+        if KEEP_GOING:
+            failed.append(what)
+            return
         for p in [proc] + others:
             p.kill()
+        print(f"Lab kept at {lab}")
         sys.exit(1)
     passed.append(what)
     print(f"  ok  {what}")
@@ -1261,10 +1285,275 @@ fn main() {
     rep = json.loads(inv("replay", "r9001").stdout)
     ok(rep.get("status") == "ok" and rep.get("identical") is True and rep.get("instrument_changed") is False,
        "a run recorded before build records replays to identical readings with the same instrument hash")
+    # ---- 18. A session's allowlist (issue #10) ------------------------------------------------
+    # Its own lab. a1, a2 and b1 write out/ran.txt on every run, so a run that really happens adds
+    # an object to the store: the "did it run" probe of sections 12 to 15.
+    a18 = os.path.join(tmp, "allow")
+    lab18, inst18 = os.path.join(a18, "lab"), os.path.join(a18, "instruments")
+    env18 = {**os.environ, "INVNTR_LAB": lab18, "INVNTR_INSTRUMENTS": inst18}
+    for k in ("BENCH_LAB", "BENCH_INSTRUMENTS"):
+        env18.pop(k, None)
+
+    def marker(name, k):
+        d = os.path.join(inst18, name)
+        os.makedirs(d, exist_ok=True)
+        json.dump({"name": name, "version": "1", "summary": f"y = {k} x", "command": ["python3", "{dir}/run.py"],
+                   "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 1}}},
+                   "selftest": [{"name": f"y = {k} * 2", "inputs": {"x": 2}, "expect": {"y": {"value": 2 * k, "rel_tol": 0}}}]},
+                  open(os.path.join(d, "instrument.json"), "w"))
+        open(os.path.join(d, "run.py"), "w").write(
+            "import json, time\nr = json.load(open('request.json'))['inputs']\nopen('out/ran.txt', 'w').write(str(time.time_ns()))\n"
+            f"json.dump({{'values': {{'y': {k} * r['x']}}}}, open('result.json', 'w'))\n")
+
+    for name, k in (("a1", 1), ("a2", 2), ("b1", 5)):
+        marker(name, k)
+    adm18 = subprocess.run([BIN, "admit", "--all", "--summary"], capture_output=True, text=True, env=env18)
+    ok(adm18.returncode == 0 and json.loads(adm18.stdout)["admitted"] == 3, "allowlist: three small instruments are admitted (a1, a2, b1)")
+    # What the person did before the session: a run of b1, a study with a claim, the study as a recipe.
+    open_c = Client([], env18)
+    r, _ = open_c.call("run_b1", x=1)
+    b1_run = r.get("run")
+    open_c.call("invntr_study", name="s18", runs=[b1_run])
+    open_c.call("invntr_claim", study="s18", run=b1_run, reading="y", at_least=0, text="y is not negative")
+    recipe18 = os.path.join(a18, "s18.recipe.json")
+    open_c.call("invntr_recipe_save", study="s18", file=recipe18)
+    open_list = open_c.rpc("tools/list")
+    open_cat, _ = open_c.call("invntr_instruments")
+    open_c.close()
+    ok("invntr.dev/allowlist" not in open_list["_meta"] and "callable" not in open_cat["instruments"][0] and "allowlist" not in open_cat,
+       "without --allow nothing is added: no allowlist in tools/list, no callable field in the catalogue")
+
+    ac = Client(["--allow=a1,a2"], env18)
+    init18 = ac.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "allow-e2e", "version": "0"}})
+    ok("may run only these instruments: a1, a2" in init18.get("instructions", "") and init18.get("_meta", {}).get("invntr.dev/allowlist") == ["a1", "a2"],
+       "initialize states the session's allowlist, in its instructions and in _meta")
+    lst18 = ac.rpc("tools/list")
+    names18 = [t["name"] for t in lst18["tools"]]
+    run_desc = next((t["description"] for t in lst18["tools"] if t["name"] == "invntr_run"), "")
+    ok({"run_a1", "run_a2"} <= set(names18) and "run_b1" not in names18 and {"invntr_run", "invntr_instruments", "invntr_registry_search"} <= set(names18)
+       and "a1, a2" in run_desc and lst18["_meta"].get("invntr.dev/allowlist") == ["a1", "a2"]
+       and lst18["_meta"].get("invntr.dev/catalogue_version") != open_list["_meta"].get("invntr.dev/catalogue_version"),
+       "tools/list has run_<name> only for a1 and a2, the meta-tools, the list in invntr_run's description, and its own catalogue version")
+    cat18, _ = ac.call("invntr_instruments")
+    callable18 = {i["name"]: i.get("callable") for i in cat18.get("instruments", [])}
+    ok(callable18 == {"a1": True, "a2": True, "b1": False} and cat18.get("allowlist") == ["a1", "a2"],
+       "invntr_instruments still shows b1, marked callable: false (discovery stays whole)")
+
+    objects18 = lambda: len(os.listdir(os.path.join(lab18, "objects")))
+    jlines18 = lambda: len(open(os.path.join(lab18, "journal.jsonl")).read().splitlines())
+    ids18 = lambda: len(os.listdir(os.path.join(lab18, "ids"))) if os.path.isdir(os.path.join(lab18, "ids")) else 0
+    page18 = os.path.join(a18, "s18.html")
+    o0, j0, i0 = objects18(), jlines18(), ids18()
+    refused18 = [
+        ("run_b1", {"x": 3}), ("invntr_run", {"instrument": "b1", "inputs": {"x": 3}}), ("invntr_selftest", {"instrument": "b1"}),
+        ("invntr_sweep", {"instrument": "b1", "grid": {"x": [1, 2, 3]}}),
+        ("invntr_calibrate", {"instrument": "b1", "parameters": {"x": {"min": 0, "max": 2}}, "compare": [{"name": "c", "model": {"reading": "y"}, "measured": {"value": 5}}]}),
+        ("invntr_replay", {"run": b1_run}), ("invntr_registry_install", {"name": "b1", "admit": True}),
+        ("invntr_registry_verify", {}), ("invntr_registry_verify", {"name": "b1"}),
+        ("invntr_recipe_run", {"file": recipe18, "admit": True}), ("invntr_publish", {"study": "s18", "out": page18, "replay": True}),
+        ("invntr_review", {"study": "s18", "instruments": ["b1"]}), ("invntr_review", {"study": "s18", "reviewer": "true"}),
+    ]
+    for tool, args in refused18:
+        r, body = ac.result(tool, args)
+        st = r.get("_meta", {}).get("invntr.dev/next_step", {})
+        err = body.get("error", "") if isinstance(body, dict) else ""
+        good = r["isError"] and r.get("_meta", {}).get("invntr.dev/error_class") == "not_allowed" and "allowlist" in err and st.get("tool") == "invntr_instruments"
+        if good:
+            sr, _ = ac.result(st["tool"], st["arguments"])
+            good = not sr["isError"]
+        ok(good, f"{tool} {json.dumps(args)[:60]}: refused as outside the allowlist, its next step (invntr_instruments) succeeds")
+    ok(objects18() == o0 and jlines18() == j0 and ids18() == i0 and not os.path.exists(page18),
+       f"none of those {len(refused18)} calls ran a program or journalled anything: no new object, no record, no run id, no page")
+    r, err = ac.call("run_a1", x=4)
+    ok(not err and r.get("values", {}).get("y") == 4 and objects18() > o0, "a1, on the list, runs: a1(x=4) = 4, its marker in the store")
+    rows18 = [json.loads(l) for l in open(os.path.join(lab18, "mcp_telemetry.jsonl"))]
+    summ18 = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "telemetry_summary.py"), os.path.join(lab18, "mcp_telemetry.jsonl"), "--json"], capture_output=True, text=True)
+    sm18 = json.loads(summ18.stdout) if summ18.returncode == 0 else {}
+    by18 = sm18.get("errors_by_class_and_reason", {})
+    ok(by18.get("not_allowed/outside_allowlist") == len(refused18) and by18.get("not_allowed/not_admitted") is None
+       and sum(1 for x in rows18 if x.get("reason") == "outside_allowlist") == len(refused18) and sm18.get("3_not_allowed_outside_allowlist") == len(refused18),
+       f"the telemetry counts the {len(refused18)} as outside_allowlist, apart from instruments not admitted (tools/telemetry_summary.py)")
+    ac.close()
+    lf = os.path.join(a18, "allow.txt")
+    open(lf, "w").write("# the task's instruments\na2\n")
+    fc = Client([f"--allow-file={lf}"], env18)
+    ok([n for n in fc.tools() if n.startswith("run_")] == ["run_a2"], "--allow-file=PATH reads the list from a file (one name a line, # comments)")
+    fc.close()
+    bad = [subprocess.run([BIN, "mcp", a], input="", capture_output=True, text=True, env=env18, timeout=30) for a in ("--allow=", "--allow-file=" + os.path.join(a18, "missing.txt"))]
+    ok(all(b.returncode != 0 and "allowlist" in b.stderr for b in bad), "an empty --allow or an unreadable --allow-file stops the server: it never means every instrument")
+    near = [subprocess.run([BIN, "mcp", a], input="", capture_output=True, text=True, env=env18, timeout=30) for a in ("--allowlist=a1", "--allowed=a1", "--Allow=a1", "-allow=a1", "--allow-files=x")]
+    ok(all(b.returncode != 0 and "--allow=a,b and --allow-file=PATH" in b.stderr for b in near),
+       "a near miss of the option (--allowlist=, --allowed=, --Allow=, -allow=, --allow-files=) stops the server: a slip never starts it with no list")
+    unknown = subprocess.run([BIN, "mcp", "--no-such-option"], input="", capture_output=True, text=True, env=env18, timeout=30)
+    ok(unknown.returncode != 0 and "is not an option this server knows" in unknown.stderr, "an option the server does not know stops it: an ignored option could be a limit someone meant to set")
+    rc = Client(["--allow=a1"], env18)
+    stored = objects18()
+    for tool, arguments in (("invntr_registry_install", {"name": "a1", "replace": True, "registry": "http://127.0.0.1:9"}), ("invntr_registry_verify", {"name": "a1", "registry": "http://127.0.0.1:9"})):
+        raw_r, body_r = rc.result(tool, arguments)
+        ok(raw_r["isError"] and (raw_r.get("_meta") or {}).get("invntr.dev/error_class") == "not_allowed" and "another registry" in str(body_r),
+           f"with a list, {tool} refuses another registry: it could serve other code under a listed name")
+    ok(objects18() == stored, "those two refusals stored nothing")
+    rc.close()
+    # A blind reviewer's server with a list as well: the reviewer may use only instruments on both.
+    sess18 = os.path.join(a18, "session.json")
+    json.dump({"review": "rv18", "study": "s18", "review_study": "Review of s18", "max_runs": 5, "max_minutes": 5, "instruments": ["a1", "b1"]}, open(sess18, "w"))
+    rv = Client([f"--review={sess18}", "--allow=a1,a2"], env18)
+    rv_run = [n for n in rv.tools() if n.startswith("run_")]
+    _, rv_err = rv.call("run_b1", x=1)
+    rv.close()
+    ok(rv_run == ["run_a1"] and rv_err, "--review with --allow: the reviewer gets only a1 (on both lists); b1 (the review's, not the allowlist's) is refused")
+    json.dump({"review": "rv18", "study": "s18", "review_study": "Review of s18", "max_runs": 5, "max_minutes": 5, "instruments": ["b1"]}, open(sess18, "w"))
+    none = subprocess.run([BIN, "mcp", f"--review={sess18}", "--allow=a1"], input="", capture_output=True, text=True, env=env18, timeout=30)
+    ok(none.returncode != 0 and "allowlist" in none.stderr, "a review whose instruments are all off the allowlist does not start")
+
+    # ---- 19. Registry search over MCP: short forms, the whole record on request ---------------
+    # A stand-in registry on this machine answers /v1/search with three records shaped like the
+    # real registry's (long input and output descriptions, 30 known-answer cases each).
+    import http.server
+    import threading
+    import urllib.parse
+
+    def record19(name):
+        return {"name": name, "version": "0.1.0", "title": name.replace("_", " "), "summary": f"{name}: a stand-in instrument for the search test.",
+                "author": "e2e", "archive_sha256": "0" * 64, "archive_url": "https://example.invalid/" + "0" * 64, "instrument_hash": "1" * 64,
+                "index_signature": "2" * 128, "created_at": 1, "estimate_s": 0.05, "runtime": "native", "timeout_s": 60, "pr_id": 1, "merged_by": "e2e",
+                "standing": {"check_state": "verified", "checks": 2, "need": 2, "helpful": 1, "thin": 0, "earlier_votes": 0},
+                "inputs": [{"name": f"in{k}", "type": "number", "unit": "m", "default": k, "enum": None, "description": "a long description of this input " * 6} for k in range(8)]
+                          + [{"name": "mode", "type": "string", "unit": None, "default": "a", "enum": ["a", "b"], "description": "which mode"}],
+                "outputs": [{"name": f"out{k}", "unit": "N", "description": "a long description of this reading " * 6} for k in range(12)],
+                "selftests": [{"name": f"case {k}: a known answer from a cited source, with its derivation written out", "checks": [f"out{j}" for j in range(6)]} for k in range(30)]}
+
+    raw19 = {"query": "beam", "results": [record19(n) for n in ("beam_static", "beam_modal", "beam_buckling")]}
+
+    class Reg19(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            u = urllib.parse.urlparse(self.path)
+            q = urllib.parse.parse_qs(u.query).get("q", [""])[0]
+            # Like the real search, a query matches by words: an exact name finds its neighbours too.
+            body = json.dumps({"query": q, "results": [r for r in raw19["results"] if "beam" in q]}).encode()
+            self.send_response(200 if u.path == "/v1/search" else 404)
+            self.send_header("content-type", "application/json")
+            self.send_header("content-length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    srv19 = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Reg19)
+    threading.Thread(target=srv19.serve_forever, daemon=True).start()
+    reg19 = f"http://127.0.0.1:{srv19.server_address[1]}"
+    try:
+        sc19 = Client([], env18)
+        r, body = sc19.result("invntr_registry_search", {"query": "beam", "registry": reg19})
+        short_bytes = sc19.last_bytes
+        res = body.get("results", []) if isinstance(body, dict) else []
+        first = res[0] if res else {}
+        ok(not r["isError"] and len(res) == 3 and all("selftests" not in x and "archive_url" not in x and "index_signature" not in x for x in res)
+           and first.get("inputs", {}).get("in1") == "number [m] = 1" and first.get("inputs", {}).get("mode") == "one of a|b = a"
+           and first.get("outputs", [None])[0] == "out0 [N]" and first.get("known_answers") == 30 and first.get("standing", {}).get("check_state") == "verified"
+           and first.get("install") == {"tool": "invntr_registry_install", "arguments": {"name": "beam_static@0.1.0", "admit": True}},
+           "a registry search over MCP gives short forms: inputs and outputs one line each, the number of known answers, the standing, the install call; no cases, hashes or archive addresses")
+        full_raw = len(json.dumps(raw19))
+        ok(short_bytes * 4 < full_raw, f"the short reply ({short_bytes} bytes) is under a quarter of the registry's raw answer ({full_raw} bytes, before MCP's own wrapping)")
+        r, body = sc19.result("invntr_registry_search", {"query": "beam_modal", "full": True, "registry": reg19})
+        res = body.get("results", []) if isinstance(body, dict) else []
+        ok(not r["isError"] and len(res) == 1 and res[0] == record19("beam_modal"), "full: true with an exact name gives that instrument's whole record, cases included, as the registry sent it")
+        r, body = sc19.result("invntr_registry_search", {"query": "beam", "full": True, "registry": reg19})
+        st = r.get("_meta", {}).get("invntr.dev/next_step", {})
+        ok(r["isError"] and "exact name" in (body.get("error", "") if isinstance(body, dict) else "") and st.get("tool") == "invntr_registry_search" and st.get("arguments") == {"query": "beam"},
+           "full: true with a name the registry does not have exactly: refused, naming the results, next step a plain search")
+        sc19.close()
+        rows19 = [json.loads(l) for l in open(os.path.join(lab18, "mcp_telemetry.jsonl")) if '"invntr_registry_search"' in l]
+        okr = [x for x in rows19 if x.get("event") == "tool_call"]
+        ok(len(okr) >= 2 and okr[-2].get("results") == 3 and okr[-2].get("schemas") == 0 and okr[-1].get("schemas") == 1,
+           "the telemetry still counts the results; short forms carry no schema, a whole record one")
+        cc19 = Client(["--allow=beam_modal"], env18)
+        _, body = cc19.result("invntr_registry_search", {"query": "beam", "registry": reg19})
+        ok({x["name"]: x.get("callable") for x in body.get("results", [])} == {"beam_static": False, "beam_modal": True, "beam_buckling": False},
+           "with an allowlist, each search result says whether this session may install and run it")
+        cc19.close()
+    finally:
+        srv19.shutdown()
+
+    # ---- 20. A refusal as a known answer (issue #5) ------------------------------------------
+    a20 = os.path.join(tmp, "refusal")
+    lab20, inst20 = os.path.join(a20, "lab"), os.path.join(a20, "instruments")
+    env20 = {**os.environ, "INVNTR_LAB": lab20, "INVNTR_INSTRUMENTS": inst20}
+    for k in ("BENCH_LAB", "BENCH_INSTRUMENTS"):
+        env20.pop(k, None)
+    READING = {"name": "$\\sqrt{4} = 2$", "inputs": {"x": 4}, "expect": {"y": {"value": 2, "rel_tol": 0}}}
+    REFUSAL = {"name": "a negative number has no real root", "inputs": {"x": -1}, "expect_refusal": "x must be zero or positive"}
+    PROGRAMS = {
+        "refuses": "if x < 0:\n    json.dump({'error': f'x must be zero or positive, got {x}'}, open('result.json', 'w'))\nelse:\n    json.dump({'values': {'y': math.sqrt(x)}}, open('result.json', 'w'))\n",
+        "answers": "json.dump({'values': {'y': math.sqrt(abs(x))}}, open('result.json', 'w'))\n",
+        "crashes": "if x < 0:\n    raise SystemExit('x must be zero or positive')\njson.dump({'values': {'y': math.sqrt(x)}}, open('result.json', 'w'))\n",
+        "other_reason": "if x < 0:\n    json.dump({'error': 'negative input'}, open('result.json', 'w'))\nelse:\n    json.dump({'values': {'y': math.sqrt(x)}}, open('result.json', 'w'))\n",
+    }
+
+    def root_inst(name, program, cases):
+        d = os.path.join(inst20, name)
+        os.makedirs(d, exist_ok=True)
+        json.dump({"name": name, "version": "0.1.0", "summary": "$\\sqrt{x}$, refusing a negative $x$", "command": ["python3", "{dir}/run.py"],
+                   "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 4}}}, "outputs": {"y": {"description": "the root"}},
+                   "selftest": cases}, open(os.path.join(d, "instrument.json"), "w"))
+        open(os.path.join(d, "run.py"), "w").write("import json, math\nx = json.load(open('request.json'))['inputs']['x']\n" + PROGRAMS[program])
+
+    def admit20(name):
+        r = subprocess.run([BIN, "admit", name], capture_output=True, text=True, env=env20)
+        try:
+            return json.loads(r.stdout)[0]
+        except (ValueError, IndexError, KeyError):
+            return {"error": r.stderr}
+
+    root_inst("sqrt_refuses", "refuses", [READING, REFUSAL])
+    a = admit20("sqrt_refuses")
+    rc = (a.get("cases") or [{}, {}])[1]
+    ok(a.get("admitted") is True and rc.get("pass") is True and rc.get("expect_refusal") == "x must be zero or positive"
+       and (rc.get("checks") or [{}])[0].get("got", {}).get("error") == "x must be zero or positive, got -1",
+       "an instrument that refuses a negative x with the stated reason is admitted: its refusal case passes, the reason in the report")
+    for prog, does, why in (("answers", "answers", "answered instead of refusing"), ("crashes", "crashes", "not by the instrument's own refusal"),
+                            ("other_reason", "refuses for another reason", "does not contain the expected text")):
+        root_inst(f"sqrt_{prog}", prog, [READING, REFUSAL])
+        a = admit20(f"sqrt_{prog}")
+        rc = (a.get("cases") or [{}, {}])[1]
+        ok(a.get("admitted") is False and rc.get("pass") is False and why in json.dumps(rc.get("checks")),
+           f"an instrument that {does} on a negative x is not admitted: the refusal case fails ({why})")
+    for cases, why in (([REFUSAL], "none checks a reading"), ([READING, {**REFUSAL, "expect": {"y": {"value": 0}}}], "both expect and expect_refusal"),
+                       ([READING, {**REFUSAL, "expect_refusal": "no"}], "at least 8 characters")):
+        root_inst("sqrt_shape", "refuses", cases)
+        a = admit20("sqrt_shape")
+        ok(a.get("admitted") is False and why in a.get("error", ""), f"a manifest whose cases have {why!r} is refused before anything runs")
+    mc20 = Client([], env20)
+    r, body = mc20.result("invntr_selftest", {"instrument": "sqrt_refuses"})
+    ok(not r["isError"] and body.get("admitted") is True and body["cases"][1].get("expect_refusal"), "invntr_selftest over MCP admits it and reports the refusal case")
+    ch = subprocess.run([BIN, "challenge", "sqrt_refuses", "--seed=3", "--count=12"], capture_output=True, text=True, env=env20)
+    runs20 = (json.loads(ch.stdout)["instruments"][0].get("runs") or []) if ch.returncode == 0 else []
+    ok(len(runs20) == 12 and all(x["status"] == "ok" for x in runs20), "challenge inputs start only from cases with readings: 12 nudges of x = 4, none of x = -1")
+    r, _ = mc20.call("run_sqrt_refuses", x=9)
+    mc20.call("invntr_study", name="s20", runs=[r.get("run") if isinstance(r, dict) else None])
+    page20 = os.path.join(a20, "s20.html")
+    mc20.call("invntr_publish", study="s20", out=page20)
+    mc20.close()
+    html20 = open(page20).read() if os.path.exists(page20) else ""
+    ok('"expect_refusal":"x must be zero or positive"' in html20 and '"why":"refused, with the expected reason"' in html20,
+       "a published receipt grades the refusal case again from the journal, as the kernel did")
+    sub20 = subprocess.run([BIN, "registry", "submit", os.path.join(inst20, "sqrt_refuses"), "--dry-run"], capture_output=True, text=True, env={**env20, "INVNTR_HOME": os.path.join(a20, "home")})
+    ok(sub20.returncode == 0 and json.loads(sub20.stdout).get("dry_run") is True, "the registry's package rules (registry submit --dry-run) accept a manifest with a refusal case")
 finally:
     proc.stdin.close()
     proc.wait(timeout=10)
     for p in others:
         p.kill() if p.poll() is None else None
 
-print(f"PASS: {len(passed)} checks. Lab kept at {lab}")
+if failed:
+    print(f"FAILED: {len(failed)} of {len(passed) + len(failed)} checks. Lab kept at {lab}")
+    sys.exit(1)
+if KEEP_LAB:
+    print(f"PASS: {len(passed)} checks. Lab kept at {lab} (INVNTR_E2E_KEEP=1)")
+else:
+    shutil.rmtree(tmp, ignore_errors=True)
+    if os.path.exists(tmp):
+        print(f"PASS: {len(passed)} checks. The run's folder {tmp} could not be deleted in full; delete it by hand")
+    else:
+        print(f"PASS: {len(passed)} checks. Lab deleted ({tmp}); INVNTR_E2E_KEEP=1 keeps it")
