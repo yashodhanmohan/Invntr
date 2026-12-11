@@ -15,6 +15,7 @@
 //! tightening the computation, by declaring a residual near zero, or by not reporting a reading
 //! that depends on rounding.
 
+use crate::build_record;
 use crate::instrument;
 use crate::lab::Lab;
 use crate::run::{self, Plan};
@@ -65,6 +66,10 @@ pub fn agree(lab: &Lab, other: &Path, names: &[String]) -> Result<Value> {
         }
     }
     let mut per: BTreeMap<String, (usize, usize, Vec<Value>)> = BTreeMap::new();
+    // Builds (issue #3), beside the readings and never counted with them: per instrument, runs
+    // whose readings are bit-identical, runs whose builds differ (and in which fields, with one
+    // example of each), runs where either side has no build record.
+    let mut builds: BTreeMap<String, BuildTally> = BTreeMap::new();
     let mut seen: Vec<(String, String)> = vec![];
     for r in ours.iter().rev() {
         let Some(k) = key(r) else { continue };
@@ -81,6 +86,31 @@ pub fn agree(lab: &Lab, other: &Path, names: &[String]) -> Result<Value> {
         } else {
             rule.differences(&r["values"], &t["values"], 6)
         };
+        // Builds are compared only where both runs started a program (not refused or invalid).
+        let started = |x: &Value| !matches!(x["status"].as_str(), Some("refused" | "invalid"));
+        if started(r) && started(t) {
+            let b = builds.entry(k.0.clone()).or_default();
+            b.runs += 1;
+            // Bit for bit: the output hash covers the readings' exact text and every file.
+            if r["status"] == t["status"] && r["output_hash"].is_string() && r["output_hash"] == t["output_hash"] {
+                b.identical += 1;
+            }
+            match build_record::compare(&r["build"], &t["build"]) {
+                None => b.same += 1,
+                Some(d) => {
+                    if let Some(f) = d["differ"].as_object() {
+                        b.differ += 1;
+                        for (field, ex) in f {
+                            b.fields.entry(field.clone()).or_insert_with(|| ex.clone());
+                        }
+                    }
+                    if let Some(n) = d["not_recorded"].as_str() {
+                        b.not_recorded += 1;
+                        b.where_not.get_or_insert_with(|| n.to_string());
+                    }
+                }
+            }
+        }
         if !diffs.is_empty() {
             e.1 += 1;
             if e.2.len() < 8 {
@@ -95,12 +125,83 @@ pub fn agree(lab: &Lab, other: &Path, names: &[String]) -> Result<Value> {
     }
     let disagree: Vec<&String> = per.iter().filter(|(_, v)| v.1 > 0).map(|(k, _)| k).collect();
     let instruments: Vec<Value> = per.iter().map(|(name, (n, bad, ex))| json!({"instrument": name, "runs_compared": n, "runs_that_differ": bad, "examples": ex})).filter(|v| v["runs_that_differ"] != 0).collect();
+    let mut verdict = if per.is_empty() { "no run of this lab has a twin in the other journal: run the same known answers and challenges on both".to_string() }
+                      else if disagree.is_empty() { "the two labs agree on every run they both made".to_string() }
+                      else { format!("{} instrument{} would be disputed between these two labs", disagree.len(), if disagree.len() == 1 { "" } else { "s" }) };
+    let report = builds_report(&builds);
+    if let Some(line) = report["summary"].as_str().filter(|_| !per.is_empty()) {
+        verdict = format!("{verdict}. {line}");
+    }
     Ok(json!({
         "compared": {"instruments": per.len(), "runs": per.values().map(|v| v.0).sum::<usize>()},
         "agree": per.len() - disagree.len(), "disagree": disagree,
-        "verdict": if per.is_empty() { "no run of this lab has a twin in the other journal: run the same known answers and challenges on both".to_string() }
-                   else if disagree.is_empty() { "the two labs agree on every run they both made".to_string() }
-                   else { format!("{} instrument{} would be disputed between these two labs", disagree.len(), if disagree.len() == 1 { "" } else { "s" }) },
+        "verdict": verdict,
         "instruments": instruments,
+        "builds": report,
     }))
+}
+
+/// One instrument's builds, over the runs both labs made.
+#[derive(Default)]
+struct BuildTally {
+    runs: usize,
+    /// Runs whose readings and files are exactly the same, bit for bit (not only within tolerance).
+    identical: usize,
+    same: usize,
+    differ: usize,
+    not_recorded: usize,
+    /// Each differing field, with its first example.
+    fields: BTreeMap<String, Value>,
+    where_not: Option<String>,
+}
+
+/// The `"builds"` part of `invntr agree`: information next to the readings. A build difference
+/// never makes a disagreement: two machines with different compilers that give the same readings
+/// agree, and the report says so.
+fn builds_report(builds: &BTreeMap<String, BuildTally>) -> Value {
+    let runs: usize = builds.values().map(|b| b.runs).sum();
+    let differ: usize = builds.values().map(|b| b.differ).sum();
+    let not_recorded: usize = builds.values().map(|b| b.not_recorded).sum();
+    let same: usize = builds.values().map(|b| b.same).sum();
+    let readings = |b: &BuildTally| {
+        if b.identical == b.runs {
+            format!("identical on all {} runs", b.runs)
+        } else {
+            format!("identical on {} of {} runs; the rest are compared above by the instrument's agreement rule", b.identical, b.runs)
+        }
+    };
+    let list: Vec<Value> = builds
+        .iter()
+        .filter(|(_, b)| b.differ > 0 || b.not_recorded > 0)
+        .map(|(name, b)| {
+            let mut v = json!({"instrument": name, "runs_compared": b.runs, "readings": readings(b)});
+            if b.differ > 0 {
+                v["builds_differ_on"] = json!(b.differ);
+                v["fields"] = json!(b.fields);
+            }
+            if b.not_recorded > 0 {
+                v["not_recorded"] = json!(format!("{} run{} ({})", b.not_recorded, if b.not_recorded == 1 { "" } else { "s" }, b.where_not.clone().unwrap_or_default()));
+            }
+            v
+        })
+        .collect();
+    let mut fields: Vec<String> = builds.values().flat_map(|b| b.fields.keys().map(|f| f.split('.').next_back().unwrap_or(f).to_string())).collect();
+    fields.sort();
+    fields.dedup();
+    let summary = if runs == 0 {
+        None
+    } else if differ > 0 {
+        Some(format!("Their builds differ in {} (on {differ} of {runs} runs): information only, the readings decide", fields.join(", ")))
+    } else if not_recorded == runs {
+        Some("Their builds were not recorded (runs made before build records, or programs built outside invntr build and packs/install.sh)".to_string())
+    } else if not_recorded > 0 {
+        Some(format!("Their builds are the same where both were recorded; {not_recorded} of {runs} runs have no build record on one side"))
+    } else {
+        Some("Their builds are the same".to_string())
+    };
+    json!({
+        "runs_compared": runs, "same": same, "differ": differ, "not_recorded": not_recorded, "summary": summary,
+        "rule": "a build difference is information, never a disagreement: the readings decide",
+        "instruments": list,
+    })
 }

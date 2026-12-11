@@ -603,7 +603,7 @@ fn compact(r: &Value, lab: &Lab) -> Value {
     let mut o = Map::new();
     for k in ["id", "kind", "instrument", "of", "version", "swept_version", "time", "duration_s", "status", "error", "hint", "errors", "inputs", "refs", "units",
         "values", "members", "sweep", "parent", "sandbox", "output_hash", "instrument_hash", "swept_instrument_hash", "input_files",
-        "calibration", "calibration_plan", "calibrated_version", "calibrated_instrument_hash"] {
+        "calibration", "calibration_plan", "calibrated_version", "calibrated_instrument_hash", "build"] {
         if let Some(v) = r.get(k).filter(|v| !v.is_null()) {
             o.insert(k.into(), v.clone());
         }

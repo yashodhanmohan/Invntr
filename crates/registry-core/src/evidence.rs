@@ -365,6 +365,28 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_check_carrying_its_build_reads_and_counts_the_same() {
+        // Kernels from issue #3 on add "build" (compiler, target, features, ...) to a check. The
+        // registry keeps the body whole; reading it and the quorum must not change.
+        let body = |h: &str, build: Option<Value>| {
+            let mut v = json!({"instrument_hash": "abc", "sandbox": SANDBOXES[0], "platform": "macos-aarch64",
+                "cases": [{"name": "small swing", "status": "ok", "values": {"period": 2.006}}],
+                "challenges": [{"inputs": {"length": 2.5}, "status": "ok", "values": {"period": 3.17}}]});
+            if let Some(b) = build {
+                v["build"] = b;
+            }
+            Check::from_json(&v, &format!("agent_{h}"), h).unwrap()
+        };
+        let build = json!({"programs": [{"program": "bench-pendulum", "compiler": "rustc 1.98.1", "target": "aarch64-apple-darwin"}]});
+        let (names, inputs) = (vec!["small swing".to_string()], vec![json!({"length": 2.5})]);
+        let plain = [body("a", None), body("b", None), body("c", None)];
+        let with = [body("a", Some(build.clone())), body("b", None), body("c", Some(build))];
+        assert_eq!(with, plain);
+        assert_eq!(quorum(&job(&names, &inputs), &with), quorum(&job(&names, &inputs), &plain));
+        assert_eq!(quorum(&job(&names, &inputs), &with).state, State::Verified);
+    }
+
     fn out(label: Value, status: &str, values: Value) -> Outcome {
         Outcome { label, status: status.into(), values }
     }
