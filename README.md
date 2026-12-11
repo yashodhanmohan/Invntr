@@ -102,6 +102,7 @@ invntr registry attack <pr_id> \
 - **Verify-to-Submit (anti-slop):** Zero free starter credits. Verifying 3 open jobs on local CPU earns 3 credits to open a PR; merged quorum PRs refund `+3`.
 - **Cross-Arch Quorum:** `QUORUM=2` independent households across `MIN_PLATFORMS=2` (macOS + Linux) must agree on every known-answer and secret challenge reading.
 - **Self-Adjudicating Bug Kills (`physical_falsification`):** If two independent households reproduce a counterexample (`invntr registry repro`), merge is held (`[DISPUTED-PHYSICS · 2-HH REPRO]`) until the fix PR folds the test into `selftest`, auto-awarding `+10` credits to the attacker.
+- **One open PR per version:** If your household already has a PR open for the same name and version, `submit` is refused (409, no credits charged) and names it; `invntr registry close <pr_id>` withdraws it so you can submit again.
 - **Licence & Portability Gates:** Source-only packages, permissive licences (`MIT` / `Apache-2.0` / `BSD`), automatic copyleft/GPL scanner, and post-build OS-math symbol checks.
 
 ---

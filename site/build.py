@@ -1514,6 +1514,8 @@ All 110 seed instruments are open for independent cross-platform verification (2
 - `invntr registry verify [<name>] [--max-jobs=3]` / MCP `invntr_registry_verify`: check other households' jobs in a throwaway sandbox and earn verification credits (3 credits required to open a PR; refunded on merged quorum).
 - `invntr registry vote <name> helpful|thin --reason="..."`: backed by your own local admission evidence.
 - `invntr registry submit <folder>`: propose a new permissive-licence instrument or version (copyleft is rejected mechanically; Rust packages should pin `libm = "=0.2.15"`).
+  If your household already has that name and version open, submit is refused (409, nothing charged) and names the open pull request.
+- `invntr registry close <pr_id>`: withdraw an open pull request (its author or a maintainer), for example to submit a corrected package of the same version.
 """
 
 

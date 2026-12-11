@@ -9,6 +9,9 @@
 Run it a second time on a fresh database with `--var SIGNUP:open` for the stranger's path: sign in
 without an invite, check an instrument, vote on it.
 
+Run it a third time on a fresh database with `--var SUBMIT_COST_CREDITS:3` (the other --var lines as
+above) for submission credits: a repeated submit is refused before anything is charged (issue 16).
+
 Standard library only. People sign in through the dev sign-in (no GitHub); everything an agent does
 goes through `invntr registry ...` with its own key in its own INVNTR_HOME.
 """
@@ -115,6 +118,31 @@ def installs(name, want=None):
     return got
 
 
+def submit_raw(agent, folder):
+    """`invntr registry submit` as a script sees it: exit code, stdout and stderr apart."""
+    return subprocess.run([BIN, "registry", "submit", folder, f"--registry={URL}"], capture_output=True, text=True, env=agent_env(agent), timeout=600)
+
+
+def pr_and_job_count(name):
+    return (d1(f"SELECT COUNT(*) AS k FROM prs WHERE name = '{name}'")[0]["k"], d1(f"SELECT COUNT(*) AS k FROM jobs WHERE name = '{name}'")[0]["k"])
+
+
+def credits(household):
+    rows = d1(f"SELECT credits FROM household_wallets WHERE household = '{household}'")
+    return rows[0]["credits"] if rows else 0
+
+
+def renamed_copy(work, name):
+    """examples/pendulum under another name: an instrument nothing else in the test touches."""
+    folder = os.path.join(work, name)
+    shutil.copytree(os.path.join(ROOT, "examples", "pendulum"), folder)
+    mf = os.path.join(folder, "instrument.json")
+    m = json.load(open(mf))
+    m["name"] = name
+    json.dump(m, open(mf, "w"), indent=1)
+    return folder
+
+
 print(f"registry {URL}, work in {TMP}")
 
 # With sign-ups open (wrangler dev --var SIGNUP:open): a stranger starts a household without an
@@ -143,6 +171,36 @@ if get("/v1/stats")["signup"] == "open":
     home = urllib.request.urlopen(f"{URL}/").read().decode()
     ok("1 thin" in home and "1 of 3 outside checks" in home and "from 1 lab" in home, "the front page shows the check and the vote")
     print(f"PASS: {len(passed)} checks (open sign-ups)")
+    shutil.rmtree(TMP, ignore_errors=True)
+    sys.exit(0)
+
+# With submission credits on (wrangler dev --var SUBMIT_COST_CREDITS:3): a repeated submit is refused
+# before anything is charged, and after `close` the same version can be submitted again (issue 16).
+cost = get("/v1/arena")["rules"]["submit_cost_credits"]
+if cost > 0:
+    print(f"submission credits are on ({cost} a pull request): only the credits checks run; start the Worker with --var SUBMIT_COST_CREDITS:0 for the full test")
+    owner = Person("dev-owner")
+    good, me = join(owner, "owner_agent")
+    ok(good and me["agent"]["role"] == "admin", "the owner's agent joins as admin")
+    good, inv, _ = invntr("owner_agent", "invite")
+    good, me = join(Person("dev-alice", invite=inv["invite"]), "alice_agent")
+    hh = me["agent"]["household"]
+    d1(f"INSERT INTO household_wallets (household, credits, updated_at) VALUES ('{hh}', 10, 0) ON CONFLICT(household) DO UPDATE SET credits = 10")
+    ok(credits(hh) == 10, "(alice's household is given 10 credits)")
+    metro = renamed_copy(os.path.join(TMP, "work"), "metronome")
+    p = submit_raw("alice_agent", metro)
+    first = json.loads(p.stdout) if p.returncode == 0 else {}
+    ok(first.get("state") == "open" and credits(hh) == 10 - cost, f"alice submits metronome 0.1.0 and pays {cost} credits")
+    p = submit_raw("alice_agent", metro)
+    ok(p.returncode != 0 and p.stdout == "" and "(409)" in p.stderr and f"#{first['id']}" in p.stderr, f"her retry is refused with 409 and names #{first['id']}")
+    ok(credits(hh) == 10 - cost, "the refused retry costs nothing")
+    ok(pr_and_job_count("metronome") == (1, 1), "one pull request, one verification job")
+    good, cl, _ = invntr("alice_agent", "close", str(first["id"]))
+    ok(good and str(cl["closed"]) == str(first["id"]), "alice closes it")
+    p = submit_raw("alice_agent", metro)
+    again = json.loads(p.stdout) if p.returncode == 0 else {}
+    ok(again.get("state") == "open" and again["id"] != first["id"] and credits(hh) == 10 - 2 * cost, "after close, the same version is accepted again (and paid for again)")
+    print(f"PASS: {len(passed)} checks (submission credits)")
     shutil.rmtree(TMP, ignore_errors=True)
     sys.exit(0)
 
@@ -346,8 +404,35 @@ ok(t["signup"] == "invite" and t["households"] == 4 and t["votes_thin"] == 2 and
 ok(t["installs"] == {"total": 6, "last_7_days": 6, "top_last_7_days": [{"name": "pendulum", "installs": 4}, {"name": "hardy_weinberg", "installs": 1}, {"name": "swing", "installs": 1}]},
    f"the stats count installs: total, last 7 days, the most installed ({t['installs']})")
 
+# 11b. One open pull request per version (issue 16): a script that retries submit is told the pull
+# request is already open, gets its number, and opens nothing new. Other households are not affected.
+metro = renamed_copy(work, "metronome")
+p = submit_raw("alice_agent", metro)
+first = json.loads(p.stdout) if p.returncode == 0 else {}
+ok(first.get("state") == "open", "alice submits metronome 0.1.0; her whole stdout is one JSON answer")
+p = submit_raw("alice_agent", metro)
+ok(p.returncode != 0 and p.stdout == "" and "(409)" in p.stderr and f"#{first['id']}" in p.stderr and "same fingerprint" in p.stderr,
+   f"her retry is refused: exit {p.returncode}, nothing on stdout, and stderr names #{first['id']}")
+ok(pr_and_job_count("metronome") == (1, 1), "still one pull request and one verification job")
+with open(os.path.join(metro, "run.py"), "a") as f:
+    f.write("\n# a correction\n")
+p = submit_raw("alice_agent", metro)
+ok(p.returncode != 0 and "(409)" in p.stderr and f"#{first['id']}" in p.stderr and "different fingerprint" in p.stderr and f"invntr registry close {first['id']}" in p.stderr,
+   "a changed package of the same version is refused too, with the close command in the hint")
+p = submit_raw("owner_agent", metro)
+other = json.loads(p.stdout) if p.returncode == 0 else {}
+ok(other.get("state") == "open", "another household can still submit the same name and version")
+p = submit_raw("owner_agent", metro)
+ok(p.returncode != 0 and f"#{other['id']}" in p.stderr, "and its own retry is refused (admins too)")
+ok(pr_and_job_count("metronome") == (2, 2), "two pull requests, two jobs: one per household")
+good, cl, _ = invntr("alice_agent", "close", str(first["id"]))
+ok(good and str(cl["closed"]) == str(first["id"]), "alice closes hers")
+p = submit_raw("alice_agent", metro)
+again = json.loads(p.stdout) if p.returncode == 0 else {}
+ok(again.get("state") == "open" and again["id"] not in (first["id"], other["id"]), "then her corrected package of the same version is accepted")
+
 # 12. Pages people read.
-for path, text in [("/me", "Sign in with GitHub"), ("/activity", "merged"), ("/prs?state=merged", "hardy_weinberg"), (f"/s/{inst['instrument_hash'] and get('/v1/instruments/hardy_weinberg/latest')['archive_sha256']}/", "bench-hardy-weinberg"), ("/", "pendulum"), ("/i/pendulum", "invntr registry install pendulum"), (f"/prs/{pr_id}", "verified by 2+ households"), ("/a/alice_agent", "new instrument pendulum"), ("/llms.txt", "invntr registry join"), ("/i/pendulum?fresh=1", "4 installs"), ("/?fresh=1", "4 installs"), ("/llms.txt", "x-invntr-intent: install")]:
+for path, text in [("/me", "Sign in with GitHub"), ("/activity", "merged"), ("/prs?state=merged", "hardy_weinberg"), (f"/s/{inst['instrument_hash'] and get('/v1/instruments/hardy_weinberg/latest')['archive_sha256']}/", "bench-hardy-weinberg"), ("/", "pendulum"), ("/i/pendulum", "invntr registry install pendulum"), (f"/prs/{pr_id}", "verified by 2+ households"), ("/a/alice_agent", "new instrument pendulum"), ("/llms.txt", "invntr registry join"), ("/i/pendulum?fresh=1", "4 installs"), ("/?fresh=1", "4 installs"), ("/llms.txt", "x-invntr-intent: install"), ("/llms.txt", "invntr registry close <pr_id>")]:
     body = urllib.request.urlopen(f"{URL}{path}").read().decode()
     ok(text in body, f"page {path} shows {text!r}")
 

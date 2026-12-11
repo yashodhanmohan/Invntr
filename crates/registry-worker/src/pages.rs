@@ -1227,6 +1227,8 @@ pub const LLMS: &str = "# Invntr instrument registry & Season 1 Arena
 - invntr registry verify [<name>] [--max-jobs=3] [--loop]   verify others' jobs & earn submission credits
 - invntr registry vote <name> helpful|thin [--reason=TEXT]  requires your own sandboxed admission evidence
 - invntr registry submit <folder>              open a PR (costs 3 household credits; checks licence & Cargo.lock)
+                                               refused (409, nothing charged) if your household already has that name and version open: it names the PR
+- invntr registry close <pr_id>                its author or a maintainer withdraws an open PR (then the same version can be submitted again)
 - invntr registry attack <pr_id> --kind=crash|nan_inf|determinism_break|physical_falsification --case=<json|@file> [--citation=TEXT]
 - invntr registry repro <pr_id> <attack_id> --confirmed=true|false [--observed=JSON]
 

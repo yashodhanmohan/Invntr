@@ -253,6 +253,26 @@ pub async fn submit(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
         Err(e) => return refusal(422, e),
     };
     let version = m["version"].as_str().unwrap_or("").to_string();
+    // One open pull request per household, instrument and version (issue 16: a retrying script
+    // opened the same package three times). Refused before any credit, archive or job, for admins
+    // too. A different fingerprint is refused as well, never swapped in: a retry must not close a
+    // pull request that volunteers may already be checking. Other households are not affected.
+    if let Some(open) = c.one(
+        "SELECT id, author, instrument_hash FROM prs WHERE household = ? AND name = ? AND version = ? AND state = 'open' \
+         ORDER BY (instrument_hash = ?) DESC, id LIMIT 1",
+        &[s(&a.household), s(&name), s(&version), s(&ihash)],
+    ).await? {
+        let id = open["id"].as_i64().unwrap_or(0);
+        let author = open["author"].as_str().unwrap_or("?");
+        let same = open["instrument_hash"].as_str() == Some(ihash.as_str());
+        let error = if same {
+            format!("{name} {version} is already open as pull request #{id} (by {author}) with the same fingerprint; nothing new was opened and nothing was charged")
+        } else {
+            format!("{name} {version} is already open as pull request #{id} (by {author}) with a different fingerprint; a version has one open pull request per household")
+        };
+        let hint = format!("it is already open as #{id}; to replace it, run 'invntr registry close {id}' first (its author or a maintainer can), then submit again");
+        return Ok(Response::from_json(&json!({"error": error, "hint": hint, "pr_id": id, "same_fingerprint": same}))?.with_status(409));
+    }
     let latest = c.one("SELECT * FROM versions WHERE name = ? ORDER BY created_at DESC LIMIT 1", &[s(&name)]).await?;
     let base = match (r.query("base"), &latest) {
         (Some(b), _) => c.one("SELECT * FROM versions WHERE name = ? AND version = ?", &[s(&name), s(&b)]).await?,
