@@ -1,0 +1,3 @@
+clients/python/.venv/
+clients/typescript/node_modules/
+__pycache__/

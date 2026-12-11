@@ -1,0 +1,106 @@
+{"dir": "hook", "hook": "reset", "part": "A"}
+{"dir": "client->server", "msg": {"id": 1, "jsonrpc": "2.0", "method": "initialize", "params": {"capabilities": {}, "clientInfo": {"name": "invntr-interop-check", "version": "1"}, "protocolVersion": "2025-06-18"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 1, "jsonrpc": "2.0", "result": {"capabilities": {"tools": {"listChanged": true}}, "protocolVersion": "2025-06-18", "serverInfo": {"name": "invntr-interop-mock", "version": "1"}}}, "part": "A"}
+{"dir": "client->server", "msg": {"jsonrpc": "2.0", "method": "notifications/initialized"}, "part": "A"}
+{"detail": "capabilities: {'tools': {'listChanged': True}}", "kind": "protocol", "step": "A1", "verdict": "pass"}
+{"dir": "client->server", "msg": {"id": 2, "jsonrpc": "2.0", "method": "tools/list", "params": {}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 2, "jsonrpc": "2.0", "result": {"tools": [{"description": "y = 1 x", "inputSchema": {"additionalProperties": false, "properties": {"x": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k01"}, {"description": "y = 2 x", "inputSchema": {"additionalProperties": false, "properties": {"x": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k02"}, {"description": "y = 3 t", "inputSchema": {"additionalProperties": false, "properties": {"t": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k03"}, {"description": "Every instrument, admitted or not, with its inputs. Works when your tool list is old.", "inputSchema": {"properties": {"instrument": {"type": "string"}}, "type": "object"}, "name": "invntr_instruments"}, {"description": "Run any admitted instrument by name. Works when your tool list is old.", "inputSchema": {"additionalProperties": false, "properties": {"inputs": {"type": "object"}, "instrument": {"type": "string"}}, "required": ["instrument", "inputs"], "type": "object"}, "name": "invntr_run"}]}}, "part": "A"}
+{"detail": "5 tools", "kind": "protocol", "step": "A2", "verdict": "pass"}
+{"detail": "listed ['run_k01', 'run_k02', 'run_k03', 'invntr_instruments', 'invntr_run']", "kind": "design", "step": "A3", "verdict": "pass"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "0"}
+{"dir": "client->server", "msg": {"id": 3, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"x": 3}, "name": "run_k01"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 3, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"instrument\": \"k01\", \"status\": \"ok\", \"values\": {\"y\": 3}}", "type": "text"}], "isError": false}}, "part": "A"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "1"}
+{"detail": "y = 3, run counter 0 -> 1: {\"instrument\": \"k01\", \"status\": \"ok\", \"values\": {\"y\": 3}}", "kind": "protocol", "step": "A4", "verdict": "pass"}
+{"dir": "hook", "hook": "admit", "part": "A"}
+{"dir": "client->server", "msg": {"id": 4, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"x": 3}, "name": "run_k02"}}, "part": "A"}
+{"dir": "server->client", "msg": {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 4, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"instrument\": \"k02\", \"status\": \"ok\", \"values\": {\"y\": 6}}", "type": "text"}], "isError": false}}, "part": "A"}
+{"detail": "y = 6", "kind": "protocol", "step": "A5", "verdict": "pass"}
+{"dir": "client->server", "msg": {"id": 5, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {}, "name": "invntr_instruments"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 5, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"instruments\": [{\"admission\": \"admitted\", \"inputs\": {\"x\": \"number\"}, \"name\": \"k01\", \"summary\": \"y = 1 x\"}, {\"admission\": \"admitted\", \"inputs\": {\"x\": \"number\"}, \"name\": \"k02\", \"summary\": \"y = 2 x\"}, {\"admission\": \"admitted\", \"inputs\": {\"t\": \"number\"}, \"name\": \"k03\", \"summary\": \"y = 3 t\"}, {\"admission\": \"admitted\", \"inputs\": {\"x\": \"number\"}, \"name\": \"k04\", \"summary\": \"y = 4 x\"}]}", "type": "text"}], "isError": false}}, "part": "A"}
+{"detail": "{\"instruments\": [{\"admission\": \"admitted\", \"inputs\": {\"x\": \"number\"}, \"name\": \"k01\", \"summary\": \"y = 1 x\"}, {\"admission\": \"admitted\", \"inputs\": {\"x\": \"number\"}, \"name\": \"k02\", \"summary\": \"y = 2 x\"}, {\"admission\": \"admitted\", \"inputs\": {\"t\": \"number\"}, \"name\": \"k03\", \"summary\": \"y = 3 t\"}, {\"admissio", "kind": "design", "step": "A6", "verdict": "pass"}
+{"dir": "client->server", "msg": {"id": 6, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"inputs": {"x": 3}, "instrument": "k04"}, "name": "invntr_run"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 6, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"instrument\": \"k04\", \"status\": \"ok\", \"values\": {\"y\": 12}}", "type": "text"}], "isError": false}}, "part": "A"}
+{"detail": "{\"instrument\": \"k04\", \"status\": \"ok\", \"values\": {\"y\": 12}}", "kind": "design", "step": "A7", "verdict": "pass"}
+{"dir": "client->server", "msg": {"id": 7, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"x": 3}, "name": "run_k04"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 7, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"instrument\": \"k04\", \"status\": \"ok\", \"values\": {\"y\": 12}}", "type": "text"}], "isError": false}}, "part": "A"}
+{"detail": "{\"instrument\": \"k04\", \"status\": \"ok\", \"values\": {\"y\": 12}}", "kind": "design", "step": "A8", "verdict": "pass"}
+{"dir": "hook", "hook": "revoke", "part": "A"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"dir": "client->server", "msg": {"id": 8, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"x": 3}, "name": "run_k02"}}, "part": "A"}
+{"dir": "server->client", "msg": {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 8, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"error\": \"k02 was revoked after it was admitted; nothing ran\", \"next_step\": {\"arguments\": {\"instrument\": \"k02\"}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"refused\"}", "type": "text"}], "isError": true}}, "part": "A"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"detail": "refused; nothing ran", "kind": "protocol", "step": "A9", "verdict": "pass"}
+{"dir": "client->server", "msg": {"id": 9, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"x": 3}, "name": "run_k02"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 9, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"error\": \"k02 was revoked after it was admitted; nothing ran\", \"next_step\": {\"arguments\": {\"instrument\": \"k02\"}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"refused\"}", "type": "text"}], "isError": true}}, "part": "A"}
+{"detail": "names invntr_instruments", "kind": "design", "step": "A10", "verdict": "pass"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"dir": "client->server", "msg": {"id": 10, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"inputs": {"x": 3}, "instrument": "k02"}, "name": "invntr_run"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 10, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"error\": \"k02 was revoked after it was admitted; nothing ran\", \"next_step\": {\"arguments\": {\"instrument\": \"k02\"}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"refused\"}", "type": "text"}], "isError": true}}, "part": "A"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"detail": "{\"error\": \"k02 was revoked after it was admitted; nothing ran\", \"next_step\": {\"arguments\": {\"instrument\": \"k02\"}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"refused\"}", "kind": "design", "step": "A11", "verdict": "pass"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"dir": "client->server", "msg": {"id": 11, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"x": 1}, "name": "run_k99"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 11, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"error\": \"no tool called run_k99; nothing ran\", \"next_step\": {\"arguments\": {}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"unknown\"}", "type": "text"}], "isError": true}}, "part": "A"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"detail": "refused; nothing ran", "kind": "protocol", "step": "C1", "verdict": "pass"}
+{"dir": "client->server", "msg": {"id": 12, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"x": 1}, "name": "run_k99"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 12, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"error\": \"no tool called run_k99; nothing ran\", \"next_step\": {\"arguments\": {}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"unknown\"}", "type": "text"}], "isError": true}}, "part": "A"}
+{"detail": "names invntr_instruments", "kind": "design", "step": "C2", "verdict": "pass"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"dir": "client->server", "msg": {"id": 13, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"t": 2}, "name": "run_k01"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 13, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"error\": \"unknown input 't'; allowed: x; nothing ran\", \"next_step\": {\"arguments\": {\"instrument\": \"k01\"}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"invalid\"}", "type": "text"}], "isError": true}}, "part": "A"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"detail": "{\"error\": \"unknown input 't'; allowed: x; nothing ran\", \"next_step\": {\"arguments\": {\"instrument\": \"k01\"}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"invalid\"}", "kind": "protocol", "step": "C3", "verdict": "pass"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"dir": "client->server", "msg": {"id": 14, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"inputs": {"t": 2}, "instrument": "k01"}, "name": "invntr_run"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 14, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"error\": \"unknown input 't'; allowed: x; nothing ran\", \"next_step\": {\"arguments\": {\"instrument\": \"k01\"}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"invalid\"}", "type": "text"}], "isError": true}}, "part": "A"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"detail": "{\"error\": \"unknown input 't'; allowed: x; nothing ran\", \"next_step\": {\"arguments\": {\"instrument\": \"k01\"}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"invalid\"}", "kind": "design", "step": "C4", "verdict": "pass"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"dir": "client->server", "msg": {"id": 15, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"inputs": {"x": 2}}, "name": "run_k01"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 15, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"error\": \"unknown input 'inputs'; allowed: x; nothing ran\", \"next_step\": {\"arguments\": {\"instrument\": \"k01\"}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"invalid\"}", "type": "text"}], "isError": true}}, "part": "A"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"detail": "refused; nothing ran", "kind": "protocol", "step": "C5", "verdict": "pass"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"dir": "client->server", "msg": {"id": 16, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"instrument": "k01", "x": 2}, "name": "invntr_run"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 16, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"error\": \"'x' is beside instrument: inputs go inside \\\"inputs\\\"; nothing ran\", \"next_step\": {\"arguments\": {}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"invalid\"}", "type": "text"}], "isError": true}}, "part": "A"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"detail": "refused; nothing ran", "kind": "design", "step": "C6", "verdict": "pass"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"dir": "client->server", "msg": {"id": 17, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"inputs": {"x": 1}, "instrument": "k99"}, "name": "invntr_run"}}, "part": "A"}
+{"dir": "server->client", "msg": {"id": 17, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"error\": \"no instrument called k99; nothing ran\", \"next_step\": {\"arguments\": {}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"unknown\"}", "type": "text"}], "isError": true}}, "part": "A"}
+{"dir": "hook", "hook": "runs", "part": "A", "said": "4"}
+{"detail": "{\"error\": \"no instrument called k99; nothing ran\", \"next_step\": {\"arguments\": {}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"unknown\"}", "kind": "design", "step": "C7", "verdict": "pass"}
+{"dir": "hook", "hook": "reset", "part": "B"}
+{"dir": "client->server", "msg": {"id": 1, "jsonrpc": "2.0", "method": "initialize", "params": {"capabilities": {}, "clientInfo": {"name": "invntr-interop-check", "version": "1"}, "protocolVersion": "2025-06-18"}}, "part": "B"}
+{"dir": "server->client", "msg": {"id": 1, "jsonrpc": "2.0", "result": {"capabilities": {"tools": {"listChanged": true}}, "protocolVersion": "2025-06-18", "serverInfo": {"name": "invntr-interop-mock", "version": "1"}}}, "part": "B"}
+{"dir": "client->server", "msg": {"jsonrpc": "2.0", "method": "notifications/initialized"}, "part": "B"}
+{"dir": "client->server", "msg": {"id": 2, "jsonrpc": "2.0", "method": "tools/list", "params": {}}, "part": "B"}
+{"dir": "server->client", "msg": {"id": 2, "jsonrpc": "2.0", "result": {"tools": [{"description": "y = 1 x", "inputSchema": {"additionalProperties": false, "properties": {"x": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k01"}, {"description": "y = 2 x", "inputSchema": {"additionalProperties": false, "properties": {"x": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k02"}, {"description": "y = 3 t", "inputSchema": {"additionalProperties": false, "properties": {"t": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k03"}, {"description": "Every instrument, admitted or not, with its inputs. Works when your tool list is old.", "inputSchema": {"properties": {"instrument": {"type": "string"}}, "type": "object"}, "name": "invntr_instruments"}, {"description": "Run any admitted instrument by name. Works when your tool list is old.", "inputSchema": {"additionalProperties": false, "properties": {"inputs": {"type": "object"}, "instrument": {"type": "string"}}, "required": ["instrument", "inputs"], "type": "object"}, "name": "invntr_run"}]}}, "part": "B"}
+{"detail": "listed ['run_k01', 'run_k02', 'run_k03', 'invntr_instruments', 'invntr_run']", "kind": "protocol", "step": "B1", "verdict": "pass"}
+{"dir": "hook", "hook": "admit", "part": "B"}
+{"dir": "client->server", "msg": {"id": 3, "jsonrpc": "2.0", "method": "ping", "params": {}}, "part": "B"}
+{"dir": "server->client", "msg": {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}, "part": "B"}
+{"dir": "server->client", "msg": {"id": 3, "jsonrpc": "2.0", "result": {}}, "part": "B"}
+{"detail": "notified", "kind": "protocol", "step": "B2", "verdict": "pass"}
+{"dir": "client->server", "msg": {"id": 4, "jsonrpc": "2.0", "method": "tools/list", "params": {}}, "part": "B"}
+{"dir": "server->client", "msg": {"id": 4, "jsonrpc": "2.0", "result": {"tools": [{"description": "y = 1 x", "inputSchema": {"additionalProperties": false, "properties": {"x": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k01"}, {"description": "y = 2 x", "inputSchema": {"additionalProperties": false, "properties": {"x": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k02"}, {"description": "y = 3 t", "inputSchema": {"additionalProperties": false, "properties": {"t": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k03"}, {"description": "y = 4 x", "inputSchema": {"additionalProperties": false, "properties": {"x": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k04"}, {"description": "Every instrument, admitted or not, with its inputs. Works when your tool list is old.", "inputSchema": {"properties": {"instrument": {"type": "string"}}, "type": "object"}, "name": "invntr_instruments"}, {"description": "Run any admitted instrument by name. Works when your tool list is old.", "inputSchema": {"additionalProperties": false, "properties": {"inputs": {"type": "object"}, "instrument": {"type": "string"}}, "required": ["instrument", "inputs"], "type": "object"}, "name": "invntr_run"}]}}, "part": "B"}
+{"detail": "added ['run_k04'], removed []", "kind": "protocol", "step": "B3", "verdict": "pass"}
+{"dir": "client->server", "msg": {"id": 5, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"x": 3}, "name": "run_k04"}}, "part": "B"}
+{"dir": "server->client", "msg": {"id": 5, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"instrument\": \"k04\", \"status\": \"ok\", \"values\": {\"y\": 12}}", "type": "text"}], "isError": false}}, "part": "B"}
+{"detail": "{\"instrument\": \"k04\", \"status\": \"ok\", \"values\": {\"y\": 12}}", "kind": "protocol", "step": "B4", "verdict": "pass"}
+{"dir": "hook", "hook": "revoke", "part": "B"}
+{"dir": "client->server", "msg": {"id": 6, "jsonrpc": "2.0", "method": "ping", "params": {}}, "part": "B"}
+{"dir": "server->client", "msg": {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}, "part": "B"}
+{"dir": "server->client", "msg": {"id": 6, "jsonrpc": "2.0", "result": {}}, "part": "B"}
+{"dir": "client->server", "msg": {"id": 7, "jsonrpc": "2.0", "method": "tools/list", "params": {}}, "part": "B"}
+{"dir": "server->client", "msg": {"id": 7, "jsonrpc": "2.0", "result": {"tools": [{"description": "y = 1 x", "inputSchema": {"additionalProperties": false, "properties": {"x": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k01"}, {"description": "y = 2 x", "inputSchema": {"additionalProperties": false, "properties": {"x": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k02"}, {"description": "y = 3 t", "inputSchema": {"additionalProperties": false, "properties": {"t": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k03"}, {"description": "y = 4 x", "inputSchema": {"additionalProperties": false, "properties": {"x": {"default": 1, "type": "number"}}, "type": "object"}, "name": "run_k04"}, {"description": "Every instrument, admitted or not, with its inputs. Works when your tool list is old.", "inputSchema": {"properties": {"instrument": {"type": "string"}}, "type": "object"}, "name": "invntr_instruments"}, {"description": "Run any admitted instrument by name. Works when your tool list is old.", "inputSchema": {"additionalProperties": false, "properties": {"inputs": {"type": "object"}, "instrument": {"type": "string"}}, "required": ["instrument", "inputs"], "type": "object"}, "name": "invntr_run"}]}}, "part": "B"}
+{"detail": "run_k02 stays listed, with a notification", "kind": "protocol", "step": "B5", "verdict": "pass"}
+{"dir": "hook", "hook": "runs", "part": "B", "said": "1"}
+{"dir": "client->server", "msg": {"id": 8, "jsonrpc": "2.0", "method": "tools/call", "params": {"arguments": {"x": 3}, "name": "run_k02"}}, "part": "B"}
+{"dir": "server->client", "msg": {"id": 8, "jsonrpc": "2.0", "result": {"content": [{"text": "{\"error\": \"k02 was revoked after it was admitted; nothing ran\", \"next_step\": {\"arguments\": {\"instrument\": \"k02\"}, \"tool\": \"invntr_instruments\"}, \"ran\": false, \"status\": \"refused\"}", "type": "text"}], "isError": true}}, "part": "B"}
+{"dir": "hook", "hook": "runs", "part": "B", "said": "1"}
+{"detail": "refused; nothing ran", "kind": "protocol", "step": "B6", "verdict": "pass"}

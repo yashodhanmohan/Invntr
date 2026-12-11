@@ -34,6 +34,10 @@ jobs:
         run: sh packs/install.sh
       - name: Acceptance test over MCP
         run: python3 tests/e2e.py target/release/invntr
+      - name: Interop plan against the mock server (standard library, no network)
+        run: python3 interop/check.py -- python3 interop/mock_server.py && python3 interop/selftest.py
+      - name: Interop plan against this kernel
+        run: python3 interop/check.py --hooks "python3 interop/invntr_hooks.py target/release/invntr" -- python3 interop/invntr_hooks.py target/release/invntr serve
 
   site:
     name: Site builds and passes its checks

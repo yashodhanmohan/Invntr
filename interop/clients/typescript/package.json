@@ -1,0 +1,9 @@
+{
+  "name": "invntr-interop-ts-client",
+  "private": true,
+  "type": "module",
+  "description": "Records what the official MCP TypeScript SDK does when notifications/tools/list_changed arrives.",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.30.0"
+  }
+}
