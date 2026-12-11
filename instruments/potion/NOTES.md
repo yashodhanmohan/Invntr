@@ -22,6 +22,13 @@ The chemistry is the `bench-chem` crate (`packs/chem/crates/chem`), shared with 
 | Drawing and editing | `draw.*`, `atom.*`, `bond.*`, `edit.*`, `template.add`, `group.*`, `scheme.*` | not checked by a known answer |
 | Files and lists | `file.open`, `file.save*`, `file.import*`, `file.openList`, `list.*` | not checked by a known answer |
 
+## Version 0.2.1 (11 December 2026, issue #5): one FFT code path
+
+The NMR processing used rustfft's planner, which picks AVX, SSE or NEON code by what the processor
+has, and each sums in its own order. It now uses rustfft's plain (scalar) planner on every machine.
+Measured on the five known answers: the same readings and files as 0.2.0, on a Mac (arm64) and on
+a Linux machine (x86-64), and between the two.
+
 ## Version 0.2.0 (11 December 2026): what changed for a user of 0.1.2
 
 - **The summary no longer claims PNG export.** No command in the batch writes a PNG. The

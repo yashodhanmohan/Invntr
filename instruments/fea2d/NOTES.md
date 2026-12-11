@@ -156,7 +156,7 @@ bring in. The dependencies of those outside crates are not listed.
 | Crate | Version | Licence | Use |
 |---|---|---|---|
 | spade | 2.15.1 | MIT OR Apache-2.0 | Constrained Delaunay triangulation and its refinement |
-| faer | 0.24.4 | MIT | Sparse Cholesky; built with its `rayon` feature on native targets |
+| faer | 0.24.4 | MIT | Sparse Cholesky; built with its `rayon` feature on native targets, but run on one thread since 0.2.4 |
 | robust | 1.2.0 | MIT OR Apache-2.0 | Exact predicates for the library's 3D mesher (`solid/delaunay.rs`). The instrument does not call the 3D code |
 | serde, serde_json | 1.0.229, 1.0.154 | MIT OR Apache-2.0 | JSON |
 | thiserror | 2.0.21 | MIT OR Apache-2.0 | Error types |
@@ -186,6 +186,34 @@ bring in. The dependencies of those outside crates are not listed.
 - **2D only.** The library also has 3D code. This instrument does not call it.
 
 ## History
+
+- **0.2.4 (11 and 12 December 2026, issue #5): one thread, and the slope declared near zero.**
+  - faer splits a factorisation across every core, and the split changes the order of the
+    sums. Measured with 0.2.3 on the Kirsch known answer: 1, 2, 4 and 12 threads on one Mac
+    gave four different sets of bits (33 numbers; outside the near-zero readings the largest
+    change was $10^{-10}$ relative). Linux gave the same picture: 2 of 7 known answers changed
+    with the thread count. Every factorisation now runs on one thread, so the readings depend
+    on the arithmetic only. All 7 known answers give the same bits at 1, 2, 4 and 12 threads
+    (Mac) and on one core, 1, 4 and 16 threads (Linux).
+  - One thread was not slower where it was timed (12-core Mac). On the Kirsch known answer an
+    independent reader measured 1.41 s on one thread against 1.54 s for 0.2.3 on all cores. On
+    the same study with a mesh four times finer (399108 nodes), 16.5 s against 21.5 s, timed
+    once while the machine also ran a build. Larger studies were not timed.
+  - Two machines still differ: faer picks its vector code when the program starts (NEON on
+    arm64, AVX2 with FMA on x86-64 when the processor has it, plain code otherwise), and each
+    sums in its own order. Measured Mac (arm64) against Linux (x86-64), all 7 known answers:
+    probe stresses differ by up to $6 \times 10^{-12}$ relative, inside the $10^{-9}$ every
+    reading is held to. The readings that are differences of close numbers differ more and are
+    declared in the manifest: the residual and the equilibrium error (near zero), each peak's
+    `change` (up to $6 \times 10^{-8}$ relative) and now also each point's `slope`.
+  - Why the slope is declared: a slope at or below $10^{-9}$ is written as 0 (`ROUNDING` in
+    `convergence.rs`). A slope near that edge can be written 0 on one machine and just above
+    $10^{-9}$ on the other, which no relative tolerance accepts. So the slope has a band near
+    zero of $2 \times 10^{-9}$: two labs agree when both slopes lie within it. Away from zero the
+    slope is held to the $10^{-9}$ relative floor like any reading (the largest difference
+    measured, on the Kirsch case, was $9.3 \times 10^{-10}$ relative, which the floor accepts).
+  - The files `nodes.csv` and `scene.glb` differ in their last digits between the two
+    machines.
 
 - An earlier build of this program meshed every curve as the facets it was drawn with. The
   value at a fillet then depended on the drawing. `curves.rs` records the case: a wall

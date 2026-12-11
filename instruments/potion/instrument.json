@@ -1,6 +1,6 @@
 {
  "name": "potion",
- "version": "0.2.0",
+ "version": "0.2.1",
  "summary": "PotionCraft's chemistry engine: structures and reactions from SMILES; formula and masses (CIAAW 2024 weights; isotope labels are not used: a labelled atom is weighed as its element, with a warning and no exact mass); reaction tables (mmol, mg, mL from density or molarity, equivalents, limiting reagent, theoretical mass, yield; printed to 4 significant figures, yield to 0.1 %) and atom balance; MOL, SD, RXN, SVG and CSV export; 1D NMR processing (Fourier transform, phase, peaks, integrals, multiplets, referencing). Runs a batch of engine commands on one document (new, smiles, or a staged file); commands=\"<filter>\" lists them with parameters. Save under out/. Known answers check the formula and masses, the reaction table, the atom balance and NMR processing of the built-in synthetic spectrum; exported files, drawings, editing commands and spectra read from files are not checked by a known answer (see NOTES.md).",
  "command": [
   "{dir}/bin/bench-potion"

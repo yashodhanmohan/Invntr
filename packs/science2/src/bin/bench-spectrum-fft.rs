@@ -206,6 +206,14 @@ fn tone_fit(x: &[f64], g: &[f64], nu: f64) -> Option<(f64, f64, f64)> {
     Some((a * sxc + b * sxs, a, b))
 }
 
+/// An angle in degrees by the lab's convention (issue #5): in (-180, 180], zero as +0. A phase
+/// exactly on the cut of atan2 comes out +180 or -180 by the sign of a zero, or of rounding
+/// below the last digit of pi; both are the same direction, reported as +180.
+fn angle_deg(rad: f64) -> f64 {
+    let d = rad.to_degrees() + 0.0;
+    if d <= -180.0 { d + 360.0 } else { d }
+}
+
 /// Refines a peak near bin `k` to the frequency (in bins) that explains the most energy.
 fn refine(x: &[f64], g: &[f64], k: usize) -> Option<(f64, f64, f64)> {
     let n = x.len();
@@ -560,7 +568,7 @@ fn main() {
                 at_nyquist.set(true);
                 Peak { bin: k, nu: nyquist_bins, amplitude: amp[k], phase_deg: f64::NAN, ab: None }
             }
-            Some((nu, a, b)) => Peak { bin: k, nu, amplitude: a.hypot(b), phase_deg: a.atan2(b).to_degrees(), ab: Some((a, b)) },
+            Some((nu, a, b)) => Peak { bin: k, nu, amplitude: a.hypot(b), phase_deg: angle_deg(a.atan2(b)), ab: Some((a, b)) },
             None => Peak { bin: k, nu: k as f64, amplitude: amp[k], phase_deg: f64::NAN, ab: None },
         }
     };

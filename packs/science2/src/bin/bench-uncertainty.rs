@@ -110,11 +110,112 @@ impl Node {
                     Func::Abs => a.abs(),
                     Func::Pow => pow(a, args[1].eval(x)),
                     Func::Hypot => a.hypot(args[1].eval(x)),
-                    Func::Atan2 => a.atan2(args[1].eval(x)),
+                    Func::Atan2 => {
+                        // The lab's convention (issue #5): a zero y of either sign is read as +0,
+                        // so an angle exactly on the cut (y = 0, x < 0) is +pi, never -pi.
+                        let (y, xv) = (a + 0.0, args[1].eval(x));
+                        let id = args.as_ptr() as usize;
+                        if let Some((forced, angle)) = CUT.with(|c| c.borrow().force) {
+                            if forced == id {
+                                return angle;
+                            }
+                        }
+                        if xv < 0.0 && !y.is_nan() {
+                            CUT.with(|c| c.borrow_mut().near_cut(id, y < 0.0));
+                        }
+                        y.atan2(xv)
+                    }
                 }
             }
         }
     }
+}
+
+/// What the Monte Carlo learns about the cut of each atan2 call (the negative x axis), each call
+/// keyed by where its arguments live, which is fixed while the formula is evaluated.
+///
+/// A call's angle jumps by 2 pi when its draws cross the cut. That matters only if the result
+/// jumps with it: `atan2(v, w)` and `atan2(v, w) / 2` do, `cos(atan2(v, w))` and
+/// `sin(2 * atan2(v, w))` do not. So, on every draw where a call's x is negative, the whole formula
+/// is evaluated again with that call's angle set to +pi and then to -pi (everything else as drawn):
+/// the two results are the two sides of the cut. Where they differ, the result is not continuous
+/// there.
+#[derive(Default)]
+struct Cut {
+    /// Record sides and calls on the cut (only while the draw's own value is evaluated).
+    recording: bool,
+    /// While set, the call with this key returns this angle.
+    force: Option<(usize, f64)>,
+    /// Per call: 1 = a draw had y >= 0 with x < 0 (angle near +pi), 2 = y < 0 (near -pi).
+    sides: std::collections::BTreeMap<usize, u8>,
+    /// Calls whose x was negative in the current draw.
+    this_draw: Vec<usize>,
+    /// Per call: the largest gap between the results at +pi and at -pi, after a rounding allowance,
+    /// and that pair of results.
+    jump: std::collections::BTreeMap<usize, (f64, f64, f64)>,
+}
+
+impl Cut {
+    fn near_cut(&mut self, id: usize, below: bool) {
+        if self.recording {
+            *self.sides.entry(id).or_insert(0) |= if below { 2 } else { 1 };
+            if !self.this_draw.contains(&id) {
+                self.this_draw.push(id);
+            }
+        }
+    }
+}
+
+thread_local! {
+    static CUT: std::cell::RefCell<Cut> = std::cell::RefCell::new(Cut::default());
+}
+
+/// Evaluates one Monte Carlo draw, and for each atan2 call whose x is negative in it, the result on
+/// both sides of that call's cut (see [`Cut`]).
+fn eval_draw(f: &Node, x: &[f64]) -> f64 {
+    CUT.with(|c| {
+        let mut c = c.borrow_mut();
+        c.recording = true;
+        c.this_draw.clear();
+    });
+    let v = f.eval(x);
+    let calls = CUT.with(|c| {
+        let mut c = c.borrow_mut();
+        c.recording = false;
+        std::mem::take(&mut c.this_draw)
+    });
+    for id in calls {
+        let side = |angle: f64| {
+            CUT.with(|c| c.borrow_mut().force = Some((id, angle)));
+            let r = f.eval(x);
+            CUT.with(|c| c.borrow_mut().force = None);
+            r
+        };
+        let (above, below) = (side(std::f64::consts::PI), side(-std::f64::consts::PI));
+        // Where the result is continuous at the cut the two sides are equal before rounding, and
+        // each carries the rounding of the operations that form it: half a unit in the last place
+        // of the result per operation where the result's own size dominates. 16 units in the last
+        // place of the larger side allows 16 such operations on each side. Cancelling larger terms
+        // rounds more; that is left to the comparison with the spread below. Two equal sides are
+        // no jump (also two equal infinities, as log(0) on both sides); a side with no value
+        // against one with a value is a jump.
+        let m = above.abs().max(below.abs());
+        let gap = if above == below || (above.is_nan() && below.is_nan()) {
+            0.0
+        } else if m.is_finite() {
+            (above - below).abs() - 16.0 * (m.next_up() - m)
+        } else {
+            f64::INFINITY
+        };
+        CUT.with(|c| {
+            let mut c = c.borrow_mut();
+            let e = c.jump.entry(id).or_insert((0.0, above, below));
+            if gap > e.0 {
+                *e = (gap, above, below);
+            }
+        });
+    }
+    v
 }
 
 /// Integer exponents use powi so a negative base keeps its sign (x^2, x^3 of negative x).
@@ -764,6 +865,7 @@ fn main() {
     let big_u = k * uc;
 
     // Monte Carlo.
+    CUT.with(|c| *c.borrow_mut() = Cut::default());
     let mut rng = Rng::new(seed as u64);
     let mut ys: Vec<f64> = Vec::with_capacity(m);
     let mut z = vec![0.0; n];
@@ -783,7 +885,7 @@ fn main() {
             let q = &qs[i];
             x[i] = if q.rect { q.value + q.u * sqrt3 * (2.0 * norm_cdf(z[i]) - 1.0) } else { q.value + q.u * z[i] };
         }
-        let v = f.eval(&x);
+        let v = eval_draw(&f, &x);
         if v.is_finite() { ys.push(v) } else { nonfinite += 1 }
     }
     if ys.len() < m / 2 {
@@ -804,6 +906,21 @@ fn main() {
         m4 += d * d * d * d;
     }
     let sd = (m2 / (nm - 1.0)).sqrt();
+    // A call whose draws cross its cut, where the result is not the same on both sides of the cut:
+    // the result jumps between draws, and its mean, spread and interval would mean nothing. A gap
+    // below 1e-6 of the spread cannot move them.
+    let crossing_jump = CUT.with(|c| {
+        let c = c.borrow();
+        c.sides.iter().filter(|(_, s)| **s == 3).filter_map(|(id, _)| c.jump.get(id).copied()).find(|(gap, _, _)| *gap > 1e-6 * sd)
+    });
+    if let Some((_, above, below)) = crossing_jump {
+        fail(
+            &format!(
+                "atan2(y, x) crosses its branch cut and the result jumps there: some draws have y below zero and others y at or above zero while x is negative, and the formula gives {above:.6e} with the angle at +pi but {below:.6e} at -pi, so its mean, spread and interval would mean nothing"
+            ),
+            Some("the check moves one atan2 call to each side of its cut and keeps everything else as drawn: a result the same on both sides is answered (cos or sin of the angle, or of a whole multiple of it). It cannot see two calls cross together, or a factor that is 0 at the cut, so atan2(v, w) - atan2(v, w2), atan2(v, w) + atan2(-v, w) and atan2(v, w)*v are refused although continuous. For an angle near pi, write atan2(-y, -x) + pi, which lies in (0, 2 pi]"),
+        );
+    }
     let kurt = if m2 > 0.0 { (m4 / nm) / (m2 / nm).powi(2) } else { 3.0 };
     let sd_se = sd * ((kurt - 1.0).max(0.0) / (4.0 * nm)).sqrt();
     let mean_se = sd / nm.sqrt();

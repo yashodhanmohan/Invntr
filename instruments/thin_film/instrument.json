@@ -1,6 +1,6 @@
 {
  "name": "thin_film",
- "version": "0.1.2",
+ "version": "0.1.3",
  "summary": "Multilayer thin-film stack by the transfer-matrix (characteristic-matrix) method: reflectance, transmittance and absorptance for s and p polarisation at one wavelength and angle, across a wavelength band and across an angle scan. Layers are listed from the incident side to the substrate, each with a complex index $n + ik$ ($k \\ge 0$ absorbs) and a thickness in nm or in quarter-waves at the design wavelength. Indices are constants: give them at the wavelength of interest (no dispersion model, no material table). Coherent, flat, isotropic layers; the substrate is semi-infinite (no back-face reflection).",
  "command": [
   "{dir}/bin/bench-thin-film"
@@ -649,6 +649,30 @@
     },
     "lossless": {
      "equals": true
+    }
+   }
+  },
+  {
+   "name": "on the cut of $\\mathrm{atan2}$: a half-wave (absentee) layer $n_1 = 2.3$ on $n_s = 1.52$ at its design wavelength 550 nm. Its phase thickness is $\\pi$, its characteristic matrix is $-I$, so the stack reflects like the bare substrate: $r = (1 - 1.52)/(1 + 1.52) < 0$, real, $R_s = 0.04257999496095$ and reflection phase $180^\\circ$ (Hecht, Optics, sec. 4.6, as for case 1). The imaginary part of $r$ is rounding, so the angle sits on the cut; angles are reported in $(-180^\\circ, 180^\\circ]$, so $+180^\\circ$ (0.1.2 said $-180^\\circ$ here and $+180^\\circ$ for the bare substrate)",
+   "inputs": {
+    "substrate_n": 1.52,
+    "layers": [
+     {
+      "n": 2.3,
+      "qwot": 2
+     }
+    ],
+    "wavelength_nm": 550,
+    "design_wavelength_nm": 550
+   },
+   "expect": {
+    "Rs": {
+     "value": 0.04257999496095,
+     "rel_tol": 1e-09
+    },
+    "phase_r_s_deg": {
+     "value": 180.0,
+     "abs_tol": 1e-09
     }
    }
   }
