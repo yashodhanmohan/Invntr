@@ -1,7 +1,7 @@
 {
  "name": "fatigue",
- "version": "0.1.2",
- "summary": "Infinite-life fatigue check under a mean plus an alternating stress: Goodman, Soderberg and Gerber safety factors, and the first-cycle yield factor; pass when the governing rule (Goodman by default) and yield both meet the required factor. The endurance limit is the part's, as made (surface, size, reliability factors applied by the user).",
+ "version": "0.2.0",
+ "summary": "Infinite-life fatigue check under a mean plus an alternating stress: Goodman, Soderberg and Gerber safety factors, and the first-cycle yield factor $S_y/(|s_m| + s_a)$; pass when the governing rule (Goodman by default) and yield both meet the required factor. A compressive mean stress is read on the flat compressive side of the diagram (every rule gives $S_e/s_a$). The endurance limit is the part's, as made (surface, size, reliability factors applied by the user). Refuses yield or endurance above the ultimate strength, and two ways of giving the alternating stress at once.",
  "command": [
   "{dir}/bin/bench-fatigue"
  ],
@@ -12,11 +12,13 @@
   "properties": {
    "mean_MPa": {
     "type": "number",
-    "unit": "MPa"
+    "unit": "MPa",
+    "description": "Mean stress; negative is compressive."
    },
    "alternating_MPa": {
     "type": "number",
-    "unit": "MPa"
+    "unit": "MPa",
+    "description": "Alternating stress amplitude. Give this, or alternating_per_mm_MPa with swing_mm, not both."
    },
    "ultimate_MPa": {
     "type": "number",
@@ -24,7 +26,8 @@
    },
    "yield_MPa": {
     "type": "number",
-    "unit": "MPa"
+    "unit": "MPa",
+    "description": "Yield strength. Required since 0.2.0 (0.1.2 silently used 0.9 x ultimate when it was missing)."
    },
    "endurance_MPa": {
     "type": "number",
@@ -55,7 +58,13 @@
     "unit": "mm",
     "description": "Amplitude of the motion (e.g. from the resonator instrument)."
    }
-  }
+  },
+  "required": [
+   "mean_MPa",
+   "ultimate_MPa",
+   "endurance_MPa",
+   "yield_MPa"
+  ]
  },
  "outputs": {
   "goodman_factor": {
@@ -85,7 +94,8 @@
   },
   "peak_stress_MPa": {
    "unit": "MPa"
-  }
+  },
+  "warnings": {}
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
@@ -158,6 +168,117 @@
     },
     "goodman_factor": {
      "value": 1.8181818181818181,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "compressive mean: the line is flat on the compressive side, so every rule gives $S_e/s_a = 400/100 = 4$; yield $800/(300+100) = 2$ (0.1.2 treated it as tensile: Goodman 1.818)",
+   "inputs": {
+    "mean_MPa": -300,
+    "alternating_MPa": 100,
+    "ultimate_MPa": 1000,
+    "endurance_MPa": 400,
+    "yield_MPa": 800
+   },
+   "expect": {
+    "goodman_factor": {
+     "value": 4,
+     "rel_tol": 1e-12
+    },
+    "soderberg_factor": {
+     "value": 4,
+     "rel_tol": 1e-12
+    },
+    "gerber_factor": {
+     "value": 4,
+     "rel_tol": 1e-12
+    },
+    "yield_factor": {
+     "value": 2,
+     "rel_tol": 1e-12
+    },
+    "peak_stress_MPa": {
+     "value": 400,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "pure mean stress $s_m = 500$, $s_a = 0$: Goodman and Gerber $S_u/s_m = 2$, Soderberg and yield $S_y/s_m = 1.6$, infinite life at the required 1.5",
+   "inputs": {
+    "mean_MPa": 500,
+    "alternating_MPa": 0,
+    "ultimate_MPa": 1000,
+    "endurance_MPa": 400,
+    "yield_MPa": 800
+   },
+   "expect": {
+    "goodman_factor": {
+     "value": 2,
+     "rel_tol": 1e-12
+    },
+    "gerber_factor": {
+     "value": 2,
+     "rel_tol": 1e-12
+    },
+    "soderberg_factor": {
+     "value": 1.6,
+     "rel_tol": 1e-12
+    },
+    "yield_factor": {
+     "value": 1.6,
+     "rel_tol": 1e-12
+    },
+    "infinite_life": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "Soderberg governs and fails: $s_m = s_a = 200$, $S_e = 600$, $S_u = 1000$, $S_y = 500$; Soderberg $1/(1/3 + 2/5) = 15/11$, Goodman $15/8$, Gerber $2/(b + \\sqrt{b^2 + 4a}) = 2.3418747$, yield $5/4$",
+   "inputs": {
+    "mean_MPa": 200,
+    "alternating_MPa": 200,
+    "ultimate_MPa": 1000,
+    "endurance_MPa": 600,
+    "yield_MPa": 500,
+    "rule": "soderberg"
+   },
+   "expect": {
+    "governing_factor": {
+     "value": 1.3636363636363635,
+     "rel_tol": 1e-12
+    },
+    "goodman_factor": {
+     "value": 1.875,
+     "rel_tol": 1e-12
+    },
+    "gerber_factor": {
+     "value": 2.341874729922212,
+     "rel_tol": 1e-12
+    },
+    "yield_factor": {
+     "value": 1.25,
+     "rel_tol": 1e-12
+    },
+    "infinite_life": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "Gerber at a tiny mean stress ($10^{-6}$ MPa) is $S_e/s_a = 4$ to 16 digits; the textbook root form cancels to 0 there (0.1.2 gave 0)",
+   "inputs": {
+    "mean_MPa": 1e-06,
+    "alternating_MPa": 100,
+    "ultimate_MPa": 1000,
+    "endurance_MPa": 400,
+    "yield_MPa": 800
+   },
+   "expect": {
+    "gerber_factor": {
+     "value": 4,
      "rel_tol": 1e-12
     }
    }

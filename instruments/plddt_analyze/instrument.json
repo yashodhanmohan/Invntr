@@ -1,7 +1,7 @@
 {
  "name": "plddt_analyze",
- "version": "0.1.2",
- "summary": "Analyzes AlphaFold pLDDT confidence scores from PDB/mmCIF B-factors: mean/median pLDDT, 4-band confidence fractions, contiguous disordered spans ($<50$) and confident domains ($\\ge 70$), plus a pLDDT-colored 3D scene.glb.",
+ "version": "0.2.0",
+ "summary": "Summarises AlphaFold pLDDT confidence, read from the B-factor of each CA atom of one model of a PDB/mmCIF file (0 to 100, or 0 to 1 read as a fraction): mean, median, the shares in the four AlphaFold DB bands (very high $\\ge 90$, confident $\\ge 70$, low $\\ge 50$, very low $< 50$; each edge goes to the band above it), runs of consecutive residues below 50 (disordered) and at or above 70 (confident), which never cross a chain or a gap in the numbering, and a pLDDT-coloured 3D scene.glb. It cannot tell a pLDDT from a crystal B-factor between 0 and 100; it refuses values outside that range.",
  "command": [
   "{dir}/bin/bench-plddt-analyze"
  ],
@@ -13,21 +13,56 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "structure_text": { "type": "string" },
-   "structure_file": { "type": "string", "format": "bench-file" },
-   "chain": { "type": "string" }
+   "structure_text": {
+    "type": "string"
+   },
+   "structure_file": {
+    "type": "string",
+    "format": "bench-file"
+   },
+   "chain": {
+    "type": "string",
+    "description": "Chain to read; all chains when absent."
+   }
   }
  },
  "outputs": {
-  "residue_count": { "unit": "1" },
-  "mean_plddt": { "unit": "1" },
-  "median_plddt": { "unit": "1" },
-  "very_high_pct": { "unit": "%" },
-  "confident_pct": { "unit": "%" },
-  "low_pct": { "unit": "%" },
-  "disordered_pct": { "unit": "%" },
-  "disordered_region_count": { "unit": "1" },
-  "confident_domain_count": { "unit": "1" },
+  "residue_count": {
+   "unit": "1"
+  },
+  "input_scale": {},
+  "mean_plddt": {
+   "unit": "1"
+  },
+  "median_plddt": {
+   "unit": "1"
+  },
+  "min_plddt": {
+   "unit": "1"
+  },
+  "max_plddt": {
+   "unit": "1"
+  },
+  "very_high_pct": {
+   "unit": "%"
+  },
+  "confident_pct": {
+   "unit": "%"
+  },
+  "low_pct": {
+   "unit": "%"
+  },
+  "disordered_pct": {
+   "unit": "%"
+  },
+  "disordered_region_count": {
+   "unit": "1"
+  },
+  "confident_domain_count": {
+   "unit": "1"
+  },
+  "disordered_regions": {},
+  "confident_domains": {},
   "scene.glb": {}
  },
  "replay_rel_tol": 1e-12,
@@ -38,21 +73,173 @@
     "structure_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 95.00           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00 92.00           C\nATOM      3  CA  ALA A   3       7.600   0.000   0.000  1.00 78.00           C\nATOM      4  CA  ALA A   4      11.400   0.000   0.000  1.00 42.00           C\nATOM      5  CA  ALA A   5      15.200   0.000   0.000  1.00 35.00           C\nATOM      6  CA  ALA A   6      19.000   0.000   0.000  1.00 85.00           C\n"
    },
    "expect": {
-    "mean_plddt": { "value": 71.166667, "abs_tol": 1e-4 },
-    "very_high_pct": { "value": 33.333333, "abs_tol": 1e-3 },
-    "disordered_pct": { "value": 33.333333, "abs_tol": 1e-3 },
-    "disordered_region_count": { "equals": 1 },
-    "confident_domain_count": { "equals": 2 }
+    "mean_plddt": {
+     "value": 71.166667,
+     "abs_tol": 0.0001
+    },
+    "very_high_pct": {
+     "value": 33.333333,
+     "abs_tol": 0.001
+    },
+    "disordered_pct": {
+     "value": 33.333333,
+     "abs_tol": 0.001
+    },
+    "disordered_region_count": {
+     "equals": 1
+    },
+    "confident_domain_count": {
+     "equals": 2
+    },
+    "median_plddt": {
+     "value": 81.5,
+     "abs_tol": 1e-09
+    },
+    "confident_pct": {
+     "value": 33.333333333333336,
+     "abs_tol": 1e-09
+    },
+    "input_scale": {
+     "equals": "percent"
+    }
+   }
+  },
+  {
+   "name": "pLDDT written as a fraction (every value in $[0, 1]$) is read as a percentage: case 1 divided by 100 gives the same mean 71.1667 and shares",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.95           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00  0.92           C\nATOM      3  CA  ALA A   3       7.600   0.000   0.000  1.00  0.78           C\nATOM      4  CA  ALA A   4      11.400   0.000   0.000  1.00  0.42           C\nATOM      5  CA  ALA A   5      15.200   0.000   0.000  1.00  0.35           C\nATOM      6  CA  ALA A   6      19.000   0.000   0.000  1.00  0.85           C\n"
+   },
+   "expect": {
+    "input_scale": {
+     "equals": "fraction"
+    },
+    "mean_plddt": {
+     "value": 71.16666666666667,
+     "abs_tol": 1e-09
+    },
+    "disordered_pct": {
+     "value": 33.333333333333336,
+     "abs_tol": 1e-09
+    },
+    "very_high_pct": {
+     "value": 33.333333333333336,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "band edges: the AlphaFold DB legend writes every band with strict signs ($> 90$, $90 > x > 70$, $70 > x > 50$, $< 50$) and so leaves 90, 70 and 50 in no band. This instrument puts each edge in the band above it: 90 very high, 70 confident, 50 low, 49.99 very low, 25% each",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 90.00           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00 70.00           C\nATOM      3  CA  ALA A   3       7.600   0.000   0.000  1.00 50.00           C\nATOM      4  CA  ALA A   4      11.400   0.000   0.000  1.00 49.99           C\n"
+   },
+   "expect": {
+    "very_high_pct": {
+     "value": 25.0,
+     "abs_tol": 1e-09
+    },
+    "confident_pct": {
+     "value": 25.0,
+     "abs_tol": 1e-09
+    },
+    "low_pct": {
+     "value": 25.0,
+     "abs_tol": 1e-09
+    },
+    "disordered_pct": {
+     "value": 25.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "a run never crosses a chain: chain A ends with a residue below 50 and chain B starts with one, which are two disordered regions (A2 and B1), not one",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 95.00           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00 40.00           C\nATOM      3  CA  ALA B   1       0.000   5.000   0.000  1.00 40.00           C\nATOM      4  CA  ALA B   2       3.800   5.000   0.000  1.00 95.00           C\n"
+   },
+   "expect": {
+    "disordered_region_count": {
+     "equals": 2
+    },
+    "disordered_regions.0.chain": {
+     "equals": "A"
+    },
+    "disordered_regions.1.chain": {
+     "equals": "B"
+    },
+    "disordered_regions.1.start": {
+     "equals": 1
+    },
+    "confident_domain_count": {
+     "equals": 2
+    }
+   }
+  },
+  {
+   "name": "a run never crosses a gap in the numbering: residues 1, 2, 5, 6 all below 50 are two regions of 2 (1-2 and 5-6)",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 40.00           C\nATOM      2  CA  ALA A   2       3.800   0.000   0.000  1.00 40.00           C\nATOM      3  CA  ALA A   5       7.600   0.000   0.000  1.00 40.00           C\nATOM      4  CA  ALA A   6      11.400   0.000   0.000  1.00 40.00           C\n"
+   },
+   "expect": {
+    "disordered_region_count": {
+     "equals": 2
+    },
+    "disordered_regions.0.end": {
+     "equals": 2
+    },
+    "disordered_regions.1.start": {
+     "equals": 5
+    },
+    "disordered_regions.1.length": {
+     "equals": 2
+    }
+   }
+  },
+  {
+   "name": "insertion codes do not break a run: residues 52, 52A and 53 below 50 are one region of 3, from 52 to 53",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  ALA A  52       0.000   0.000   0.000  1.00 40.00           C\nATOM      2  CA  ALA A  52A      3.800   0.000   0.000  1.00 40.00           C\nATOM      3  CA  ALA A  53       7.600   0.000   0.000  1.00 40.00           C\n"
+   },
+   "expect": {
+    "disordered_region_count": {
+     "equals": 1
+    },
+    "disordered_regions.0.length": {
+     "equals": 3
+    },
+    "disordered_regions.0.start": {
+     "equals": 52
+    },
+    "disordered_regions.0.end": {
+     "equals": 53
+    }
    }
   }
  ],
  "present": {
   "title": "AlphaFold pLDDT confidence",
   "key": [
-   { "key": "mean_plddt", "label": "Mean pLDDT", "digits": 4 },
-   { "key": "very_high_pct", "label": "Very high (>=90)", "unit": "%", "digits": 3 },
-   { "key": "disordered_pct", "label": "Disordered (<50)", "unit": "%", "digits": 3 },
-   { "key": "confident_domain_count", "label": "Confident domains", "digits": 3 }
+   {
+    "key": "mean_plddt",
+    "label": "Mean pLDDT",
+    "digits": 4
+   },
+   {
+    "key": "very_high_pct",
+    "label": "Very high (>=90)",
+    "unit": "%",
+    "digits": 3
+   },
+   {
+    "key": "disordered_pct",
+    "label": "Disordered (<50)",
+    "unit": "%",
+    "digits": 3
+   },
+   {
+    "key": "confident_domain_count",
+    "label": "Confident domains",
+    "digits": 3
+   }
   ]
  }
 }

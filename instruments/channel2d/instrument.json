@@ -1,7 +1,7 @@
 {
  "name": "channel2d",
- "version": "0.1.2",
- "summary": "2D incompressible flow by the lattice Boltzmann method (D2Q9, BGK). mode=cylinder: flow past a cylinder, vortex street, Strouhal number, vorticity.png, probe.csv and scene.glb (the vorticity as a 3D surface). mode=poiseuille: channel flow checked against the exact parabola, profile.csv. All lengths in lattice cells, velocities in lattice units.",
+ "version": "0.2.0",
+ "summary": "2D incompressible flow by the lattice Boltzmann method (D2Q9, BGK, half-way bounce-back walls). mode=cylinder: flow past a cylinder with periodic sides (a row of cylinders ny cells apart, not a walled channel), Zou-He inflow, vortex street, Strouhal number (null if no steady shedding), vorticity.png, probe.csv and scene.glb. mode=poiseuille: force-driven flow between two walls from rest, checked against the exact parabola, with the start-up still missing at the centre (startup_left, from the exact start-up series) so an unfinished run is not read as error; profile.csv. Poiseuille uses ny, tau, u_lattice, steps; cylinder uses nx, ny, Re, diameter_cells, u_lattice, steps (tau from Re). All lengths in lattice cells, velocities in lattice units.",
  "command": [
   "{dir}/bin/bench-channel2d"
  ],
@@ -76,17 +76,50 @@
    "unit": "1",
    "note": "f D / U; null if no steady shedding was found"
   },
-  "u_max, u_max_exact, rel_error": {
-   "note": "poiseuille mode"
-  },
   "vorticity.png": {},
   "probe.csv": {},
-  "profile.csv": {}
+  "profile.csv": {},
+  "u_max": {
+   "unit": "1",
+   "note": "poiseuille: largest speed across the channel"
+  },
+  "u_max_exact": {
+   "unit": "1",
+   "note": "poiseuille: the exact parabola at the same nodes"
+  },
+  "rel_error": {
+   "unit": "1",
+   "note": "poiseuille: |u_max - u_max_exact| / u_max_exact"
+  },
+  "profile_rms_error": {
+   "unit": "1"
+  },
+  "startup_left": {
+   "unit": "1",
+   "note": "poiseuille: share of the final centre speed still missing after the run, by the exact start-up series"
+  },
+  "converged": {},
+  "warnings": {},
+  "shedding_periods": {
+   "unit": "1"
+  },
+  "probe_amplitude_over_U": {
+   "unit": "1"
+  },
+  "tau": {
+   "unit": "1"
+  },
+  "nu_lattice": {
+   "unit": "1"
+  },
+  "mass_ratio": {
+   "unit": "1"
+  }
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
   {
-   "name": "Poiseuille channel: peak speed within 1% of $g H^2 / 8 \\nu$",
+   "name": "Poiseuille channel ($\\tau = 0.8$, 32 cells): peak speed within 1 % of $g H^2/8\\nu$ (0.1.2)",
    "inputs": {
     "mode": "poiseuille",
     "ny": 34,
@@ -119,6 +152,81 @@
     },
     "probe_amplitude_over_U": {
      "min": 0.1
+    }
+   }
+  },
+  {
+   "name": "Poiseuille at $\\tau = \\tfrac{1}{2} + \\sqrt{3}/4$: BGK with half-way bounce-back puts the wall exactly half a cell out ($\\Lambda = (\\tau - \\tfrac12)^2 = 3/16$; Ginzburg and d'Humieres 2003), so the parabola is exact to rounding",
+   "inputs": {
+    "mode": "poiseuille",
+    "ny": 34,
+    "tau": 0.9330127018922193,
+    "u_lattice": 0.05,
+    "steps": 20000
+   },
+   "expect": {
+    "rel_error": {
+     "max": 1e-09
+    },
+    "profile_rms_error": {
+     "max": 1e-09
+    },
+    "converged": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "Poiseuille at $\\tau = 1.2$: the bounce-back slip is the closed form $(g/\\nu)(16\\Lambda - 3)/24$, so $u_\\max = 0.049951171875 + 7.877604\\times10^{-5} = 0.0500299479$ (32 cells)",
+   "inputs": {
+    "mode": "poiseuille",
+    "ny": 34,
+    "tau": 1.2,
+    "u_lattice": 0.05,
+    "steps": 12000
+   },
+   "expect": {
+    "u_max": {
+     "value": 0.05002994791666667,
+     "rel_tol": 1e-08
+    },
+    "u_max_exact": {
+     "value": 0.049951171875,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "Poiseuille at the defaults (98 cells, 20000 steps) is not steady: the start-up series leaves the centre $u_\\max = 0.0694161$ (13.2 % short), within $10^{-3}$, and converged is false",
+   "inputs": {
+    "mode": "poiseuille"
+   },
+   "expect": {
+    "u_max": {
+     "value": 0.06941613978639642,
+     "rel_tol": 0.001
+    },
+    "startup_left": {
+     "value": 0.1321537,
+     "rel_tol": 0.001
+    },
+    "converged": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "Cylinder at Re 20, below the onset of shedding (Re about 47 for a lone cylinder; confinement raises it): the wake is steady and the Strouhal number is null",
+   "inputs": {
+    "mode": "cylinder",
+    "Re": 20
+   },
+   "expect": {
+    "strouhal": {
+     "equals": null
+    },
+    "shedding_periods": {
+     "equals": 0
     }
    }
   }

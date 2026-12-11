@@ -1,7 +1,7 @@
 {
  "name": "buckled_beam",
- "version": "0.1.2",
- "summary": "A precompressed (buckled) beam turned at its right end: pinned-pinned (output: the left pivot's angle) or fixed-pinned (output: the clamp's reaction moment). Closed-form small-deflection model of Tissot-Daguette et al., Mech. Mach. Theory 174 (2022) 104874 (CC BY 4.0), Section 3. Per precompression: the stable state, the moment limit, the angle limit (snap), the output's extreme, the energy to switch; normalised coefficients; optional gripper stroke and grip force. Files: curves.csv, scene.glb (beam shapes at the critical states, mm).",
+ "version": "0.1.3",
+ "summary": "A precompressed (buckled) beam turned at its right end: pinned-pinned (output: the left pivot's angle) or fixed-pinned (output: the clamp's reaction moment). Closed-form small-deflection model of Tissot-Daguette et al., Mech. Mach. Theory 174 (2022) 104874 (CC BY 4.0), Section 3; its normalised limits (Eqs. 25 to 28, 39 to 43) are known answers here. Small deflection: the source validated it up to $\\Delta l/L = 0.0375$ (within 2.5 % of FEM); beyond that it warns, and elastica is the exact model. Per precompression: the stable state, the moment limit, the angle limit (snap), the output's extreme, the energy to switch; normalised coefficients; optional gripper stroke and grip force. Files: curves.csv, scene.glb (beam shapes at the critical states, mm).",
  "command": [
   "{dir}/bin/bench-buckled-beam"
  ],
@@ -58,7 +58,8 @@
    "jaw_radius_m": {
     "type": "number",
     "unit": "m",
-    "description": "Gripper jaw radius at the output pivot: gives the jaw stroke (pinned-pinned) or the grip force (fixed-pinned)."
+    "description": "Gripper jaw radius at the output pivot: gives the jaw stroke (pinned-pinned) or the grip force (fixed-pinned).",
+    "minimum": 0
    },
    "points": {
     "type": "integer",
@@ -82,7 +83,8 @@
   "scene.glb": {},
   "EI_Nm2": {
    "unit": "N m^2"
-  }
+  },
+  "warnings": {}
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
@@ -130,6 +132,179 @@
    "expect": {
     "critical.dl_5mm.energy_stable_mJ": {
      "value": 17.252819811399707,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "pinned-pinned limits against the source (Tissot-Daguette et al. 2022, Eqs. 26 to 28, 3 figures): $M_\\mathrm{in,lim} = 10.28\\,\\frac{EI}{L}\\sqrt{\\Delta l/L}$ at $kL = 1.58\\pi$, $\\theta_\\mathrm{in,lim} = 2.07\\sqrt{\\Delta l/L}$ at $1.92\\pi$, $\\theta_\\mathrm{out,max} = 2.56\\sqrt{\\Delta l/L}$",
+   "inputs": {
+    "ends": "pinned_pinned",
+    "precompressions_m": [
+     0.005
+    ]
+   },
+   "expect": {
+    "coefficients.M_in_lim": {
+     "value": 10.28,
+     "abs_tol": 0.005
+    },
+    "coefficients.theta_in_lim": {
+     "value": 2.07,
+     "abs_tol": 0.005
+    },
+    "coefficients.theta_out_max": {
+     "value": 2.56,
+     "abs_tol": 0.005
+    },
+    "critical.dl_5mm.kL_moment_limit_over_pi": {
+     "value": 1.58,
+     "abs_tol": 0.005
+    },
+    "critical.dl_5mm.kL_angle_limit_over_pi": {
+     "value": 1.92,
+     "abs_tol": 0.005
+    }
+   }
+  },
+  {
+   "name": "fixed-pinned limits against the source (Eqs. 41 to 43, 3 figures): $M_\\mathrm{in,lim} = 12.90$ at $kL = 6.49$, $\\theta_\\mathrm{in,lim} = 1.78$ at $kL = 7.59$, $M_\\mathrm{out,max} = 15.31$ (normalised as above)",
+   "inputs": {
+    "ends": "fixed_pinned",
+    "precompressions_m": [
+     0.005
+    ]
+   },
+   "expect": {
+    "coefficients.M_in_lim": {
+     "value": 12.9,
+     "abs_tol": 0.005
+    },
+    "coefficients.theta_in_lim": {
+     "value": 1.78,
+     "abs_tol": 0.005
+    },
+    "coefficients.M_out_max": {
+     "value": 15.31,
+     "abs_tol": 0.005
+    },
+    "critical.dl_5mm.kL_moment_limit_over_pi": {
+     "value": 2.065831161332802,
+     "abs_tol": 0.0016
+    },
+    "critical.dl_5mm.kL_angle_limit_over_pi": {
+     "value": 2.415972036134971,
+     "abs_tol": 0.0016
+    }
+   }
+  },
+  {
+   "name": "fixed-pinned stable state, exact: $kL = 4.493409$ ($\\tan kL = kL$), shape $\\sin k x - C(\\cos k x - 1) - k x$; the length constraint by quadrature gives $\\theta_\\mathrm{stable} = 2.494025\\sqrt{\\Delta l/L}$ and $M_\\mathrm{stable} = 8.986819\\,\\frac{EI}{L}\\sqrt{\\Delta l/L}$ (the source: 2.49, 8.99)",
+   "inputs": {
+    "ends": "fixed_pinned",
+    "precompressions_m": [
+     0.005
+    ],
+    "points": 2000
+   },
+   "expect": {
+    "coefficients.theta_stable": {
+     "value": 2.494025483873497,
+     "rel_tol": 1e-09
+    },
+    "coefficients.M_stable": {
+     "value": 8.986818915818128,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "gripper, jaw radius 10 mm: pinned-pinned jaw stroke $r\\,\\theta_\\mathrm{stable} = 0.01 \\cdot 2\\sqrt{0.025}$ m $= 3.162278$ mm",
+   "inputs": {
+    "ends": "pinned_pinned",
+    "precompressions_m": [
+     0.005
+    ],
+    "jaw_radius_m": 0.01,
+    "points": 2000
+   },
+   "expect": {
+    "gripper.dl_5mm.jaw_stroke_mm": {
+     "value": 3.1622776601683795,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "gripper, jaw radius 10 mm: fixed-pinned grip force $M_\\mathrm{stable}/r = 8.986819\\,\\frac{EI}{L}\\sqrt{0.025}/0.01 = 4.856731$ N ($EI = 6.8359375\\times10^{-3}$ N m\u00b2)",
+   "inputs": {
+    "ends": "fixed_pinned",
+    "precompressions_m": [
+     0.005
+    ],
+    "jaw_radius_m": 0.01,
+    "points": 2000
+   },
+   "expect": {
+    "gripper.dl_5mm.grip_force_N": {
+     "value": 4.856731368512988,
+     "rel_tol": 1e-09
+    },
+    "EI_Nm2": {
+     "value": 0.0068359375,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "pinned-pinned limits to 7 figures, from the closed forms by mpmath (a separate script, check/limits.py): $M_\\mathrm{in,lim}$ 10.277576, $\\theta_\\mathrm{in,lim}$ 2.0650564, $\\theta_\\mathrm{out,max}$ 2.5562878",
+   "inputs": {
+    "ends": "pinned_pinned",
+    "precompressions_m": [
+     0.005
+    ]
+   },
+   "expect": {
+    "coefficients.M_in_lim": {
+     "value": 10.277576069084084,
+     "rel_tol": 1e-06
+    },
+    "coefficients.theta_in_lim": {
+     "value": 2.06505638162005,
+     "rel_tol": 1e-06
+    },
+    "coefficients.theta_out_max": {
+     "value": 2.556287762125212,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "switching energy, stable state to angle limit: with $y = a\\varphi(x/L)$, $U = \\frac{EI}{L}\\frac{\\Delta l}{L}\\int\\varphi''^2/\\int\\varphi'^2$, so (check/limits.py) pinned-pinned $29.681112$ and fixed-pinned $39.508298$ times $\\frac{EI}{L}\\frac{\\Delta l}{L}$: 25.362278 and 33.759532 mJ at 5 mm ($U$ is stationary at the limit, so the grid adds only second-order error)",
+   "inputs": {
+    "ends": "pinned_pinned",
+    "precompressions_m": [
+     0.005
+    ]
+   },
+   "expect": {
+    "critical.dl_5mm.energy_to_switch_mJ": {
+     "value": 25.362278017132546,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "fixed-pinned switching energy at 5 mm: $39.508298\\,\\frac{EI}{L}\\frac{\\Delta l}{L} = 33.759532$ mJ (check/limits.py)",
+   "inputs": {
+    "ends": "fixed_pinned",
+    "precompressions_m": [
+     0.005
+    ]
+   },
+   "expect": {
+    "critical.dl_5mm.energy_to_switch_mJ": {
+     "value": 33.75953231126243,
      "rel_tol": 1e-06
     }
    }

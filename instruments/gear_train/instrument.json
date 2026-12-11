@@ -1,7 +1,7 @@
 {
  "name": "gear_train",
- "version": "0.1.2",
- "summary": "Generic ISO/AGMA involute spur gear pair designer: pitch/tip/root diameters, center distance, gear ratio, transverse contact ratio, undercut check, tangential/radial forces, Lewis tooth bending stress, Hertzian contact stress, exact 2D involute tooth profiles (gear_profiles.json for solid), and a 3D meshed scene.glb.",
+ "version": "0.2.0",
+ "summary": "Standard (unshifted, full-depth: addendum $m$, dedendum $1.25m$) external involute spur gear pair: pitch, tip and root diameters, centre distance, ratio, transverse contact ratio (null when the tips interfere), rack-generation undercut ($z < 2/\\sin^2\\alpha$) for each gear, tangential and radial forces, the plain Lewis tooth bending stress $W_t/(b m Y)$ with $Y$ from Shigley Table 14-2 (20 deg teeth, 12 or more teeth; otherwise null), and the Hertz contact stress at the pitch point for two gears of one material. No AGMA or ISO rating factors (dynamic, load distribution, size, life) are applied. Files: gear_profiles.json (points on the involute flanks, 5 per flank, joined by a straight root: for drawing, not for cutting) and a 3D scene.glb. Pressure angle 10 to 35 deg.",
  "command": [
   "{dir}/bin/bench-gear-train"
  ],
@@ -13,34 +13,102 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "module_mm": { "type": "number", "unit": "mm", "default": 2.0 },
-   "z1": { "type": "integer", "minimum": 6, "default": 20 },
-   "z2": { "type": "integer", "minimum": 6, "default": 40 },
-   "pressure_angle_deg": { "type": "number", "unit": "deg", "default": 20.0 },
-   "face_width_mm": { "type": "number", "unit": "mm", "default": 10.0 },
-   "input_torque_Nm": { "type": "number", "unit": "N m", "default": 1.0 },
-   "E_MPa": { "type": "number", "unit": "MPa", "default": 200000.0 },
-   "nu": { "type": "number", "unit": "1", "default": 0.3 }
+   "module_mm": {
+    "type": "number",
+    "unit": "mm",
+    "default": 2.0
+   },
+   "z1": {
+    "type": "integer",
+    "minimum": 6,
+    "default": 20
+   },
+   "z2": {
+    "type": "integer",
+    "minimum": 6,
+    "default": 40
+   },
+   "pressure_angle_deg": {
+    "type": "number",
+    "unit": "deg",
+    "default": 20.0,
+    "minimum": 10,
+    "maximum": 35
+   },
+   "face_width_mm": {
+    "type": "number",
+    "unit": "mm",
+    "default": 10.0
+   },
+   "input_torque_Nm": {
+    "type": "number",
+    "unit": "N m",
+    "default": 1.0,
+    "minimum": 0,
+    "description": "Torque on gear 1 (z1)."
+   },
+   "E_MPa": {
+    "type": "number",
+    "unit": "MPa",
+    "default": 200000.0
+   },
+   "nu": {
+    "type": "number",
+    "unit": "1",
+    "default": 0.3,
+    "minimum": 0,
+    "maximum": 0.4999
+   }
   }
  },
  "outputs": {
-  "gear_ratio": { "unit": "1" },
-  "pitch_d1_mm": { "unit": "mm" },
-  "pitch_d2_mm": { "unit": "mm" },
-  "center_distance_mm": { "unit": "mm" },
-  "contact_ratio": { "unit": "1" },
-  "tangential_force_N": { "unit": "N" },
-  "radial_force_N": { "unit": "N" },
-  "output_torque_Nm": { "unit": "N m" },
-  "lewis_bending_pinion_MPa": { "unit": "MPa" },
-  "hertz_contact_MPa": { "unit": "MPa" },
+  "gear_ratio": {
+   "unit": "1"
+  },
+  "pitch_d1_mm": {
+   "unit": "mm"
+  },
+  "pitch_d2_mm": {
+   "unit": "mm"
+  },
+  "center_distance_mm": {
+   "unit": "mm"
+  },
+  "contact_ratio": {
+   "unit": "1"
+  },
+  "tangential_force_N": {
+   "unit": "N"
+  },
+  "radial_force_N": {
+   "unit": "N"
+  },
+  "output_torque_Nm": {
+   "unit": "N m"
+  },
+  "lewis_bending_pinion_MPa": {
+   "unit": "MPa"
+  },
+  "hertz_contact_MPa": {
+   "unit": "MPa"
+  },
   "gear_profiles.json": {},
-  "scene.glb": {}
+  "scene.glb": {},
+  "interference": {},
+  "undercut_pinion": {},
+  "undercut_gear": {},
+  "warnings": {},
+  "z_min_no_undercut": {
+   "unit": "1"
+  },
+  "lewis_bending_gear_MPa": {
+   "unit": "MPa"
+  }
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
   {
-   "name": "standard $20^\\circ$ pair m=2, z1=20, z2=40: center distance 60 mm, ratio 2.0, contact ratio 1.635186, no undercut",
+   "name": "standard $20^\\circ$ pair m=2, z1=20, z2=40: centre distance 60 mm, ratio 2.0, contact ratio $(\\sqrt{r_{a1}^2-r_{b1}^2}+\\sqrt{r_{a2}^2-r_{b2}^2}-a\\sin\\alpha)/(\\pi m\\cos\\alpha) = 1.635186$, no undercut",
    "inputs": {
     "module_mm": 2.0,
     "z1": 20,
@@ -50,31 +118,204 @@
     "input_torque_Nm": 1.0
    },
    "expect": {
-    "center_distance_mm": { "value": 60.0, "abs_tol": 1e-9 },
-    "gear_ratio": { "value": 2.0, "abs_tol": 1e-9 },
-    "contact_ratio": { "value": 1.635186, "abs_tol": 1e-5 },
-    "undercut_warning": { "equals": false },
-    "tangential_force_N": { "value": 50.0, "abs_tol": 1e-9 }
+    "center_distance_mm": {
+     "value": 60.0,
+     "abs_tol": 1e-09
+    },
+    "gear_ratio": {
+     "value": 2.0,
+     "abs_tol": 1e-09
+    },
+    "contact_ratio": {
+     "value": 1.635186,
+     "abs_tol": 1e-05
+    },
+    "undercut_warning": {
+     "equals": false
+    },
+    "tangential_force_N": {
+     "value": 50.0,
+     "abs_tol": 1e-09
+    }
    }
   },
   {
    "name": "10-tooth pinion at $20^\\circ$ triggers undercut warning",
-   "inputs": { "module_mm": 1.5, "z1": 10, "z2": 30, "pressure_angle_deg": 20.0 },
+   "inputs": {
+    "module_mm": 1.5,
+    "z1": 10,
+    "z2": 30,
+    "pressure_angle_deg": 20.0
+   },
    "expect": {
-    "undercut_warning": { "equals": true },
-    "center_distance_mm": { "value": 30.0, "abs_tol": 1e-9 }
+    "undercut_warning": {
+     "equals": true
+    },
+    "center_distance_mm": {
+     "value": 30.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "Lewis with Shigley Table 14-2 (20 deg): $Y_{20} = 0.322$, $Y_{50} = 0.409$; $W_t = 1000/20 = 50$ N, so $\\sigma = W_t/(b m Y)$ = 7.763975 and 6.112469 MPa (0.1.2's fit gave 7.34 for the pinion)",
+   "inputs": {
+    "module_mm": 2.0,
+    "z1": 20,
+    "z2": 50,
+    "pressure_angle_deg": 20.0,
+    "face_width_mm": 10.0,
+    "input_torque_Nm": 1.0
+   },
+   "expect": {
+    "lewis_bending_pinion_MPa": {
+     "value": 7.763975155279503,
+     "rel_tol": 1e-12
+    },
+    "lewis_bending_gear_MPa": {
+     "value": 6.112469437652812,
+     "rel_tol": 1e-12
+    },
+    "tangential_force_N": {
+     "value": 50.0,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "Hertz contact at the pitch point from two cylinders (Shigley Eq. 14-10 with $F = W_t/\\cos\\phi$, $d_i \\to d_i\\sin\\phi$): $p = \\sqrt{(2F/\\pi b)(1/d_1' + 1/d_2')/(2(1-\\nu^2)/E)} = 202.0232$ MPa for the standard pair",
+   "inputs": {
+    "module_mm": 2.0,
+    "z1": 20,
+    "z2": 40,
+    "pressure_angle_deg": 20.0,
+    "face_width_mm": 10.0,
+    "input_torque_Nm": 1.0,
+    "E_MPa": 200000.0,
+    "nu": 0.3
+   },
+   "expect": {
+    "hertz_contact_MPa": {
+     "value": 202.02320226228716,
+     "rel_tol": 1e-09
+    },
+    "radial_force_N": {
+     "value": 18.19851171331012,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "undercut boundary at 20 deg: $2/\\sin^2 20^\\circ = 17.097$, so a 17-tooth pinion is (slightly) undercut; 0.1.2 compared with the floor, 17, and missed it",
+   "inputs": {
+    "module_mm": 2.0,
+    "z1": 17,
+    "z2": 40,
+    "pressure_angle_deg": 20.0
+   },
+   "expect": {
+    "undercut_warning": {
+     "equals": true
+    },
+    "undercut_pinion": {
+     "equals": true
+    },
+    "z_min_no_undercut": {
+     "value": 17.09726434082606,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "25 deg pair m=1, z=12/30: $2/\\sin^2 25^\\circ = 11.198$, no undercut; contact ratio 1.394379 (closed form); Lewis null (Table 14-2 is for 20 deg); Hertz 595.9436 MPa",
+   "inputs": {
+    "module_mm": 1.0,
+    "z1": 12,
+    "z2": 30,
+    "pressure_angle_deg": 25.0,
+    "face_width_mm": 10.0,
+    "input_torque_Nm": 1.0
+   },
+   "expect": {
+    "undercut_warning": {
+     "equals": false
+    },
+    "contact_ratio": {
+     "value": 1.3943794621926786,
+     "rel_tol": 1e-09
+    },
+    "lewis_bending_pinion_MPa": {
+     "equals": null
+    },
+    "hertz_contact_MPa": {
+     "value": 595.9435854178859,
+     "rel_tol": 1e-09
+    },
+    "center_distance_mm": {
+     "value": 21.0,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "tip interference: z=6 with z=100 at 20 deg, m=2: the large gear's tip reaches 39.671 mm along the line of action, past $a\\sin\\alpha = 36.254$ mm, so the contact ratio is null",
+   "inputs": {
+    "module_mm": 2.0,
+    "z1": 6,
+    "z2": 100,
+    "pressure_angle_deg": 20.0
+   },
+   "expect": {
+    "interference": {
+     "equals": true
+    },
+    "contact_ratio": {
+     "equals": null
+    },
+    "undercut_pinion": {
+     "equals": true
+    }
    }
   }
  ],
  "present": {
   "title": "Involute gear pair",
   "key": [
-   { "key": "gear_ratio", "label": "Gear ratio", "digits": 3 },
-   { "key": "center_distance_mm", "label": "Center distance", "unit": "mm", "digits": 4 },
-   { "key": "contact_ratio", "label": "Contact ratio", "digits": 3 },
-   { "key": "lewis_bending_pinion_MPa", "label": "Pinion bending", "unit": "MPa", "digits": 3 },
-   { "key": "hertz_contact_MPa", "label": "Hertz contact", "unit": "MPa", "digits": 4 }
+   {
+    "key": "gear_ratio",
+    "label": "Gear ratio",
+    "digits": 3
+   },
+   {
+    "key": "center_distance_mm",
+    "label": "Center distance",
+    "unit": "mm",
+    "digits": 4
+   },
+   {
+    "key": "contact_ratio",
+    "label": "Contact ratio",
+    "digits": 3
+   },
+   {
+    "key": "lewis_bending_pinion_MPa",
+    "label": "Pinion bending",
+    "unit": "MPa",
+    "digits": 3
+   },
+   {
+    "key": "hertz_contact_MPa",
+    "label": "Hertz contact",
+    "unit": "MPa",
+    "digits": 4
+   }
   ],
-  "inputs": ["module_mm", "z1", "z2", "face_width_mm", "input_torque_Nm"]
+  "inputs": [
+   "module_mm",
+   "z1",
+   "z2",
+   "face_width_mm",
+   "input_torque_Nm"
+  ]
  }
 }

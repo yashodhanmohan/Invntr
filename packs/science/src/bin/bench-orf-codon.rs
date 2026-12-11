@@ -1,4 +1,6 @@
 #![forbid(unsafe_code)]
+//! Open reading frames (ATG to stop, standard code) on both strands. See
+//! instruments/orf_codon/NOTES.md.
 
 use bench_protocol::{Request, done, fail};
 use bench_science::bio::{clean_seq, revcomp, translate_codon};
@@ -65,22 +67,44 @@ fn gc_pct(s: &str) -> f64 {
     gc as f64 / s.len() as f64 * 100.0
 }
 
+/// IUPAC ambiguity letters and N: accepted, never part of a start or stop, translated as X.
+const AMBIGUOUS: &str = "NRYSWKMBDHV";
+
 fn main() {
     let req = Request::read();
+    // RNA is read as DNA: U becomes T before anything is counted, so both strands see ATG.
     let seq = clean_seq(
         req.str("sequence").unwrap_or_else(|| fail("missing required input 'sequence'", None)),
-    );
+    )
+    .replace('U', "T");
+    if let Some(c) = seq.chars().find(|&c| !"ACGT".contains(c) && !AMBIGUOUS.contains(c)) {
+        fail(
+            &format!("the sequence has the letter '{c}', which is not a nucleotide"),
+            Some("give DNA or RNA: A, C, G, T or U, and the IUPAC ambiguity letters N, R, Y, S, W, K, M, B, D, H, V"),
+        );
+    }
     if seq.len() < 6 {
         fail("sequence too short to contain an ORF", None);
     }
-    let min_aa = req.inputs.get("min_aa_len").and_then(Value::as_u64).unwrap_or(10) as usize;
+    let min_aa = match req.inputs.get("min_aa_len") {
+        None | Some(Value::Null) => 10,
+        Some(v) => match v.as_u64() {
+            Some(n) if n >= 1 => n as usize,
+            _ => fail(
+                &format!("min_aa_len must be a whole number of at least 1, got {v}"),
+                Some("it is the shortest ORF kept, in amino acids, the start M counted and the stop not"),
+            ),
+        },
+    };
+    let n = seq.len();
+    let ambiguous = seq.chars().filter(|c| AMBIGUOUS.contains(*c)).count();
 
     let mut orfs = find_orfs_strand(&seq, "+", min_aa);
     let rc = revcomp(&seq);
     orfs.extend(find_orfs_strand(&rc, "-", min_aa));
     orfs.sort_by(|a, b| b.aa_len.cmp(&a.aa_len));
 
-    let mut gc3_pct = 0.0;
+    let mut gc3_pct: Option<f64> = None;
     let mut codon_counts: BTreeMap<String, usize> = BTreeMap::new();
     if let Some(best) = orfs.first() {
         let bytes = best.cds.as_bytes();
@@ -97,7 +121,7 @@ fn main() {
             i += 3;
         }
         if total_c > 0 {
-            gc3_pct = gc3 as f64 / total_c as f64 * 100.0;
+            gc3_pct = Some(gc3 as f64 / total_c as f64 * 100.0);
         }
     }
 
@@ -105,11 +129,14 @@ fn main() {
         .iter()
         .take(20)
         .map(|o| {
+            // Forward-strand coordinates for both strands: on the minus strand the start codon's
+            // first base is the higher number and the stop codon's last base the lower.
+            let (start_nt, end_nt) = if o.strand == "-" { (n + 1 - o.start_nt, n + 1 - o.end_nt) } else { (o.start_nt, o.end_nt) };
             json!({
                 "strand": o.strand,
                 "frame": o.frame,
-                "start_nt": o.start_nt,
-                "end_nt": o.end_nt,
+                "start_nt": start_nt,
+                "end_nt": end_nt,
                 "aa_len": o.aa_len,
                 "protein": o.protein,
             })
@@ -117,7 +144,8 @@ fn main() {
         .collect();
 
     done(json!({
-        "seq_length_nt": seq.len(),
+        "seq_length_nt": n,
+        "ambiguous_bases": ambiguous,
         "gc_pct": gc_pct(&seq),
         "orf_count": orfs.len(),
         "longest_orf_aa": orfs.first().map(|o| o.aa_len).unwrap_or(0),

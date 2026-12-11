@@ -1,7 +1,7 @@
 {
  "name": "seq_align",
- "version": "0.1.2",
- "summary": "Exact Needleman-Wunsch (global) and Smith-Waterman (local) pairwise sequence alignment for proteins (BLOSUM62) and DNA/RNA: alignment score, percent identity, gaps, CIGAR, and aligned strings.",
+ "version": "0.2.0",
+ "summary": "Pairwise alignment with a linear gap penalty (each gap column costs the same; no separate opening cost): Needleman-Wunsch (global) and Smith-Waterman (local), for proteins with BLOSUM62 (the NCBI table, 20 amino acids plus B, Z, X, *) and for DNA/RNA with a match/mismatch score (U read as T, ambiguity letters always a mismatch). Gives the optimal score, which is unique, and one optimal alignment chosen by a stated tie rule (its identity %, gaps, CIGAR, positions and aligned strings), which need not be unique.",
  "command": [
   "{dir}/bin/bench-seq-align"
  ],
@@ -13,23 +13,85 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "seq_a": { "type": "string" },
-   "seq_b": { "type": "string" },
-   "mode": { "type": "string", "enum": ["global", "local"], "default": "global" },
-   "seq_type": { "type": "string", "enum": ["protein", "dna"], "default": "protein" },
-   "gap_penalty": { "type": "integer" },
-   "match_score": { "type": "integer", "default": 2 },
-   "mismatch_score": { "type": "integer", "default": -1 }
+   "seq_a": {
+    "type": "string"
+   },
+   "seq_b": {
+    "type": "string"
+   },
+   "mode": {
+    "type": "string",
+    "enum": [
+     "global",
+     "local"
+    ],
+    "default": "global"
+   },
+   "seq_type": {
+    "type": "string",
+    "enum": [
+     "protein",
+     "dna"
+    ],
+    "default": "protein"
+   },
+   "gap_penalty": {
+    "type": "integer",
+    "description": "Score added per gap column, 0 or negative; default -4 for protein, -2 for DNA.",
+    "minimum": -100,
+    "maximum": 0
+   },
+   "match_score": {
+    "type": "integer",
+    "default": 2,
+    "minimum": -100,
+    "maximum": 100,
+    "description": "DNA only: score of two identical unambiguous bases."
+   },
+   "mismatch_score": {
+    "type": "integer",
+    "default": -1,
+    "minimum": -100,
+    "maximum": 100,
+    "description": "DNA only: score of any other pair."
+   }
   },
-  "required": ["seq_a", "seq_b"]
+  "required": [
+   "seq_a",
+   "seq_b"
+  ]
  },
  "outputs": {
-  "score": { "unit": "1" },
-  "aligned_length": { "unit": "1" },
-  "matches": { "unit": "1" },
-  "gaps": { "unit": "1" },
-  "identity_pct": { "unit": "%" },
-  "cigar": {}
+  "score": {
+   "unit": "1"
+  },
+  "aligned_length": {
+   "unit": "1"
+  },
+  "matches": {
+   "unit": "1"
+  },
+  "gaps": {
+   "unit": "1"
+  },
+  "identity_pct": {
+   "unit": "%"
+  },
+  "cigar": {},
+  "a_start": {
+   "unit": "1"
+  },
+  "a_end": {
+   "unit": "1"
+  },
+  "b_start": {
+   "unit": "1"
+  },
+  "b_end": {
+   "unit": "1"
+  },
+  "aligned_a": {},
+  "aligned_b": {}
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
@@ -42,9 +104,16 @@
     "seq_type": "protein"
    },
    "expect": {
-    "score": { "equals": 44 },
-    "identity_pct": { "value": 100.0, "abs_tol": 1e-9 },
-    "cigar": { "equals": "7M" }
+    "score": {
+     "equals": 44
+    },
+    "identity_pct": {
+     "value": 100.0,
+     "abs_tol": 1e-09
+    },
+    "cigar": {
+     "equals": "7M"
+    }
    }
   },
   {
@@ -59,20 +128,201 @@
     "gap_penalty": -2
    },
    "expect": {
-    "score": { "equals": 13 },
-    "identity_pct": { "value": 87.5, "abs_tol": 1e-9 },
-    "gaps": { "equals": 0 }
+    "score": {
+     "equals": 13
+    },
+    "identity_pct": {
+     "value": 87.5,
+     "abs_tol": 1e-09
+    },
+    "gaps": {
+     "equals": 0
+    }
+   }
+  },
+  {
+   "name": "global DNA with one gap, by hand (match 1, mismatch $-1$, gap $-2$): ACGT against AGT. A-GT scores $1 - 2 + 1 + 1 = 1$; AG-T scores $-1$, AGT- and -AGT $-3$, so the best is unique: 3 matches, 1 gap, identity 3/4 = 75%, CIGAR 1M1D2M",
+   "inputs": {
+    "seq_type": "dna",
+    "seq_a": "ACGT",
+    "seq_b": "AGT",
+    "mode": "global",
+    "match_score": 1,
+    "mismatch_score": -1,
+    "gap_penalty": -2
+   },
+   "expect": {
+    "score": {
+     "equals": 1
+    },
+    "aligned_b": {
+     "equals": "A-GT"
+    },
+    "cigar": {
+     "equals": "1M1D2M"
+    },
+    "identity_pct": {
+     "value": 75.0,
+     "abs_tol": 1e-09
+    },
+    "gaps": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "local DNA stops at the first zero cell (Smith-Waterman: a local alignment starts just after a cell whose score is 0): ATGG against ACGG with match 2, mismatch $-2$, gap $-3$. The table by hand has its only maximum, 4, at the last cell; tracing back passes $H = 2$ and reaches $H = 0$ after T/C, so the alignment is GG/GG (positions 3-4 of both), identity 100%, not ATGG/ACGG",
+   "inputs": {
+    "seq_type": "dna",
+    "seq_a": "ATGG",
+    "seq_b": "ACGG",
+    "mode": "local",
+    "match_score": 2,
+    "mismatch_score": -2,
+    "gap_penalty": -3
+   },
+   "expect": {
+    "score": {
+     "equals": 4
+    },
+    "aligned_a": {
+     "equals": "GG"
+    },
+    "cigar": {
+     "equals": "2M"
+    },
+    "identity_pct": {
+     "value": 100.0,
+     "abs_tol": 1e-09
+    },
+    "a_start": {
+     "equals": 3
+    },
+    "b_start": {
+     "equals": 3
+    }
+   }
+  },
+  {
+   "name": "protein, BLOSUM62 from the NCBI file: CW against CY scores C/C 9 + W/Y 2 = 11; any gapped alignment scores at most $9 - 4 - 4 = 1$. Identity 1/2 = 50%",
+   "inputs": {
+    "seq_a": "CW",
+    "seq_b": "CY",
+    "mode": "global",
+    "seq_type": "protein",
+    "gap_penalty": -4
+   },
+   "expect": {
+    "score": {
+     "equals": 11
+    },
+    "identity_pct": {
+     "value": 50.0,
+     "abs_tol": 1e-09
+    },
+    "cigar": {
+     "equals": "2M"
+    }
+   }
+  },
+  {
+   "name": "RNA against DNA: U is read as T, so ACGU and ACGT are identical, score $4 \\times 2 = 8$, identity 100%",
+   "inputs": {
+    "seq_type": "dna",
+    "seq_a": "ACGU",
+    "seq_b": "ACGT",
+    "mode": "global",
+    "match_score": 2,
+    "mismatch_score": -1,
+    "gap_penalty": -2
+   },
+   "expect": {
+    "score": {
+     "equals": 8
+    },
+    "matches": {
+     "equals": 4
+    },
+    "identity_pct": {
+     "value": 100.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "ties follow the stated rule (each cell keeps the first of diagonal, gap in b, gap in a that reaches its best): AA against A (match 1, mismatch $-1$, gap $-2$) has two best alignments scoring $-1$; the rule gives b aligned as -A",
+   "inputs": {
+    "seq_type": "dna",
+    "seq_a": "AA",
+    "seq_b": "A",
+    "mode": "global",
+    "match_score": 1,
+    "mismatch_score": -1,
+    "gap_penalty": -2
+   },
+   "expect": {
+    "score": {
+     "equals": -1
+    },
+    "aligned_b": {
+     "equals": "-A"
+    },
+    "cigar": {
+     "equals": "1D1M"
+    }
+   }
+  },
+  {
+   "name": "X (any amino acid) scores as in the NCBI BLOSUM62 file, X/X $= -1$: AXA against AXA scores $4 - 1 + 4 = 7$, and X is not counted as an identity (2 of 3)",
+   "inputs": {
+    "seq_a": "AXA",
+    "seq_b": "AXA",
+    "mode": "global",
+    "seq_type": "protein"
+   },
+   "expect": {
+    "score": {
+     "equals": 7
+    },
+    "matches": {
+     "equals": 2
+    },
+    "identity_pct": {
+     "value": 66.66666666666667,
+     "abs_tol": 1e-09
+    }
    }
   }
  ],
  "present": {
   "title": "Pairwise sequence alignment",
   "key": [
-   { "key": "score", "label": "Score", "digits": 5 },
-   { "key": "identity_pct", "label": "Identity", "unit": "%", "digits": 4 },
-   { "key": "aligned_length", "label": "Aligned length", "digits": 5 },
-   { "key": "gaps", "label": "Gaps", "digits": 4 }
+   {
+    "key": "score",
+    "label": "Score",
+    "digits": 5
+   },
+   {
+    "key": "identity_pct",
+    "label": "Identity",
+    "unit": "%",
+    "digits": 4
+   },
+   {
+    "key": "aligned_length",
+    "label": "Aligned length",
+    "digits": 5
+   },
+   {
+    "key": "gaps",
+    "label": "Gaps",
+    "digits": 4
+   }
   ],
-  "inputs": ["mode", "seq_type", "gap_penalty"]
+  "inputs": [
+   "mode",
+   "seq_type",
+   "gap_penalty"
+  ]
  }
 }

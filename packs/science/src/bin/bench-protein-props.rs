@@ -1,9 +1,12 @@
 #![forbid(unsafe_code)]
+//! ProtParam-style properties of a protein sequence. See instruments/protein_props/NOTES.md.
 
 use bench_protocol::{Request, done, fail};
 use bench_science::bio::clean_seq;
 use serde_json::json;
 
+/// Average residue masses (Da) as listed by ExPASy, https://web.expasy.org/findmod/findmod_masses.html
+/// (read 11 December 2026), which Compute pI/Mw and ProtParam use.
 fn residue_avg_mass(aa: char) -> Option<f64> {
     Some(match aa {
         'A' => 71.0788, 'R' => 156.1875, 'N' => 114.1038, 'D' => 115.0886,
@@ -15,6 +18,8 @@ fn residue_avg_mass(aa: char) -> Option<f64> {
     })
 }
 
+/// Kyte & Doolittle, J. Mol. Biol. 157 (1982) 105, as listed by ExPASy ProtScale
+/// (https://web.expasy.org/protscale/pscale/Hphob.Doolittle.html, read 11 December 2026).
 fn kd_hydropathy(aa: char) -> f64 {
     match aa {
         'I' => 4.5, 'V' => 4.2, 'L' => 3.8, 'F' => 2.8, 'C' => 2.5,
@@ -25,7 +30,9 @@ fn kd_hydropathy(aa: char) -> f64 {
     }
 }
 
-/// Net charge at a given pH using Bjellqvist/ExPASy ProtParam pKa values.
+/// Net charge at a given pH with the pK values written below, attributed to Bjellqvist et al.,
+/// Electrophoresis 14 (1993) 1023 and 15 (1994) 529. The table was not checked against those
+/// papers for this version: ExPASy's documentation names them but does not print the values.
 fn net_charge(seq: &[char], ph: f64) -> f64 {
     let pos = |pka: f64| 1.0 / (1.0 + 10_f64.powf(ph - pka));
     let neg = |pka: f64| -1.0 / (1.0 + 10_f64.powf(pka - ph));
@@ -52,7 +59,12 @@ fn net_charge(seq: &[char], ph: f64) -> f64 {
     q
 }
 
-fn isoelectric_point(seq: &[char]) -> f64 {
+/// The pH between 0 and 14 where the net charge is zero, by bisection; `None` when the charge
+/// does not change sign between pH 0 and pH 14 (the root is outside the range).
+fn isoelectric_point(seq: &[char]) -> Option<f64> {
+    if !(net_charge(seq, 0.0) > 0.0 && net_charge(seq, 14.0) < 0.0) {
+        return None;
+    }
     let mut lo = 0.0_f64;
     let mut hi = 14.0_f64;
     for _ in 0..80 {
@@ -63,7 +75,7 @@ fn isoelectric_point(seq: &[char]) -> f64 {
             hi = mid;
         }
     }
-    0.5 * (lo + hi)
+    Some(0.5 * (lo + hi))
 }
 
 fn main() {
@@ -71,13 +83,22 @@ fn main() {
     let seq_str = clean_seq(
         req.str("sequence").unwrap_or_else(|| fail("missing required input 'sequence'", None)),
     );
-    let seq: Vec<char> = seq_str.chars().filter(|&c| c != '*').collect();
+    // One stop at the very end (as a translation writes it) is dropped; a stop inside is refused.
+    let trimmed = seq_str.strip_suffix('*').unwrap_or(&seq_str);
+    if trimmed.contains('*') {
+        fail("the sequence has a stop (*) before its end", Some("give one protein; a stop is allowed only as the last letter"));
+    }
+    let seq: Vec<char> = trimmed.chars().collect();
     if seq.is_empty() {
         fail("empty protein sequence", None);
     }
     let ph = req.f64("ph").unwrap_or(7.4);
+    if !(0.0..=14.0).contains(&ph) {
+        fail(&format!("ph must be between 0 and 14, got {ph}"), None);
+    }
 
-    let mut mw = 18.01528_f64;
+    // Average mass of one water molecule, from the same ExPASy table.
+    let mut mw = 18.01524_f64;
     let mut gravy_sum = 0.0;
     let mut n_w = 0usize;
     let mut n_y = 0usize;
@@ -105,6 +126,10 @@ fn main() {
 
     let n = seq.len();
     let pi = isoelectric_point(&seq);
+    let mut warnings = Vec::new();
+    if pi.is_none() {
+        warnings.push("no isoelectric point between pH 0 and 14 with these pK values: the net charge keeps one sign over the whole range");
+    }
     let q_ph = net_charge(&seq, ph);
     let ext_red = (n_w * 5500 + n_y * 1490) as f64;
     let ext_ox = ext_red + ((n_c / 2) * 125) as f64;
@@ -123,5 +148,6 @@ fn main() {
         "aromaticity": aromaticity,
         "positive_residues": n_pos,
         "negative_residues": n_neg,
+        "warnings": warnings,
     }));
 }

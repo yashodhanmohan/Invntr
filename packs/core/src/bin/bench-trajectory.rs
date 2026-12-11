@@ -35,11 +35,17 @@ fn accel(v: [f64; 3], fp: &FlightParams) -> [f64; 3] {
     let drag_c = -0.5 * fp.rho * fp.cd * fp.area_m2 * spd / fp.mass_kg;
     let mut a = [drag_c * vr[0], drag_c * vr[1], drag_c * vr[2] - fp.g];
     if fp.cl_magnus.abs() > 0.0 && spd > 1e-12 {
+        // Lift F = 1/2 rho C_L A |v_r|^2 along (spin x v_r)/|spin x v_r|, C_L dimensionless.
+        // (0.1.2 used 1/2 rho C_L A (spin x v_r), which has the units of a force only if C_L is a
+        // length.)
         let w_x_v = cross(fp.spin_rad_s, vr);
-        let mag_c = 0.5 * fp.rho * fp.cl_magnus * fp.area_m2 / fp.mass_kg;
-        a[0] += mag_c * w_x_v[0];
-        a[1] += mag_c * w_x_v[1];
-        a[2] += mag_c * w_x_v[2];
+        let n = (w_x_v[0] * w_x_v[0] + w_x_v[1] * w_x_v[1] + w_x_v[2] * w_x_v[2]).sqrt();
+        if n > 0.0 {
+            let mag_c = 0.5 * fp.rho * fp.cl_magnus * fp.area_m2 * spd * spd / fp.mass_kg / n;
+            a[0] += mag_c * w_x_v[0];
+            a[1] += mag_c * w_x_v[1];
+            a[2] += mag_c * w_x_v[2];
+        }
     }
     a
 }
@@ -75,6 +81,7 @@ fn rk4_step(s: State, dt: f64, fp: &FlightParams) -> State {
 }
 
 struct SimOut {
+    landed: bool,
     pts: Vec<(f64, [f64; 3], [f64; 3])>,
     apex_z: f64,
     impact_p: [f64; 3],
@@ -100,7 +107,7 @@ fn simulate(start: [f64; 3], v0: f64, elev_deg: f64, az_deg: f64, z_stop: f64, f
             apex_z = next.p[2];
         }
         // Check crossing z_stop on descent (or after step 0 if already below)
-        if t > 0.0 && next.p[2] <= z_stop && next.v[2] <= 0.0 {
+        if next.p[2] <= z_stop && next.v[2] <= 0.0 && (t > 0.0 || s.p[2] > z_stop) {
             let dz = s.p[2] - next.p[2];
             let frac = if dz.abs() > 1e-15 { ((s.p[2] - z_stop) / dz).clamp(0.0, 1.0) } else { 1.0 };
             let imp_p = [
@@ -115,13 +122,13 @@ fn simulate(start: [f64; 3], v0: f64, elev_deg: f64, az_deg: f64, z_stop: f64, f
             ];
             let tf = t + frac * fp.dt;
             pts.push((tf, imp_p, imp_v));
-            return SimOut { pts, apex_z, impact_p: imp_p, impact_v: imp_v, flight_time: tf };
+            return SimOut { landed: true, pts, apex_z, impact_p: imp_p, impact_v: imp_v, flight_time: tf };
         }
         s = next;
         t = t_next;
         pts.push((t, s.p, s.v));
     }
-    SimOut { pts, apex_z, impact_p: s.p, impact_v: s.v, flight_time: t }
+    SimOut { landed: false, pts, apex_z, impact_p: s.p, impact_v: s.v, flight_time: t }
 }
 
 /// Evaluate z(r_target) - tz and lateral miss at horizontal range r_target along target direction.
@@ -186,20 +193,29 @@ fn main() {
     let cd = req.f64("cd").unwrap_or(0.47);
     let rho = req.f64("air_density_kg_m3").unwrap_or(1.225);
     let g = req.f64("g_mps2").unwrap_or(9.80665);
-    let dt = req.f64("dt_s").unwrap_or(0.001).clamp(1e-5, 0.05);
+    let dt = req.f64("dt_s").unwrap_or(0.001);
     let max_t = req.f64("max_time_s").unwrap_or(20.0);
+    if !(1e-5..=0.05).contains(&dt) {
+        // 0.1.2 clamped dt into this range without saying so.
+        fail(&format!("dt_s must be between 1e-5 and 0.05 s, not {dt}"), None);
+    }
+    if max_t <= 0.0 || max_t / dt > 1.0e7 {
+        fail("max_time_s must be positive and max_time_s / dt_s at most 1e7 steps", None);
+    }
+    if rho < 0.0 || g < 0.0 {
+        fail("air density and gravity must not be negative", None);
+    }
+    // A missing vector takes its default; a vector given in any other shape than three numbers is
+    // refused (0.1.2 silently used the default, so a 2-element target was aimed at [5, 0, 0]).
     let vec3 = |k: &str, def: [f64; 3]| -> [f64; 3] {
-        req.inputs
-            .get(k)
-            .and_then(Value::as_array)
-            .and_then(|a| {
-                if a.len() == 3 {
-                    Some([a[0].as_f64()?, a[1].as_f64()?, a[2].as_f64()?])
-                } else {
-                    None
-                }
-            })
-            .unwrap_or(def)
+        match req.inputs.get(k) {
+            None => def,
+            Some(v) => v
+                .as_array()
+                .filter(|a| a.len() == 3)
+                .and_then(|a| Some([a[0].as_f64()?, a[1].as_f64()?, a[2].as_f64()?]))
+                .unwrap_or_else(|| fail(&format!("{k} must be three numbers [x, y, z], not {v}"), None)),
+        }
     };
     let start = vec3("start_m", [0.0, 0.0, 0.0]);
     let wind = vec3("wind_mps", [0.0, 0.0, 0.0]);
@@ -210,6 +226,12 @@ fn main() {
         fail("mass must be positive; speed, area, and cd must be non-negative", None);
     }
 
+    if mode != "forward" && mode != "aim" {
+        fail(&format!("mode must be forward or aim, not '{mode}'"), None);
+    }
+    if mode == "aim" && max_t / dt > 2.0e6 {
+        fail("in aim mode max_time_s / dt_s must be at most 2e6 steps (each aim runs hundreds of flights)", None);
+    }
     let fp = FlightParams { mass_kg: mass, area_m2: area, cd, rho, g, wind, spin_rad_s: spin, cl_magnus, dt, max_t };
     let v_terminal = if rho * cd * area > 0.0 {
         (2.0 * mass * g / (rho * cd * area)).sqrt()
@@ -218,6 +240,9 @@ fn main() {
     };
 
     let (elev_deg, az_deg, sim, target_opt, miss_m, reachable) = if mode == "aim" {
+        if req.inputs.get("target_m").is_none() {
+            fail("aim mode needs target_m, the point to hit [x, y, z] in m", None);
+        }
         let target = vec3("target_m", [5.0, 0.0, 0.0]);
         let dx = target[0] - start[0];
         let dy = target[1] - start[1];
@@ -282,10 +307,27 @@ fn main() {
         let el = req.f64("elevation_deg").unwrap_or(45.0);
         let az = req.f64("azimuth_deg").unwrap_or(0.0);
         let z_ground = req.f64("ground_z_m").unwrap_or(0.0);
+        if start[2] < z_ground {
+            fail(
+                &format!("the start ({} m) is below the ground ({z_ground} m)", start[2]),
+                Some("raise start_m's z or lower ground_z_m"),
+            );
+        }
         let sim_full = simulate(start, v0, el, az, z_ground, &fp);
         (el, az, sim_full, None, None, true)
     };
 
+    let mut warnings: Vec<String> = Vec::new();
+    if !sim.landed {
+        warnings.push(format!(
+            "it had not come down to the ground within max_time_s = {max_t} s: range, flight time and impact readings are null"
+        ));
+    }
+    if mode == "aim" && !reachable {
+        warnings.push(
+            "no elevation from -45 to 85 deg reaches the target at this speed; the picture shows a 45 deg shot".into(),
+        );
+    }
     let range_m = (sim.impact_p[0] - start[0]).hypot(sim.impact_p[1] - start[1]);
     let imp_spd = (sim.impact_v[0].powi(2) + sim.impact_v[1].powi(2) + sim.impact_v[2].powi(2)).sqrt();
     let launch_ke = 0.5 * mass * v0 * v0;
@@ -340,20 +382,23 @@ fn main() {
         let _ = std::fs::write(out("scene.glb"), glb);
     }
 
+    let landed = |v: Value| if sim.landed { v } else { Value::Null };
     done(json!({
         "mode": mode,
         "reachable": reachable,
-        "elevation_deg": elev_deg,
+        "landed": sim.landed,
+        "elevation_deg": if mode == "aim" && !reachable { Value::Null } else { json!(elev_deg) },
         "azimuth_deg": az_deg,
-        "range_m": range_m,
+        "range_m": landed(json!(range_m)),
         "apex_z_m": sim.apex_z,
-        "flight_time_s": sim.flight_time,
-        "impact_pos_m": sim.impact_p,
-        "impact_speed_mps": imp_spd,
+        "flight_time_s": landed(json!(sim.flight_time)),
+        "impact_pos_m": landed(json!(sim.impact_p)),
+        "impact_speed_mps": landed(json!(imp_spd)),
         "launch_energy_J": launch_ke,
-        "impact_energy_J": impact_ke,
+        "impact_energy_J": landed(json!(impact_ke)),
         "energy_density_J_per_m2": if area > 0.0 { finite_json(launch_ke / area) } else { Value::Null },
         "terminal_velocity_mps": finite_json(v_terminal),
         "miss_distance_m": miss_m.map(finite_json).unwrap_or(Value::Null),
+        "warnings": warnings,
     }));
 }

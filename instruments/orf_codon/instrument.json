@@ -1,7 +1,7 @@
 {
  "name": "orf_codon",
- "version": "0.1.2",
- "summary": "Finds Open Reading Frames (ORFs) across all 6 reading frames, translates the longest ORF, and computes sequence GC%, longest-ORF GC3%, and codon usage counts.",
+ "version": "0.2.0",
+ "summary": "Finds open reading frames on both strands of a DNA or RNA sequence (U read as T): ATG to the first in-frame stop (TAA, TAG, TGA), standard genetic code, at least min_aa_len residues; an ATG inside an ORF in the same frame starts none of its own, and an ATG with no stop before the end is not counted. Coordinates are 1-based on the forward strand for both strands. Gives GC% of the whole sequence and, for the longest ORF (the first found on a tie), its protein, codon counts and GC3 over all its codons, start and stop included.",
  "command": [
   "{dir}/bin/bench-orf-codon"
  ],
@@ -13,18 +13,42 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "sequence": { "type": "string" },
-   "min_aa_len": { "type": "integer", "default": 10 }
+   "sequence": {
+    "type": "string"
+   },
+   "min_aa_len": {
+    "type": "integer",
+    "default": 10,
+    "minimum": 1,
+    "description": "Shortest ORF kept, in amino acids, the start M counted and the stop not."
+   }
   },
-  "required": ["sequence"]
+  "required": [
+   "sequence"
+  ]
  },
  "outputs": {
-  "seq_length_nt": { "unit": "1" },
-  "gc_pct": { "unit": "%" },
-  "orf_count": { "unit": "1" },
-  "longest_orf_aa": { "unit": "1" },
-  "longest_orf_gc3_pct": { "unit": "%" },
-  "longest_protein": {}
+  "seq_length_nt": {
+   "unit": "1"
+  },
+  "ambiguous_bases": {
+   "unit": "1"
+  },
+  "gc_pct": {
+   "unit": "%"
+  },
+  "orf_count": {
+   "unit": "1"
+  },
+  "longest_orf_aa": {
+   "unit": "1"
+  },
+  "longest_orf_gc3_pct": {
+   "unit": "%"
+  },
+  "longest_protein": {},
+  "codon_usage": {},
+  "orfs": {}
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
@@ -35,21 +59,162 @@
     "min_aa_len": 10
    },
    "expect": {
-    "orf_count": { "equals": 1 },
-    "longest_orf_aa": { "equals": 10 },
-    "longest_protein": { "equals": "MAAAAAAAAA" },
-    "gc_pct": { "value": 84.848485, "abs_tol": 1e-4 }
+    "orf_count": {
+     "equals": 1
+    },
+    "longest_orf_aa": {
+     "equals": 10
+    },
+    "longest_protein": {
+     "equals": "MAAAAAAAAA"
+    },
+    "gc_pct": {
+     "value": 84.848485,
+     "abs_tol": 0.0001
+    },
+    "longest_orf_gc3_pct": {
+     "value": 90.9090909090909,
+     "abs_tol": 1e-09
+    },
+    "codon_usage.GCC": {
+     "equals": 9
+    }
+   }
+  },
+  {
+   "name": "RNA is read as DNA (U as T): the ORF of case 1 written with U is found the same way, 1 ORF of 10 aa",
+   "inputs": {
+    "sequence": "AUGGCCGCCGCCGCCGCCGCCGCCGCCGCCUAA",
+    "min_aa_len": 10
+   },
+   "expect": {
+    "orf_count": {
+     "equals": 1
+    },
+    "longest_orf_aa": {
+     "equals": 10
+    },
+    "longest_protein": {
+     "equals": "MAAAAAAAAA"
+    }
+   }
+  },
+  {
+   "name": "minus strand, forward coordinates: the reverse complement of case 1 (33 nt) carries the same ORF on the minus strand, from the A of its ATG at forward base 33 down to the last base of its stop at forward base 1",
+   "inputs": {
+    "sequence": "TTAGGCGGCGGCGGCGGCGGCGGCGGCGGCCAT",
+    "min_aa_len": 10
+   },
+   "expect": {
+    "orf_count": {
+     "equals": 1
+    },
+    "orfs.0.strand": {
+     "equals": "-"
+    },
+    "orfs.0.start_nt": {
+     "equals": 33
+    },
+    "orfs.0.end_nt": {
+     "equals": 1
+    },
+    "longest_protein": {
+     "equals": "MAAAAAAAAA"
+    }
+   }
+  },
+  {
+   "name": "an ATG with no stop after it is not an ORF: ATG followed by ten AAA has no stop in any frame and no ATG on the minus strand (its reverse complement is T...TCAT), so there is no ORF and the GC3 is null, not 0",
+   "inputs": {
+    "sequence": "ATGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "min_aa_len": 1
+   },
+   "expect": {
+    "orf_count": {
+     "equals": 0
+    },
+    "longest_orf_aa": {
+     "equals": 0
+    },
+    "longest_orf_gc3_pct": {
+     "equals": null
+    },
+    "longest_protein": {
+     "equals": null
+    }
+   }
+  },
+  {
+   "name": "a second ATG inside an ORF in the same frame starts no ORF of its own: ATG ATG AAA TAA gives one ORF, MMK (3 aa); GC = 2/12 = 16.67%; GC3 over its four codons (ATG ATG AAA TAA, stop included) = 2/4 = 50%",
+   "inputs": {
+    "sequence": "ATGATGAAATAA",
+    "min_aa_len": 1
+   },
+   "expect": {
+    "orf_count": {
+     "equals": 1
+    },
+    "longest_protein": {
+     "equals": "MMK"
+    },
+    "gc_pct": {
+     "value": 16.666666666666668,
+     "abs_tol": 1e-09
+    },
+    "longest_orf_gc3_pct": {
+     "value": 50.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "an ambiguous codon (NNN) translates as X and does not end the ORF: ATG NNN GCC TAA gives MXA, with 3 ambiguous bases",
+   "inputs": {
+    "sequence": "ATGNNNGCCTAA",
+    "min_aa_len": 1
+   },
+   "expect": {
+    "orf_count": {
+     "equals": 1
+    },
+    "longest_protein": {
+     "equals": "MXA"
+    },
+    "ambiguous_bases": {
+     "equals": 3
+    }
    }
   }
  ],
  "present": {
   "title": "6-frame ORF & codon usage",
   "key": [
-   { "key": "orf_count", "label": "ORFs found", "digits": 4 },
-   { "key": "longest_orf_aa", "label": "Longest ORF (aa)", "digits": 5 },
-   { "key": "gc_pct", "label": "GC content", "unit": "%", "digits": 4 },
-   { "key": "longest_orf_gc3_pct", "label": "Longest ORF GC3", "unit": "%", "digits": 4 }
+   {
+    "key": "orf_count",
+    "label": "ORFs found",
+    "digits": 4
+   },
+   {
+    "key": "longest_orf_aa",
+    "label": "Longest ORF (aa)",
+    "digits": 5
+   },
+   {
+    "key": "gc_pct",
+    "label": "GC content",
+    "unit": "%",
+    "digits": 4
+   },
+   {
+    "key": "longest_orf_gc3_pct",
+    "label": "Longest ORF GC3",
+    "unit": "%",
+    "digits": 4
+   }
   ],
-  "inputs": ["sequence", "min_aa_len"]
+  "inputs": [
+   "sequence",
+   "min_aa_len"
+  ]
  }
 }

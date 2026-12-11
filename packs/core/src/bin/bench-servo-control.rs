@@ -15,10 +15,23 @@ fn main() {
     let tau_load = req.f64("load_torque_Nm").unwrap_or(0.0);
     let target = req.f64("target_rad").unwrap_or(1.0);
     let duration = req.f64("duration_s").unwrap_or(2.0);
-    let dt = req.f64("dt_s").unwrap_or(0.0005).clamp(1e-5, 0.01);
+    let dt = req.f64("dt_s").unwrap_or(0.0005);
 
     if j <= 0.0 || duration <= 0.0 || tau_max <= 0.0 {
         fail("inertia, duration, and max_torque must be positive", None);
+    }
+    if b < 0.0 {
+        fail("viscous damping must not be negative", None);
+    }
+    if !(1e-5..=0.01).contains(&dt) {
+        // 0.1.2 clamped dt into this range without saying so.
+        fail(&format!("dt_s must be between 1e-5 and 0.01 s, not {dt}"), Some("pick a step well below the closed loop's time constant"));
+    }
+    if duration / dt > 2.0e7 {
+        fail(
+            &format!("duration_s / dt_s = {:.3e} steps is more than 2e7", duration / dt),
+            Some("shorten duration_s or lengthen dt_s"),
+        );
     }
 
     let steps = (duration / dt).ceil() as usize;
@@ -90,6 +103,9 @@ fn main() {
         omega += dt / 6.0 * (k1w + 2.0 * k2w + 2.0 * k3w + k4w);
         integ += dt / 6.0 * (k1i + 2.0 * k2i + 2.0 * k3i + k4i);
         energy_j += (tau * omega).abs() * dt;
+        if !theta.is_finite() || !omega.is_finite() {
+            fail(&format!("the response blew up at t = {t:.4} s"), Some("check the gains' signs, or shorten dt_s"));
+        }
     }
 
     let _ = std::fs::write(out("response.csv"), csv);
@@ -113,20 +129,41 @@ fn main() {
         (Some(a), Some(b_t)) => Some(b_t - a),
         _ => None,
     };
-    let wn = (kp / j).max(0.0).sqrt();
-    let zeta = if wn > 0.0 { (b + kd) / (2.0 * j * wn) } else { 0.0 };
-
+    // The closed loop J th'' + (b + kd) th' + kp th = kp target is second order only without
+    // integral action; with ki != 0 it is third order and these two numbers would not describe it.
+    // They also ignore torque saturation.
+    let (wn, zeta) = if ki == 0.0 && kp > 0.0 {
+        let wn = (kp / j).sqrt();
+        (Value::from(wn), Value::from((b + kd) / (2.0 * j * wn)))
+    } else {
+        (Value::Null, Value::Null)
+    };
+    let mut warnings: Vec<String> = Vec::new();
+    // Settled means inside the 2 % band at the last step: then the settling time is the last time
+    // it was outside. If it is outside at the end, it never settled in this run.
+    let settled = t_abs > 1e-12 && (theta - target).abs() <= 0.02 * t_abs;
+    let settling = if t_abs <= 1e-12 || settled { Value::from(last_outside_2pct) } else { Value::Null };
+    if t_abs > 1e-12 && !settled {
+        warnings.push(format!(
+            "still outside the 2 % band at the end ({duration} s): settling_time_2pct_s is null and steady_state_error_rad is only the error at the end"
+        ));
+    }
+    if sat_steps > 0 {
+        warnings.push("the torque saturated: closed_loop_wn_rad_s and closed_loop_zeta describe the unsaturated loop only".into());
+    }
     done(json!({
         "target_rad": target,
         "final_position_rad": theta,
         "steady_state_error_rad": target - theta,
         "overshoot_pct": overshoot_pct,
         "rise_time_s": rise_time.map(finite_json).unwrap_or(Value::Null),
-        "settling_time_2pct_s": last_outside_2pct,
+        "settling_time_2pct_s": settling,
+        "settled": if t_abs > 1e-12 { Value::from(settled) } else { Value::Null },
         "peak_torque_Nm": peak_torque,
         "saturation_pct": sat_steps as f64 / (steps + 1) as f64 * 100.0,
         "mechanical_energy_J": energy_j,
         "closed_loop_wn_rad_s": wn,
         "closed_loop_zeta": zeta,
+        "warnings": warnings,
     }));
 }

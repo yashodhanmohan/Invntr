@@ -40,10 +40,10 @@ fn stream(f: &[f64], f_next: &mut [f64], nx: usize, ny: usize) {
 
 fn run_poiseuille(req: &Request) -> Value {
     let nx = 4usize;
-    let ny = req.inputs.get("ny").and_then(Value::as_u64).unwrap_or(20) as usize;
+    let ny = req.inputs.get("ny").and_then(Value::as_u64).unwrap_or(100) as usize;
     let tau = req.f64("tau").unwrap_or(0.8);
-    let steps = req.inputs.get("steps").and_then(Value::as_u64).unwrap_or(4000) as usize;
-    let u_target = req.f64("u_lattice").unwrap_or(0.05);
+    let steps = req.inputs.get("steps").and_then(Value::as_u64).unwrap_or(20000) as usize;
+    let u_target = req.f64("u_lattice").unwrap_or(0.08);
 
     let nu = (tau - 0.5) / 3.0;
     let h = (ny - 2) as f64;
@@ -126,20 +126,42 @@ fn run_poiseuille(req: &Request) -> Value {
         .sqrt()
         / u_ex_max;
 
+    // The flow starts from rest, so after t steps the centre still lacks the share
+    // sum over odd n of 32/(pi^3 n^3) (-1)^((n-1)/2) exp(-nu n^2 pi^2 t / H^2) of its final speed
+    // (the start-up series of plane Poiseuille flow). 0.1.2 reported an unfinished start-up, 13 %
+    // short at the default inputs, as if it were the steady error.
+    let mut startup_left = 0.0f64;
+    for k in 0..200 {
+        let nn = (2 * k + 1) as f64;
+        let sign = if k % 2 == 0 { 1.0 } else { -1.0 };
+        startup_left += sign * 32.0 / (PI.powi(3) * nn.powi(3)) * (-nu * nn * nn * PI * PI * steps as f64 / (h * h)).exp();
+    }
+    let converged = startup_left < 1e-4;
+    let mut warnings: Vec<String> = Vec::new();
+    if !converged {
+        let need = (h * h / (nu * PI * PI) * (32.0 / PI.powi(3) / 1e-4).ln()).ceil();
+        warnings.push(format!(
+            "not yet steady: after {steps} steps the centre still lacks about {:.3} % of its final speed (start-up series), so rel_error is mostly start-up, not error; about {need} steps reach 0.01 %",
+            100.0 * startup_left
+        ));
+    }
     json!({
         "u_max": u_max,
         "u_max_exact": u_ex_max,
         "rel_error": (u_max - u_ex_max).abs() / u_ex_max,
         "profile_rms_error": rms,
+        "startup_left": startup_left,
+        "converged": converged,
+        "warnings": warnings,
     })
 }
 
 fn run_cylinder(req: &Request) -> Value {
-    let nx = req.inputs.get("nx").and_then(Value::as_u64).unwrap_or(240) as usize;
-    let ny = req.inputs.get("ny").and_then(Value::as_u64).unwrap_or(80) as usize;
-    let d = req.inputs.get("diameter_cells").and_then(Value::as_u64).unwrap_or(16) as usize;
+    let nx = req.inputs.get("nx").and_then(Value::as_u64).unwrap_or(400) as usize;
+    let ny = req.inputs.get("ny").and_then(Value::as_u64).unwrap_or(100) as usize;
+    let d = req.inputs.get("diameter_cells").and_then(Value::as_u64).unwrap_or(20) as usize;
     let re = req.f64("Re").unwrap_or(100.0);
-    let u_lat = req.f64("u_lattice").unwrap_or(0.06);
+    let u_lat = req.f64("u_lattice").unwrap_or(0.08);
     let steps = req.inputs.get("steps").and_then(Value::as_u64).unwrap_or(20000) as usize;
 
     let nu = u_lat * d as f64 / re;

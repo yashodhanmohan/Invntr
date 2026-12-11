@@ -46,6 +46,60 @@ pub fn dihedral_deg(p0: [f64; 3], p1: [f64; 3], p2: [f64; 3], p3: [f64; 3]) -> f
     y.atan2(x).to_degrees()
 }
 
+/// Dihedral angle in degrees defined by four points, or the reason it has no defined value.
+///
+/// The angle is computed exactly as [`dihedral_deg`] computes it, so wherever both give a number
+/// they give the same bits, except for one deliberate convention at the branch cut of `atan2`:
+/// the result lies in $(-180, 180]$. A planar trans arrangement can make the sine term an exact
+/// zero of either sign, and `atan2(±0, x < 0)` is ±180; both are reported as +180. A planar cis
+/// arrangement gives ±0, reported as +0.
+///
+/// It refuses, with a reason, the geometry where the angle is undefined or decided by rounding:
+/// - any of the three bonds has zero length, or is shorter than $10^{-6}$ of the longest bond
+///   (coincident atoms);
+/// - the first or the last bond is parallel or antiparallel to the middle bond to within
+///   `min_sin`: the sine of the bond angle at atom 2 or atom 3 is below `min_sin` (collinear
+///   atoms, where the cross product is near zero and `atan2` would read rounding noise).
+///
+/// Atoms are numbered 1 to 4 in the reasons. The thresholds are conventions of this function,
+/// not taken from a reference.
+pub fn dihedral_checked(p0: [f64; 3], p1: [f64; 3], p2: [f64; 3], p3: [f64; 3], min_sin: f64) -> Result<f64, String> {
+    let b0 = sub3(p0, p1);
+    let b1 = sub3(p2, p1);
+    let b2 = sub3(p3, p2);
+    let (l0, l1, l2) = (norm3(b0), norm3(b1), norm3(b2));
+    let longest = l0.max(l1).max(l2);
+    for (len, a, b) in [(l0, 1, 2), (l1, 2, 3), (l2, 3, 4)] {
+        if !(len > 1e-6 * longest) {
+            return Err(format!("atoms {a} and {b} coincide (bond length {len} Å)"));
+        }
+    }
+    let b1u = [b1[0] / l1, b1[1] / l1, b1[2] / l1];
+    let v = sub3(b0, [dot3(b0, b1u) * b1u[0], dot3(b0, b1u) * b1u[1], dot3(b0, b1u) * b1u[2]]);
+    let w = sub3(b2, [dot3(b2, b1u) * b1u[0], dot3(b2, b1u) * b1u[1], dot3(b2, b1u) * b1u[2]]);
+    // |v| / |b0| is the sine of the bond angle at atom 2, |w| / |b2| the sine at atom 3.
+    for (s, atom) in [(norm3(v) / l0, 2), (norm3(w) / l2, 3)] {
+        if !(s >= min_sin) {
+            return Err(format!(
+                "atoms {} to {} are collinear: the bond angle at atom {atom} is within {:.3} degrees of 0 or 180 (sine {s:e}), so the dihedral is undefined",
+                atom - 1,
+                atom + 1,
+                s.min(1.0).asin().to_degrees()
+            ));
+        }
+    }
+    let x = dot3(v, w);
+    let y = dot3(cross3(b1u, v), w);
+    let d = y.atan2(x).to_degrees();
+    Ok(if d == -180.0 {
+        180.0
+    } else if d == 0.0 {
+        0.0
+    } else {
+        d
+    })
+}
+
 /// Jacobi eigensolver for a symmetric 4x4 matrix (used for Horn's quaternion Kabsch alignment).
 /// Returns `(eigenvalues, eigenvectors_as_columns)` sorted descending by eigenvalue.
 pub fn jacobi_4x4(mut a: [[f64; 4]; 4]) -> ([f64; 4], [[f64; 4]; 4]) {
@@ -427,5 +481,52 @@ mod tests {
         let s = horn_superpose(&m, &p).unwrap();
         assert!(s.rmsd < 1e-9);
         assert!(s.lambda[0] - s.lambda[1] <= 1e-9 * s.spread);
+    }
+
+    const SIN_1_DEG: f64 = 0.01745240643728351;
+
+    #[test]
+    fn dihedral_checked_matches_dihedral_deg_off_the_cut() {
+        // A right-handed quarter turn: 0,0,0 / 1,0,0 / 1,1,0 / 1,1,1 is +90 by the IUPAC sign rule.
+        let p = [[0., 0., 0.], [1., 0., 0.], [1., 1., 0.], [1., 1., 1.]];
+        let a = super::dihedral_checked(p[0], p[1], p[2], p[3], SIN_1_DEG).unwrap();
+        let b = super::dihedral_deg(p[0], p[1], p[2], p[3]);
+        assert_eq!(a.to_bits(), b.to_bits());
+        assert!((a.abs() - 90.0).abs() < 1e-12, "{a}");
+    }
+
+    #[test]
+    fn dihedral_checked_puts_the_cut_at_plus_180_and_zero_at_plus_0() {
+        // dihedral_deg reads -180 here (an exact -0 sine term); the checked form reads +180.
+        let (p0, p1, p2, p3) = ([-1., -1., 0.], [0., 0., 0.], [0., -1., 0.], [1., 0., 0.]);
+        assert_eq!(super::dihedral_deg(p0, p1, p2, p3), -180.0);
+        assert_eq!(super::dihedral_checked(p0, p1, p2, p3, SIN_1_DEG).unwrap(), 180.0);
+        // Planar cis: dihedral_deg reads -0 here (every term of the sine sum is -0); the checked
+        // form reads +0.
+        let (q0, q1, q2, q3) = ([0., 0., 0.], [-1., 1., 1.], [-2., 2., 1.], [-2., 2., 0.]);
+        let old = super::dihedral_deg(q0, q1, q2, q3);
+        assert!(old == 0.0 && old.is_sign_negative(), "{old}");
+        let d = super::dihedral_checked(q0, q1, q2, q3, SIN_1_DEG).unwrap();
+        assert_eq!(d.to_bits(), 0f64.to_bits(), "{d}");
+    }
+
+    #[test]
+    fn dihedral_checked_refuses_degenerate_geometry() {
+        let ok = [0., 0., 0.];
+        // Coincident atoms 2 and 3.
+        let e = super::dihedral_checked([1., 1., 0.], ok, ok, [0., 1., 1.], SIN_1_DEG).unwrap_err();
+        assert!(e.contains("atoms 2 and 3 coincide"), "{e}");
+        // First bond collinear with the middle bond.
+        let e = super::dihedral_checked([-1., 0., 0.], ok, [1., 0., 0.], [1., 1., 0.], SIN_1_DEG).unwrap_err();
+        assert!(e.contains("atoms 1 to 3 are collinear"), "{e}");
+        // Last bond collinear with the middle bond (folded back on itself).
+        let e = super::dihedral_checked([0., 1., 0.], ok, [1., 0., 0.], [0.5, 0., 0.], SIN_1_DEG).unwrap_err();
+        assert!(e.contains("atoms 2 to 4 are collinear"), "{e}");
+        // Nearly collinear: 0.5 degrees off a straight line is refused at a 1-degree threshold.
+        let t = 0.5f64.to_radians();
+        let e = super::dihedral_checked([-t.cos(), t.sin(), 0.], ok, [1., 0., 0.], [1., 0., 1.], SIN_1_DEG).unwrap_err();
+        assert!(e.contains("collinear"), "{e}");
+        // NaN coordinates are refused, never passed through.
+        assert!(super::dihedral_checked([f64::NAN, 0., 0.], ok, [1., 0., 0.], [1., 1., 0.], SIN_1_DEG).is_err());
     }
 }

@@ -417,7 +417,11 @@ impl Elastica {
 
         let mut weights = vec![1.0 / ((n + 1) as f64); n + 1];
         let p_sq = u[n + 1] * u[n + 1];
-        weights.push(1.0 / p_sq);
+        // The angles and theta_in move by O(sqrt(dl/L)) along the path, but p moves by O(1) (from
+        // -pi^2 to about -(2 pi)^2). Weighting p by (dl/L)/p0^2 makes every part O(sqrt(dl/L)), so
+        // the number of steps no longer grows as dl shrinks (0.1.2 ran out of steps before the
+        // fold below dl/L of about 1e-4 and reported the last point as the limit).
+        weights.push(sq * sq / p_sq);
         weights.push(1.0 / p_sq);
         weights.push(1.0);
 
@@ -442,12 +446,20 @@ impl Elastica {
             }
         }
 
-        let mut step = 0.01 * sq;
-        let step_max = 0.03 * sq;
+        // With every part of the path O(sqrt(dl/L)), these steps give about 400 path points from
+        // the stable state to past the fold, whatever dl is.
+        let mut step = 0.005 * sq;
+        let step_max = 0.015 * sq;
+        let mut s_cur = 0.0f64;
         let mut path: Vec<PathPt> = Vec::new();
         let mut turned = 0usize;
 
-        for _ in 0..5000 {
+        let mut fresh = true;
+        for _ in 0..20000 {
+            if !fresh {
+                // A rejected step: same point, smaller step; record nothing twice.
+                fresh = true;
+            } else {
             let (m_in, out_val, energy) = self.readings(&u[..n + 3]);
             path.push(PathPt {
                 theta_in: u[n + 3],
@@ -455,6 +467,8 @@ impl Elastica {
                 out_val,
                 energy,
                 p: u[n + 1],
+                s: s_cur,
+                dth: t[n + 3],
                 u: u.clone(),
             });
             if path.len() > 3 && path[path.len() - 1].theta_in < path[path.len() - 2].theta_in {
@@ -466,11 +480,13 @@ impl Elastica {
             if u[n + 1] > 0.0 {
                 break;
             }
+            }
             let pred: Vec<f64> = u.iter().zip(&t).map(|(&ui, &ti)| ui + step * ti).collect();
             let mut v_cur = pred.clone();
             let wt: Vec<f64> = weights.iter().zip(&t).map(|(&wi, &ti)| wi * ti).collect();
             let mut ok_step = false;
             let mut its = 0usize;
+            let mut prev_dv = f64::INFINITY;
             for it in 1..25 {
                 its = it;
                 let mut r = self.residual(&v_cur[..n + 3], v_cur[n + 3], lam, false);
@@ -491,8 +507,17 @@ impl Elastica {
                     ok_step = true;
                     break;
                 }
+                // Newton has reached rounding when the update is tiny and no longer shrinks. Below
+                // dl/L of about 1e-4 that floor sits just above 1e-12 (0.1.2 then rejected every
+                // step and the path stopped short of the fold).
+                if it >= 3 && max_dv < 1e-9 * max_v && max_dv > 0.25 * prev_dv {
+                    ok_step = true;
+                    break;
+                }
+                prev_dv = max_dv;
             }
             if !ok_step {
+                fresh = false;
                 step /= 2.0;
                 if step < 1e-6 * sq {
                     break;
@@ -511,6 +536,7 @@ impl Elastica {
             }
             u = v_cur;
             t = t_new;
+            s_cur += step;
             step = (step * if its <= 4 { 1.4 } else { 0.8 }).min(step_max);
         }
 
@@ -524,19 +550,42 @@ struct PathPt {
     out_val: f64,
     energy: f64,
     p: f64,
+    /// Pseudo-arclength from the stable state, and d(theta_in)/ds there (the tangent's last part).
+    s: f64,
+    dth: f64,
     u: Vec<f64>,
 }
 
-fn peak(x: &[f64], i: usize) -> f64 {
-    if i > 0 && i + 1 < x.len() {
-        let (a, b, c) = (x[i - 1], x[i], x[i + 1]);
-        let den = a - 2.0 * b + c;
-        if den != 0.0 {
-            return b - (a - c) * (a - c) / (8.0 * den);
-        }
-        return b;
+/// The quadratic through (x[i-1], y[i-1]), (x[i], y[i]), (x[i+1], y[i+1]) evaluated at x0, on the
+/// path's own (unequal) spacing.
+fn quad_at(x: &[f64], y: &[f64], i: usize, x0: f64) -> f64 {
+    let i = i.clamp(1, x.len() - 2);
+    let (a, b, c) = (x[i - 1], x[i], x[i + 1]);
+    let la = (x0 - b) * (x0 - c) / ((a - b) * (a - c));
+    let lb = (x0 - a) * (x0 - c) / ((b - a) * (b - c));
+    let lc = (x0 - a) * (x0 - b) / ((c - a) * (c - b));
+    y[i - 1] * la + y[i] * lb + y[i + 1] * lc
+}
+
+/// The extreme value of the quadratic through three unequally spaced points around i.
+fn vertex(x: &[f64], y: &[f64], i: usize) -> f64 {
+    if i == 0 || i + 1 >= x.len() {
+        return y[i];
     }
-    x[i]
+    let (x0, x1, x2) = (x[i - 1], x[i], x[i + 1]);
+    let (y0, y1, y2) = (y[i - 1], y[i], y[i + 1]);
+    let d01 = (y1 - y0) / (x1 - x0);
+    let d12 = (y2 - y1) / (x2 - x1);
+    let a = (d12 - d01) / (x2 - x0);
+    if a == 0.0 {
+        return y1;
+    }
+    let b = d01 - a * (x0 + x1);
+    let xv = -b / (2.0 * a);
+    if xv < x0 || xv > x2 {
+        return y1;
+    }
+    quad_at(x, y, i, xv)
 }
 
 fn add_oriented_box(
@@ -587,12 +636,15 @@ fn main() {
     let b = req.f64("width_m").unwrap_or(0.025);
     let h = req.f64("thickness_m").unwrap_or(0.25e-3);
     let l = req.f64("length_m").unwrap_or(0.2);
-    let dls: Vec<f64> = req
-        .inputs
-        .get("precompressions_m")
-        .and_then(Value::as_array)
-        .map(|a| a.iter().filter_map(Value::as_f64).collect())
-        .unwrap_or_else(|| vec![0.003, 0.005, 0.0075]);
+    let dls: Vec<f64> = match req.inputs.get("precompressions_m") {
+        None => vec![0.003, 0.005, 0.0075],
+        Some(v) => {
+            let a = v.as_array().unwrap_or_else(|| fail("precompressions_m must be a list of numbers (m)", None));
+            a.iter()
+                .map(|x| x.as_f64().unwrap_or_else(|| fail(&format!("precompressions_m has {x}, which is not a number"), None)))
+                .collect()
+        }
+    };
     let n = req
         .inputs
         .get("nodes")
@@ -600,6 +652,30 @@ fn main() {
         .unwrap_or(800) as usize;
     let ei = e_pa * b * h.powi(3) / 12.0;
     let pinned = ends == "pinned_pinned";
+    // 0.1.2 checked none of these and could panic or loop on them.
+    if !(l > 0.0 && b > 0.0 && h > 0.0 && e_pa > 0.0) {
+        fail("length, width, thickness and E must be positive", None);
+    }
+    if !(50..=20000).contains(&n) {
+        fail("nodes must be 50 to 20000", None);
+    }
+    if dls.is_empty() || dls.iter().any(|&d| d <= 0.0 || d >= l) {
+        fail("each precompression must be between 0 and the length", None);
+    }
+    if let Some(&d) = dls.iter().find(|&&d| d / l < 1e-6) {
+        fail(
+            &format!("precompression {d} m is {:.2e} of the length, below 1e-6, where the continuation cannot follow the path to the fold", d / l),
+            Some("use buckled_beam: at so small a precompression the small-deflection model agrees with the elastica to about dl/L"),
+        );
+    }
+    let mut keys_seen: Vec<String> = Vec::new();
+    for &d in &dls {
+        let k = format!("dl_{}mm", fmt_g(d * 1000.0)).replace('.', "p");
+        if keys_seen.contains(&k) {
+            fail(&format!("two precompressions give the same result name {k}"), Some("give each precompression once"));
+        }
+        keys_seen.push(k);
+    }
 
     let el = Elastica::new(n, ei, l, pinned);
 
@@ -614,42 +690,36 @@ fn main() {
         let outs: Vec<f64> = path.iter().map(|p| p.out_val).collect();
         let us: Vec<f64> = path.iter().map(|p| p.energy).collect();
 
-        let mut i_al = 0usize;
-        for i in 1..ths.len() {
-            if ths[i] > ths[i_al] {
-                i_al = i;
-            }
-        }
-        let f = if i_al > 0 && i_al + 1 < ths.len() {
-            let (a_, b_, c_) = (ths[i_al - 1], ths[i_al], ths[i_al + 1]);
-            let den = a_ - 2.0 * b_ + c_;
-            if den != 0.0 { 0.5 * (a_ - c_) / den } else { 0.0 }
-        } else {
-            0.0
+        let ss: Vec<f64> = path.iter().map(|p| p.s).collect();
+        // The fold (angle limit) is where theta_in stops growing along the path: d(theta_in)/ds
+        // changes sign. Its arclength s* comes from the two tangents around it; every reading at
+        // the fold is the quadratic through the three nearest path points at s*. A path that ends
+        // before the fold is refused (0.1.2 reported its last point as the limit).
+        let Some(i_al) = (0..path.len().saturating_sub(1)).find(|&i| path[i].dth > 0.0 && path[i + 1].dth <= 0.0) else {
+            fail(
+                &format!("the continuation for dl = {dl} m stopped before the angle limit (the fold) after {} path points", path.len()),
+                Some("try more nodes, or a precompression that is not extreme"),
+            )
         };
-        let at_fold = |q: &[f64]| -> f64 {
-            if i_al > 0 && i_al + 1 < q.len() {
-                let (a_, b_, c_) = (q[i_al - 1], q[i_al], q[i_al + 1]);
-                b_ + f * (c_ - a_) / 2.0 + f * f * (a_ - 2.0 * b_ + c_) / 2.0
-            } else {
-                q[i_al]
-            }
-        };
+        let (d0, d1) = (path[i_al].dth, path[i_al + 1].dth);
+        let s_fold = ss[i_al] + (ss[i_al + 1] - ss[i_al]) * d0 / (d0 - d1);
+        let i_near = if s_fold - ss[i_al] < ss[i_al + 1] - s_fold { i_al } else { i_al + 1 };
+        let at_fold = |q: &[f64]| -> f64 { quad_at(&ss, q, i_near, s_fold) };
+        // Largest |q| from the stable state to the fold: an interior peak by its vertex, else the
+        // value at the fold.
         let extreme = |q: &[f64]| -> f64 {
+            let aq: Vec<f64> = q.iter().map(|v| v.abs()).collect();
             let mut i_max = 0usize;
-            let mut v_max = q[0].abs();
-            for (i, &val) in q.iter().enumerate().take(i_al + 1) {
-                let av = val.abs();
-                if av > v_max {
-                    v_max = av;
+            for i in 0..=i_al {
+                if aq[i] > aq[i_max] {
                     i_max = i;
                 }
             }
+            let fold_v = at_fold(q).abs();
             if i_max + 1 >= i_al {
-                at_fold(q).abs().max(v_max)
+                fold_v.max(aq[i_max])
             } else {
-                let aq: Vec<f64> = q.iter().map(|v| v.abs()).collect();
-                peak(&aq, i_max).abs()
+                vertex(&ss, &aq, i_max).max(fold_v)
             }
         };
 
@@ -674,7 +744,7 @@ fn main() {
         }
 
         let mut i_ml = 0usize;
-        for i in 1..=i_al {
+        for i in 1..=i_al.min(ms.len() - 1) {
             if ms[i].abs() > ms[i_ml].abs() {
                 i_ml = i;
             }

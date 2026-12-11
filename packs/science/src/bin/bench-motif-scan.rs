@@ -1,4 +1,6 @@
 #![forbid(unsafe_code)]
+//! Position weight matrix scan of a DNA/RNA sequence on one or both strands. See
+//! instruments/motif_scan/NOTES.md.
 
 use bench_protocol::{Request, done, fail};
 use bench_science::bio::{clean_seq, revcomp};
@@ -25,8 +27,20 @@ fn main() {
         .and_then(Value::as_object)
         .unwrap_or_else(|| fail("missing required object 'pfm' with keys A, C, G, T", None));
     let pseudo = req.f64("pseudocount").unwrap_or(0.5);
+    if !(pseudo.is_finite() && pseudo >= 0.0) {
+        fail(&format!("pseudocount must be a finite number of at least 0, got {pseudo}"), None);
+    }
     let min_rel = req.f64("min_rel_score").unwrap_or(0.8);
+    if !(0.0..=1.0).contains(&min_rel) {
+        fail(&format!("min_rel_score must be between 0 and 1, got {min_rel}"), Some("it is the window's score as a fraction of the way from the lowest possible score to the highest"));
+    }
     let both = req.bool("scan_both_strands").unwrap_or(true);
+    if let Some(c) = seq.chars().find(|&c| !"ACGTU".contains(c) && !"NRYSWKMBDHV".contains(c)) {
+        fail(
+            &format!("the sequence has the letter '{c}', which is not a nucleotide"),
+            Some("give DNA or RNA: A, C, G, T or U, and the IUPAC ambiguity letters (windows that contain one are skipped)"),
+        );
+    }
 
     let keys = ["A", "C", "G", "T"];
     let mut rows: [Vec<f64>; 4] = Default::default();
@@ -35,7 +49,17 @@ fn main() {
             .get(*k)
             .and_then(Value::as_array)
             .unwrap_or_else(|| fail(&format!("pfm missing array for base '{k}'"), None));
-        rows[k_i] = arr.iter().map(|v| v.as_f64().unwrap_or(0.0)).collect();
+        rows[k_i] = arr
+            .iter()
+            .enumerate()
+            .map(|(i, v)| match v.as_f64() {
+                Some(x) if x.is_finite() && x >= 0.0 => x,
+                _ => fail(&format!("pfm {k}[{i}] is {v}: every entry must be a count (a finite number of at least 0)"), None),
+            })
+            .collect();
+    }
+    if let Some(extra) = pfm_obj.keys().find(|k| !keys.contains(&k.as_str())) {
+        fail(&format!("pfm has a key '{extra}'; it takes exactly A, C, G and T"), Some("an RNA matrix's U row goes under T"));
     }
     let w = rows[0].len();
     if w == 0 || rows.iter().any(|r| r.len() != w) {
@@ -55,11 +79,15 @@ fn main() {
         let mut cmax = f64::NEG_INFINITY;
         for b in 0..4 {
             let p = (rows[b][pos] + pseudo) / denom;
+            if !(p > 0.0 && p.is_finite()) {
+                fail(
+                    &format!("pfm column {} gives base {} a probability that is not above zero (count {}, pseudocount {pseudo})", pos + 1, keys[b], rows[b][pos]),
+                    Some("the log-odds score of a zero probability is minus infinity: use a pseudocount above 0, or a matrix with no zero count"),
+                );
+            }
             let lo = (p / 0.25).log2();
             pwm[pos][b] = lo;
-            if p > 0.0 {
-                h -= p * p.log2();
-            }
+            h -= p * p.log2();
             cmin = cmin.min(lo);
             cmax = cmax.max(lo);
         }
@@ -67,9 +95,13 @@ fn main() {
         min_s += cmin;
         max_s += cmax;
     }
-    let span = (max_s - min_s).max(1e-12);
+    let span = max_s - min_s;
+    if !(span > 0.0) {
+        fail("every column of the motif has the same probability for all four bases, so every window scores the same", Some("a motif with no information cannot rank sites"));
+    }
 
-    let scan = |s: &str, strand: &str| -> Vec<Value> {
+    let mut skipped = 0usize;
+    let mut scan = |s: &str, strand: &str| -> Vec<Value> {
         let chars: Vec<char> = s.chars().collect();
         let mut out = Vec::new();
         if chars.len() < w {
@@ -87,6 +119,7 @@ fn main() {
                 }
             }
             if !ok {
+                skipped += 1;
                 continue;
             }
             let rel = (sc - min_s) / span;
@@ -124,6 +157,7 @@ fn main() {
         "motif_width": w,
         "information_content_bits": ic_total,
         "hit_count": hits.len(),
+        "skipped_windows": skipped,
         "top_rel_score": top_rel,
         "top_position": top_pos,
         "hits": hits,

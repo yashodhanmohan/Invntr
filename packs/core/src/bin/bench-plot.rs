@@ -5,6 +5,8 @@ use bench_protocol::{Request, done, fail, out};
 use serde_json::{Map, Value, json};
 
 fn parse_csv(text: &str, skip_rows: usize) -> (Vec<String>, Vec<Vec<String>>) {
+    // A byte-order mark (spreadsheet exports write one) is not part of the first column's name.
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut lines = text.lines().skip(skip_rows).filter(|l| !l.trim().is_empty());
     let header: Vec<String> = lines
         .next()
@@ -149,7 +151,7 @@ fn main() {
     if let Some(op) = req.str("overlay_csv") {
         let otxt = std::fs::read_to_string(op).unwrap_or_else(|e| fail(&format!("cannot read overlay_csv: {e}"), None));
         let (oh, orows) = parse_csv(&otxt, skip_rows);
-        for c in std::iter::once(&x_col).chain(ys.iter()) {
+        for c in std::iter::once(&x_col).chain(ys.iter()).chain(group.map(String::from).as_ref()) {
             if col_idx(&oh, c).is_none() {
                 fail(&format!("the overlay has no column {c}; it has: {}", oh.join(", ")), None);
             }
@@ -186,18 +188,43 @@ fn main() {
     let mut values = Map::new();
     values.insert("points".into(), json!(rows.len()));
     values.insert("series".into(), json!(plot_lines.len()));
+    let mut warnings: Vec<String> = Vec::new();
+    let xi = col_idx(&header, &x_col).unwrap();
+    let x_bad = rows
+        .iter()
+        .filter(|r| !r.get(xi).and_then(|s| s.parse::<f64>().ok()).is_some_and(f64::is_finite))
+        .count();
+    if x_bad > 0 {
+        warnings.push(format!(
+            "{x_bad} of {} data rows have no finite number in column {x_col}; they are counted in points but not drawn",
+            rows.len()
+        ));
+    }
     for c in &ys {
         let ci = col_idx(&header, c).unwrap();
         let mut lo = f64::INFINITY;
         let mut hi = f64::NEG_INFINITY;
+        let mut non_pos = 0usize;
         for r in &rows {
+            // Only finite numbers count: text such as "inf" or "NaN" parses but is not a reading.
             if let Some(Ok(v)) = r.get(ci).map(|s| s.parse::<f64>()) {
-                lo = lo.min(v);
-                hi = hi.max(v);
+                if v.is_finite() {
+                    lo = lo.min(v);
+                    hi = hi.max(v);
+                    if v <= 0.0 {
+                        non_pos += 1;
+                    }
+                }
             }
+        }
+        if logy && non_pos > 0 {
+            warnings.push(format!(
+                "column {c}: {non_pos} of its values are zero or negative and cannot be drawn on the log axis; {c}_min and {c}_max still include them"
+            ));
         }
         values.insert(format!("{c}_min"), json!(lo));
         values.insert(format!("{c}_max"), json!(hi));
     }
+    values.insert("warnings".into(), json!(warnings));
     done(Value::Object(values));
 }

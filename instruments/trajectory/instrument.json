@@ -1,7 +1,7 @@
 {
  "name": "trajectory",
- "version": "0.1.2",
- "summary": "Generic 3D point-mass flight and aiming solver (RK4) with quadratic aerodynamic drag, 3D wind, and optional Magnus lift: forward trajectory (range, apex, flight time, impact energy) or inverse aiming (exact azimuth & elevation to hit a 3D target). Writes trajectory.csv, plot.png, and 3D scene.glb.",
+ "version": "0.2.0",
+ "summary": "3D point-mass flight (RK4, fixed step) with quadratic aerodynamic drag relative to a steady 3D wind, and optional Magnus lift $\\tfrac{1}{2}\\rho C_L A |v_r|^2$ at right angles to the velocity, along spin $\\times$ velocity. Forward mode: range, apex, flight time, impact speed and energy (null, with a warning, if it has not landed within max_time_s). Aim mode: the azimuth and elevation (searched from $-45^\\circ$ to $85^\\circ$) that hit a 3D target, low or high arc. Without area_m2 or diameter_m the area is $10^{-4}\\ \\mathrm{m^2}$. Writes trajectory.csv, plot.png, and 3D scene.glb.",
  "command": [
   "{dir}/bin/bench-trajectory"
  ],
@@ -13,41 +13,154 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "mode": { "type": "string", "enum": ["forward", "aim"], "default": "forward" },
-   "speed_mps": { "type": "number", "unit": "m/s", "default": 20.0 },
-   "elevation_deg": { "type": "number", "unit": "deg", "default": 45.0 },
-   "azimuth_deg": { "type": "number", "unit": "deg", "default": 0.0 },
-   "mass_kg": { "type": "number", "unit": "kg", "default": 0.01 },
-   "diameter_m": { "type": "number", "unit": "m" },
-   "area_m2": { "type": "number", "unit": "m^2" },
-   "cd": { "type": "number", "unit": "1", "default": 0.47 },
-   "air_density_kg_m3": { "type": "number", "unit": "kg/m^3", "default": 1.225 },
-   "g_mps2": { "type": "number", "unit": "m/s^2", "default": 9.80665 },
-   "start_m": { "type": "array", "default": [0, 0, 0] },
-   "target_m": { "type": "array" },
-   "wind_mps": { "type": "array", "default": [0, 0, 0] },
-   "spin_rad_s": { "type": "array", "default": [0, 0, 0] },
-   "cl_magnus": { "type": "number", "unit": "1", "default": 0.0 },
-   "ground_z_m": { "type": "number", "unit": "m", "default": 0.0 },
-   "high_arc": { "type": "boolean", "default": false },
-   "dt_s": { "type": "number", "unit": "s", "default": 0.001 },
-   "max_time_s": { "type": "number", "unit": "s", "default": 20.0 }
+   "mode": {
+    "type": "string",
+    "enum": [
+     "forward",
+     "aim"
+    ],
+    "default": "forward"
+   },
+   "speed_mps": {
+    "type": "number",
+    "unit": "m/s",
+    "default": 20.0
+   },
+   "elevation_deg": {
+    "type": "number",
+    "unit": "deg",
+    "default": 45.0
+   },
+   "azimuth_deg": {
+    "type": "number",
+    "unit": "deg",
+    "default": 0.0
+   },
+   "mass_kg": {
+    "type": "number",
+    "unit": "kg",
+    "default": 0.01,
+    "minimum": 0
+   },
+   "diameter_m": {
+    "type": "number",
+    "unit": "m"
+   },
+   "area_m2": {
+    "type": "number",
+    "unit": "m^2",
+    "description": "Frontal area. Default, when neither this nor diameter_m is given: 1e-4 m^2."
+   },
+   "cd": {
+    "type": "number",
+    "unit": "1",
+    "default": 0.47
+   },
+   "air_density_kg_m3": {
+    "type": "number",
+    "unit": "kg/m^3",
+    "default": 1.225,
+    "minimum": 0
+   },
+   "g_mps2": {
+    "type": "number",
+    "unit": "m/s^2",
+    "default": 9.80665,
+    "minimum": 0
+   },
+   "start_m": {
+    "type": "array",
+    "default": [
+     0,
+     0,
+     0
+    ],
+    "description": "Start point [x, y, z] in m; in forward mode not below ground_z_m."
+   },
+   "target_m": {
+    "type": "array"
+   },
+   "wind_mps": {
+    "type": "array",
+    "default": [
+     0,
+     0,
+     0
+    ]
+   },
+   "spin_rad_s": {
+    "type": "array",
+    "default": [
+     0,
+     0,
+     0
+    ],
+    "description": "Spin vector; only its direction matters for the lift (C_L carries the size)."
+   },
+   "cl_magnus": {
+    "type": "number",
+    "unit": "1",
+    "default": 0.0,
+    "description": "Magnus lift coefficient $C_L$ (dimensionless): lift $\\tfrac{1}{2}\\rho C_L A |v_r|^2$ along spin x relative velocity. Since 0.2.0; in 0.1.2 the force was $\\tfrac{1}{2}\\rho C_L A\\,(\\omega \\times v_r)$, so the same number meant something else."
+   },
+   "ground_z_m": {
+    "type": "number",
+    "unit": "m",
+    "default": 0.0
+   },
+   "high_arc": {
+    "type": "boolean",
+    "default": false
+   },
+   "dt_s": {
+    "type": "number",
+    "unit": "s",
+    "default": 0.001,
+    "description": "Integration step, 1e-5 to 0.05 s (refused outside; 0.1.2 clamped it silently)."
+   },
+   "max_time_s": {
+    "type": "number",
+    "unit": "s",
+    "default": 20.0
+   }
   }
  },
  "outputs": {
-  "elevation_deg": { "unit": "deg" },
-  "azimuth_deg": { "unit": "deg" },
-  "range_m": { "unit": "m" },
-  "apex_z_m": { "unit": "m" },
-  "flight_time_s": { "unit": "s" },
-  "impact_speed_mps": { "unit": "m/s" },
-  "launch_energy_J": { "unit": "J" },
-  "impact_energy_J": { "unit": "J" },
-  "terminal_velocity_mps": { "unit": "m/s" },
-  "miss_distance_m": { "unit": "m" },
+  "elevation_deg": {
+   "unit": "deg"
+  },
+  "azimuth_deg": {
+   "unit": "deg"
+  },
+  "range_m": {
+   "unit": "m"
+  },
+  "apex_z_m": {
+   "unit": "m"
+  },
+  "flight_time_s": {
+   "unit": "s"
+  },
+  "impact_speed_mps": {
+   "unit": "m/s"
+  },
+  "launch_energy_J": {
+   "unit": "J"
+  },
+  "impact_energy_J": {
+   "unit": "J"
+  },
+  "terminal_velocity_mps": {
+   "unit": "m/s"
+  },
+  "miss_distance_m": {
+   "unit": "m"
+  },
   "trajectory.csv": {},
   "plot.png": {},
-  "scene.glb": {}
+  "scene.glb": {},
+  "landed": {},
+  "warnings": {}
  },
  "replay_rel_tol": 1e-10,
  "selftest": [
@@ -62,9 +175,18 @@
     "dt_s": 0.001
    },
    "expect": {
-    "range_m": { "value": 40.7886485, "rel_tol": 1e-4 },
-    "apex_z_m": { "value": 10.1971621, "rel_tol": 1e-4 },
-    "flight_time_s": { "value": 2.8841930, "rel_tol": 1e-4 }
+    "range_m": {
+     "value": 40.7886485,
+     "rel_tol": 0.0001
+    },
+    "apex_z_m": {
+     "value": 10.1971621,
+     "rel_tol": 0.0001
+    },
+    "flight_time_s": {
+     "value": 2.884193,
+     "rel_tol": 0.0001
+    }
    }
   },
   {
@@ -75,24 +197,222 @@
     "mass_kg": 0.002,
     "diameter_m": 0.0127,
     "cd": 0.5,
-    "wind_mps": [0.0, 1.0, 0.0],
-    "target_m": [4.0, 1.0, 0.5]
+    "wind_mps": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "target_m": [
+     4.0,
+     1.0,
+     0.5
+    ]
    },
    "expect": {
-    "reachable": { "equals": true },
-    "miss_distance_m": { "max": 0.0005 }
+    "reachable": {
+     "equals": true
+    },
+    "miss_distance_m": {
+     "max": 0.0005
+    }
+   }
+  },
+  {
+   "name": "drop from rest from 100 m with quadratic drag: $v_t = \\sqrt{2mg/(\\rho C_d A)} = 58.3658$ m/s, fall time $(v_t/g)\\,\\mathrm{arccosh}(e^{gh/v_t^2}) = 4.735476$ s, impact speed $v_t\\sqrt{1 - e^{-2gh/v_t^2}} = 38.61491$ m/s",
+   "inputs": {
+    "mass_kg": 0.01,
+    "area_m2": 0.0001,
+    "cd": 0.47,
+    "air_density_kg_m3": 1.225,
+    "g_mps2": 9.80665,
+    "mode": "forward",
+    "speed_mps": 0.0,
+    "elevation_deg": -90.0,
+    "start_m": [
+     0,
+     0,
+     100
+    ]
+   },
+   "expect": {
+    "terminal_velocity_mps": {
+     "value": 58.36578920518485,
+     "rel_tol": 1e-12
+    },
+    "flight_time_s": {
+     "value": 4.735475908431272,
+     "rel_tol": 1e-06
+    },
+    "impact_speed_mps": {
+     "value": 38.61491383697257,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "straight up at 20 m/s with quadratic drag: apex $\\frac{v_t^2}{2g}\\ln(1 + v_0^2/v_t^2) = 19.28315$ m",
+   "inputs": {
+    "mass_kg": 0.01,
+    "area_m2": 0.0001,
+    "cd": 0.47,
+    "air_density_kg_m3": 1.225,
+    "g_mps2": 9.80665,
+    "mode": "forward",
+    "speed_mps": 20.0,
+    "elevation_deg": 90.0
+   },
+   "expect": {
+    "apex_z_m": {
+     "value": 19.28315148454071,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "aim in vacuum at a ground target 10 m away, 20 m/s: low arc $\\tfrac{1}{2}\\arcsin(gx/v^2) = 7.095829^\\circ$ (to $2\\times10^{-5}$ deg: the crossing is interpolated to $g\\,dt^2/8$ m)",
+   "inputs": {
+    "mode": "aim",
+    "speed_mps": 20.0,
+    "cd": 0.0,
+    "target_m": [
+     10.0,
+     0.0,
+     0.0
+    ]
+   },
+   "expect": {
+    "elevation_deg": {
+     "value": 7.095829398077321,
+     "abs_tol": 2e-05
+    },
+    "azimuth_deg": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    },
+    "reachable": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "aim in vacuum, high arc, at a target 10 m away and 3 m up, 20 m/s: $\\tan\\theta = (v^2 + \\sqrt{v^4 - g(gx^2 + 2yv^2)})/(gx)$ gives $82.610507^\\circ$",
+   "inputs": {
+    "mode": "aim",
+    "speed_mps": 20.0,
+    "cd": 0.0,
+    "target_m": [
+     10.0,
+     0.0,
+     3.0
+    ],
+    "high_arc": true
+   },
+   "expect": {
+    "elevation_deg": {
+     "value": 82.61050696041914,
+     "abs_tol": 2e-05
+    },
+    "reachable": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "Magnus lift alone ($g = 0$, no drag, $C_L = 1$, spin across the flight): a circle of radius $2m/(\\rho A C_L) = 163.2653$ m; a ground one radius below is met after a quarter turn, range $R$, time $\\pi R/(2v) = 12.82283$ s, speed unchanged",
+   "inputs": {
+    "mode": "forward",
+    "speed_mps": 20.0,
+    "elevation_deg": 0.0,
+    "mass_kg": 0.01,
+    "area_m2": 0.0001,
+    "cd": 0.0,
+    "air_density_kg_m3": 1.225,
+    "g_mps2": 0.0,
+    "cl_magnus": 1.0,
+    "spin_rad_s": [
+     0,
+     1,
+     0
+    ],
+    "ground_z_m": -163.26530612244898
+   },
+   "expect": {
+    "range_m": {
+     "value": 163.26530612244898,
+     "rel_tol": 1e-06
+    },
+    "flight_time_s": {
+     "value": 12.82282715750936,
+     "rel_tol": 1e-06
+    },
+    "impact_speed_mps": {
+     "value": 20.0,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "not landed within max_time_s = 1 s (vacuum, $80^\\circ$, 20 m/s): landed false, range null, height at 1 s $v\\sin 80^\\circ - g/2 = 14.79283$ m (0.1.2 reported that point as the impact)",
+   "inputs": {
+    "mode": "forward",
+    "speed_mps": 20.0,
+    "elevation_deg": 80.0,
+    "cd": 0.0,
+    "max_time_s": 1.0
+   },
+   "expect": {
+    "landed": {
+     "equals": false
+    },
+    "range_m": {
+     "equals": null
+    },
+    "apex_z_m": {
+     "value": 14.79283006024416,
+     "rel_tol": 1e-09
+    }
    }
   }
  ],
  "present": {
   "title": "3D flight & aiming trajectory",
   "key": [
-   { "key": "elevation_deg", "label": "Elevation", "unit": "deg", "digits": 3 },
-   { "key": "azimuth_deg", "label": "Azimuth", "unit": "deg", "digits": 3 },
-   { "key": "range_m", "label": "Range", "unit": "m", "digits": 3 },
-   { "key": "flight_time_s", "label": "Flight time", "unit": "s", "digits": 3 },
-   { "key": "launch_energy_J", "label": "Launch energy", "unit": "J", "digits": 4 }
+   {
+    "key": "elevation_deg",
+    "label": "Elevation",
+    "unit": "deg",
+    "digits": 3
+   },
+   {
+    "key": "azimuth_deg",
+    "label": "Azimuth",
+    "unit": "deg",
+    "digits": 3
+   },
+   {
+    "key": "range_m",
+    "label": "Range",
+    "unit": "m",
+    "digits": 3
+   },
+   {
+    "key": "flight_time_s",
+    "label": "Flight time",
+    "unit": "s",
+    "digits": 3
+   },
+   {
+    "key": "launch_energy_J",
+    "label": "Launch energy",
+    "unit": "J",
+    "digits": 4
+   }
   ],
-  "inputs": ["mode", "speed_mps", "elevation_deg", "cd"]
+  "inputs": [
+   "mode",
+   "speed_mps",
+   "elevation_deg",
+   "cd"
+  ]
  }
 }
