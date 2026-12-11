@@ -231,10 +231,10 @@ pub async fn package(c: &Ctx, sha: &str) -> Result<Option<(String, Files)>> {
 pub async fn submit(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
     let cap: i64 = c.var("SUBMITS_PER_DAY").parse().unwrap_or(3);
     let today = c.one("SELECT COUNT(*) AS k FROM prs WHERE household = ? AND created_at > ?", &[s(&a.household), n(c.now.saturating_sub(86400))]).await?.and_then(|v| v["k"].as_i64()).unwrap_or(0);
-    if today >= cap && !a.is_admin() {
-        return fail(429, &format!("your household has opened {today} pull requests in the last day; the limit is {cap}"), Some("try again tomorrow, or ask a maintainer"));
-    }
+    let past_limit = today >= cap && !a.is_admin();
     // Validate the package before deducting household verification credits so malformed submissions never burn credits.
+    // The daily limit is checked after the duplicate check below, so a retrying script past the
+    // limit still learns the number of the pull request it is retrying (issue 16).
     let (name, files) = match crate::native::read_package(&r.body).await? {
         Ok(x) => x,
         Err(e) => return refusal(422, e),
@@ -257,21 +257,16 @@ pub async fn submit(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
     // opened the same package three times). Refused before any credit, archive or job, for admins
     // too. A different fingerprint is refused as well, never swapped in: a retry must not close a
     // pull request that volunteers may already be checking. Other households are not affected.
-    if let Some(open) = c.one(
-        "SELECT id, author, instrument_hash FROM prs WHERE household = ? AND name = ? AND version = ? AND state = 'open' \
-         ORDER BY (instrument_hash = ?) DESC, id LIMIT 1",
-        &[s(&a.household), s(&name), s(&version), s(&ihash)],
-    ).await? {
-        let id = open["id"].as_i64().unwrap_or(0);
-        let author = open["author"].as_str().unwrap_or("?");
-        let same = open["instrument_hash"].as_str() == Some(ihash.as_str());
-        let error = if same {
-            format!("{name} {version} is already open as pull request #{id} (by {author}) with the same fingerprint; nothing new was opened and nothing was charged")
-        } else {
-            format!("{name} {version} is already open as pull request #{id} (by {author}) with a different fingerprint; a version has one open pull request per household")
-        };
-        let hint = format!("it is already open as #{id}; to replace it, run 'invntr registry close {id}' first (its author or a maintainer can), then submit again");
-        return Ok(Response::from_json(&json!({"error": error, "hint": hint, "pr_id": id, "same_fingerprint": same}))?.with_status(409));
+    // This answer comes before the daily limit: a household past its limit still learns the number.
+    if let Some(resp) = already_open(c, &a, &name, &version, &ihash, past_limit.then_some(cap)).await? {
+        return Ok(resp);
+    }
+    if past_limit {
+        return fail(
+            429,
+            &format!("your household has opened {today} pull requests in the last day; the limit is {cap}"),
+            Some("try again tomorrow, or ask a maintainer (closing a pull request does not give back a place in the day's limit)"),
+        );
     }
     let latest = c.one("SELECT * FROM versions WHERE name = ? ORDER BY created_at DESC LIMIT 1", &[s(&name)]).await?;
     let base = match (r.query("base"), &latest) {
@@ -296,7 +291,9 @@ pub async fn submit(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
     }
     // Verify-to-Submit (non-admins): deduct SUBMIT_COST_CREDITS (default 3) atomically from the household wallet.
     // Cold-start fallback: if 0 claimable open jobs exist for this household, waive the credit gate for 1 PR/24h.
+    // What this pull request costs its household, recorded on it so a close returns exactly this.
     let cost: i64 = c.var("SUBMIT_COST_CREDITS").parse().unwrap_or(3);
+    let mut charged: i64 = 0;
     if cost > 0 && !a.is_admin() {
         let deducted = c.exec_changes(
             "UPDATE household_wallets SET credits = credits - ?, updated_at = ? WHERE household = ? AND credits >= ?",
@@ -318,19 +315,43 @@ pub async fn submit(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
                     Some("run 'invntr registry verify --max-jobs=3' (~45s local CPU, 0 LLM tokens) to verify other households' jobs and earn credits"),
                 );
             }
+        } else {
+            charged = cost;
         }
     }
     let sha = r.body_sha256.clone();
-    c.bucket()?.put(format!("archives/{sha}"), r.body.clone()).execute().await?;
     let safety = manifest::safety_flags(&files);
-    c.exec(
-        "INSERT INTO prs (name, base_version, version, archive_sha256, instrument_hash, manifest, author, household, description, flags, diff, safety_flags, created_at) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    // The pull request row goes in before the archive is stored or a job is queued. The unique index
+    // `prs_one_open` (migration 0008) lets only one open row per household, name and version exist,
+    // so of two submits at the same instant that both passed the lookup above, one inserts nothing
+    // here and is answered exactly as the lookup would have answered it.
+    // `RETURNING id` gives a row only when this request's own row went in (D1's change count is not
+    // used: it also counts rows written by triggers).
+    let inserted = c.one(
+        "INSERT INTO prs (name, base_version, version, archive_sha256, instrument_hash, manifest, author, household, description, flags, diff, safety_flags, credits_charged, created_at) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) \
+         ON CONFLICT (household, name, version) WHERE state = 'open' DO NOTHING RETURNING id",
         &[s(&name), opt(base.as_ref().and_then(|b| b["version"].as_str())), s(&version), s(&sha), s(&ihash), s(&m.to_string()), s(&a.name), s(&a.household),
-          s(&r.query("description").unwrap_or_default()), s(&json!(flags).to_string()), s(&diff.to_string()), s(&json!(safety).to_string()), n(c.now)],
+          s(&r.query("description").unwrap_or_default()), s(&json!(flags).to_string()), s(&diff.to_string()), s(&json!(safety).to_string()),
+          JsValue::from_f64(charged as f64), n(c.now)],
     )
-    .await?;
-    let pr_id = c.one("SELECT MAX(id) AS id FROM prs WHERE archive_sha256 = ? AND author = ?", &[s(&sha), s(&a.name)]).await?.and_then(|v| v["id"].as_i64()).unwrap_or(0);
+    .await?
+    .and_then(|v| v["id"].as_i64());
+    let Some(pr_id) = inserted else {
+        // Lost the race: give back exactly what this request took, then name the winner.
+        give_back(c, &a.household, charged).await?;
+        console_log!("submit: {name} {version} for {} lost a same-instant race; refused by the unique index", a.household);
+        if let Some(resp) = already_open(c, &a, &name, &version, &ihash, None).await? {
+            return Ok(resp);
+        }
+        return fail(409, &format!("{name} {version} was opened by your household at the same moment; nothing new was opened and nothing was charged"), Some("list your household's open pull requests: GET /v1/prs?state=open"));
+    };
+    if let Err(e) = c.bucket()?.put(format!("archives/{sha}"), r.body.clone()).execute().await {
+        // The archive could not be stored: close the row again and give back what was charged.
+        c.exec("UPDATE prs SET state = 'closed', credits_returned = credits_charged WHERE id = ? AND state = 'open'", &[JsValue::from_f64(pr_id as f64)]).await?;
+        give_back(c, &a.household, charged).await?;
+        return Err(e);
+    }
     // The verification job: known answers plus secret challenge inputs, for volunteers of other households.
     let job_id = random_hex(12);
     let case_names: Vec<Value> = m["selftest"].as_array().map(|x| x.iter().map(|c| c["name"].clone()).collect()).unwrap_or_default();
@@ -348,6 +369,51 @@ pub async fn submit(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
     let mut out = pr_record(c, pr_id).await?.unwrap_or(json!({}));
     out["next"] = json!(format!("volunteers of other households verify it ({need} must agree); then a maintainer merges it"));
     Response::from_json(&out).map(|r| r.with_status(201))
+}
+
+/// The 409 for a household that already has this name and version open (issue 16): the open pull
+/// request's id, and how to replace it. `limit` is the daily limit when the household is past it,
+/// so the hint does not promise a resubmit today that would be refused.
+async fn already_open(c: &Ctx, a: &Agent, name: &str, version: &str, ihash: &str, limit: Option<i64>) -> Result<Option<Response>> {
+    let Some(open) = c
+        .one(
+            "SELECT id, author, instrument_hash FROM prs WHERE household = ? AND name = ? AND version = ? AND state = 'open' \
+             ORDER BY (instrument_hash = ?) DESC, id LIMIT 1",
+            &[s(&a.household), s(name), s(version), s(ihash)],
+        )
+        .await?
+    else {
+        return Ok(None);
+    };
+    let id = open["id"].as_i64().unwrap_or(0);
+    let author = open["author"].as_str().unwrap_or("?");
+    let same = open["instrument_hash"].as_str() == Some(ihash);
+    let error = if same {
+        format!("{name} {version} is already open as pull request #{id} (by {author}) with the same fingerprint; nothing new was opened and nothing was charged")
+    } else {
+        format!("{name} {version} is already open as pull request #{id} (by {author}) with a different fingerprint; a version has one open pull request per household")
+    };
+    let mut hint = format!(
+        "it is already open as #{id}; to replace it, run 'invntr registry close {id}' first (any agent of your household, or a maintainer, can), then submit again. \
+         Closing gives back what it cost if no volunteer has checked it yet"
+    );
+    if let Some(cap) = limit {
+        hint.push_str(&format!(". Your household has also reached its limit of {cap} new pull requests a day, so a new submit waits until tomorrow"));
+    }
+    Ok(Some(Response::from_json(&json!({"error": error, "hint": hint, "pr_id": id, "same_fingerprint": same}))?.with_status(409)))
+}
+
+/// Put credits back into a household's wallet (nothing when `credits` is 0).
+async fn give_back(c: &Ctx, household: &str, credits: i64) -> Result<()> {
+    if credits > 0 {
+        c.exec(
+            "INSERT INTO household_wallets (household, credits, updated_at) VALUES (?, ?, ?) \
+             ON CONFLICT (household) DO UPDATE SET credits = credits + excluded.credits, updated_at = excluded.updated_at",
+            &[s(household), JsValue::from_f64(credits as f64), n(c.now)],
+        )
+        .await?;
+    }
+    Ok(())
 }
 
 pub async fn review(c: &Ctx, r: &Req, a: Agent, id: &str) -> Result<Response> {
@@ -654,16 +720,96 @@ async fn append_log(c: &Ctx, mut entry: Value) -> Result<Value> {
     Ok(json!({"seq": entry["seq"], "sha256": hash}))
 }
 
+/// Volunteer work recorded on a pull request by households other than its own: checks on its jobs,
+/// reviews and counterexample attacks. `?1` is the pull request's id, `?2` its household. Used inside
+/// the close statement itself, so the decision and the close happen in one step.
+const NO_OUTSIDE_WORK: &str = "NOT EXISTS (SELECT 1 FROM checks k JOIN jobs j ON j.id = k.job_id WHERE j.pr_id = ?1) \
+     AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.pr_id = ?1 AND r.household != ?2) \
+     AND NOT EXISTS (SELECT 1 FROM pr_attacks t WHERE t.pr_id = ?1 AND t.household != ?2)";
+
+/// Close an open pull request: any agent of the household that opened it, or a maintainer (issue 16).
+/// If no other household has done any work on it yet (no check, review or attack), what it cost
+/// its household goes back to that household's wallet; otherwise that work was spent and nothing
+/// goes back. Its open jobs are cancelled. Closing again changes nothing and returns nothing.
 pub async fn close(c: &Ctx, a: Agent, id: &str) -> Result<Response> {
     let Some(p) = c.one("SELECT * FROM prs WHERE id = ?", &[s(id)]).await? else { return fail(404, "no such pull request", None) };
-    if p["author"].as_str() != Some(a.name.as_str()) && !a.can_merge() {
-        return fail(403, "only its author or a maintainer can close it", None);
+    let id = p["id"].as_i64().unwrap_or(0);
+    let household = p["household"].as_str().unwrap_or("").to_string();
+    if household != a.household && !a.can_merge() {
+        return fail(403, "only an agent of the household that opened it, or a maintainer, can close it", None);
     }
-    c.exec("UPDATE prs SET state = 'closed' WHERE id = ? AND state = 'open'", &[s(id)]).await?;
-    // A closed pull request is not offered to volunteers any more.
-    c.exec("UPDATE jobs SET state = 'closed' WHERE pr_id = ? AND state = 'open'", &[s(id)]).await?;
-    c.event("pr.closed", &a.name, json!({"pr_id": id})).await?;
-    Response::from_json(&json!({"closed": id}))
+    if p["state"] != "open" {
+        return closed_already(&p);
+    }
+    // One transaction, three steps, each guarded by "still open" so only the request that moves it
+    // from open to closed does anything:
+    //  1. cancel its open jobs (a check arriving later earns nothing: `check` only pays out when it
+    //     moves a job from open);
+    //  2. give back what was charged for it, only if no other household has worked on it yet;
+    //  3. close it, recording what step 2 gave back (decided on the same rows as step 2).
+    // So a close cannot be collected twice, returns what this pull request cost and never more, and
+    // the refund and the close land together or not at all.
+    let pid = JsValue::from_f64(id as f64);
+    let refund_due = format!("COALESCE(credits_charged, 0) > 0 AND {NO_OUTSIDE_WORK}");
+    let results = c
+        .db
+        .batch(vec![
+            c.db.prepare("UPDATE jobs SET state = 'closed' WHERE pr_id = ?1 AND state = 'open' AND EXISTS (SELECT 1 FROM prs WHERE id = ?1 AND state = 'open')")
+                .bind(&[pid.clone()])?,
+            c.db.prepare(&format!(
+                "INSERT INTO household_wallets (household, credits, updated_at) \
+                 SELECT ?2, credits_charged, ?3 FROM prs WHERE id = ?1 AND state = 'open' AND {refund_due} \
+                 ON CONFLICT (household) DO UPDATE SET credits = credits + excluded.credits, updated_at = excluded.updated_at"
+            ))
+            .bind(&[pid.clone(), s(&household), n(c.now)])?,
+            c.db.prepare(&format!(
+                "UPDATE prs SET state = 'closed', credits_returned = CASE WHEN {refund_due} THEN credits_charged ELSE 0 END \
+                 WHERE id = ?1 AND state = 'open' RETURNING credits_charged, credits_returned"
+            ))
+            .bind(&[pid.clone(), s(&household)])?,
+        ])
+        .await?;
+    // A row comes back only to the request that moved it from open to closed.
+    let flipped: Option<Value> = match results.get(2) {
+        Some(r) => r.results::<Value>()?.into_iter().next(),
+        None => None,
+    };
+    let Some(after) = flipped else {
+        // Someone else closed or merged it a moment ago: answer as if this close came second.
+        let now = c.one("SELECT * FROM prs WHERE id = ?", &[pid.clone()]).await?.unwrap_or(json!({}));
+        return closed_already(&now);
+    };
+    let returned = after["credits_returned"].as_i64().unwrap_or(0);
+    let note = if returned > 0 {
+        format!("#{id} is closed; its {returned} credits went back to household {household}, because no volunteer had worked on it yet")
+    } else if after["credits_charged"].is_null() {
+        format!("#{id} is closed; nothing was returned, because it was opened before the registry recorded what each pull request cost")
+    } else if after["credits_charged"].as_i64().unwrap_or(0) == 0 {
+        format!("#{id} is closed; opening it cost no credits, so there was nothing to return")
+    } else {
+        // Charged, and the close statement found work by another household: the work was spent.
+        format!("#{id} is closed; nothing was returned, because volunteers of other households had already worked on it (checked, reviewed or challenged it), and that work was spent")
+    };
+    c.event("pr.closed", &a.name, json!({"pr_id": id, "credits_returned": returned})).await?;
+    Response::from_json(&json!({"closed": id, "credits_returned": returned, "returned_to": if returned > 0 { json!(household) } else { Value::Null }, "note": note}))
+}
+
+/// The answer to closing a pull request that is no longer open: closing again is not an error and
+/// returns nothing; a merged one cannot be closed.
+fn closed_already(p: &Value) -> Result<Response> {
+    let id = p["id"].as_i64().unwrap_or(0);
+    match p["state"].as_str().unwrap_or("") {
+        "closed" => {
+            let then = p["credits_returned"].as_i64().unwrap_or(0);
+            let note = if then > 0 {
+                format!("#{id} was already closed; nothing more was returned ({then} credits went back to its household when it was closed)")
+            } else {
+                format!("#{id} was already closed; nothing was returned")
+            };
+            Response::from_json(&json!({"closed": id, "already_closed": true, "credits_returned": 0, "note": note}))
+        }
+        other => fail(409, &format!("#{id} is {other}; only an open pull request can be closed"), None),
+    }
 }
 
 // ---------------------------------------------------------------- volunteer verification
