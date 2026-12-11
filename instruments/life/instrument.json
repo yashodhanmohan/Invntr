@@ -1,7 +1,7 @@
 {
  "name": "life",
- "version": "0.1.2",
- "summary": "LifeCraft's sequence engine (molecular biology): GenBank, FASTA and other sequence files, restriction enzymes and digests, cloning (restriction, Gibson, Golden Gate), primers (Tm, checks, design, mutagenesis), translation, Sanger verification. Runs a batch of engine commands; commands=\"<filter>\" lists them with their parameters. Read files from inputs/ (staged file inputs); save outputs under out/.",
+ "version": "0.1.3",
+ "summary": "LifeCraft's sequence engine (molecular biology): GenBank, FASTA and other sequence files, restriction enzymes and digests, cloning (restriction, Gibson, Golden Gate), primers (Tm, checks, design, mutagenesis), translation, Sanger verification. Runs a batch of engine commands; commands=\"<filter>\" lists them with their parameters. Read files from inputs/ (staged file inputs); save outputs under out/. Thin: its two known answers cover finding restriction sites and one primer melting temperature. Digests, cloning, primer design and mutagenesis, translation, file reading and writing, and Sanger verification have no known answer yet, so check those results another way.",
  "command": [
   "{dir}/bin/bench-life"
  ],
