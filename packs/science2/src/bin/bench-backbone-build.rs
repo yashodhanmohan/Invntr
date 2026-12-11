@@ -14,13 +14,16 @@
 //! the rotation is anticlockwise seen against the direction of advance. Nothing is fitted.
 //!
 //! Everything measured (bond lengths, angles, dihedrals, CA-CA) is read back from the built
-//! coordinates, with a dihedral routine that shares no code with the builder.
+//! coordinates, with a dihedral routine that shares no code with the builder. Dihedrals are
+//! reported in (-180, 180]: a planar trans angle is +180 whatever the sign of the rounding zero, and
+//! a dihedral whose middle atoms are within 1 degree of straight is refused (null, with the reason
+//! in `dihedral_refusals`) instead of being read from rounding noise.
 
 use bench_protocol::{Request, done, fail, out};
 use bench_scene::{Mesh, Scene, cylinder, sphere};
 use bench_science::bio::aa1_to_3;
 use bench_science::finite_json;
-use bench_science::linalg::{add3, cross3, dihedral_deg, dist3, dot3, norm3, sub3};
+use bench_science::linalg::{add3, cross3, dihedral_checked, dist3, dot3, norm3, sub3};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 
@@ -63,6 +66,22 @@ fn wrap180(x: f64) -> f64 {
 /// Smallest signed difference a - b between two angles, degrees.
 fn ang_diff(a: f64, b: f64) -> f64 {
     wrap180(a - b)
+}
+
+/// One dihedral measured back from the atoms: the angle in (-180, 180], or None with the reason
+/// pushed to `refusals` when its atoms are within the `min_sin` of collinear. A measured angle
+/// raises `max_err` to its distance from the requested angle `want`.
+fn measured(what: &str, residue: usize, p: [V3; 4], want: f64, min_sin: f64, max_err: &mut f64, refusals: &mut Vec<Value>) -> Option<f64> {
+    match dihedral_checked(p[0], p[1], p[2], p[3], min_sin) {
+        Ok(v) => {
+            *max_err = max_err.max(ang_diff(v, want).abs());
+            Some(v)
+        }
+        Err(reason) => {
+            refusals.push(json!({"angle": what, "residue": residue, "reason": reason}));
+            None
+        }
+    }
 }
 
 /// Orthonormal frame on (N, CA, C): rows are the three axes.
@@ -301,6 +320,11 @@ fn main() {
     let (mut b_nca, mut b_cac, mut b_cn, mut b_co) = (vec![], vec![], vec![], vec![]);
     let (mut g_ncac, mut g_cacn, mut g_cnca, mut g_caco, mut g_ocn) = (vec![], vec![], vec![], vec![], vec![]);
     let mut max_dih_err = 0.0_f64;
+    // A dihedral is measured only where its two bond angles are at least 1 degree from straight
+    // (dihedral_checked's rule); a refusal leaves null in `built` and its reason here.
+    let min_sin = 1f64.to_radians().sin();
+    let mut refusals: Vec<Value> = vec![];
+    let mut measure = |what: &str, residue: usize, p: [V3; 4], want: f64, max_err: &mut f64| measured(what, residue, p, want, min_sin, max_err, &mut refusals);
     for i in 0..n {
         b_nca.push(dist3(at_n[i], at_ca[i]));
         b_cac.push(dist3(at_ca[i], at_c[i]));
@@ -308,9 +332,7 @@ fn main() {
         g_ncac.push(angle_deg(at_n[i], at_ca[i], at_c[i]));
         g_caco.push(angle_deg(at_ca[i], at_c[i], at_o[i]));
         if i > 0 {
-            let v = dihedral_deg(at_c[i - 1], at_n[i], at_ca[i], at_c[i]);
-            phi_m[i] = Some(v);
-            max_dih_err = max_dih_err.max(ang_diff(v, phi[i]).abs());
+            phi_m[i] = measure("phi", i + 1, [at_c[i - 1], at_n[i], at_ca[i], at_c[i]], phi[i], &mut max_dih_err);
         }
         if i + 1 < n {
             b_cn.push(dist3(at_c[i], at_n[i + 1]));
@@ -318,18 +340,14 @@ fn main() {
             g_cnca.push(angle_deg(at_c[i], at_n[i + 1], at_ca[i + 1]));
             g_ocn.push(angle_deg(at_o[i], at_c[i], at_n[i + 1]));
             ca_ca.push(dist3(at_ca[i], at_ca[i + 1]));
-            let v = dihedral_deg(at_n[i], at_ca[i], at_c[i], at_n[i + 1]);
-            psi_m[i] = Some(v);
-            max_dih_err = max_dih_err.max(ang_diff(v, psi[i]).abs());
-            let w = dihedral_deg(at_ca[i], at_c[i], at_n[i + 1], at_ca[i + 1]);
-            omega_m[i] = Some(w);
-            max_dih_err = max_dih_err.max(ang_diff(w, omega[i]).abs());
+            psi_m[i] = measure("psi", i + 1, [at_n[i], at_ca[i], at_c[i], at_n[i + 1]], psi[i], &mut max_dih_err);
+            omega_m[i] = measure("omega", i + 1, [at_ca[i], at_c[i], at_n[i + 1], at_ca[i + 1]], omega[i], &mut max_dih_err);
         }
     }
     let dev = |xs: &[f64], want: f64| xs.iter().map(|x| (x - want).abs()).fold(0.0_f64, f64::max);
     let max_bond_err = dev(&b_nca, l_nca).max(dev(&b_cac, l_cac)).max(dev(&b_cn, l_cn)).max(dev(&b_co, l_co));
     let max_angle_err = dev(&g_ncac, a_ncac).max(dev(&g_cacn, a_cacn)).max(dev(&g_cnca, a_cnca)).max(dev(&g_caco, a_caco));
-    let geometry_ok = max_bond_err < 1e-6 && max_angle_err < 1e-6 && max_dih_err < 1e-6;
+    let geometry_ok = max_bond_err < 1e-6 && max_angle_err < 1e-6 && max_dih_err < 1e-6 && refusals.is_empty();
 
     // ---- screw per step, and the chain's helix parameters when it is regular
     let frames: Vec<[V3; 3]> = (0..n).map(|i| frame(at_n[i], at_ca[i], at_c[i])).collect();
@@ -398,6 +416,9 @@ fn main() {
     }
     if !regular {
         warnings.push("phi, psi or omega change along the chain: there is no single helix, so rise and residues per turn are not reported".into());
+    }
+    if !refusals.is_empty() {
+        warnings.push(format!("{} dihedral(s) could not be measured back (collinear atoms); see dihedral_refusals", refusals.len()));
     }
     if !geometry_ok {
         warnings.push("the built atoms do not reproduce the requested geometry to 1e-6".into());
@@ -526,8 +547,39 @@ fn main() {
             "o_c_n": min_max(&g_ocn),
         },
         "max_dihedral_error_deg": finite_json(max_dih_err),
+        "dihedral_refusals": refusals,
         "max_bond_error_A": finite_json(max_bond_err),
         "max_angle_error_deg": finite_json(max_angle_err),
         "files": ["backbone.pdb", "residues.csv", "atoms.csv", "scene.glb"],
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The schema keeps every bond angle between 90 and 150 degrees, so a built chain never has
+    // collinear atoms; these tests reach the refusal directly.
+    #[test]
+    fn collinear_atoms_are_refused_not_read_from_noise() {
+        let (mut err, mut refusals) = (0.0, vec![]);
+        let straight = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [2.0, 1.0, 0.0]];
+        assert_eq!(measured("psi", 3, straight, 180.0, 1f64.to_radians().sin(), &mut err, &mut refusals), None);
+        assert_eq!(refusals.len(), 1);
+        assert_eq!(refusals[0]["angle"], "psi");
+        assert_eq!(refusals[0]["residue"], 3);
+        assert!(refusals[0]["reason"].as_str().unwrap().contains("collinear"), "{}", refusals[0]);
+        assert_eq!(err, 0.0, "a refused angle adds no error");
+    }
+
+    #[test]
+    fn planar_trans_is_plus_180() {
+        let (mut err, mut refusals) = (0.0, vec![]);
+        // a planar zigzag in z = 0, trans: the sine term is an exact zero
+        let trans = [[0.0, 1.0, 0.0], [0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, -1.0, 0.0]];
+        let v = measured("omega", 1, trans, 180.0, 1f64.to_radians().sin(), &mut err, &mut refusals).unwrap();
+        assert_eq!(v.to_bits(), 180f64.to_bits());
+        assert!(refusals.is_empty());
+        assert_eq!(err, 0.0);
+    }
 }

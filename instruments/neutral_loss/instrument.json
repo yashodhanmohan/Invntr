@@ -1,7 +1,7 @@
 {
  "name": "neutral_loss",
- "version": "0.1.2",
- "summary": "Screens a singly-charged MS2 spectrum for curated literature neutral losses ($\\mathrm{H_2O}$, CO, $\\mathrm{CO_2}$, $\\mathrm{NH_3}$, ketene, sulfate, phosphate, hexose, glucuronide, etc.) within a Da tolerance.",
+ "version": "0.2.0",
+ "summary": "Screens an MS2 peak list against a fixed table of 28 common neutral losses ($\\mathrm{H_2O}$, $\\mathrm{NH_3}$, CO, $\\mathrm{CO_2}$, ketene, $\\mathrm{SO_3}$, $\\mathrm{HPO_3}$, hexose, glucuronide and others): a fragment matches a loss when precursor m/z minus fragment m/z is within `tol_da` of the loss mass, computed from NIST atom masses. Precursor and fragments are taken as singly charged. Lists every match; the top loss is the one on the most intense matching fragment (among equal intensities, the closest in mass), flagged when another loss also matches that fragment. The table is this lab's choice of common losses, not a published list.",
  "command": [
   "{dir}/bin/bench-neutral-loss"
  ],
@@ -13,15 +13,38 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "precursor_mz": { "type": "number", "unit": "1" },
-   "peaks": { "type": "array", "description": "Fragment peaks as [[mz, intensity], ...]." },
-   "tol_da": { "type": "number", "unit": "Da", "default": 0.01 }
+   "precursor_mz": {
+    "type": "number",
+    "unit": "1",
+    "description": "Precursor m/z, above 0, singly charged.",
+    "minimum": 0
+   },
+   "peaks": {
+    "type": "array",
+    "description": "Fragment peaks as [[mz, intensity], ...]: m/z above 0, intensity 0 or more. Fragments less than 0.5 below the precursor (or above it) are not screened."
+   },
+   "tol_da": {
+    "type": "number",
+    "unit": "Da",
+    "default": 0.01,
+    "description": "Match tolerance in Da, above 0. $\\mathrm{SO_3}$ and $\\mathrm{HPO_3}$ differ by 0.0095 Da, so at the default both can match one fragment.",
+    "minimum": 0
+   }
   },
-  "required": ["precursor_mz", "peaks"]
+  "required": [
+   "precursor_mz",
+   "peaks"
+  ]
  },
  "outputs": {
-  "match_count": { "unit": "1" },
+  "precursor_mz": {
+   "unit": "1"
+  },
+  "match_count": {
+   "unit": "1"
+  },
   "top_loss_formula": {},
+  "top_loss_ambiguous": {},
   "matches": {}
  },
  "replay_rel_tol": 1e-12,
@@ -29,21 +52,162 @@
   {
    "name": "aspirin $\\mathrm{[M-H]^-}$ 179.0350 $\\to$ fragment 137.0244 identifies ketene ($\\mathrm{C_2H_2O}$) loss",
    "inputs": {
-    "precursor_mz": 179.0350,
-    "peaks": [[137.0244, 100.0], [161.0244, 25.0]],
+    "precursor_mz": 179.035,
+    "peaks": [
+     [
+      137.0244,
+      100.0
+     ],
+     [
+      161.0244,
+      25.0
+     ]
+    ],
     "tol_da": 0.005
    },
    "expect": {
-    "match_count": { "equals": 2 },
-    "top_loss_formula": { "equals": "C2H2O" }
+    "match_count": {
+     "equals": 2
+    },
+    "top_loss_formula": {
+     "equals": "C2H2O"
+    }
+   }
+  },
+  {
+   "name": "water lost exactly: precursor 300, fragment $300 - m(\\mathrm{H_2O}) = 281.98943531597$ with $m(\\mathrm{H_2O}) = 2(1.00782503223) + 15.99491461957 = 18.01056468403$ (NIST): one match, error 0",
+   "inputs": {
+    "precursor_mz": 300.0,
+    "peaks": [
+     [
+      281.98943531597,
+      10.0
+     ]
+    ],
+    "tol_da": 0.005
+   },
+   "expect": {
+    "match_count": {
+     "equals": 1
+    },
+    "top_loss_formula": {
+     "equals": "H2O"
+    },
+    "matches.0.exact_loss_Da": {
+     "value": 18.01056468403,
+     "abs_tol": 1e-11
+    },
+    "matches.0.error_mDa": {
+     "value": 0.0,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "$\\mathrm{SO_3}$ (79.95681503311) and $\\mathrm{HPO_3}$ (79.96633088936) both lie within 0.01 Da of a loss of 79.96 (errors $+3.18497$ and $-6.33089$ mDa): both are listed, the top is the closer, $\\mathrm{SO_3}$, flagged ambiguous",
+   "inputs": {
+    "precursor_mz": 500.0,
+    "peaks": [
+     [
+      420.04,
+      100.0
+     ]
+    ],
+    "tol_da": 0.01
+   },
+   "expect": {
+    "match_count": {
+     "equals": 2
+    },
+    "top_loss_formula": {
+     "equals": "SO3"
+    },
+    "top_loss_ambiguous": {
+     "equals": true
+    },
+    "matches.0.error_mDa": {
+     "value": 3.18496689,
+     "abs_tol": 1e-06
+    },
+    "matches.1.error_mDa": {
+     "value": -6.33088936,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "the top loss follows intensity, not count: precursor 343.123 loses a hexose (162.05282342015, error $-0.52342$ mDa) to 181.0707 (intensity 50) and water to 325.1124 (intensity 100); a peak above the precursor is not screened",
+   "inputs": {
+    "precursor_mz": 343.123,
+    "peaks": [
+     [
+      181.0707,
+      50.0
+     ],
+     [
+      325.1124,
+      100.0
+     ],
+     [
+      343.5,
+      20.0
+     ]
+    ],
+    "tol_da": 0.005
+   },
+   "expect": {
+    "match_count": {
+     "equals": 2
+    },
+    "top_loss_formula": {
+     "equals": "H2O"
+    },
+    "top_loss_ambiguous": {
+     "equals": false
+    },
+    "matches.0.formula": {
+     "equals": "C6H10O5"
+    },
+    "matches.0.error_mDa": {
+     "value": -0.52342015,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "no loss in the table within 0.01 Da of 17.0 (the nearest, $\\mathrm{NH_3}$, is 17.02654910112): no match and no top loss",
+   "inputs": {
+    "precursor_mz": 200.0,
+    "peaks": [
+     [
+      183.0,
+      100.0
+     ]
+    ],
+    "tol_da": 0.01
+   },
+   "expect": {
+    "match_count": {
+     "equals": 0
+    },
+    "top_loss_formula": {
+     "equals": null
+    }
    }
   }
  ],
  "present": {
   "title": "MS2 neutral loss lookup",
   "key": [
-   { "key": "match_count", "label": "Matched losses", "digits": 4 },
-   { "key": "top_loss_formula", "label": "Top loss" }
+   {
+    "key": "match_count",
+    "label": "Matched losses",
+    "digits": 4
+   },
+   {
+    "key": "top_loss_formula",
+    "label": "Top loss"
+   }
   ],
   "tables": [
    {
@@ -51,13 +215,31 @@
     "title": "Matched neutral losses",
     "row": "Loss",
     "columns": [
-     { "key": "formula", "label": "Formula" },
-     { "key": "name", "label": "Name" },
-     { "key": "fragment_mz", "label": "Fragment m/z", "digits": 4 },
-     { "key": "error_mDa", "label": "Error", "unit": "mDa", "digits": 2 }
+     {
+      "key": "formula",
+      "label": "Formula"
+     },
+     {
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "key": "fragment_mz",
+      "label": "Fragment m/z",
+      "digits": 4
+     },
+     {
+      "key": "error_mDa",
+      "label": "Error",
+      "unit": "mDa",
+      "digits": 2
+     }
     ]
    }
   ],
-  "inputs": ["precursor_mz", "tol_da"]
+  "inputs": [
+   "precursor_mz",
+   "tol_da"
+  ]
  }
 }

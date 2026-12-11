@@ -1,7 +1,7 @@
 {
  "name": "adduct_mass",
- "version": "0.1.2",
- "summary": "Converts between observed ESI precursor m/z and neutral monoisotopic mass (Da) for standard positive/negative adducts, with optional ppm mass error against a reference mass.",
+ "version": "0.2.0",
+ "summary": "Converts between an observed ESI precursor m/z and the neutral monoisotopic mass (Da) for 14 fixed adducts (8 positive, 6 negative, including $[2M+H]^+$ and the doubly charged $[M+2H]^{2+}$, $[M-2H]^{2-}$): $m/z = (k M + \\Delta)/|z|$, with $\\Delta$ built from NIST atom masses and the CODATA proton and electron masses. Optionally gives the ppm difference between the neutral mass and a reference mass. Refuses an adduct outside the list, a result at or below zero, and a reference mass at or below zero.",
  "command": [
   "{dir}/bin/bench-adduct-mass"
  ],
@@ -16,31 +16,66 @@
    "adduct": {
     "type": "string",
     "default": "[M+H]+",
-    "description": "ESI adduct ion string, e.g. [M+H]+, [M+Na]+, [M+K]+, [M+NH4]+, [M-H]-, [M+Cl]-, [M+FA-H]-, [2M+H]+, [M+2H]2+."
+    "description": "One of: [M+H]+, [M+Na]+, [M+K]+, [M+NH4]+, [M+H-H2O]+, [M+ACN+H]+, [2M+H]+, [M+2H]2+, [M-H]-, [M+Cl]-, [M+FA-H]-, [M-H2O-H]-, [2M-H]-, [M-2H]2-. Written exactly so.",
+    "enum": [
+     "[M+H]+",
+     "[M+Na]+",
+     "[M+K]+",
+     "[M+NH4]+",
+     "[M+H-H2O]+",
+     "[M+ACN+H]+",
+     "[2M+H]+",
+     "[M+2H]2+",
+     "[M-H]-",
+     "[M+Cl]-",
+     "[M+FA-H]-",
+     "[M-H2O-H]-",
+     "[2M-H]-",
+     "[M-2H]2-"
+    ]
    },
    "precursor_mz": {
     "type": "number",
     "unit": "1",
-    "description": "Observed precursor m/z (provide this OR neutral_mass)."
+    "description": "Observed precursor m/z, above 0 (give this OR neutral_mass). For a negative ion give the m/z as a positive number.",
+    "minimum": 0
    },
    "neutral_mass": {
     "type": "number",
     "unit": "Da",
-    "description": "Neutral monoisotopic mass in Da (provide this OR precursor_mz)."
+    "description": "Neutral monoisotopic mass in Da, above 0 (give this OR precursor_mz).",
+    "minimum": 0
    },
    "reference_mass": {
     "type": "number",
     "unit": "Da",
-    "description": "Optional theoretical neutral mass (Da) to compute ppm error."
+    "description": "Optional theoretical neutral mass (Da), above 0. ppm_error is (neutral_mass_Da - reference_mass)/reference_mass x 1e6, in both directions.",
+    "minimum": 0
    }
   }
  },
  "outputs": {
-  "precursor_mz": { "unit": "1" },
-  "neutral_mass_Da": { "unit": "Da" },
-  "mass_shift_Da": { "unit": "Da" },
-  "charge": { "unit": "1" },
-  "ppm_error": { "unit": "1" }
+  "adduct": {},
+  "direction": {},
+  "polarity": {},
+  "precursor_mz": {
+   "unit": "1"
+  },
+  "neutral_mass_Da": {
+   "unit": "Da"
+  },
+  "mass_shift_Da": {
+   "unit": "Da"
+  },
+  "charge": {
+   "unit": "1"
+  },
+  "multimer": {
+   "unit": "1"
+  },
+  "ppm_error": {
+   "unit": "1"
+  }
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
@@ -51,8 +86,13 @@
     "neutral_mass": 194.080376
    },
    "expect": {
-    "precursor_mz": { "value": 195.087652, "abs_tol": 1e-5 },
-    "charge": { "equals": 1 }
+    "precursor_mz": {
+     "value": 195.087652,
+     "abs_tol": 1e-05
+    },
+    "charge": {
+     "equals": 1
+    }
    }
   },
   {
@@ -63,9 +103,17 @@
     "reference_mass": 180.042259
    },
    "expect": {
-    "neutral_mass_Da": { "value": 180.042259, "abs_tol": 1e-5 },
-    "charge": { "equals": -1 },
-    "ppm_error": { "value": 0.0, "abs_tol": 0.1 }
+    "neutral_mass_Da": {
+     "value": 180.042259,
+     "abs_tol": 1e-05
+    },
+    "charge": {
+     "equals": -1
+    },
+    "ppm_error": {
+     "value": 0.0,
+     "abs_tol": 0.1
+    }
    }
   },
   {
@@ -75,18 +123,127 @@
     "neutral_mass": 194.080376
    },
    "expect": {
-    "precursor_mz": { "value": 217.069597, "abs_tol": 1e-5 }
+    "precursor_mz": {
+     "value": 217.069597,
+     "abs_tol": 1e-05
+    }
+   }
+  },
+  {
+   "name": "$[M+2H]^{2+}$ divides by $|z| = 2$: $M = 1000$ Da gives $(1000 + 2 m_p)/2 = 501.0072764665789$ with $m_p = 1.0072764665789$ u (CODATA 2022)",
+   "inputs": {
+    "adduct": "[M+2H]2+",
+    "neutral_mass": 1000.0
+   },
+   "expect": {
+    "precursor_mz": {
+     "value": 501.0072764665789,
+     "abs_tol": 1e-09
+    },
+    "charge": {
+     "equals": 2
+    }
+   }
+  },
+  {
+   "name": "$[M+Cl]^-$ adds a chloride ion, so an electron is added, not taken: caffeine $194.080376 + m(^{35}\\mathrm{Cl}) + m_e = 194.080376 + 34.968852682 + 0.000548579909 = 229.049777262$ (NIST, CODATA 2022)",
+   "inputs": {
+    "adduct": "[M+Cl]-",
+    "neutral_mass": 194.080376
+   },
+   "expect": {
+    "precursor_mz": {
+     "value": 229.049777261909,
+     "abs_tol": 1e-09
+    },
+    "charge": {
+     "equals": -1
+    }
+   }
+  },
+  {
+   "name": "dimer from m/z: $[2M+H]^+$ at 389.168028 gives $M = (389.168028 - m_p)/2 = 194.0803757667$ Da, $-0.0012020$ ppm from caffeine 194.080376",
+   "inputs": {
+    "adduct": "[2M+H]+",
+    "precursor_mz": 389.168028,
+    "reference_mass": 194.080376
+   },
+   "expect": {
+    "neutral_mass_Da": {
+     "value": 194.08037576671055,
+     "abs_tol": 1e-09
+    },
+    "ppm_error": {
+     "value": -0.0012020249280638,
+     "abs_tol": 1e-06
+    },
+    "multimer": {
+     "value": 2.0,
+     "abs_tol": 0
+    }
+   }
+  },
+  {
+   "name": "$[M+FA-H]^-$: aspirin $180.042259 + m(\\mathrm{CH_2O_2}) - m_p = 180.042259 + 46.00547930360 - 1.0072764665789 = 225.0404618370$ (NIST, CODATA 2022)",
+   "inputs": {
+    "adduct": "[M+FA-H]-",
+    "neutral_mass": 180.042259
+   },
+   "expect": {
+    "precursor_mz": {
+     "value": 225.0404618370211,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "$[M-2H]^{2-}$ from m/z: 400 gives $M = 2 \\times 400 + 2 m_p = 802.0145529331578$ Da",
+   "inputs": {
+    "adduct": "[M-2H]2-",
+    "precursor_mz": 400.0
+   },
+   "expect": {
+    "neutral_mass_Da": {
+     "value": 802.0145529331578,
+     "abs_tol": 1e-09
+    },
+    "charge": {
+     "equals": -2
+    }
    }
   }
  ],
  "present": {
   "title": "ESI adduct mass conversion",
   "key": [
-   { "key": "precursor_mz", "label": "Precursor m/z", "digits": 6 },
-   { "key": "neutral_mass_Da", "label": "Neutral mass", "unit": "Da", "digits": 6 },
-   { "key": "charge", "label": "Charge", "digits": 2 },
-   { "key": "ppm_error", "label": "Mass error", "unit": "ppm", "digits": 3 }
+   {
+    "key": "precursor_mz",
+    "label": "Precursor m/z",
+    "digits": 6
+   },
+   {
+    "key": "neutral_mass_Da",
+    "label": "Neutral mass",
+    "unit": "Da",
+    "digits": 6
+   },
+   {
+    "key": "charge",
+    "label": "Charge",
+    "digits": 2
+   },
+   {
+    "key": "ppm_error",
+    "label": "Mass error",
+    "unit": "ppm",
+    "digits": 3
+   }
   ],
-  "inputs": ["adduct", "precursor_mz", "neutral_mass", "reference_mass"]
+  "inputs": [
+   "adduct",
+   "precursor_mz",
+   "neutral_mass",
+   "reference_mass"
+  ]
  }
 }

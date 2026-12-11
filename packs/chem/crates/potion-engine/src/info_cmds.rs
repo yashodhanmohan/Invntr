@@ -18,7 +18,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             "Drug-likeness",
             [],
             None,
-            "{atoms?}: per fragment (or only the fragments holding `atoms`): calculated logP and MR (Wildman–Crippen), TPSA (Ertl, N and O), H-bond donors and acceptors (Lipinski), rotatable bonds, rings, aromatic rings, Fsp3, formal charge, rule-of-five violations and the Veber check",
+            "{atoms?}: per fragment (or only the fragments holding `atoms`): calculated logP and MR (Wildman–Crippen), TPSA (Ertl, N and O; `tpsaEstimatedAtoms` counts N and O atoms outside the table, whose share is estimated), H-bond donors and acceptors (Lipinski), rotatable bonds, rings, aromatic rings, Fsp3, formal charge, rule-of-five violations and the Veber check",
             has_atoms,
             properties_cmd
         ),
@@ -47,11 +47,15 @@ pub fn info(m: &Molecule) -> J {
     let all: Vec<_> = m.atoms().map(|(id, _)| id).collect();
     let mut whole = summary(m, &all);
     let fragments: Vec<J> = m.components().iter().map(|part| summary(m, part)).collect();
-    let warnings: Vec<J> = m
+    let mut warnings: Vec<J> = m
         .atoms()
         .filter(|(id, _)| atom_valence(m, *id).over_valent)
         .map(|(id, a)| json!({"atom": id.0, "message": format!("{} has more bonds than its valence allows", a.element.symbol())}))
         .collect();
+    // No isotope mass table: a labelled atom is weighed as its element and has no exact mass.
+    warnings.extend(m.atoms().filter_map(|(id, a)| {
+        a.isotope.map(|iso| json!({"atom": id.0, "message": format!("isotope label {iso}{}: weight uses the element's standard weight, exact mass not given", a.element.symbol())}))
+    }));
     let st = bench_chem::perceive_stereo(m);
     let stereo = json!({
         "centers": st.centers.iter().map(|(a, c)| json!({"atom": a.0, "label": c.label()})).collect::<Vec<_>>(),
@@ -107,6 +111,8 @@ pub fn properties(m: &Molecule, part: &[bench_chem::AtomId]) -> J {
         "logP": round(d.logp, 2),
         "mr": round(d.mr, 2),
         "tpsa": round(d.tpsa, 2),
+        // N and O atoms outside Ertl's table, whose share of `tpsa` is the code's estimate
+        "tpsaEstimatedAtoms": d.tpsa_estimated_atoms,
         "hbd": d.hbd,
         "hba": d.hba,
         "rotatableBonds": d.rotatable_bonds,

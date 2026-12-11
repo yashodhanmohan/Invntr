@@ -16,9 +16,7 @@ fn parse_peaks(v: &Value) -> Result<Vec<(f64, f64)>, String> {
         if !mz.is_finite() || !inten.is_finite() || mz <= 0.0 || inten < 0.0 {
             return Err(format!("peak {idx} has invalid m/z or intensity"));
         }
-        if inten > 0.0 {
-            peaks.push((mz, inten));
-        }
+        peaks.push((mz, inten));
     }
     Ok(peaks)
 }
@@ -29,15 +27,40 @@ fn main() {
         fail("missing required input 'peaks'", Some("pass peaks as [[mz, intensity], ...]"))
     });
     let mut peaks = parse_peaks(raw_val).unwrap_or_else(|e| fail(&e, None));
+    // Every peak given is counted, zero-intensity ones included (0.1.1 counted after dropping
+    // them, so they were neither input nor removed).
     let input_count = peaks.len();
+    peaks.retain(|&(_, i)| i > 0.0);
 
-    let min_mz = req.f64("min_mz").unwrap_or(0.0);
-    let max_mz = req.f64("max_mz").unwrap_or(1e9);
-    let min_rel = req.f64("min_rel_intensity").unwrap_or(0.01);
-    let merge_tol = req.f64("merge_tol_da").unwrap_or(0.01);
-    let max_peaks = req.inputs.get("max_peaks").and_then(Value::as_u64).unwrap_or(200) as usize;
-    let prec_mz = req.f64("precursor_mz");
-    let prec_win = req.f64("precursor_window_da").unwrap_or(1.5);
+    // A number input: the default when absent, else finite and inside [lo, hi], else refused.
+    let num = |key: &str, default: Option<f64>, lo: f64, hi: f64| -> Option<f64> {
+        match req.inputs.get(key) {
+            None | Some(Value::Null) => default,
+            Some(v) => match v.as_f64() {
+                Some(x) if x.is_finite() && x >= lo && x <= hi => Some(x),
+                _ if hi == f64::MAX && lo > 0.0 => fail(&format!("'{key}' must be a number above 0, got {v}"), None),
+                _ if hi == f64::MAX => fail(&format!("'{key}' must be a number, {lo} or more, got {v}"), None),
+                _ => fail(&format!("'{key}' must be a number from {lo} to {hi}, got {v}"), None),
+            },
+        }
+    };
+    let min_mz = num("min_mz", Some(0.0), 0.0, f64::MAX).unwrap();
+    // No upper limit unless one is given (0.1.1's manifest put 2000 by default).
+    let max_mz = num("max_mz", Some(f64::INFINITY), 0.0, f64::MAX).unwrap();
+    if max_mz < min_mz {
+        fail(&format!("max_mz ({max_mz}) is below min_mz ({min_mz})"), None);
+    }
+    let min_rel = num("min_rel_intensity", Some(0.01), 0.0, 1.0).unwrap();
+    let merge_tol = num("merge_tol_da", Some(0.01), 0.0, f64::MAX).unwrap();
+    let max_peaks = match req.inputs.get("max_peaks") {
+        None | Some(Value::Null) => 200,
+        Some(v) => match v.as_u64() {
+            Some(n) if n >= 1 => n as usize,
+            _ => fail(&format!("'max_peaks' must be a whole number of at least 1, got {v}"), None),
+        },
+    };
+    let prec_mz = num("precursor_mz", None, f64::MIN_POSITIVE, f64::MAX);
+    let prec_win = num("precursor_window_da", Some(1.5), 0.0, f64::MAX).unwrap();
 
     // 1. m/z window & optional precursor removal
     peaks.retain(|&(mz, _)| {
@@ -75,7 +98,11 @@ fn main() {
         merged.sort_by(|a, b| a.0.total_cmp(&b.0));
     }
 
-    let base_peak = merged.iter().max_by(|a, b| a.1.total_cmp(&b.1)).copied();
+    // The base peak: the most intense; among equals, the lowest m/z (0.1.1 took the highest).
+    let base_peak = merged.iter().fold(None::<(f64, f64)>, |best, &p| match best {
+        Some(b) if b.1 >= p.1 => Some(b),
+        _ => Some(p),
+    });
     let total_intensity: f64 = merged.iter().map(|p| p.1).sum();
     let norm_scale = base_peak.map(|p| if p.1 > 0.0 { 100.0 / p.1 } else { 1.0 }).unwrap_or(1.0);
 

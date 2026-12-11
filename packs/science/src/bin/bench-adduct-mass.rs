@@ -42,6 +42,21 @@ fn adducts() -> Vec<Adduct> {
     ]
 }
 
+/// A number input: absent, or finite and above zero. Anything else is refused by name.
+fn positive(req: &Request, key: &str) -> Option<f64> {
+    let v = req.inputs.get(key)?;
+    if v.is_null() {
+        return None;
+    }
+    match v.as_f64() {
+        Some(x) if x.is_finite() && x > 0.0 => Some(x),
+        _ => fail(
+            &format!("'{key}' must be a number above 0, got {v}"),
+            Some("masses and m/z values are positive; give the m/z of a negative ion as a positive number"),
+        ),
+    }
+}
+
 fn main() {
     let req = Request::read();
     let adduct_str = req.str("adduct").unwrap_or("[M+H]+").trim();
@@ -55,22 +70,32 @@ fn main() {
     });
 
     let z = ad.charge.abs() as f64;
-    let (precursor_mz, neutral_mass, direction) = match (req.f64("precursor_mz"), req.f64("neutral_mass")) {
+    let (precursor_mz, neutral_mass, direction) = match (positive(&req, "precursor_mz"), positive(&req, "neutral_mass")) {
         (Some(mz), None) => {
-            if mz <= 0.0 {
-                fail("precursor_mz must be positive", Some("provide a positive m/z value"));
-            }
             let neutral = (mz * z - ad.mass_shift) / ad.mult;
+            if !neutral.is_finite() {
+                fail("the neutral mass is too large to represent", Some("check precursor_mz"));
+            }
             if neutral <= 0.0 {
-                fail("computed neutral mass is non-positive", Some("check precursor_mz and adduct"));
+                fail(
+                    &format!("m/z {mz} as {} gives a neutral mass of {neutral} Da, not above 0", ad.name),
+                    Some("check precursor_mz and adduct"),
+                );
             }
             (mz, neutral, "mz_to_neutral")
         }
         (None, Some(nm)) => {
-            if nm <= 0.0 {
-                fail("neutral_mass must be positive", Some("provide a positive neutral monoisotopic mass in Da"));
-            }
             let mz = (ad.mult * nm + ad.mass_shift) / z;
+            if !mz.is_finite() {
+                fail("the m/z is too large to represent", Some("check neutral_mass"));
+            }
+            if mz <= 0.0 {
+                // A neutral lighter than what the adduct takes away (for example 10 Da as [M-H2O-H]-).
+                fail(
+                    &format!("neutral mass {nm} Da as {} gives m/z {mz}, not above 0", ad.name),
+                    Some("the adduct removes more mass than the molecule has; check neutral_mass and adduct"),
+                );
+            }
             (mz, nm, "neutral_to_mz")
         }
         (Some(_), Some(_)) => fail(
@@ -83,12 +108,13 @@ fn main() {
         ),
     };
 
-    let ppm_error = req.f64("reference_mass").map(|ref_m| {
-        if ref_m.abs() > 0.0 {
-            (neutral_mass - ref_m) / ref_m * 1e6
-        } else {
-            0.0
+    // (neutral - reference) / reference, in ppm, whichever way the conversion ran.
+    let ppm_error = positive(&req, "reference_mass").map(|ref_m| {
+        let ppm = (neutral_mass - ref_m) / ref_m * 1e6;
+        if !ppm.is_finite() {
+            fail("the ppm error is too large to represent", Some("check reference_mass"));
         }
+        ppm
     });
 
     done(json!({

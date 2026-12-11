@@ -1,6 +1,6 @@
 {
  "name": "kabsch_align",
- "version": "0.2.0",
+ "version": "0.2.1",
  "summary": "Least-squares (Kabsch) superposition of the CA atoms of two protein structures by Horn's quaternion method (proper rotations only), pairing residues by chain, number and insertion code: RMSD (Å), rotation, translation, the RMSD a mirror image would give, and the TM-score and GDT-TS of this one superposition (lower bounds of the real scores, which maximise over superpositions: use tm_score for those). Refuses ambiguous pairings; flags collinear sets and mirror images.",
  "command": [
   "{dir}/bin/bench-kabsch-align"
@@ -201,6 +201,50 @@
     },
     "aligned_residues": {
      "equals": 5
+    }
+   }
+  },
+  {
+   "name": "edge of rotation_unique, unique: points (0,0,0), (2000,0,0), (1000, $\\pm 0.1$, 0) against their $R_z(90^\\circ)$ copy shifted by (10, 20, 30). Centred scatter eigenvalues $s_1 = 2\\times10^6$, $s_2 = 2(0.1)^2$, $s_3 = 0$, so $(s_2+s_3)/(s_1+s_2+s_3) \\approx 10^{-8}$; the flag compares Horn's eigenvalue gap $2(s_2+s_3)$ with $10^{-9}$ times the spread $2(s_1+s_2+s_3)$, so it is true. RMSD = 0 (an exact copy)",
+   "inputs": {
+    "reference_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 90.00           C\nATOM      2  CA  ALA A   2    2000.000   0.000   0.000  1.00 90.00           C\nATOM      3  CA  ALA A   3    1000.000   0.100   0.000  1.00 90.00           C\nATOM      4  CA  ALA A   4    1000.000  -0.100   0.000  1.00 90.00           C\n",
+    "mobile_text": "ATOM      1  CA  ALA A   1      10.000  20.000  30.000  1.00 90.00           C\nATOM      2  CA  ALA A   2      10.0002020.000  30.000  1.00 90.00           C\nATOM      3  CA  ALA A   3       9.9001020.000  30.000  1.00 90.00           C\nATOM      4  CA  ALA A   4      10.1001020.000  30.000  1.00 90.00           C\n"
+   },
+   "expect": {
+    "rotation_unique": {
+     "equals": true
+    },
+    "rmsd_A": {
+     "value": 0.0,
+     "abs_tol": 1e-06
+    },
+    "aligned_residues": {
+     "equals": 4
+    },
+    "mirror_image_suspected": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "edge of rotation_unique, not unique: points (0,0,0), (2000,0,0), (1000, $\\pm 0.01$, 0) against their $R_z(90^\\circ)$ copy shifted by (10, 20, 30). Centred scatter eigenvalues $s_1 = 2\\times10^6$, $s_2 = 2(0.01)^2$, $s_3 = 0$, so $(s_2+s_3)/(s_1+s_2+s_3) \\approx 10^{-10}$; the flag compares Horn's eigenvalue gap $2(s_2+s_3)$ with $10^{-9}$ times the spread $2(s_1+s_2+s_3)$, so it is false. RMSD = 0 (an exact copy)",
+   "inputs": {
+    "reference_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 90.00           C\nATOM      2  CA  ALA A   2    2000.000   0.000   0.000  1.00 90.00           C\nATOM      3  CA  ALA A   3    1000.000   0.010   0.000  1.00 90.00           C\nATOM      4  CA  ALA A   4    1000.000  -0.010   0.000  1.00 90.00           C\n",
+    "mobile_text": "ATOM      1  CA  ALA A   1      10.000  20.000  30.000  1.00 90.00           C\nATOM      2  CA  ALA A   2      10.0002020.000  30.000  1.00 90.00           C\nATOM      3  CA  ALA A   3       9.9901020.000  30.000  1.00 90.00           C\nATOM      4  CA  ALA A   4      10.0101020.000  30.000  1.00 90.00           C\n"
+   },
+   "expect": {
+    "rotation_unique": {
+     "equals": false
+    },
+    "rmsd_A": {
+     "value": 0.0,
+     "abs_tol": 1e-06
+    },
+    "aligned_residues": {
+     "equals": 4
+    },
+    "mirror_image_suspected": {
+     "equals": false
     }
    }
   }

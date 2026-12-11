@@ -1,7 +1,7 @@
 {
  "name": "fingerprint_sim",
- "version": "0.1.2",
- "summary": "Computes circular Morgan-like topological fingerprints from SMILES, pairwise Tanimoto and Dice similarity matrices, SALI scores, and activity-cliff detection. From 0.1.2 it reads SMILES with the same stricter parser as `smiles_graph` 0.2.0: aromatic selenium is selenium (0.1.1 read it as sulfur), and isotope labels, unsupported bracket text and aromatic rings with no valid alternating-bond form are refused instead of being read wrongly. Fingerprints of every other molecule are unchanged.",
+ "version": "0.2.0",
+ "summary": "Circular (Morgan-style) fingerprints from SMILES with this lab's own atom invariants and hash, folded to `n_bits` bits, then Tanimoto and Dice similarity for every pair, SALI ($|\\Delta \\mathrm{activity}|/(1 - T)$, none when $T = 1$) and activity cliffs. Because the hash is its own, the bits and similarities are not those of RDKit's Morgan/ECFP fingerprints; only their behaviour (identical environments give identical bits) is the same. Reads SMILES with the parser of `smiles_graph` 0.2.0. Lists at most 200 pairs; the counts and the mean, minimum and maximum cover all pairs.",
  "command": [
   "{dir}/bin/bench-fingerprint-sim"
  ],
@@ -13,21 +13,68 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "molecules": { "type": "array", "description": "Array of {name, smiles, activity?} objects." },
-   "radius": { "type": "integer", "default": 2 },
-   "n_bits": { "type": "integer", "default": 1024 },
-   "cliff_sim_threshold": { "type": "number", "unit": "1", "default": 0.5 },
-   "cliff_delta_threshold": { "type": "number", "unit": "1", "default": 1.0 }
+   "molecules": {
+    "type": "array",
+    "description": "Array of {name, smiles, activity?} objects, at least 2. activity is a number or left out."
+   },
+   "radius": {
+    "type": "integer",
+    "default": 2,
+    "description": "Rounds of neighbour hashing, 0 to 10 (0 = atom types only).",
+    "minimum": 0,
+    "maximum": 10
+   },
+   "n_bits": {
+    "type": "integer",
+    "default": 1024,
+    "description": "Fingerprint length, 1 to 1048576 bits.",
+    "minimum": 1,
+    "maximum": 1048576
+   },
+   "cliff_sim_threshold": {
+    "type": "number",
+    "unit": "1",
+    "default": 0.5,
+    "description": "A pair is a cliff when its Tanimoto is at least this (0 to 1) ...",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "cliff_delta_threshold": {
+    "type": "number",
+    "unit": "1",
+    "default": 1.0,
+    "description": "... and its activities differ by at least this (0 or more).",
+    "minimum": 0
+   }
   },
-  "required": ["molecules"]
+  "required": [
+   "molecules"
+  ]
  },
  "outputs": {
-  "molecule_count": { "unit": "1" },
-  "pair_count": { "unit": "1" },
-  "mean_tanimoto": { "unit": "1" },
-  "max_tanimoto": { "unit": "1" },
-  "min_tanimoto": { "unit": "1" },
-  "activity_cliff_count": { "unit": "1" }
+  "molecule_count": {
+   "unit": "1"
+  },
+  "pair_count": {
+   "unit": "1"
+  },
+  "pairs_listed": {
+   "unit": "1"
+  },
+  "mean_tanimoto": {
+   "unit": "1"
+  },
+  "max_tanimoto": {
+   "unit": "1"
+  },
+  "min_tanimoto": {
+   "unit": "1"
+  },
+  "activity_cliff_count": {
+   "unit": "1"
+  },
+  "activity_cliffs": {},
+  "pairs": {}
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
@@ -35,25 +82,248 @@
    "name": "identical molecules give Tanimoto 1.0; high-similarity potency jump flags 1 activity cliff",
    "inputs": {
     "molecules": [
-     { "name": "benzene_1", "smiles": "c1ccccc1", "activity": 5.0 },
-     { "name": "benzene_2", "smiles": "c1ccccc1", "activity": 7.5 }
+     {
+      "name": "benzene_1",
+      "smiles": "c1ccccc1",
+      "activity": 5.0
+     },
+     {
+      "name": "benzene_2",
+      "smiles": "c1ccccc1",
+      "activity": 7.5
+     }
     ],
     "cliff_sim_threshold": 0.8,
     "cliff_delta_threshold": 1.0
    },
    "expect": {
-    "max_tanimoto": { "value": 1.0, "abs_tol": 1e-9 },
-    "activity_cliff_count": { "equals": 1 }
+    "max_tanimoto": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "activity_cliff_count": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "radius 0 counts atom types: ethane has one (C with 3 H, 1 neighbour), propane two (that one and C with 2 H, 2 neighbours); with no fold collision in 1024 bits, $T = 1/2$, Dice $= 2/3$",
+   "inputs": {
+    "molecules": [
+     {
+      "name": "ethane",
+      "smiles": "CC"
+     },
+     {
+      "name": "propane",
+      "smiles": "CCC"
+     }
+    ],
+    "radius": 0,
+    "n_bits": 1024
+   },
+   "expect": {
+    "max_tanimoto": {
+     "value": 0.5,
+     "abs_tol": 1e-12
+    },
+    "pairs.0.dice": {
+     "value": 0.6666666666666666,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "radius 1 adds one environment per distinct atom-and-neighbours: ethane 1 type + 1 environment = 2 bits, propane 2 + 2 = 4 bits, shared only the terminal C type: $T = 1/(2 + 4 - 1) = 1/5$, Dice $= 2/6$",
+   "inputs": {
+    "molecules": [
+     {
+      "name": "ethane",
+      "smiles": "CC"
+     },
+     {
+      "name": "propane",
+      "smiles": "CCC"
+     }
+    ],
+    "radius": 1,
+    "n_bits": 1024
+   },
+   "expect": {
+    "max_tanimoto": {
+     "value": 0.2,
+     "abs_tol": 1e-12
+    },
+    "pairs.0.dice": {
+     "value": 0.3333333333333333,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "aromatic N is its own type: at radius 0 benzene has one type (aromatic C-H), pyridine two (that one and aromatic N), $T = 1/2$",
+   "inputs": {
+    "molecules": [
+     {
+      "name": "benzene",
+      "smiles": "c1ccccc1"
+     },
+     {
+      "name": "pyridine",
+      "smiles": "c1ccncc1"
+     }
+    ],
+    "radius": 0,
+    "n_bits": 1024
+   },
+   "expect": {
+    "max_tanimoto": {
+     "value": 0.5,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "SALI and the cliff test by hand: ethane (5.0) and propane (6.5) at radius 0 have $T = 1/2$, $|\\Delta| = 1.5$, SALI $= 1.5/(1 - 1/2) = 3$, a cliff at thresholds 0.5 and 1.0",
+   "inputs": {
+    "molecules": [
+     {
+      "name": "ethane",
+      "smiles": "CC",
+      "activity": 5.0
+     },
+     {
+      "name": "propane",
+      "smiles": "CCC",
+      "activity": 6.5
+     }
+    ],
+    "radius": 0,
+    "n_bits": 1024,
+    "cliff_sim_threshold": 0.5,
+    "cliff_delta_threshold": 1.0
+   },
+   "expect": {
+    "activity_cliff_count": {
+     "equals": 1
+    },
+    "activity_cliffs.0.sali": {
+     "value": 3.0,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "SALI has no value at $T = 1$ ($|\\Delta|/0$): two benzenes with activities 4.0 and 6.0 are a cliff ($T = 1 \\ge 0.8$, $|\\Delta| = 2 \\ge 1$) with no SALI (0.1.2 gave $2/10^{-6} = 2 \\times 10^6$)",
+   "inputs": {
+    "molecules": [
+     {
+      "name": "benzene_1",
+      "smiles": "c1ccccc1",
+      "activity": 4.0
+     },
+     {
+      "name": "benzene_2",
+      "smiles": "c1ccccc1",
+      "activity": 6.0
+     }
+    ],
+    "cliff_sim_threshold": 0.8,
+    "cliff_delta_threshold": 1.0
+   },
+   "expect": {
+    "activity_cliff_count": {
+     "equals": 1
+    },
+    "activity_cliffs.0.sali": {
+     "equals": null
+    }
+   }
+  },
+  {
+   "name": "folded to one bit, every molecule sets bit 0, so every pair has $T = 1$ whatever the hash: ethane against benzene",
+   "inputs": {
+    "molecules": [
+     {
+      "name": "ethane",
+      "smiles": "CC"
+     },
+     {
+      "name": "benzene",
+      "smiles": "c1ccccc1"
+     }
+    ],
+    "n_bits": 1
+   },
+   "expect": {
+    "min_tanimoto": {
+     "value": 1.0,
+     "abs_tol": 0
+    }
+   }
+  },
+  {
+   "name": "mean, minimum and maximum over every pair: ethane, propane, ethane at radius 0 give pairs $1/2, 1, 1/2$: mean $2/3$, minimum $1/2$, maximum 1, 3 pairs",
+   "inputs": {
+    "molecules": [
+     {
+      "name": "ethane_1",
+      "smiles": "CC"
+     },
+     {
+      "name": "propane",
+      "smiles": "CCC"
+     },
+     {
+      "name": "ethane_2",
+      "smiles": "CC"
+     }
+    ],
+    "radius": 0,
+    "n_bits": 1024
+   },
+   "expect": {
+    "pair_count": {
+     "equals": 3
+    },
+    "mean_tanimoto": {
+     "value": 0.6666666666666666,
+     "abs_tol": 1e-12
+    },
+    "min_tanimoto": {
+     "value": 0.5,
+     "abs_tol": 1e-12
+    },
+    "max_tanimoto": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    }
    }
   }
  ],
  "present": {
   "title": "Fingerprint similarity & activity cliffs",
   "key": [
-   { "key": "molecule_count", "label": "Molecules", "digits": 4 },
-   { "key": "mean_tanimoto", "label": "Mean Tanimoto", "digits": 4 },
-   { "key": "max_tanimoto", "label": "Max Tanimoto", "digits": 4 },
-   { "key": "activity_cliff_count", "label": "Activity cliffs", "digits": 4 }
+   {
+    "key": "molecule_count",
+    "label": "Molecules",
+    "digits": 4
+   },
+   {
+    "key": "mean_tanimoto",
+    "label": "Mean Tanimoto",
+    "digits": 4
+   },
+   {
+    "key": "max_tanimoto",
+    "label": "Max Tanimoto",
+    "digits": 4
+   },
+   {
+    "key": "activity_cliff_count",
+    "label": "Activity cliffs",
+    "digits": 4
+   }
   ]
  }
 }

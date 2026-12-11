@@ -1,7 +1,7 @@
 {
  "name": "spectrum_clean",
- "version": "0.1.1",
- "summary": "Preprocesses an MS2 fragment peak list: m/z windowing, optional precursor-region removal, centroid merging within tolerance, relative noise cutoff, top-N filtering, and base-peak normalization.",
+ "version": "0.2.0",
+ "summary": "Cleans an MS2 peak list in a fixed order: keeps peaks inside an m/z window (no upper limit unless `max_mz` is given), removes peaks within a window of the precursor, merges neighbours (sorted by m/z, a peak joins the group before it when within `merge_tol_da` of that group's intensity-weighted m/z), drops peaks below a fraction of the base peak, keeps the `max_peaks` most intense (ties to the lower m/z), and scales intensities to the base peak = 100. Zero-intensity peaks are counted as input and removed.",
  "command": [
   "{dir}/bin/bench-spectrum-clean"
  ],
@@ -15,24 +15,76 @@
   "properties": {
    "peaks": {
     "type": "array",
-    "description": "Measured MS2 peaks as [[mz, intensity], ...]."
+    "description": "Measured MS2 peaks as [[mz, intensity], ...]: m/z above 0, intensity 0 or more."
    },
-   "min_mz": { "type": "number", "unit": "1", "default": 0.0 },
-   "max_mz": { "type": "number", "unit": "1", "default": 2000.0 },
-   "min_rel_intensity": { "type": "number", "unit": "1", "default": 0.01 },
-   "merge_tol_da": { "type": "number", "unit": "Da", "default": 0.01 },
-   "max_peaks": { "type": "integer", "default": 200 },
-   "precursor_mz": { "type": "number", "unit": "1" },
-   "precursor_window_da": { "type": "number", "unit": "Da", "default": 1.5 }
+   "min_mz": {
+    "type": "number",
+    "unit": "1",
+    "default": 0.0,
+    "description": "Lowest m/z kept (inclusive), 0 or more.",
+    "minimum": 0
+   },
+   "max_mz": {
+    "type": "number",
+    "unit": "1",
+    "description": "Highest m/z kept (inclusive); no upper limit when left out. 0.1.1 used 2000 by default.",
+    "minimum": 0
+   },
+   "min_rel_intensity": {
+    "type": "number",
+    "unit": "1",
+    "default": 0.01,
+    "description": "Peaks below this fraction of the base peak (after merging) are dropped; 0 to 1.",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "merge_tol_da": {
+    "type": "number",
+    "unit": "Da",
+    "default": 0.01,
+    "description": "Merge distance in Da, 0 or more (0 merges only equal m/z).",
+    "minimum": 0
+   },
+   "max_peaks": {
+    "type": "integer",
+    "default": 200,
+    "description": "Most peaks kept, at least 1; ties in intensity go to the lower m/z.",
+    "minimum": 1
+   },
+   "precursor_mz": {
+    "type": "number",
+    "unit": "1",
+    "description": "Optional precursor m/z, above 0; peaks within precursor_window_da of it (inclusive) are removed.",
+    "minimum": 0
+   },
+   "precursor_window_da": {
+    "type": "number",
+    "unit": "Da",
+    "default": 1.5,
+    "description": "Half-width of the precursor window in Da, 0 or more.",
+    "minimum": 0
+   }
   },
-  "required": ["peaks"]
+  "required": [
+   "peaks"
+  ]
  },
  "outputs": {
-  "input_peak_count": { "unit": "1" },
-  "peak_count": { "unit": "1" },
-  "removed_count": { "unit": "1" },
-  "base_peak_mz": { "unit": "1" },
-  "total_intensity": { "unit": "1" },
+  "input_peak_count": {
+   "unit": "1"
+  },
+  "peak_count": {
+   "unit": "1"
+  },
+  "removed_count": {
+   "unit": "1"
+  },
+  "base_peak_mz": {
+   "unit": "1"
+  },
+  "total_intensity": {
+   "unit": "1"
+  },
   "peaks": {},
   "cleaned_spectrum.tsv": {}
  },
@@ -42,11 +94,26 @@
    "name": "merges split peak, drops noise and precursor ion",
    "inputs": {
     "peaks": [
-     [93.034, 400.0],
-     [137.023, 500.0],
-     [137.025, 500.0],
-     [150.000, 5.0],
-     [179.035, 900.0]
+     [
+      93.034,
+      400.0
+     ],
+     [
+      137.023,
+      500.0
+     ],
+     [
+      137.025,
+      500.0
+     ],
+     [
+      150.0,
+      5.0
+     ],
+     [
+      179.035,
+      900.0
+     ]
     ],
     "min_rel_intensity": 0.01,
     "merge_tol_da": 0.01,
@@ -54,19 +121,252 @@
     "precursor_window_da": 1.0
    },
    "expect": {
-    "peak_count": { "equals": 2 },
-    "base_peak_mz": { "value": 137.024, "abs_tol": 1e-6 },
-    "total_intensity": { "value": 1400.0, "abs_tol": 1e-6 }
+    "peak_count": {
+     "equals": 2
+    },
+    "base_peak_mz": {
+     "value": 137.024,
+     "abs_tol": 1e-06
+    },
+    "total_intensity": {
+     "value": 1400.0,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "merged m/z is intensity-weighted: 100.000 (300) and 100.008 (100) within 0.01 Da give $(100 \\times 300 + 100.008 \\times 100)/400 = 100.002$, intensity 400",
+   "inputs": {
+    "peaks": [
+     [
+      100.0,
+      300.0
+     ],
+     [
+      100.008,
+      100.0
+     ]
+    ],
+    "merge_tol_da": 0.01,
+    "min_rel_intensity": 0.0
+   },
+   "expect": {
+    "peak_count": {
+     "equals": 1
+    },
+    "base_peak_mz": {
+     "value": 100.002,
+     "abs_tol": 1e-09
+    },
+    "total_intensity": {
+     "value": 400.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "top-N and base-peak ties go to the lower m/z: three peaks of 30 at 50, 70, 80 and one of 20; keeping 2 leaves 50 and 70, base peak 50, total 60",
+   "inputs": {
+    "peaks": [
+     [
+      50.0,
+      30.0
+     ],
+     [
+      60.0,
+      20.0
+     ],
+     [
+      70.0,
+      30.0
+     ],
+     [
+      80.0,
+      30.0
+     ]
+    ],
+    "max_peaks": 2,
+    "min_rel_intensity": 0.0
+   },
+   "expect": {
+    "peak_count": {
+     "equals": 2
+    },
+    "peaks.0.0": {
+     "value": 50.0,
+     "abs_tol": 0
+    },
+    "peaks.1.0": {
+     "value": 70.0,
+     "abs_tol": 0
+    },
+    "base_peak_mz": {
+     "value": 50.0,
+     "abs_tol": 0
+    },
+    "total_intensity": {
+     "value": 60.0,
+     "abs_tol": 0
+    }
+   }
+  },
+  {
+   "name": "window and precursor bounds are inclusive: with m/z 100 to 200 and precursor 151 $\\pm$ 1.0, peaks 99.99 and 200.01 fall outside, 150 is at the precursor window's edge and removed; 100 and 200 stay",
+   "inputs": {
+    "peaks": [
+     [
+      99.99,
+      10.0
+     ],
+     [
+      100.0,
+      10.0
+     ],
+     [
+      150.0,
+      10.0
+     ],
+     [
+      200.0,
+      10.0
+     ],
+     [
+      200.01,
+      10.0
+     ]
+    ],
+    "min_mz": 100.0,
+    "max_mz": 200.0,
+    "precursor_mz": 151.0,
+    "precursor_window_da": 1.0,
+    "min_rel_intensity": 0.0
+   },
+   "expect": {
+    "peak_count": {
+     "equals": 2
+    },
+    "removed_count": {
+     "equals": 3
+    },
+    "peaks.0.0": {
+     "value": 100.0,
+     "abs_tol": 0
+    },
+    "peaks.1.0": {
+     "value": 200.0,
+     "abs_tol": 0
+    }
+   }
+  },
+  {
+   "name": "the noise cut keeps a peak exactly at the fraction: base 100, fraction 0.25, so 25 stays and 24.9 goes; total 125",
+   "inputs": {
+    "peaks": [
+     [
+      100.0,
+      100.0
+     ],
+     [
+      150.0,
+      25.0
+     ],
+     [
+      200.0,
+      24.9
+     ]
+    ],
+    "min_rel_intensity": 0.25
+   },
+   "expect": {
+    "peak_count": {
+     "equals": 2
+    },
+    "total_intensity": {
+     "value": 125.0,
+     "abs_tol": 0
+    },
+    "peaks.1.1": {
+     "value": 25.0,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "a zero-intensity peak is counted as input and as removed: 2 in, 1 out, 1 removed",
+   "inputs": {
+    "peaks": [
+     [
+      100.0,
+      0.0
+     ],
+     [
+      200.0,
+      50.0
+     ]
+    ]
+   },
+   "expect": {
+    "input_peak_count": {
+     "equals": 2
+    },
+    "peak_count": {
+     "equals": 1
+    },
+    "removed_count": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "no upper m/z limit unless one is given: a fragment at m/z 2500 is kept",
+   "inputs": {
+    "peaks": [
+     [
+      100.0,
+      10.0
+     ],
+     [
+      2500.0,
+      10.0
+     ]
+    ],
+    "min_rel_intensity": 0.0
+   },
+   "expect": {
+    "peak_count": {
+     "equals": 2
+    },
+    "peaks.1.0": {
+     "value": 2500.0,
+     "abs_tol": 0
+    }
    }
   }
  ],
  "present": {
   "title": "MS2 spectrum preprocessing",
   "key": [
-   { "key": "peak_count", "label": "Cleaned peaks", "digits": 4 },
-   { "key": "removed_count", "label": "Removed/merged", "digits": 4 },
-   { "key": "base_peak_mz", "label": "Base peak m/z", "digits": 5 }
+   {
+    "key": "peak_count",
+    "label": "Cleaned peaks",
+    "digits": 4
+   },
+   {
+    "key": "removed_count",
+    "label": "Removed/merged",
+    "digits": 4
+   },
+   {
+    "key": "base_peak_mz",
+    "label": "Base peak m/z",
+    "digits": 5
+   }
   ],
-  "inputs": ["min_rel_intensity", "merge_tol_da", "precursor_mz", "max_peaks"]
+  "inputs": [
+   "min_rel_intensity",
+   "merge_tol_da",
+   "precursor_mz",
+   "max_peaks"
+  ]
  }
 }

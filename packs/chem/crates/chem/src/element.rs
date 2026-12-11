@@ -12,8 +12,10 @@ pub struct Element(u8);
 pub struct ElementData {
     pub symbol: &'static str,
     pub name: &'static str,
-    /// Standard (conventional) atomic weight, g/mol. For elements with no stable isotope, the
-    /// mass number of the longest-lived one.
+    /// Abridged standard atomic weight, g/mol (CIAAW 2024,
+    /// https://www.ciaaw.org/abridged-atomic-weights.htm, read 2026-12-11; 84 of 84 equal). For
+    /// elements CIAAW gives no weight (no stable isotope), the mass number of a long-lived isotope:
+    /// a convention, see [`Element::has_standard_weight`].
     pub weight: f64,
     /// Mass of the most abundant isotope, Da, where tabulated.
     pub monoisotopic: Option<f64>,
@@ -64,7 +66,7 @@ static TABLE: [ElementData; 118] = [
     e("Rb", "Rubidium", 85.468, Some(84.911_789_738)),
     e("Sr", "Strontium", 87.62, Some(87.905_612_5)),
     e("Y", "Yttrium", 88.906, Some(88.905_840_3)),
-    e("Zr", "Zirconium", 91.224, Some(89.904_697_7)),
+    e("Zr", "Zirconium", 91.222, Some(89.904_697_7)),
     e("Nb", "Niobium", 92.906, Some(92.906_373)),
     e("Mo", "Molybdenum", 95.95, Some(97.905_404_82)),
     e("Tc", "Technetium", 98.0, None),
@@ -198,6 +200,12 @@ impl Element {
         self.data().monoisotopic
     }
 
+    /// CIAAW gives this element a standard atomic weight. False for Tc, Pm and Po onwards except
+    /// Th, Pa and U: their `weight` is a mass number, not a measured average.
+    pub fn has_standard_weight(self) -> bool {
+        !matches!(self.0, 43 | 61 | 84..=89 | 93..=118)
+    }
+
     /// The normal valences of this element, lowest first; empty for elements that never get
     /// implicit hydrogens (metals, noble gases).
     pub fn valences(self) -> &'static [u8] {
@@ -271,6 +279,15 @@ mod tests {
         assert_eq!(Element::from_symbol("CO"), None);
         assert_eq!(Element::from_symbol(""), None);
         assert_eq!(Element::from_symbol("Xx"), None);
+    }
+
+    #[test]
+    fn standard_weights() {
+        // CIAAW abridged standard atomic weights 2024, read 2026-12-11
+        assert_eq!(Element::from_symbol("Zr").unwrap().weight(), 91.222);
+        assert!(!Element::from_symbol("Tc").unwrap().has_standard_weight());
+        assert!(Element::from_symbol("U").unwrap().has_standard_weight());
+        assert!(Element::from_symbol("Bi").unwrap().has_standard_weight());
     }
 
     #[test]

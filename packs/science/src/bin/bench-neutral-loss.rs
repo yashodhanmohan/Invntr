@@ -1,100 +1,135 @@
 #![forbid(unsafe_code)]
 
 use bench_protocol::{Request, done, fail};
+use bench_science::iupac::{element, parse_formula};
 use serde_json::{Value, json};
 
-struct NeutralLoss {
-    formula: &'static str,
-    name: &'static str,
-    mass: f64,
-}
-
-const LOSSES: &[NeutralLoss] = &[
-    NeutralLoss { formula: "CH4", name: "methane", mass: 16.031300 },
-    NeutralLoss { formula: "NH3", name: "ammonia", mass: 17.026549 },
-    NeutralLoss { formula: "H2O", name: "water", mass: 18.010565 },
-    NeutralLoss { formula: "HF", name: "hydrogen fluoride", mass: 20.006228 },
-    NeutralLoss { formula: "HCN", name: "hydrogen cyanide", mass: 27.010899 },
-    NeutralLoss { formula: "CO", name: "carbon monoxide", mass: 27.994915 },
-    NeutralLoss { formula: "C2H4", name: "ethylene", mass: 28.031300 },
-    NeutralLoss { formula: "CH2O", name: "formaldehyde", mass: 30.010565 },
-    NeutralLoss { formula: "CH3NH2", name: "methylamine", mass: 31.042199 },
-    NeutralLoss { formula: "CH3OH", name: "methanol", mass: 32.026215 },
-    NeutralLoss { formula: "H2S", name: "hydrogen sulfide", mass: 33.987721 },
-    NeutralLoss { formula: "HCl", name: "hydrogen chloride", mass: 35.976678 },
-    NeutralLoss { formula: "C2H2O", name: "ketene / acetyl", mass: 42.010565 },
-    NeutralLoss { formula: "C3H6", name: "propene", mass: 42.046950 },
-    NeutralLoss { formula: "CHNO", name: "isocyanic acid", mass: 43.005814 },
-    NeutralLoss { formula: "CO2", name: "carbon dioxide", mass: 43.989829 },
-    NeutralLoss { formula: "C2H4O", name: "acetaldehyde", mass: 44.026215 },
-    NeutralLoss { formula: "HCOOH", name: "formic acid", mass: 46.005479 },
-    NeutralLoss { formula: "C2H5OH", name: "ethanol", mass: 46.041865 },
-    NeutralLoss { formula: "CH3COOH", name: "acetic acid", mass: 60.021129 },
-    NeutralLoss { formula: "SO2", name: "sulfur dioxide", mass: 63.961900 },
-    NeutralLoss { formula: "SO3", name: "sulfate (SO3)", mass: 79.956815 },
-    NeutralLoss { formula: "HPO3", name: "metaphosphate", mass: 79.966331 },
-    NeutralLoss { formula: "H3PO4", name: "phosphoric acid", mass: 97.976895 },
-    NeutralLoss { formula: "C5H8O4", name: "pentose", mass: 132.042259 },
-    NeutralLoss { formula: "C6H10O4", name: "deoxyhexose", mass: 146.057909 },
-    NeutralLoss { formula: "C6H10O5", name: "hexose", mass: 162.052823 },
-    NeutralLoss { formula: "C6H8O6", name: "glucuronide", mass: 176.032088 },
+/// The losses screened: (formula as printed, name). Masses are computed from the formula with the
+/// NIST monoisotopic masses in `iupac` (0.1.2 carried 6-decimal masses; they differ from these by
+/// at most 5.7e-7 Da, see check/expected.py).
+const LOSSES: &[(&str, &str)] = &[
+    ("CH4", "methane"),
+    ("NH3", "ammonia"),
+    ("H2O", "water"),
+    ("HF", "hydrogen fluoride"),
+    ("HCN", "hydrogen cyanide"),
+    ("CO", "carbon monoxide"),
+    ("C2H4", "ethylene"),
+    ("CH2O", "formaldehyde"),
+    ("CH3NH2", "methylamine"),
+    ("CH3OH", "methanol"),
+    ("H2S", "hydrogen sulfide"),
+    ("HCl", "hydrogen chloride"),
+    ("C2H2O", "ketene / acetyl"),
+    ("C3H6", "propene"),
+    ("CHNO", "isocyanic acid"),
+    ("CO2", "carbon dioxide"),
+    ("C2H4O", "acetaldehyde"),
+    ("HCOOH", "formic acid"),
+    ("C2H5OH", "ethanol"),
+    ("CH3COOH", "acetic acid"),
+    ("SO2", "sulfur dioxide"),
+    ("SO3", "sulfate (SO3)"),
+    ("HPO3", "metaphosphate"),
+    ("H3PO4", "phosphoric acid"),
+    ("C5H8O4", "pentose"),
+    ("C6H10O4", "deoxyhexose"),
+    ("C6H10O5", "hexose"),
+    ("C6H8O6", "glucuronide"),
 ];
+
+fn loss_mass(formula: &str) -> f64 {
+    let counts = parse_formula(formula).expect("table formula parses");
+    counts.iter().map(|(s, &n)| element(s).expect("table element").mono_mass * n as f64).sum()
+}
 
 fn main() {
     let req = Request::read();
-    let precursor_mz = req.f64("precursor_mz").unwrap_or_else(|| {
-        fail("missing required input 'precursor_mz'", Some("provide the singly charged precursor m/z"))
-    });
-    let tol_da = req.f64("tol_da").unwrap_or(0.01);
+    let precursor_mz = req
+        .f64("precursor_mz")
+        .unwrap_or_else(|| fail("missing required input 'precursor_mz'", Some("provide the singly charged precursor m/z")));
+    if !(precursor_mz.is_finite() && precursor_mz > 0.0) {
+        fail(&format!("precursor_mz must be above 0, got {precursor_mz}"), None);
+    }
+    let tol_da = match req.inputs.get("tol_da") {
+        None | Some(Value::Null) => 0.01,
+        Some(v) => match v.as_f64() {
+            Some(t) if t.is_finite() && t > 0.0 => t,
+            _ => fail(&format!("tol_da must be a number above 0, got {v}"), None),
+        },
+    };
     let arr = req
         .inputs
         .get("peaks")
         .and_then(Value::as_array)
         .unwrap_or_else(|| fail("missing required input 'peaks'", Some("provide [[mz, intensity], ...]")));
 
-    let mut matches = Vec::new();
-    for item in arr {
-        let pair = match item.as_array() {
-            Some(p) if p.len() == 2 => p,
-            _ => continue,
-        };
-        let mz = match pair[0].as_f64() { Some(v) => v, None => continue };
-        let inten = match pair[1].as_f64() { Some(v) => v, None => continue };
+    // Every peak must be [m/z above 0, intensity 0 or more]. 0.1.2 skipped malformed peaks.
+    let mut peaks = Vec::with_capacity(arr.len());
+    for (idx, item) in arr.iter().enumerate() {
+        let pair = item.as_array().filter(|p| p.len() == 2);
+        let parsed = pair.and_then(|p| Some((p[0].as_f64()?, p[1].as_f64()?)));
+        match parsed {
+            Some((mz, i)) if mz.is_finite() && mz > 0.0 && i.is_finite() && i >= 0.0 => peaks.push((mz, i)),
+            _ => fail(
+                &format!("peak {idx} is {item}, not [m/z above 0, intensity 0 or more]"),
+                Some("give peaks as [[mz, intensity], ...]"),
+            ),
+        }
+    }
+
+    let table: Vec<(&str, &str, f64)> = LOSSES.iter().map(|&(f, n)| (f, n, loss_mass(f))).collect();
+
+    // Matches in peak order, then table order. For each: (peak index, table index, error in Da).
+    let mut found: Vec<(usize, usize, f64)> = Vec::new();
+    for (pi, &(mz, _)) in peaks.iter().enumerate() {
         let obs_loss = precursor_mz - mz;
         if obs_loss <= 0.5 {
             continue;
         }
-        for nl in LOSSES {
-            let err = obs_loss - nl.mass;
+        for (ti, &(_, _, m)) in table.iter().enumerate() {
+            let err = obs_loss - m;
             if err.abs() <= tol_da {
-                matches.push(json!({
-                    "fragment_mz": mz,
-                    "intensity": inten,
-                    "observed_loss_Da": obs_loss,
-                    "formula": nl.formula,
-                    "name": nl.name,
-                    "exact_loss_Da": nl.mass,
-                    "error_mDa": err * 1000.0,
-                }));
+                found.push((pi, ti, err));
             }
         }
     }
 
-    let top_formula = matches
+    // The top loss: on the most intense matching fragment; among the losses matching that
+    // fragment, the closest in mass; still tied, the first (peak order, then table order).
+    let mut top: Option<(usize, usize, f64)> = None;
+    for &(pi, ti, err) in &found {
+        let better = match top {
+            None => true,
+            Some((tp, _, te)) => peaks[pi].1 > peaks[tp].1 || (peaks[pi].1 == peaks[tp].1 && err.abs() < te.abs()),
+        };
+        if better {
+            top = Some((pi, ti, err));
+        }
+    }
+    let top_ambiguous = top.map(|(tp, _, _)| found.iter().filter(|m| m.0 == tp).count() > 1);
+
+    let matches: Vec<Value> = found
         .iter()
-        .max_by(|a, b| {
-            a["intensity"]
-                .as_f64()
-                .unwrap_or(0.0)
-                .total_cmp(&b["intensity"].as_f64().unwrap_or(0.0))
+        .map(|&(pi, ti, err)| {
+            let (f, n, m) = table[ti];
+            json!({
+                "fragment_mz": peaks[pi].0,
+                "intensity": peaks[pi].1,
+                "observed_loss_Da": precursor_mz - peaks[pi].0,
+                "formula": f,
+                "name": n,
+                "exact_loss_Da": m,
+                "error_mDa": err * 1000.0,
+            })
         })
-        .and_then(|m| m["formula"].as_str())
-        .map(String::from);
+        .collect();
 
     done(json!({
         "precursor_mz": precursor_mz,
         "match_count": matches.len(),
-        "top_loss_formula": top_formula,
+        "top_loss_formula": top.map(|(_, ti, _)| table[ti].0),
+        "top_loss_ambiguous": top_ambiguous,
         "matches": matches,
     }));
 }

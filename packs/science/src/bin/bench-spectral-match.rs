@@ -3,21 +3,33 @@
 use bench_protocol::{Request, done, fail};
 use serde_json::{Value, json};
 
+/// Every peak must be [m/z above 0, intensity 0 or more]; 0.1.2 skipped any other peak without
+/// saying so. Zero-intensity peaks add nothing to a cosine and are left out. A list with no peak
+/// above zero has no cosine and is refused.
 fn parse_peaks(v: &Value, name: &str) -> Vec<(f64, f64)> {
     let arr = v
         .as_array()
         .unwrap_or_else(|| fail(&format!("'{name}' must be [[mz, intensity], ...]"), None));
     let mut out = Vec::new();
-    for item in arr {
-        if let Some(p) = item.as_array() {
-            if p.len() == 2 {
-                if let (Some(mz), Some(i)) = (p[0].as_f64(), p[1].as_f64()) {
-                    if mz.is_finite() && i.is_finite() && i > 0.0 {
-                        out.push((mz, i));
-                    }
+    for (idx, item) in arr.iter().enumerate() {
+        let parsed = item.as_array().filter(|p| p.len() == 2).and_then(|p| Some((p[0].as_f64()?, p[1].as_f64()?)));
+        match parsed {
+            Some((mz, i)) if mz.is_finite() && mz > 0.0 && i.is_finite() && i >= 0.0 => {
+                if i > 0.0 {
+                    out.push((mz, i));
                 }
             }
+            _ => fail(
+                &format!("{name} peak {idx} is {item}, not [m/z above 0, intensity 0 or more]"),
+                Some("give peaks as [[mz, intensity], ...]"),
+            ),
         }
+    }
+    if out.is_empty() {
+        fail(
+            &format!("'{name}' has no peak with intensity above 0, so there is no cosine to compute"),
+            Some("give at least one peak with a positive intensity"),
+        );
     }
     out
 }
@@ -68,14 +80,33 @@ fn main() {
         req.inputs.get("ref_peaks").unwrap_or_else(|| fail("missing ref_peaks", None)),
         "ref_peaks",
     );
-    let tol_da = req.f64("tol_da").unwrap_or(0.01);
+    let tol_da = match req.inputs.get("tol_da") {
+        None | Some(Value::Null) => 0.01,
+        Some(v) => match v.as_f64() {
+            Some(t) if t.is_finite() && t >= 0.0 => t,
+            _ => fail(&format!("tol_da must be a number, 0 or more, got {v}"), None),
+        },
+    };
+    let precursor = |key: &str| match req.inputs.get(key) {
+        None | Some(Value::Null) => None,
+        Some(v) => match v.as_f64() {
+            Some(x) if x.is_finite() && x > 0.0 => Some(x),
+            _ => fail(&format!("{key} must be a number above 0, got {v}"), None),
+        },
+    };
 
     let (cos, matched, inten_cov) = greedy_cosine(&q, &r, tol_da, None);
-    let peak_cov = if q.is_empty() { 0.0 } else { matched as f64 / q.len() as f64 };
+    let peak_cov = matched as f64 / q.len() as f64;
 
-    let shift = match (req.f64("query_precursor_mz"), req.f64("ref_precursor_mz")) {
+    // Both precursors or neither: with one, the shift is unknown. 0.1.2 then silently reported the
+    // plain cosine as the modified one.
+    let shift = match (precursor("query_precursor_mz"), precursor("ref_precursor_mz")) {
         (Some(qp), Some(rp)) => Some(qp - rp),
-        _ => None,
+        (None, None) => None,
+        _ => fail(
+            "give both query_precursor_mz and ref_precursor_mz, or neither",
+            Some("the modified cosine needs the difference of the two precursor m/z"),
+        ),
     };
     let (mod_cos, mod_matched, mod_inten_cov) = if let Some(dm) = shift {
         greedy_cosine(&q, &r, tol_da, Some(dm))
@@ -92,5 +123,7 @@ fn main() {
         "intensity_coverage": inten_cov,
         "modified_intensity_coverage": mod_inten_cov,
         "precursor_shift_Da": shift,
+        "query_peak_count": q.len(),
+        "ref_peak_count": r.len(),
     }));
 }
