@@ -794,6 +794,7 @@ pub fn grade(case: &Value, rec: &Value) -> (bool, Vec<Value>) {
     (pass, checks)
 }
 
+/// registry-core's `diff::Check` mirrors this to judge loosening: change both together.
 pub fn check(got: &Value, e: &Value) -> bool {
     if let Some(want) = e.get("equals") {
         return got == want;

@@ -1138,7 +1138,7 @@ pub async fn reflag(c: &Ctx, r: &Req, a: Agent) -> Result<Response> {
             continue;
         }
         let mut old = col(p, "diff");
-        for k in ["added_selftests", "removed_selftests", "loosened_reasons", "renamed_selftests"] {
+        for k in ["added_selftests", "removed_selftests", "loosened_reasons", "renamed_selftests", "other_changes"] {
             old[k] = d[k].clone();
         }
         let left: Vec<Value> = col(p, "flags").as_array().map(|f| f.iter().filter(|x| *x != diff::LOOSENS).cloned().collect()).unwrap_or_default();

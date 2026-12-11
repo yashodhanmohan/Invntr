@@ -732,6 +732,10 @@ pub async fn pr(c: &Ctx, r: &Req, id: &str) -> Result<Response> {
         if let Some(n) = diff["added_selftests"].as_i64().filter(|n| *n > 0) {
             out += &format!("<p>Adds {n} known answer{}.</p>", if n == 1 { "" } else { "s" });
         }
+        let other: String = diff["other_changes"].as_array().into_iter().flatten().map(|x| format!("<li>{}</li>", e(x.as_str().unwrap_or("")))).collect();
+        if !other.is_empty() {
+            out += &format!("<p><b>Other changes</b> (not loosening: what runs, or what the kernel accepts):</p><ul>{other}</ul>");
+        }
         if out.is_empty() { "<p class=muted>No file changes.</p>".into() } else { out }
     };
     let loosened: String = diff["loosened_reasons"].as_array().into_iter().flatten().map(|x| format!("<li>{}</li>", e(x.as_str().unwrap_or("")))).collect();
