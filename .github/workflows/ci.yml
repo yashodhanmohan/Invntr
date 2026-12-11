@@ -1,0 +1,47 @@
+name: Checks
+
+# What every pull request must pass before it is merged: the kernel's tests, the instruments built
+# and admitted the way a user's machine does it, the acceptance test over MCP, and the site.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  kernel:
+    name: Kernel tests and acceptance (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+      - name: Build the kernel
+        run: cargo build --release --locked --bin invntr
+      - name: Unit tests
+        run: cargo test --workspace --release --locked
+      - name: Build the compiled instruments (and check none takes maths from the OS)
+        run: sh packs/install.sh
+      - name: Acceptance test over MCP
+        run: python3 tests/e2e.py target/release/invntr
+
+  site:
+    name: Site builds and passes its checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: python3 site/build.py
+      - name: Check
+        run: python3 site/check.py
