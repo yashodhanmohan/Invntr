@@ -1,7 +1,7 @@
 {
  "name": "motif_scan",
- "version": "0.1.1",
- "summary": "Scans DNA/RNA sequences against a Position Frequency Matrix (PFM / JASPAR format) converted to a log-odds PWM: information content (bits), forward & reverse-complement binding site hits, and relative scores.",
+ "version": "0.2.0",
+ "summary": "Scans a DNA/RNA sequence (U read as T) with a position frequency matrix given as an object of A, C, G, T count arrays (the numbers of a JASPAR matrix, not its file format). Counts plus a pseudocount become probabilities and $\\log_2(p/0.25)$ scores against a uniform background; gives the information content (bits, from those probabilities), and every window on one or both strands whose relative score, $(s - s_{min})/(s_{max} - s_{min})$, reaches min_rel_score, with minus-strand hits placed at their leftmost forward base. Windows with an ambiguous letter are skipped and counted.",
  "command": [
   "{dir}/bin/bench-motif-scan"
  ],
@@ -13,20 +13,55 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "sequence": { "type": "string" },
-   "pfm": { "type": "object", "description": "Object with A, C, G, T arrays of equal length." },
-   "pseudocount": { "type": "number", "unit": "1", "default": 0.5 },
-   "min_rel_score": { "type": "number", "unit": "1", "default": 0.8 },
-   "scan_both_strands": { "type": "boolean", "default": true }
+   "sequence": {
+    "type": "string"
+   },
+   "pfm": {
+    "type": "object",
+    "description": "Object with A, C, G, T arrays of equal length holding counts (numbers of at least 0)."
+   },
+   "pseudocount": {
+    "type": "number",
+    "unit": "1",
+    "default": 0.5,
+    "minimum": 0
+   },
+   "min_rel_score": {
+    "type": "number",
+    "unit": "1",
+    "default": 0.8,
+    "minimum": 0,
+    "maximum": 1
+   },
+   "scan_both_strands": {
+    "type": "boolean",
+    "default": true
+   }
   },
-  "required": ["sequence", "pfm"]
+  "required": [
+   "sequence",
+   "pfm"
+  ]
  },
  "outputs": {
-  "motif_width": { "unit": "1" },
-  "information_content_bits": { "unit": "1" },
-  "hit_count": { "unit": "1" },
-  "top_rel_score": { "unit": "1" },
-  "top_position": { "unit": "1" },
+  "motif_width": {
+   "unit": "1"
+  },
+  "information_content_bits": {
+   "unit": "1"
+  },
+  "hit_count": {
+   "unit": "1"
+  },
+  "skipped_windows": {
+   "unit": "1"
+  },
+  "top_rel_score": {
+   "unit": "1"
+  },
+  "top_position": {
+   "unit": "1"
+  },
   "hits": {}
  },
  "replay_rel_tol": 1e-12,
@@ -36,30 +71,221 @@
    "inputs": {
     "sequence": "GCGCGTATAAAGCGCGCGCG",
     "pfm": {
-     "A": [0, 100, 0, 100, 100, 100],
-     "C": [0, 0, 0, 0, 0, 0],
-     "G": [0, 0, 0, 0, 0, 0],
-     "T": [100, 0, 100, 0, 0, 0]
+     "A": [
+      0,
+      100,
+      0,
+      100,
+      100,
+      100
+     ],
+     "C": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "G": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "T": [
+      100,
+      0,
+      100,
+      0,
+      0,
+      0
+     ]
     },
     "pseudocount": 0.01,
     "min_rel_score": 0.9,
     "scan_both_strands": true
    },
    "expect": {
-    "hit_count": { "equals": 1 },
-    "top_position": { "equals": 6 },
-    "top_rel_score": { "value": 1.0, "abs_tol": 1e-9 },
-    "information_content_bits": { "value": 11.98, "abs_tol": 0.05 }
+    "hit_count": {
+     "equals": 1
+    },
+    "top_position": {
+     "equals": 6
+    },
+    "top_rel_score": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "information_content_bits": {
+     "value": 11.97349521943354,
+     "rel_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "log-odds by hand: counts A (3, 0), C (1, 0), G (0, 4), T (0, 0) with pseudocount 1 give column 1 probabilities 4/8, 2/8, 1/8, 1/8 and column 2 1/8, 1/8, 5/8, 1/8, so scores $\\log_2(p/0.25)$ of 1, 0, -1, -1 and -1, -1, $\\log_2 2.5$, -1. Best window AG $= 1 + \\log_2 2.5$ (rel 1), CG $= \\log_2 2.5$, rel $(\\log_2 2.5 + 2)/(\\log_2 2.5 + 3) = 0.768621786840$; information content $0.25 + (2 + \\tfrac{5}{8}\\log_2\\tfrac{5}{8} + \\tfrac{3}{8}\\log_2\\tfrac{1}{8}) = 0.701205059305$ bits",
+   "inputs": {
+    "sequence": "AGCG",
+    "pfm": {
+     "A": [
+      3,
+      0
+     ],
+     "C": [
+      1,
+      0
+     ],
+     "G": [
+      0,
+      4
+     ],
+     "T": [
+      0,
+      0
+     ]
+    },
+    "pseudocount": 1,
+    "min_rel_score": 0.5,
+    "scan_both_strands": false
+   },
+   "expect": {
+    "hit_count": {
+     "equals": 2
+    },
+    "top_position": {
+     "equals": 1
+    },
+    "hits.0.score_bits": {
+     "value": 2.3219280948873626,
+     "abs_tol": 1e-12
+    },
+    "hits.1.position": {
+     "equals": 3
+    },
+    "hits.1.rel_score": {
+     "value": 0.7686217868402409,
+     "abs_tol": 1e-12
+    },
+    "information_content_bits": {
+     "value": 0.7012050593046015,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "a site on the minus strand is reported at its leftmost forward-strand base: AAG read on the reverse complement of CCCTTCCC matches forward bases 3-5 (CTT), so the one hit is at position 3 on strand -",
+   "inputs": {
+    "sequence": "CCCTTCCC",
+    "pfm": {
+     "A": [
+      10,
+      10,
+      0
+     ],
+     "C": [
+      0,
+      0,
+      0
+     ],
+     "G": [
+      0,
+      0,
+      10
+     ],
+     "T": [
+      0,
+      0,
+      0
+     ]
+    },
+    "pseudocount": 0.01,
+    "min_rel_score": 0.99,
+    "scan_both_strands": true
+   },
+   "expect": {
+    "hit_count": {
+     "equals": 1
+    },
+    "top_position": {
+     "equals": 3
+    },
+    "hits.0.strand": {
+     "equals": "-"
+    },
+    "hits.0.matched_seq": {
+     "equals": "AAG"
+    },
+    "top_rel_score": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "windows with an N are skipped and counted: in AGNAG (forward only, the matrix of case 2) the windows GN and NA are skipped and AG scores rel 1 at positions 1 and 4",
+   "inputs": {
+    "sequence": "AGNAG",
+    "pfm": {
+     "A": [
+      3,
+      0
+     ],
+     "C": [
+      1,
+      0
+     ],
+     "G": [
+      0,
+      4
+     ],
+     "T": [
+      0,
+      0
+     ]
+    },
+    "pseudocount": 1,
+    "min_rel_score": 0.9,
+    "scan_both_strands": false
+   },
+   "expect": {
+    "hit_count": {
+     "equals": 2
+    },
+    "skipped_windows": {
+     "equals": 2
+    },
+    "hits.1.position": {
+     "equals": 4
+    }
    }
   }
  ],
  "present": {
   "title": "TFBS motif PWM scan",
   "key": [
-   { "key": "hit_count", "label": "Hits", "digits": 4 },
-   { "key": "top_position", "label": "Top position", "digits": 6 },
-   { "key": "top_rel_score", "label": "Top relative score", "digits": 4 },
-   { "key": "information_content_bits", "label": "Info content (bits)", "digits": 4 }
+   {
+    "key": "hit_count",
+    "label": "Hits",
+    "digits": 4
+   },
+   {
+    "key": "top_position",
+    "label": "Top position",
+    "digits": 6
+   },
+   {
+    "key": "top_rel_score",
+    "label": "Top relative score",
+    "digits": 4
+   },
+   {
+    "key": "information_content_bits",
+    "label": "Info content (bits)",
+    "digits": 4
+   }
   ]
  }
 }

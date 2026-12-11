@@ -16,33 +16,69 @@ fn hash2d(x: u32, y: u32, seed: u32) -> f64 {
 fn main() {
     let req = Request::read();
     let finish_kind = req.str("finish").unwrap_or("brushed_metal");
-    let res = req.inputs.get("resolution").and_then(Value::as_u64).unwrap_or(256).clamp(32, 1024) as u32;
-    let size_mm = req.f64("tile_size_mm").unwrap_or(20.0).max(0.1);
-    let depth_mm = req.f64("depth_mm").unwrap_or(0.05).max(0.0);
-    let pitch_mm = req.f64("pitch_mm").unwrap_or(1.0).max(0.05);
-    let base_rough = req.f64("base_roughness").unwrap_or(0.3).clamp(0.0, 1.0);
+    let res = req.inputs.get("resolution").and_then(Value::as_u64).unwrap_or(256);
+    if !(32..=1024).contains(&res) {
+        fail(&format!("resolution must be 32 to 1024 pixels, not {res}"), None);
+    }
+    let res = res as u32;
+    // 0.1.2 clamped each of these into range without saying so; now an input out of range is refused.
+    let size_mm = req.f64("tile_size_mm").unwrap_or(20.0);
+    let depth_mm = req.f64("depth_mm").unwrap_or(0.05);
+    let pitch_mm = req.f64("pitch_mm").unwrap_or(1.0);
+    let base_rough = req.f64("base_roughness").unwrap_or(0.3);
+    if size_mm <= 0.0 || depth_mm < 0.0 || pitch_mm <= 0.0 {
+        fail("tile_size_mm and pitch_mm must be positive and depth_mm not negative", None);
+    }
+    if !(0.0..=1.0).contains(&base_rough) {
+        fail("base_roughness must be between 0 and 1", None);
+    }
     let metallic = req.f64("metallic").unwrap_or(match finish_kind {
         "brushed_metal" | "knurled" | "anodized" | "machined_swirl" => 0.85,
         _ => 0.05,
-    }).clamp(0.0, 1.0);
-    let base_rgb: [u8; 3] = req
-        .inputs
-        .get("base_color")
-        .and_then(Value::as_array)
-        .and_then(|a| {
-            if a.len() == 3 {
-                Some([a[0].as_u64()? as u8, a[1].as_u64()? as u8, a[2].as_u64()? as u8])
-            } else {
-                None
-            }
-        })
-        .unwrap_or(match finish_kind {
+    });
+    if !(0.0..=1.0).contains(&metallic) {
+        fail("metallic must be between 0 and 1", None);
+    }
+    let base_rgb: [u8; 3] = match req.inputs.get("base_color") {
+        None => match finish_kind {
             "carbon_weave" => [38, 42, 48],
             "fdm_print" => [235, 110, 30],
             "anodized" => [55, 85, 145],
             _ => [186, 192, 200],
+        },
+        Some(v) => {
+            let ok = v.as_array().filter(|a| a.len() == 3).and_then(|a| {
+                let c: Vec<u8> = a.iter().filter_map(|x| x.as_u64().filter(|&u| u <= 255).map(|u| u as u8)).collect();
+                (c.len() == 3).then(|| [c[0], c[1], c[2]])
+            });
+            // 0.1.2 wrapped 300 to 44 and replaced a malformed colour by the default, silently.
+            ok.unwrap_or_else(|| fail("base_color must be three whole numbers from 0 to 255, [r, g, b]", None))
+        }
+    };
+    let mut warnings: Vec<String> = Vec::new();
+    let px_mm = size_mm / res as f64;
+    let periodic = matches!(finish_kind, "knurled" | "carbon_weave" | "fdm_print" | "machined_swirl");
+    if periodic && pitch_mm < 4.0 * px_mm {
+        warnings.push(format!(
+            "the pitch ({pitch_mm} mm) is under 4 pixels ({:.4} mm each): the pattern is under-sampled and its R_a and R_q are not those of the pattern",
+            px_mm
+        ));
+    }
+    let cells = size_mm / pitch_mm;
+    let whole = |k: f64| ((cells / k) - (cells / k).round()).abs() < 1e-9;
+    let seamless = match finish_kind {
+        "knurled" | "fdm_print" => whole(1.0),
+        "carbon_weave" => whole(4.0),
+        "machined_swirl" => false,
+        _ => true,
+    };
+    if !seamless {
+        warnings.push(match finish_kind {
+            "machined_swirl" => "machined_swirl is centred on the tile and does not repeat seamlessly".to_string(),
+            "carbon_weave" => "the tile is not a whole number of 4-pitch weave repeats, so it does not tile seamlessly".to_string(),
+            _ => "the tile is not a whole number of pitches, so it does not tile seamlessly".to_string(),
         });
-
+    }
     let n = res as usize;
     let mut h_mm = vec![0.0_f64; n * n];
     let mut r_map = vec![base_rough; n * n];
@@ -195,5 +231,7 @@ fn main() {
         "mean_roughness": r_map.iter().sum::<f64>() / (n * n) as f64,
         "metallic": metallic,
         "normal_unit_error": norm_len_err,
+        "seamless": seamless,
+        "warnings": warnings,
     }));
 }

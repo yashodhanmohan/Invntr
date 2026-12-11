@@ -1,7 +1,7 @@
 {
  "name": "surface_finish",
- "version": "0.1.2",
- "summary": "Generic procedural PBR surface finish & texture synthesizer (pure Rust): generates tileable albedo.png, tangent-space normal.png, glTF metallic_roughness.png, and a 3D embossed swatch scene.glb for brushed_metal, knurled, anodized, carbon_weave, fdm_print, machined_swirl, or smooth finishes, with $R_a$/$R_q$ surface roughness metrics.",
+ "version": "0.2.0",
+ "summary": "Procedural surface-finish textures for rendering (pure Rust): albedo.png, tangent-space normal.png, glTF metallic_roughness.png and a 3D embossed swatch scene.glb for smooth, brushed_metal, knurled, anodized, carbon_weave, fdm_print or machined_swirl. ra_um and rq_um are the mean absolute and RMS height deviation of the generated height map over the whole tile (areal, like $S_a$ and $S_q$): numbers of the picture, not a prediction of a real process's roughness. Seamless tiling only for the noise finishes and for knurled and fdm_print over a whole number of pitches (carbon_weave: of 4 pitches); machined_swirl never; the seamless reading says which.",
  "command": [
   "{dir}/bin/bench-surface-finish"
  ],
@@ -13,56 +13,261 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "finish": { "type": "string", "enum": ["smooth", "brushed_metal", "knurled", "anodized", "carbon_weave", "fdm_print", "machined_swirl"], "default": "brushed_metal" },
-   "resolution": { "type": "integer", "minimum": 32, "maximum": 1024, "default": 256 },
-   "tile_size_mm": { "type": "number", "unit": "mm", "default": 20.0 },
-   "depth_mm": { "type": "number", "unit": "mm", "default": 0.05 },
-   "pitch_mm": { "type": "number", "unit": "mm", "default": 1.0 },
-   "base_roughness": { "type": "number", "unit": "1", "default": 0.3 },
-   "metallic": { "type": "number", "unit": "1" },
-   "base_color": { "type": "array" }
+   "finish": {
+    "type": "string",
+    "enum": [
+     "smooth",
+     "brushed_metal",
+     "knurled",
+     "anodized",
+     "carbon_weave",
+     "fdm_print",
+     "machined_swirl"
+    ],
+    "default": "brushed_metal"
+   },
+   "resolution": {
+    "type": "integer",
+    "minimum": 32,
+    "maximum": 1024,
+    "default": 256
+   },
+   "tile_size_mm": {
+    "type": "number",
+    "unit": "mm",
+    "default": 20.0
+   },
+   "depth_mm": {
+    "type": "number",
+    "unit": "mm",
+    "default": 0.05,
+    "minimum": 0,
+    "description": "Peak-to-valley height of the pattern (noise finishes: the full range of the grain)."
+   },
+   "pitch_mm": {
+    "type": "number",
+    "unit": "mm",
+    "default": 1.0
+   },
+   "base_roughness": {
+    "type": "number",
+    "unit": "1",
+    "default": 0.3,
+    "minimum": 0,
+    "maximum": 1
+   },
+   "metallic": {
+    "type": "number",
+    "unit": "1",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "base_color": {
+    "type": "array",
+    "description": "[r, g, b], whole numbers 0 to 255 (anything else is refused; 0.1.2 wrapped 300 to 44)."
+   }
   }
  },
  "outputs": {
-  "ra_um": { "unit": "um" },
-  "rq_um": { "unit": "um" },
-  "mean_roughness": { "unit": "1" },
-  "metallic": { "unit": "1" },
-  "normal_unit_error": { "unit": "1" },
+  "ra_um": {
+   "unit": "um",
+   "description": "Mean absolute deviation of the height map from its mean, over the tile."
+  },
+  "rq_um": {
+   "unit": "um",
+   "description": "RMS deviation of the height map from its mean, over the tile."
+  },
+  "mean_roughness": {
+   "unit": "1"
+  },
+  "metallic": {
+   "unit": "1"
+  },
+  "normal_unit_error": {
+   "unit": "1",
+   "description": "Largest departure of a normal from unit length; small by construction (each normal is divided by its length), so it checks only that no NaN or overflow occurred."
+  },
   "albedo.png": {},
   "normal.png": {},
   "metallic_roughness.png": {},
-  "scene.glb": {}
+  "scene.glb": {},
+  "seamless": {},
+  "warnings": {}
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
   {
    "name": "smooth surface gives $R_a = 0$, $R_q = 0$, unit normals",
-   "inputs": { "finish": "smooth", "resolution": 64, "base_roughness": 0.1 },
+   "inputs": {
+    "finish": "smooth",
+    "resolution": 64,
+    "base_roughness": 0.1
+   },
    "expect": {
-    "ra_um": { "value": 0.0, "abs_tol": 1e-9 },
-    "rq_um": { "value": 0.0, "abs_tol": 1e-9 },
-    "normal_unit_error": { "max": 1e-12 }
+    "ra_um": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    },
+    "rq_um": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    },
+    "normal_unit_error": {
+     "max": 1e-12
+    }
    }
   },
   {
-   "name": "diamond knurling (pitch 1 mm, depth 0.3 mm) produces positive $R_a$/$R_q$ and unit-length normal map",
-   "inputs": { "finish": "knurled", "resolution": 128, "tile_size_mm": 10.0, "pitch_mm": 1.0, "depth_mm": 0.3 },
+   "name": "diamond knurling (pitch 1 mm, depth 0.3 mm, 128 px over 10 mm) gives $R_a$ and $R_q$ in a wide band and unit-length normals (kept from 0.1.2; case 4 pins the values exactly)",
+   "inputs": {
+    "finish": "knurled",
+    "resolution": 128,
+    "tile_size_mm": 10.0,
+    "pitch_mm": 1.0,
+    "depth_mm": 0.3
+   },
    "expect": {
-    "ra_um": { "min": 50.0, "max": 90.0 },
-    "rq_um": { "min": 60.0, "max": 110.0 },
-    "normal_unit_error": { "max": 1e-12 }
+    "ra_um": {
+     "min": 50.0,
+     "max": 90.0
+    },
+    "rq_um": {
+     "min": 60.0,
+     "max": 110.0
+    },
+    "normal_unit_error": {
+     "max": 1e-12
+    }
+   }
+  },
+  {
+   "name": "fdm_print sampled 10 times per pitch: heights $d\\sin(\\pi k/10)$; mean $d\\cot(\\pi/20)/10$, so $R_q = d\\sqrt{1/2 - (\\cot(\\pi/20)/10)^2} = 31.83794$ $\\mu$m and $R_a = 27.26543$ $\\mu$m (finite sums) at $d = 0.1$ mm",
+   "inputs": {
+    "finish": "fdm_print",
+    "resolution": 100,
+    "tile_size_mm": 10.0,
+    "pitch_mm": 1.0,
+    "depth_mm": 0.1
+   },
+   "expect": {
+    "rq_um": {
+     "value": 31.837936194010126,
+     "rel_tol": 1e-09
+    },
+    "ra_um": {
+     "value": 27.26542528005361,
+     "rel_tol": 1e-09
+    },
+    "seamless": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "knurled on a 100 px, 10 mm tile, pitch 1 mm, depth 0.3 mm: heights $d\\min(1 - |2u - 1|, 1 - |2v - 1|)$, $u, v = (x \\pm y)/10$ mod 1; exact sums over the grid give mean $17/50\\,d$, $R_a = 63.6$ $\\mu$m, $R_q = 76.13147$ $\\mu$m",
+   "inputs": {
+    "finish": "knurled",
+    "resolution": 100,
+    "tile_size_mm": 10.0,
+    "pitch_mm": 1.0,
+    "depth_mm": 0.3
+   },
+   "expect": {
+    "ra_um": {
+     "value": 63.6,
+     "rel_tol": 1e-09
+    },
+    "rq_um": {
+     "value": 76.13146524269712,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "carbon_weave over a whole number of 4-pitch repeats: every cell holds the heights $d\\sin(\\pi k/10)$ once per row or column, so $R_q$ and $R_a$ equal fdm_print's (case 3)",
+   "inputs": {
+    "finish": "carbon_weave",
+    "resolution": 160,
+    "tile_size_mm": 16.0,
+    "pitch_mm": 1.0,
+    "depth_mm": 0.1
+   },
+   "expect": {
+    "rq_um": {
+     "value": 31.837936194010126,
+     "rel_tol": 1e-09
+    },
+    "ra_um": {
+     "value": 27.26542528005361,
+     "rel_tol": 1e-09
+    },
+    "seamless": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "anodized grain is uniform over the depth $d = 0.05$ mm: $R_a = d/4 = 12.5$ $\\mu$m, $R_q = d/\\sqrt{12} = 14.43376$ $\\mu$m, to 1 % (a statistical answer: 65536 pixels put 5 standard errors of $R_q$ near 0.9 %)",
+   "inputs": {
+    "finish": "anodized",
+    "resolution": 256,
+    "depth_mm": 0.05
+   },
+   "expect": {
+    "ra_um": {
+     "value": 12.5,
+     "rel_tol": 0.01
+    },
+    "rq_um": {
+     "value": 14.433756729740645,
+     "rel_tol": 0.01
+    }
+   }
+  },
+  {
+   "name": "machined_swirl is a set of rings centred on the tile, so its edges do not match and it never tiles seamlessly",
+   "inputs": {
+    "finish": "machined_swirl",
+    "resolution": 64
+   },
+   "expect": {
+    "seamless": {
+     "equals": false
+    }
    }
   }
  ],
  "present": {
   "title": "Procedural PBR surface finish",
   "key": [
-   { "key": "ra_um", "label": "Roughness Ra", "unit": "µm", "digits": 3 },
-   { "key": "rq_um", "label": "Roughness Rq", "unit": "µm", "digits": 3 },
-   { "key": "mean_roughness", "label": "PBR roughness", "digits": 3 },
-   { "key": "metallic", "label": "Metallic", "digits": 2 }
+   {
+    "key": "ra_um",
+    "label": "Roughness Ra",
+    "unit": "\u00b5m",
+    "digits": 3
+   },
+   {
+    "key": "rq_um",
+    "label": "Roughness Rq",
+    "unit": "\u00b5m",
+    "digits": 3
+   },
+   {
+    "key": "mean_roughness",
+    "label": "PBR roughness",
+    "digits": 3
+   },
+   {
+    "key": "metallic",
+    "label": "Metallic",
+    "digits": 2
+   }
   ],
-  "inputs": ["finish", "depth_mm", "pitch_mm", "base_roughness"]
+  "inputs": [
+   "finish",
+   "depth_mm",
+   "pitch_mm",
+   "base_roughness"
+  ]
  }
 }

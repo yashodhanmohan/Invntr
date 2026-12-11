@@ -1,7 +1,7 @@
 {
  "name": "elastica",
- "version": "0.1.2",
- "summary": "The planar elastica, exact (no small-angle approximation): an inextensible straight beam, ends $l = L - dl$ apart, right end pinned and turned (angle control), left end pinned or clamped. Finite differences in the beam angle, Newton with a sparse Jacobian, pseudo-arclength continuation from the stable state through the moment limit to the fold where the beam snaps. Per precompression: stable angle, moment limit, angle limit, the output's extreme, energies, axial force at rest (named as buckled_beam names them). Files: curves.csv, scene.glb (the exact shapes at the critical states, mm).",
+ "version": "0.2.0",
+ "summary": "The planar elastica, exact (no small-angle approximation): an inextensible straight beam, ends $l = L - dl$ apart, right end pinned and turned (angle control), left end pinned or clamped. Finite differences in the beam angle, Newton with a sparse Jacobian, pseudo-arclength continuation from the stable state through the moment limit to the fold where the beam snaps; the fold is located where $d\\theta_\\mathrm{in}/ds$ changes sign, and a run whose path ends before the fold is refused. Per precompression: stable angle, moment limit, angle limit, the output's extreme, energies, axial force at rest, with the reading names of buckled_beam (the per-precompression key rounds the millimetres to 5 significant figures). Precompressions from $10^{-6}$ of the length; tested up to 0.5 of it. Files: curves.csv, scene.glb (the exact shapes at the critical states, mm).",
  "command": [
   "{dir}/bin/bench-elastica"
  ],
@@ -52,7 +52,8 @@
      0.005,
      0.0075
     ],
-    "unit": "m"
+    "unit": "m",
+    "description": "End shortenings $\\Delta l$, one result each; each between $10^{-6}L$ and $L$, numbers only, no repeats."
    },
    "nodes": {
     "type": "integer",
@@ -130,6 +131,86 @@
     "critical.dl_0p01mm.p_stable": {
      "value": 20.19072855642663,
      "rel_tol": 0.0002
+    }
+   }
+  },
+  {
+   "name": "pinned-pinned, $\\Delta l/L = 5\\times10^{-6}$: the elastica meets the small-deflection limits (Tissot-Daguette et al. 2022 Eqs. 26 to 28: 2.07, 10.28, 2.56; to 7 figures from the closed form by mpmath: 2.0650564, 10.277576, 2.5562878; switching energy $29.681112\\,\\frac{EI}{L}\\frac{\\Delta l}{L}$), to $2\\times10^{-4}$",
+   "inputs": {
+    "ends": "pinned_pinned",
+    "precompressions_m": [
+     1e-06
+    ],
+    "nodes": 800
+   },
+   "expect": {
+    "critical.dl_0p001mm.theta_in_lim_deg": {
+     "value": 0.2645693608467167,
+     "rel_tol": 0.0002
+    },
+    "critical.dl_0p001mm.M_in_lim_Nmm": {
+     "value": 0.7854956598670879,
+     "rel_tol": 0.0002
+    },
+    "critical.dl_0p001mm.theta_out_max_deg": {
+     "value": 0.32750457826976,
+     "rel_tol": 0.0002
+    },
+    "critical.dl_0p001mm.energy_to_switch_mJ": {
+     "value": 0.005072455603426509,
+     "rel_tol": 0.0002
+    }
+   }
+  },
+  {
+   "name": "fixed-pinned, $\\Delta l/L = 5\\times10^{-6}$: the small-deflection limits (source Eqs. 40 to 43: 8.99, 12.90, 1.78, 15.31; by mpmath 8.9868189, 12.895447, 1.7817760, 15.313534; switching energy $39.508298\\,\\frac{EI}{L}\\frac{\\Delta l}{L}$), to $2\\times10^{-4}$",
+   "inputs": {
+    "ends": "fixed_pinned",
+    "precompressions_m": [
+     1e-06
+    ],
+    "nodes": 800
+   },
+   "expect": {
+    "critical.dl_0p001mm.theta_in_lim_deg": {
+     "value": 0.2282762604336283,
+     "rel_tol": 0.0002
+    },
+    "critical.dl_0p001mm.M_in_lim_Nmm": {
+     "value": 0.985574594582755,
+     "rel_tol": 0.0002
+    },
+    "critical.dl_0p001mm.M_out_max_Nmm": {
+     "value": 1.1703843941291685,
+     "rel_tol": 0.0002
+    },
+    "critical.dl_0p001mm.M_stable_Nmm": {
+     "value": 0.686845537015391,
+     "rel_tol": 0.0002
+    },
+    "critical.dl_0p001mm.energy_to_switch_mJ": {
+     "value": 0.006751906462252487,
+     "rel_tol": 0.0002
+    }
+   }
+  },
+  {
+   "name": "pinned-pinned elastica at end slope $\\alpha = 30^\\circ$, energy and force: $\\int\\theta'^2 = 2p(\\lambda - \\cos\\alpha)$ with $\\lambda = 1 - \\Delta l/L$, so $U = \\frac{EI}{L}p(1 - \\Delta l/L - \\cos\\alpha) = 23.18841$ mJ and $P = pEI/L^2 = 1.745938$ N ($p = (2K(k))^2$)",
+   "inputs": {
+    "ends": "pinned_pinned",
+    "precompressions_m": [
+     0.013513568913525065
+    ],
+    "nodes": 800
+   },
+   "expect": {
+    "critical.dl_13p5136mm.energy_stable_mJ": {
+     "value": 23.188414092199,
+     "rel_tol": 0.0001
+    },
+    "critical.dl_13p5136mm.axial_force_stable_N": {
+     "value": 1.7459379894935496,
+     "rel_tol": 0.0001
     }
    }
   }

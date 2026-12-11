@@ -1,7 +1,7 @@
 {
  "name": "plot",
- "version": "0.2.2",
- "summary": "Line plot of columns from a CSV (a file from an earlier run, or inline text, with optional skip_rows for instrument metadata headers), optionally one line per value of a group column, and a second CSV overlaid dashed (theory against simulation). Writes plot.png with deterministic numeric axis ticks, title, axis labels, and legend. Readings: point count, series drawn, the range of each y column.",
+ "version": "0.2.3",
+ "summary": "Line plot of columns from a simple CSV (comma-separated, no commas inside quoted fields; a file from an earlier run, or inline text, with optional skip_rows for metadata lines above the header), optionally one line per value of a group column, and a second CSV overlaid dashed (theory against simulation; it must have the same x, y and group columns, and skip_rows applies to it too). Writes plot.png with deterministic numeric axis ticks, title, axis labels, and legend. Readings: points (data rows read after the header, including rows whose x is not a number, which are not drawn), series drawn, and the range of each y column of the first CSV over its finite numbers; warnings name rows not drawn and values a log axis cannot show.",
  "command": [
   "{dir}/bin/bench-plot"
  ],
@@ -74,7 +74,8 @@
   "<column>_min": {},
   "<column>_max": {},
   "plot.png": {},
-  "series": {}
+  "series": {},
+  "warnings": {}
  },
  "selftest": [
   {
@@ -137,6 +138,111 @@
     },
     "y_max": {
      "value": 9,
+     "abs_tol": 0
+    }
+   }
+  },
+  {
+   "name": "default y is every column but x; a blank cell is skipped: a in [1, 3], b in [-2, 7], two lines, three rows",
+   "inputs": {
+    "data": "t,a,b\n0,1,-2\n1,3,5\n2,,7\n"
+   },
+   "expect": {
+    "series": {
+     "equals": 2
+    },
+    "points": {
+     "equals": 3
+    },
+    "a_min": {
+     "value": 1,
+     "abs_tol": 0
+    },
+    "a_max": {
+     "value": 3,
+     "abs_tol": 0
+    },
+    "b_min": {
+     "value": -2,
+     "abs_tol": 0
+    },
+    "b_max": {
+     "value": 7,
+     "abs_tol": 0
+    }
+   }
+  },
+  {
+   "name": "text that parses as inf or NaN is not a reading, and a row whose x is not a number is counted but not drawn: y in [1, 5] over 5 rows (0.2.2 gave y_max null)",
+   "inputs": {
+    "data": "x,y\n0,1\n1,inf\nabc,5\n2,NaN\n3,2\n"
+   },
+   "expect": {
+    "points": {
+     "equals": 5
+    },
+    "y_min": {
+     "value": 1,
+     "abs_tol": 0
+    },
+    "y_max": {
+     "value": 5,
+     "abs_tol": 0
+    },
+    "series": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "a byte-order mark before the header is not part of the first column's name: x is found, y in [2, 3]",
+   "inputs": {
+    "data": "\ufeffx,y\n0,2\n1,3\n",
+    "x": "x"
+   },
+   "expect": {
+    "points": {
+     "equals": 2
+    },
+    "y_min": {
+     "value": 2,
+     "abs_tol": 0
+    },
+    "y_max": {
+     "value": 3,
+     "abs_tol": 0
+    }
+   }
+  },
+  {
+   "name": "two groups times two y columns are four lines: a in [0, 2], b in [1, 3]",
+   "inputs": {
+    "data": "g,x,a,b\np,0,1,2\np,1,2,3\nq,0,0,1\n",
+    "x": "x",
+    "y": "a,b",
+    "group": "g"
+   },
+   "expect": {
+    "series": {
+     "equals": 4
+    },
+    "points": {
+     "equals": 3
+    },
+    "a_min": {
+     "value": 0,
+     "abs_tol": 0
+    },
+    "a_max": {
+     "value": 2,
+     "abs_tol": 0
+    },
+    "b_min": {
+     "value": 1,
+     "abs_tol": 0
+    },
+    "b_max": {
+     "value": 3,
      "abs_tol": 0
     }
    }

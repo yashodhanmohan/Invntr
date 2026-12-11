@@ -15,27 +15,30 @@ fn pp(kl: f64, l: f64, dl: f64, ei: f64) -> (f64, f64, f64, f64, f64) {
     (a, m_in, th_in, th_out, u)
 }
 
-fn fp(kl: f64, l: f64, dl: f64, ei: f64) -> (f64, f64, f64, f64, f64) {
+/// Fixed-pinned: (a, M_in, theta_in, M_out, U, q) with q = a / (L (1 - cos kL)), the shape's
+/// amplitude per unit (1 - cos kL). Every reading is written with q, so nothing divides by
+/// 1 - cos kL, which is 0 at kL = 2 pi inside the scanned range (0.1.2 divided by it).
+fn fp(kl: f64, l: f64, dl: f64, ei: f64) -> (f64, f64, f64, f64, f64, f64) {
     let c = kl.cos();
     let s = kl.sin();
     let den = kl.powi(4)
         - kl.powi(3) * (2.0 * s + (2.0 * kl).sin() / 2.0)
         + 2.0 * kl * kl * (c - (2.0 * kl).cos())
         - kl * (2.0 * s - (2.0 * kl).sin());
-    let a = 2.0 * l * (dl / l).sqrt() * (1.0 - c) / den.sqrt();
-    let m_in = ei / l * (a / l) * kl * kl * (kl * c - s) / (1.0 - c);
-    let m_out = ei / l * (a / l) * kl * kl * (kl - s) / (1.0 - c);
-    let th_in = a / l * kl * (kl * s - 2.0 * (1.0 - c)) / (1.0 - c);
+    let q = 2.0 * (dl / l).sqrt() / den.sqrt();
+    let a = l * q * (1.0 - c);
+    let m_in = ei / l * q * kl * kl * (kl * c - s);
+    let m_out = ei / l * q * kl * kl * (kl - s);
+    let th_in = q * kl * (kl * s - 2.0 * (1.0 - c));
     let u = 0.25
         * ei
         / l
-        * (a / l).powi(2)
-        * (kl / (1.0 - c)).powi(2)
+        * (q * kl).powi(2)
         * (kl.powi(4)
             - kl.powi(3) * (2.0 * s - (2.0 * kl).sin() / 2.0)
             - kl * kl * (2.0 * c - 1.0 - (2.0 * kl).cos())
             + kl * (2.0 * s - (2.0 * kl).sin()));
-    (a, m_in, th_in, m_out, u)
+    (a, m_in, th_in, m_out, u, q)
 }
 
 fn add_oriented_box(
@@ -92,18 +95,43 @@ fn main() {
     let b = req.f64("width_m").unwrap_or(0.025);
     let h = req.f64("thickness_m").unwrap_or(0.25e-3);
     let l = req.f64("length_m").unwrap_or(0.2);
-    let dls: Vec<f64> = req
-        .inputs
-        .get("precompressions_m")
-        .and_then(Value::as_array)
-        .map(|a| a.iter().filter_map(Value::as_f64).collect())
-        .unwrap_or_else(|| vec![0.003, 0.005, 0.0075]);
+    let dls: Vec<f64> = match req.inputs.get("precompressions_m") {
+        None => vec![0.003, 0.005, 0.0075],
+        Some(v) => {
+            let a = v.as_array().unwrap_or_else(|| fail("precompressions_m must be a list of numbers (m)", None));
+            // 0.1.2 dropped entries that were not numbers without a word.
+            a.iter()
+                .map(|x| x.as_f64().unwrap_or_else(|| fail(&format!("precompressions_m has {x}, which is not a number"), None)))
+                .collect()
+        }
+    };
     let r_out = req.f64("jaw_radius_m");
     let n = req.inputs.get("points").and_then(Value::as_u64).unwrap_or(20000) as usize;
     let ei = e_pa * b * h.powi(3) / 12.0;
 
     if dls.is_empty() || dls.iter().any(|&d| d <= 0.0 || d >= l) {
         fail("each precompression must be between 0 and the length", None);
+    }
+    if r_out.is_some_and(|r| r <= 0.0) {
+        fail("jaw_radius_m must be positive", None);
+    }
+    let mut keys_seen: Vec<String> = Vec::new();
+    for &d in &dls {
+        let k = format!("dl_{}mm", fmt_g(d * 1000.0)).replace('.', "p");
+        if keys_seen.contains(&k) {
+            fail(&format!("two precompressions give the same result name {k}"), Some("give each precompression once"));
+        }
+        keys_seen.push(k);
+    }
+    let mut warnings: Vec<String> = Vec::new();
+    for &d in &dls {
+        if d / l > 0.0375 {
+            warnings.push(format!(
+                "precompression {} mm is {:.4} of the length: beyond the range the source validated (up to 0.0375, within 2.5 % of FEM); this small-deflection model loses accuracy, use elastica",
+                fmt_g(d * 1000.0),
+                d / l
+            ));
+        }
     }
 
     let first = if ends == "pinned_pinned" { PI } else { 4.493409457909064 };
@@ -121,12 +149,15 @@ fn main() {
         let mut th_v = Vec::with_capacity(n - 1);
         let mut out_v = Vec::with_capacity(n - 1);
         let mut u_v = Vec::with_capacity(n - 1);
+        let mut q_v: Vec<f64> = Vec::new();
         for i in 0..(n - 1) {
             let k = first + (second - first) * (i as f64) / ((n - 1) as f64);
             let (a, mi, ti, o, u) = if ends == "pinned_pinned" {
                 pp(k, l, dl, ei)
             } else {
-                fp(k, l, dl, ei)
+                let (a, mi, ti, o, u, q) = fp(k, l, dl, ei);
+                q_v.push(q);
+                (a, mi, ti, o, u)
             };
             ks.push(k);
             a_v.push(a);
@@ -141,6 +172,9 @@ fn main() {
             m_v[i] *= sgn;
             th_v[i] *= sgn;
             out_v[i] *= sgn;
+            if let Some(q) = q_v.get_mut(i) {
+                *q *= sgn;
+            }
         }
         let i_al = (0..ks.len())
             .max_by(|&i, &j| th_v[i].total_cmp(&th_v[j]))
@@ -188,7 +222,8 @@ fn main() {
                 u_v[i] * 1000.0
             ));
         }
-        last_row = (dl, ks[0], a_v[0], ks[i_ml], a_v[i_ml], ks[i_al], a_v[i_al]);
+        let amp = |i: usize| if ends == "pinned_pinned" { a_v[i] } else { q_v[i] };
+        last_row = (dl, ks[0], amp(0), ks[i_ml], amp(i_ml), ks[i_al], amp(i_al));
     }
     let _ = std::fs::write(out("curves.csv"), csv);
 
@@ -224,7 +259,10 @@ fn main() {
             let y = if ends == "pinned_pinned" {
                 amp * ((kl * s / l).sin() - kl.sin() * s / l)
             } else {
-                amp * ((kl * s / l).sin() - (kl - kl.sin()) / (1.0 - kl.cos()) * ((kl * s / l).cos() - 1.0) - kl * s / l)
+                // amp is q here: y = L q ((1 - cos kL)(sin(kL s/L) - kL s/L) - (kL - sin kL)(cos(kL s/L) - 1))
+                l * amp
+                    * ((1.0 - kl.cos()) * ((kl * s / l).sin() - kl * s / l)
+                        - (kl - kl.sin()) * ((kl * s / l).cos() - 1.0))
             };
             let x = s * (l - dl) / l;
             pts.push([(x * 1000.0) as f32, (y * 1000.0) as f32, z]);
@@ -270,6 +308,7 @@ fn main() {
     let mut values = Map::new();
     values.insert("ends".into(), json!(ends));
     values.insert("EI_Nm2".into(), json!(ei));
+    values.insert("warnings".into(), json!(warnings));
     values.insert("critical".into(), Value::Object(critical.clone()));
     values.insert("coefficients".into(), Value::Object(coeffs));
     values.insert("scene".into(), json!({"meshes": scene.meshes.len(), "triangles": scene.triangle_count()}));

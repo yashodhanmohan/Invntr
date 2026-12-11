@@ -1,7 +1,7 @@
 {
  "name": "contact_map",
- "version": "0.1.2",
- "summary": "Analyzes 3D protein-protein or protein-ligand contacts from PDB/mmCIF: heavy-atom contacts within cutoff, interface residue counts, H-bond candidates, salt bridges, steric clashes, and an interface scene.glb.",
+ "version": "0.2.0",
+ "summary": "Heavy-atom contacts (hydrogens and waters left out) within a cutoff between two groups of one model of a PDB/mmCIF file: two chains, or with none given the protein and its non-water HETATM groups. Counts contacts, interface residues, H-bond candidates (N/O pairs within 3.5 Å), salt-bridge atom pairs (Asp/Glu side-chain O to Lys/Arg side-chain N within 4.0 Å) and clashes (under 2.0 Å), by distance alone, no angles; writes an interface scene.glb.",
  "command": [
   "{dir}/bin/bench-contact-map"
  ],
@@ -13,21 +13,55 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "structure_text": { "type": "string" },
-   "structure_file": { "type": "string", "format": "bench-file" },
-   "chain_a": { "type": "string" },
-   "chain_b": { "type": "string" },
-   "cutoff_A": { "type": "number", "unit": "Å", "default": 4.5 }
+   "structure_text": {
+    "type": "string"
+   },
+   "structure_file": {
+    "type": "string",
+    "format": "bench-file"
+   },
+   "chain_a": {
+    "type": "string",
+    "description": "First chain; give chain_b with it, or neither."
+   },
+   "chain_b": {
+    "type": "string",
+    "description": "Second chain, different from chain_a."
+   },
+   "cutoff_A": {
+    "type": "number",
+    "unit": "Å",
+    "default": 4.5,
+    "description": "Largest distance counted as a contact, above 0 Å."
+   }
   }
  },
  "outputs": {
-  "contact_count": { "unit": "1" },
-  "interface_residues_a": { "unit": "1" },
-  "interface_residues_b": { "unit": "1" },
-  "hbond_candidates": { "unit": "1" },
-  "salt_bridges": { "unit": "1" },
-  "clash_count": { "unit": "1" },
-  "min_distance_A": { "unit": "Å" },
+  "mode": {},
+  "contact_count": {
+   "unit": "1"
+  },
+  "contacts_listed": {
+   "unit": "1"
+  },
+  "interface_residues_a": {
+   "unit": "1"
+  },
+  "interface_residues_b": {
+   "unit": "1"
+  },
+  "hbond_candidates": {
+   "unit": "1"
+  },
+  "salt_bridges": {
+   "unit": "1"
+  },
+  "clash_count": {
+   "unit": "1"
+  },
+  "min_distance_A": {
+   "unit": "Å"
+  },
   "scene.glb": {}
  },
  "replay_rel_tol": 1e-12,
@@ -41,21 +75,171 @@
     "cutoff_A": 4.5
    },
    "expect": {
-    "contact_count": { "equals": 1 },
-    "salt_bridges": { "equals": 1 },
-    "hbond_candidates": { "equals": 1 },
-    "min_distance_A": { "value": 3.2, "abs_tol": 1e-6 }
+    "contact_count": {
+     "equals": 1
+    },
+    "salt_bridges": {
+     "equals": 1
+    },
+    "hbond_candidates": {
+     "equals": 1
+    },
+    "min_distance_A": {
+     "value": 3.2,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "every one of $15 \\times 15 = 225$ carbon pairs is a contact: atoms at $x = 0, 0.25, \\ldots, 3.5$ Å in chain A and the same $x$ at $y = 2.5$ Å in chain B, so the longest pair is $\\sqrt{3.5^2 + 2.5^2} = 4.30 \\le 4.5$ Å. The count is 225 although the list stops at 200; the closest pair is 2.5 Å",
+   "inputs": {
+    "structure_text": "ATOM      1  C   GLY A   1       0.000   0.000   0.000  1.00 20.00           C\nATOM      2  C   GLY A   2       0.250   0.000   0.000  1.00 20.00           C\nATOM      3  C   GLY A   3       0.500   0.000   0.000  1.00 20.00           C\nATOM      4  C   GLY A   4       0.750   0.000   0.000  1.00 20.00           C\nATOM      5  C   GLY A   5       1.000   0.000   0.000  1.00 20.00           C\nATOM      6  C   GLY A   6       1.250   0.000   0.000  1.00 20.00           C\nATOM      7  C   GLY A   7       1.500   0.000   0.000  1.00 20.00           C\nATOM      8  C   GLY A   8       1.750   0.000   0.000  1.00 20.00           C\nATOM      9  C   GLY A   9       2.000   0.000   0.000  1.00 20.00           C\nATOM     10  C   GLY A  10       2.250   0.000   0.000  1.00 20.00           C\nATOM     11  C   GLY A  11       2.500   0.000   0.000  1.00 20.00           C\nATOM     12  C   GLY A  12       2.750   0.000   0.000  1.00 20.00           C\nATOM     13  C   GLY A  13       3.000   0.000   0.000  1.00 20.00           C\nATOM     14  C   GLY A  14       3.250   0.000   0.000  1.00 20.00           C\nATOM     15  C   GLY A  15       3.500   0.000   0.000  1.00 20.00           C\nATOM     16  C   GLY B   1       0.000   2.500   0.000  1.00 20.00           C\nATOM     17  C   GLY B   2       0.250   2.500   0.000  1.00 20.00           C\nATOM     18  C   GLY B   3       0.500   2.500   0.000  1.00 20.00           C\nATOM     19  C   GLY B   4       0.750   2.500   0.000  1.00 20.00           C\nATOM     20  C   GLY B   5       1.000   2.500   0.000  1.00 20.00           C\nATOM     21  C   GLY B   6       1.250   2.500   0.000  1.00 20.00           C\nATOM     22  C   GLY B   7       1.500   2.500   0.000  1.00 20.00           C\nATOM     23  C   GLY B   8       1.750   2.500   0.000  1.00 20.00           C\nATOM     24  C   GLY B   9       2.000   2.500   0.000  1.00 20.00           C\nATOM     25  C   GLY B  10       2.250   2.500   0.000  1.00 20.00           C\nATOM     26  C   GLY B  11       2.500   2.500   0.000  1.00 20.00           C\nATOM     27  C   GLY B  12       2.750   2.500   0.000  1.00 20.00           C\nATOM     28  C   GLY B  13       3.000   2.500   0.000  1.00 20.00           C\nATOM     29  C   GLY B  14       3.250   2.500   0.000  1.00 20.00           C\nATOM     30  C   GLY B  15       3.500   2.500   0.000  1.00 20.00           C\n",
+    "chain_a": "A",
+    "chain_b": "B",
+    "cutoff_A": 4.5
+   },
+   "expect": {
+    "contact_count": {
+     "equals": 225
+    },
+    "contacts_listed": {
+     "equals": 200
+    },
+    "interface_residues_a": {
+     "equals": 15
+    },
+    "interface_residues_b": {
+     "equals": 15
+    },
+    "min_distance_A": {
+     "value": 2.5,
+     "abs_tol": 1e-12
+    },
+    "clash_count": {
+     "equals": 0
+    }
+   }
+  },
+  {
+   "name": "hydrogens are not heavy atoms: a hydrogen of chain A 1.5 Å from a carbon of chain B is ignored; the one heavy-atom contact is C-C at 4.0 Å, with no clash",
+   "inputs": {
+    "structure_text": "ATOM      1  C   GLY A   1       0.000   0.000   0.000  1.00 20.00           C\nATOM      2  H   GLY A   1       2.500   0.000   0.000  1.00 20.00           H\nATOM      3  C   GLY B   1       4.000   0.000   0.000  1.00 20.00           C\n",
+    "chain_a": "A",
+    "chain_b": "B"
+   },
+   "expect": {
+    "contact_count": {
+     "equals": 1
+    },
+    "clash_count": {
+     "equals": 0
+    },
+    "min_distance_A": {
+     "value": 4.0,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "waters are left out of both groups, other HETATM groups of a chain are kept: chain A carbon vs chain B, whose water oxygen sits 3.0 Å away and whose ligand carbon sits 4.0 Å away: 1 contact, closest 4.0 Å",
+   "inputs": {
+    "structure_text": "ATOM      1  C   GLY A   1       0.000   0.000   0.000  1.00 20.00           C\nHETATM    2  O   HOH B 201       3.000   0.000   0.000  1.00 20.00           O\nHETATM    3  C1  LIG B 301       4.000   0.000   0.000  1.00 20.00           C\n",
+    "chain_a": "A",
+    "chain_b": "B"
+   },
+   "expect": {
+    "contact_count": {
+     "equals": 1
+    },
+    "min_distance_A": {
+     "value": 4.0,
+     "abs_tol": 1e-12
+    },
+    "hbond_candidates": {
+     "equals": 0
+    }
+   }
+  },
+  {
+   "name": "salt bridges are side-chain carboxylate O of Asp/Glu to side-chain N of Lys/Arg within 4.0 Å, counted per atom pair: Arg NH1 is 3.0 Å from Asp OD1, exactly 3.5 Å from OD2 and $\\sqrt{13} = 3.606$ Å from the terminal OXT. Salt bridges 2 (OXT is not a side-chain atom); H-bond candidates (N/O pairs within 3.5 Å, the edge included) 2; contacts 3",
+   "inputs": {
+    "structure_text": "ATOM      1  OD1 ASP A  10       0.000   0.000   0.000  1.00 20.00           O\nATOM      2  OD2 ASP A  10       3.500   3.000   0.000  1.00 20.00           O\nATOM      3  OXT ASP A  10      -2.000   0.000   0.000  1.00 20.00           O\nATOM      4  NH1 ARG B  20       0.000   3.000   0.000  1.00 20.00           N\n",
+    "chain_a": "A",
+    "chain_b": "B"
+   },
+   "expect": {
+    "contact_count": {
+     "equals": 3
+    },
+    "salt_bridges": {
+     "equals": 2
+    },
+    "hbond_candidates": {
+     "equals": 2
+    },
+    "interface_residues_a": {
+     "equals": 1
+    },
+    "interface_residues_b": {
+     "equals": 1
+    },
+    "min_distance_A": {
+     "value": 3.0,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "with no chains given, the protein (ATOM records) is compared with its non-water HETATM groups: the ligand oxygen 3.0 Å from a carbon is the only contact (the water 1.0 Å away is ignored, the nitrogen is 7.0 Å away)",
+   "inputs": {
+    "structure_text": "ATOM      1  C   GLY A   1       0.000   0.000   0.000  1.00 20.00           C\nATOM      2  N   GLY A   2      10.000   0.000   0.000  1.00 20.00           N\nHETATM    3  O   HOH A 401       1.000   0.000   0.000  1.00 20.00           O\nHETATM    4  O1  LIG A 301       3.000   0.000   0.000  1.00 20.00           O\n"
+   },
+   "expect": {
+    "mode": {
+     "equals": "protein_vs_hetero"
+    },
+    "contact_count": {
+     "equals": 1
+    },
+    "min_distance_A": {
+     "value": 3.0,
+     "abs_tol": 1e-12
+    },
+    "clash_count": {
+     "equals": 0
+    }
    }
   }
  ],
  "present": {
   "title": "3D molecular interface contacts",
   "key": [
-   { "key": "contact_count", "label": "Contacts", "digits": 5 },
-   { "key": "hbond_candidates", "label": "H-bond candidates", "digits": 4 },
-   { "key": "salt_bridges", "label": "Salt bridges", "digits": 4 },
-   { "key": "min_distance_A", "label": "Min distance", "unit": "Å", "digits": 3 }
+   {
+    "key": "contact_count",
+    "label": "Contacts",
+    "digits": 5
+   },
+   {
+    "key": "hbond_candidates",
+    "label": "H-bond candidates",
+    "digits": 4
+   },
+   {
+    "key": "salt_bridges",
+    "label": "Salt bridges",
+    "digits": 4
+   },
+   {
+    "key": "min_distance_A",
+    "label": "Min distance",
+    "unit": "Å",
+    "digits": 3
+   }
   ],
-  "inputs": ["chain_a", "chain_b", "cutoff_A"]
+  "inputs": [
+   "chain_a",
+   "chain_b",
+   "cutoff_A"
+  ]
  }
 }

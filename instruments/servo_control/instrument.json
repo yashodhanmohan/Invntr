@@ -1,7 +1,7 @@
 {
  "name": "servo_control",
- "version": "0.1.2",
- "summary": "Generic closed-loop PID electromechanical actuator simulator (RK4) with torque saturation, anti-windup, viscous damping, and load torque: computes rise time, 2% settling time, percent overshoot, steady-state error, peak torque, and mechanical energy. Writes response.csv and plot.png.",
+ "version": "0.2.0",
+ "summary": "Closed-loop PID position control of an inertia (RK4): torque saturation with anti-windup, viscous damping and a constant load torque. Readings: rise time (10 to 90 %), 2 % settling time (null, with a warning, if the run ends outside the band), percent overshoot, the error at the end of the run, peak torque, the share of steps saturated, $\\int |\\tau\\omega|\\,dt$, and for PD control without integral action the linear loop's $\\omega_n = \\sqrt{k_p/J}$ and $\\zeta = (b + k_d)/(2\\sqrt{k_p J})$ (null with integral action, which makes the loop third order). Writes response.csv and plot.png.",
  "command": [
   "{dir}/bin/bench-servo-control"
  ],
@@ -13,31 +13,99 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "inertia_kg_m2": { "type": "number", "unit": "kg m^2", "default": 0.005 },
-   "viscous_damping_Nm_s_per_rad": { "type": "number", "unit": "N m s/rad", "default": 0.01 },
-   "kp": { "type": "number", "unit": "1", "default": 5.0 },
-   "ki": { "type": "number", "unit": "1", "default": 0.0 },
-   "kd": { "type": "number", "unit": "1", "default": 0.3 },
-   "max_torque_Nm": { "type": "number", "unit": "N m", "default": 1000.0 },
-   "load_torque_Nm": { "type": "number", "unit": "N m", "default": 0.0 },
-   "target_rad": { "type": "number", "unit": "rad", "default": 1.0 },
-   "duration_s": { "type": "number", "unit": "s", "default": 2.0 },
-   "dt_s": { "type": "number", "unit": "s", "default": 0.0005 }
+   "inertia_kg_m2": {
+    "type": "number",
+    "unit": "kg m^2",
+    "default": 0.005,
+    "minimum": 0
+   },
+   "viscous_damping_Nm_s_per_rad": {
+    "type": "number",
+    "unit": "N m s/rad",
+    "default": 0.01,
+    "minimum": 0
+   },
+   "kp": {
+    "type": "number",
+    "unit": "N m/rad",
+    "default": 5.0
+   },
+   "ki": {
+    "type": "number",
+    "unit": "N m/(rad s)",
+    "default": 0.0
+   },
+   "kd": {
+    "type": "number",
+    "unit": "N m s/rad",
+    "default": 0.3
+   },
+   "max_torque_Nm": {
+    "type": "number",
+    "unit": "N m",
+    "default": 1000.0
+   },
+   "load_torque_Nm": {
+    "type": "number",
+    "unit": "N m",
+    "default": 0.0
+   },
+   "target_rad": {
+    "type": "number",
+    "unit": "rad",
+    "default": 1.0
+   },
+   "duration_s": {
+    "type": "number",
+    "unit": "s",
+    "default": 2.0
+   },
+   "dt_s": {
+    "type": "number",
+    "unit": "s",
+    "default": 0.0005,
+    "description": "Integration step, 1e-5 to 0.01 s (refused outside; 0.1.2 clamped it silently). At most 2e7 steps per run."
+   }
   }
  },
  "outputs": {
-  "final_position_rad": { "unit": "rad" },
-  "steady_state_error_rad": { "unit": "rad" },
-  "overshoot_pct": { "unit": "%" },
-  "rise_time_s": { "unit": "s" },
-  "settling_time_2pct_s": { "unit": "s" },
-  "peak_torque_Nm": { "unit": "N m" },
-  "saturation_pct": { "unit": "%" },
-  "mechanical_energy_J": { "unit": "J" },
-  "closed_loop_wn_rad_s": { "unit": "rad/s" },
-  "closed_loop_zeta": { "unit": "1" },
+  "final_position_rad": {
+   "unit": "rad"
+  },
+  "steady_state_error_rad": {
+   "unit": "rad",
+   "description": "Target minus the position at the end of the run; a steady-state error only when settled is true."
+  },
+  "overshoot_pct": {
+   "unit": "%"
+  },
+  "rise_time_s": {
+   "unit": "s"
+  },
+  "settling_time_2pct_s": {
+   "unit": "s",
+   "description": "Last time outside the 2 % band; null if the run ends outside it."
+  },
+  "peak_torque_Nm": {
+   "unit": "N m"
+  },
+  "saturation_pct": {
+   "unit": "%"
+  },
+  "mechanical_energy_J": {
+   "unit": "J",
+   "description": "The integral of |torque x angular speed| over the run (rectangle rule)."
+  },
+  "closed_loop_wn_rad_s": {
+   "unit": "rad/s"
+  },
+  "closed_loop_zeta": {
+   "unit": "1"
+  },
   "response.csv": {},
-  "plot.png": {}
+  "plot.png": {},
+  "settled": {},
+  "warnings": {}
  },
  "replay_rel_tol": 1e-10,
  "selftest": [
@@ -53,10 +121,22 @@
     "duration_s": 2.0
    },
    "expect": {
-    "closed_loop_wn_rad_s": { "value": 10.0, "abs_tol": 1e-9 },
-    "closed_loop_zeta": { "value": 1.0, "abs_tol": 1e-9 },
-    "overshoot_pct": { "value": 0.0, "abs_tol": 1e-6 },
-    "steady_state_error_rad": { "value": 0.0, "abs_tol": 1e-5 }
+    "closed_loop_wn_rad_s": {
+     "value": 10.0,
+     "abs_tol": 1e-09
+    },
+    "closed_loop_zeta": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "overshoot_pct": {
+     "value": 0.0,
+     "abs_tol": 1e-06
+    },
+    "steady_state_error_rad": {
+     "value": 0.0,
+     "abs_tol": 1e-05
+    }
    }
   },
   {
@@ -71,19 +151,164 @@
     "duration_s": 2.0
    },
    "expect": {
-    "closed_loop_zeta": { "value": 0.5, "abs_tol": 1e-9 },
-    "overshoot_pct": { "value": 16.30335, "abs_tol": 0.05 }
+    "closed_loop_zeta": {
+     "value": 0.5,
+     "abs_tol": 1e-09
+    },
+    "overshoot_pct": {
+     "value": 16.30335,
+     "abs_tol": 0.05
+    }
+   }
+  },
+  {
+   "name": "PD against a load torque: the steady error is $\\tau_L/k_p = 10/100 = 0.1$ rad (critically damped, $J = 1$, $k_d = 20$; the transient $(1 + 10t)e^{-10t}$ is $4\\times10^{-8}$ at 2 s); 0.1 rad is outside the 2 % band round the target, so settled is false",
+   "inputs": {
+    "inertia_kg_m2": 1.0,
+    "viscous_damping_Nm_s_per_rad": 0.0,
+    "kp": 100.0,
+    "ki": 0.0,
+    "kd": 20.0,
+    "load_torque_Nm": 10.0,
+    "target_rad": 1.0,
+    "duration_s": 2.0
+   },
+   "expect": {
+    "steady_state_error_rad": {
+     "value": 0.1,
+     "abs_tol": 1e-06
+    },
+    "final_position_rad": {
+     "value": 0.9,
+     "abs_tol": 1e-06
+    },
+    "settled": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "critically damped step $1 - (1 + \\omega_n t)e^{-\\omega_n t}$, $\\omega_n = 10$: rise time 10 to 90 % $= 0.3357909$ s and 2 % settling $= 0.5833922$ s (roots of $(1+x)e^{-x}$ = 0.9, 0.1, 0.02), each to one step $dt = 5\\times10^{-4}$ s",
+   "inputs": {
+    "inertia_kg_m2": 1.0,
+    "viscous_damping_Nm_s_per_rad": 0.0,
+    "kp": 100.0,
+    "ki": 0.0,
+    "kd": 20.0,
+    "target_rad": 1.0,
+    "duration_s": 2.0
+   },
+   "expect": {
+    "rise_time_s": {
+     "value": 0.3357908561477817,
+     "abs_tol": 0.0005
+    },
+    "settling_time_2pct_s": {
+     "value": 0.5833921701917391,
+     "abs_tol": 0.0005
+    }
+   }
+  },
+  {
+   "name": "energy of the critically damped step: $\\int|\\tau\\omega|dt = J\\omega_\\max^2 = J\\omega_n^2/e^2 = 13.53353$ J ($\\omega$ rises to $\\omega_n/e$ and falls back); $dt = 10^{-5}$ s bounds the rectangle rule's error by $dt$ times the variation of $\\tau\\omega$, about $3\\times10^{-3}$ J",
+   "inputs": {
+    "inertia_kg_m2": 1.0,
+    "viscous_damping_Nm_s_per_rad": 0.0,
+    "kp": 100.0,
+    "ki": 0.0,
+    "kd": 20.0,
+    "target_rad": 1.0,
+    "duration_s": 2.0,
+    "dt_s": 1e-05
+   },
+   "expect": {
+    "mechanical_energy_J": {
+     "value": 13.53352832366127,
+     "rel_tol": 0.0003
+    }
+   }
+  },
+  {
+   "name": "negative target $-2$ rad, $\\zeta = 0.5$: the same overshoot $e^{-\\pi/\\sqrt{3}} = 16.303$ % and final position $-2$ (envelope $2e^{-5t}/\\sqrt{3/4} = 5\\times10^{-9}$ rad at 4 s)",
+   "inputs": {
+    "inertia_kg_m2": 1.0,
+    "viscous_damping_Nm_s_per_rad": 0.0,
+    "kp": 100.0,
+    "ki": 0.0,
+    "kd": 10.0,
+    "target_rad": -2.0,
+    "duration_s": 4.0
+   },
+   "expect": {
+    "overshoot_pct": {
+     "value": 16.30335,
+     "abs_tol": 0.05
+    },
+    "final_position_rad": {
+     "value": -2.0,
+     "abs_tol": 1e-05
+    }
+   }
+  },
+  {
+   "name": "PID against a load: integral action removes the error ($s^3 + 20s^2 + 100s + 100$, slowest pole $-1.3305$, $e^{-1.33 \\cdot 15} = 2\\times10^{-9}$); $\\omega_n$ and $\\zeta$ are null for a third-order loop",
+   "inputs": {
+    "inertia_kg_m2": 1.0,
+    "viscous_damping_Nm_s_per_rad": 0.0,
+    "kp": 100.0,
+    "ki": 100.0,
+    "kd": 20.0,
+    "load_torque_Nm": 10.0,
+    "target_rad": 1.0,
+    "duration_s": 15.0
+   },
+   "expect": {
+    "steady_state_error_rad": {
+     "value": 0.0,
+     "abs_tol": 1e-06
+    },
+    "closed_loop_wn_rad_s": {
+     "equals": null
+    },
+    "closed_loop_zeta": {
+     "equals": null
+    }
    }
   }
  ],
  "present": {
   "title": "Closed-loop actuator control",
   "key": [
-   { "key": "settling_time_2pct_s", "label": "Settling time (2%)", "unit": "s", "digits": 3 },
-   { "key": "overshoot_pct", "label": "Overshoot", "unit": "%", "digits": 3 },
-   { "key": "peak_torque_Nm", "label": "Peak torque", "unit": "N m", "digits": 3 },
-   { "key": "closed_loop_zeta", "label": "Damping ratio", "digits": 3 }
+   {
+    "key": "settling_time_2pct_s",
+    "label": "Settling time (2%)",
+    "unit": "s",
+    "digits": 3
+   },
+   {
+    "key": "overshoot_pct",
+    "label": "Overshoot",
+    "unit": "%",
+    "digits": 3
+   },
+   {
+    "key": "peak_torque_Nm",
+    "label": "Peak torque",
+    "unit": "N m",
+    "digits": 3
+   },
+   {
+    "key": "closed_loop_zeta",
+    "label": "Damping ratio",
+    "digits": 3
+   }
   ],
-  "inputs": ["inertia_kg_m2", "kp", "ki", "kd", "max_torque_Nm"]
+  "inputs": [
+   "inertia_kg_m2",
+   "kp",
+   "ki",
+   "kd",
+   "max_torque_Nm"
+  ]
  }
 }

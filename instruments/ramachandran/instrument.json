@@ -1,7 +1,7 @@
 {
  "name": "ramachandran",
- "version": "0.1.2",
- "summary": "Computes backbone dihedral angles ($\\phi$, $\\psi$, $\\omega$) from PDB/mmCIF N-CA-C atoms, assigns secondary structure and Ramachandran favored/allowed/outlier fractions, and writes an outlier-highlighted 3D scene.glb.",
+ "version": "0.2.0",
+ "summary": "Backbone dihedral angles ($\\phi$, $\\psi$, $\\omega$) from the N, CA and C atoms of one model of a PDB or mmCIF file, in $(-180^\\circ, 180^\\circ]$, with a coarse sort of each residue into rectangular $\\phi$/$\\psi$ boxes (helix, sheet, left-handed helix; favored, allowed, outlier). The boxes are this instrument's own and are not MolProbity's contours; glycine is counted but not classified. Collinear or coincident atoms and chain breaks are reported, never turned into an angle. Writes a 3D scene.glb.",
  "command": [
   "{dir}/bin/bench-ramachandran"
  ],
@@ -13,19 +13,55 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "structure_text": { "type": "string" },
-   "structure_file": { "type": "string", "format": "bench-file" }
+   "structure_text": {
+    "type": "string"
+   },
+   "structure_file": {
+    "type": "string",
+    "format": "bench-file"
+   }
   }
  },
  "outputs": {
-  "evaluated_residues": { "unit": "1" },
-  "favored_pct": { "unit": "%" },
-  "allowed_pct": { "unit": "%" },
-  "outlier_pct": { "unit": "%" },
-  "helix_pct": { "unit": "%" },
-  "sheet_pct": { "unit": "%" },
-  "first_phi_deg": { "unit": "deg" },
-  "first_psi_deg": { "unit": "deg" },
+  "evaluated_residues": {
+   "unit": "1"
+  },
+  "assessed_residues": {
+   "unit": "1"
+  },
+  "glycine_residues": {
+   "unit": "1"
+  },
+  "favored_pct": {
+   "unit": "%"
+  },
+  "allowed_pct": {
+   "unit": "%"
+  },
+  "outlier_pct": {
+   "unit": "%"
+  },
+  "helix_pct": {
+   "unit": "%"
+  },
+  "sheet_pct": {
+   "unit": "%"
+  },
+  "first_phi_deg": {
+   "unit": "deg"
+  },
+  "first_psi_deg": {
+   "unit": "deg"
+  },
+  "degenerate_residues": {
+   "unit": "1"
+  },
+  "chain_breaks": {
+   "unit": "1"
+  },
+  "alt_locations_dropped": {
+   "unit": "1"
+  },
   "scene.glb": {}
  },
  "replay_rel_tol": 1e-12,
@@ -36,21 +72,199 @@
     "structure_text": "ATOM      1  C   ALA A   1       0.000   0.500   0.866  1.00 20.00           C\nATOM      2  N   ALA A   2       0.000   0.000   0.000  1.00 20.00           N\nATOM      3  CA  ALA A   2       1.000   0.000   0.000  1.00 20.00           C\nATOM      4  C   ALA A   2       1.000   1.000   0.000  1.00 20.00           C\nATOM      5  N   ALA A   3       0.293   1.000  -0.707  1.00 20.00           N\n"
    },
    "expect": {
-    "evaluated_residues": { "equals": 1 },
-    "first_phi_deg": { "value": -60.0, "abs_tol": 0.1 },
-    "first_psi_deg": { "value": -45.0, "abs_tol": 0.1 },
-    "favored_pct": { "value": 100.0, "abs_tol": 1e-6 },
-    "helix_pct": { "value": 100.0, "abs_tol": 1e-6 }
+    "evaluated_residues": {
+     "equals": 1
+    },
+    "first_phi_deg": {
+     "value": -60.0,
+     "abs_tol": 0.1
+    },
+    "first_psi_deg": {
+     "value": -45.0,
+     "abs_tol": 0.1
+    },
+    "favored_pct": {
+     "value": 100.0,
+     "abs_tol": 1e-06
+    },
+    "helix_pct": {
+     "value": 100.0,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "planar trans backbone on the branch cut of $\\mathrm{atan2}$: every atom has $z = 0$, so the sine term is an exact zero whose sign picks $+180^\\circ$ or $-180^\\circ$. Both are the same angle; this instrument reports $(-180^\\circ, 180^\\circ]$, so $\\phi = \\psi = +180^\\circ$, and the residue lies in the sheet box (which reaches $\\pm 180^\\circ$): 100% sheet, 100% favored. Trans by hand: C(1) and C(2) lie on opposite sides of the line N(2)-CA(2), and N(2), N(3) on opposite sides of CA(2)-C(2)",
+   "inputs": {
+    "structure_text": "ATOM      1  C   ALA A   1       0.000   0.000   0.000  1.00 20.00           C\nATOM      2  N   ALA A   2       1.000   0.000   0.000  1.00 20.00           N\nATOM      3  CA  ALA A   2       2.000   1.000   0.000  1.00 20.00           C\nATOM      4  C   ALA A   2       2.000   0.000   0.000  1.00 20.00           C\nATOM      5  N   ALA A   3       3.000   0.000   0.000  1.00 20.00           N\n"
+   },
+   "expect": {
+    "evaluated_residues": {
+     "equals": 1
+    },
+    "first_phi_deg": {
+     "value": 180.0,
+     "abs_tol": 1e-09
+    },
+    "first_psi_deg": {
+     "value": 180.0,
+     "abs_tol": 1e-09
+    },
+    "sheet_pct": {
+     "value": 100.0,
+     "abs_tol": 1e-09
+    },
+    "favored_pct": {
+     "value": 100.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "collinear atoms: in chain B, C(1), N(2) and CA(2) lie on one line (bond angle $180^\\circ$), so $\\phi$ of B2 is undefined. B2 is reported as degenerate and left out; only A2 (the helix of case 1) is evaluated",
+   "inputs": {
+    "structure_text": "ATOM      1  C   ALA A   1       0.000   0.500   0.866  1.00 20.00           C\nATOM      2  N   ALA A   2       0.000   0.000   0.000  1.00 20.00           N\nATOM      3  CA  ALA A   2       1.000   0.000   0.000  1.00 20.00           C\nATOM      4  C   ALA A   2       1.000   1.000   0.000  1.00 20.00           C\nATOM      5  N   ALA A   3       0.293   1.000  -0.707  1.00 20.00           N\nATOM      6  C   ALA B   1       0.000   0.000   0.000  1.00 20.00           C\nATOM      7  N   ALA B   2       1.000   0.000   0.000  1.00 20.00           N\nATOM      8  CA  ALA B   2       2.000   0.000   0.000  1.00 20.00           C\nATOM      9  C   ALA B   2       2.000   1.000   0.000  1.00 20.00           C\nATOM     10  N   ALA B   3       3.000   1.000   0.000  1.00 20.00           N\n"
+   },
+   "expect": {
+    "evaluated_residues": {
+     "equals": 1
+    },
+    "degenerate_residues": {
+     "equals": 1
+    },
+    "degenerate.0.residue": {
+     "equals": "B:ALA2"
+    },
+    "degenerate.0.angle": {
+     "equals": "phi"
+    },
+    "first_phi_deg": {
+     "value": -60.0,
+     "abs_tol": 0.1
+    }
+   }
+  },
+  {
+   "name": "coincident atoms: N and CA of B2 sit at the same point (bond length 0), so neither $\\phi$ nor $\\psi$ of B2 is defined; both are reported with the reason, A2 is still evaluated",
+   "inputs": {
+    "structure_text": "ATOM      1  C   ALA A   1       0.000   0.500   0.866  1.00 20.00           C\nATOM      2  N   ALA A   2       0.000   0.000   0.000  1.00 20.00           N\nATOM      3  CA  ALA A   2       1.000   0.000   0.000  1.00 20.00           C\nATOM      4  C   ALA A   2       1.000   1.000   0.000  1.00 20.00           C\nATOM      5  N   ALA A   3       0.293   1.000  -0.707  1.00 20.00           N\nATOM      6  C   ALA B   1       0.000   0.000   0.000  1.00 20.00           C\nATOM      7  N   ALA B   2       1.000   0.000   0.000  1.00 20.00           N\nATOM      8  CA  ALA B   2       1.000   0.000   0.000  1.00 20.00           C\nATOM      9  C   ALA B   2       1.000   1.000   0.000  1.00 20.00           C\nATOM     10  N   ALA B   3       2.000   1.000   0.000  1.00 20.00           N\n"
+   },
+   "expect": {
+    "evaluated_residues": {
+     "equals": 1
+    },
+    "degenerate_residues": {
+     "equals": 1
+    },
+    "degenerate.0.angle": {
+     "equals": "phi"
+    },
+    "degenerate.0.reason": {
+     "equals": "atoms 2 and 3 coincide (bond length 0 Å)"
+    },
+    "degenerate.1.angle": {
+     "equals": "psi"
+    },
+    "degenerate.1.reason": {
+     "equals": "atoms 1 and 2 coincide (bond length 0 Å)"
+    }
+   }
+  },
+  {
+   "name": "chain break: C of A3 and N of A4 are 10 Å apart (a peptide bond is about 1.33 Å; this instrument reads more than 2 Å as a break), so $\\psi$ of A3 and $\\phi$ of A4 are not computed across the gap and only A2 is evaluated",
+   "inputs": {
+    "structure_text": "ATOM      1  C   ALA A   1       0.000   0.500   0.866  1.00 20.00           C\nATOM      2  N   ALA A   2       0.000   0.000   0.000  1.00 20.00           N\nATOM      3  CA  ALA A   2       1.000   0.000   0.000  1.00 20.00           C\nATOM      4  C   ALA A   2       1.000   1.000   0.000  1.00 20.00           C\nATOM      5  N   ALA A   3       0.293   1.000  -0.707  1.00 20.00           N\nATOM      6  CA  ALA A   3       0.293   2.000  -0.707  1.00 20.00           C\nATOM      7  C   ALA A   3       1.293   2.000  -0.707  1.00 20.00           C\nATOM      8  N   ALA A   4      11.293   2.000  -0.707  1.00 20.00           N\nATOM      9  CA  ALA A   4      11.293   3.000  -0.707  1.00 20.00           C\nATOM     10  C   ALA A   4      12.293   3.000  -0.707  1.00 20.00           C\nATOM     11  N   ALA A   5      12.293   4.000  -0.707  1.00 20.00           N\n"
+   },
+   "expect": {
+    "evaluated_residues": {
+     "equals": 1
+    },
+    "chain_breaks": {
+     "equals": 1
+    },
+    "residues.0.residue": {
+     "equals": "A:ALA2"
+    },
+    "first_psi_deg": {
+     "value": -45.0,
+     "abs_tol": 0.1
+    }
+   }
+  },
+  {
+   "name": "insertion code: the helix of case 1 numbered 52, 52A, 53. Residues 52 and 52A are different residues, so 52A has both neighbours and reads $\\phi = -60^\\circ$, $\\psi = -45^\\circ$",
+   "inputs": {
+    "structure_text": "ATOM      1  C   ALA A  52       0.000   0.500   0.866  1.00 20.00           C\nATOM      2  N   ALA A  52A      0.000   0.000   0.000  1.00 20.00           N\nATOM      3  CA  ALA A  52A      1.000   0.000   0.000  1.00 20.00           C\nATOM      4  C   ALA A  52A      1.000   1.000   0.000  1.00 20.00           C\nATOM      5  N   ALA A  53       0.293   1.000  -0.707  1.00 20.00           N\n"
+   },
+   "expect": {
+    "evaluated_residues": {
+     "equals": 1
+    },
+    "residues.0.residue": {
+     "equals": "A:ALA52A"
+    },
+    "first_phi_deg": {
+     "value": -60.0,
+     "abs_tol": 0.1
+    },
+    "first_psi_deg": {
+     "value": -45.0,
+     "abs_tol": 0.1
+    }
+   }
+  },
+  {
+   "name": "glycine is not classified by the general boxes: the helix of case 1 with GLY at position 2 counts as glycine, none is assessed, so the favored, allowed and outlier shares are null; the helix share still counts it (100%)",
+   "inputs": {
+    "structure_text": "ATOM      1  C   ALA A   1       0.000   0.500   0.866  1.00 20.00           C\nATOM      2  N   GLY A   2       0.000   0.000   0.000  1.00 20.00           N\nATOM      3  CA  GLY A   2       1.000   0.000   0.000  1.00 20.00           C\nATOM      4  C   GLY A   2       1.000   1.000   0.000  1.00 20.00           C\nATOM      5  N   ALA A   3       0.293   1.000  -0.707  1.00 20.00           N\n"
+   },
+   "expect": {
+    "evaluated_residues": {
+     "equals": 1
+    },
+    "glycine_residues": {
+     "equals": 1
+    },
+    "assessed_residues": {
+     "equals": 0
+    },
+    "favored_pct": {
+     "equals": null
+    },
+    "helix_pct": {
+     "value": 100.0,
+     "abs_tol": 1e-09
+    }
    }
   }
  ],
  "present": {
   "title": "Ramachandran backbone validation",
   "key": [
-   { "key": "favored_pct", "label": "Favored", "unit": "%", "digits": 4 },
-   { "key": "outlier_pct", "label": "Outliers", "unit": "%", "digits": 4 },
-   { "key": "helix_pct", "label": "Helix", "unit": "%", "digits": 4 },
-   { "key": "sheet_pct", "label": "Sheet", "unit": "%", "digits": 4 }
+   {
+    "key": "favored_pct",
+    "label": "Favored",
+    "unit": "%",
+    "digits": 4
+   },
+   {
+    "key": "outlier_pct",
+    "label": "Outliers",
+    "unit": "%",
+    "digits": 4
+   },
+   {
+    "key": "helix_pct",
+    "label": "Helix",
+    "unit": "%",
+    "digits": 4
+   },
+   {
+    "key": "sheet_pct",
+    "label": "Sheet",
+    "unit": "%",
+    "digits": 4
+   }
   ]
  }
 }

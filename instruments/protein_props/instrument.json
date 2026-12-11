@@ -1,7 +1,7 @@
 {
  "name": "protein_props",
- "version": "0.1.1",
- "summary": "Computes ProtParam-style physicochemical properties from an amino acid sequence: average MW (Da), isoelectric point (pI), net charge at pH, 280 nm extinction coefficients (oxidized/reduced), GRAVY hydropathy, and aromaticity.",
+ "version": "0.2.0",
+ "summary": "ProtParam-style properties of one protein sequence (the 20 standard one-letter codes; one final * allowed): average mass from ExPASy's residue masses (Da), isoelectric point and net charge at a pH from 0 to 14 with a Bjellqvist pK set (null when no pI lies between 0 and 14), 280 nm extinction coefficients with Pace et al. (1995) values, GRAVY (Kyte-Doolittle) and aromaticity. The pK set was not checked against the Bjellqvist papers.",
  "command": [
   "{dir}/bin/bench-protein-props"
  ],
@@ -13,20 +13,57 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "sequence": { "type": "string", "description": "Protein sequence (FASTA or raw one-letter amino acids)." },
-   "ph": { "type": "number", "unit": "1", "default": 7.4 }
+   "sequence": {
+    "type": "string",
+    "description": "Protein sequence (FASTA or raw one-letter amino acids)."
+   },
+   "ph": {
+    "type": "number",
+    "unit": "1",
+    "default": 7.4,
+    "minimum": 0,
+    "maximum": 14
+   }
   },
-  "required": ["sequence"]
+  "required": [
+   "sequence"
+  ]
  },
  "outputs": {
-  "length": { "unit": "1" },
-  "mw_Da": { "unit": "Da" },
-  "isoelectric_point": { "unit": "1" },
-  "net_charge_at_ph": { "unit": "1" },
-  "extinction_280_reduced": { "unit": "1" },
-  "extinction_280_oxidized": { "unit": "1" },
-  "gravy": { "unit": "1" },
-  "aromaticity": { "unit": "1" }
+  "length": {
+   "unit": "1"
+  },
+  "mw_Da": {
+   "unit": "Da"
+  },
+  "isoelectric_point": {
+   "unit": "1"
+  },
+  "net_charge_at_ph": {
+   "unit": "1"
+  },
+  "ph": {
+   "unit": "1"
+  },
+  "extinction_280_reduced": {
+   "unit": "L/(mol cm)"
+  },
+  "extinction_280_oxidized": {
+   "unit": "L/(mol cm)"
+  },
+  "gravy": {
+   "unit": "1"
+  },
+  "aromaticity": {
+   "unit": "1"
+  },
+  "positive_residues": {
+   "unit": "1"
+  },
+  "negative_residues": {
+   "unit": "1"
+  },
+  "warnings": {}
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
@@ -37,23 +74,149 @@
     "ph": 7.4
    },
    "expect": {
-    "length": { "equals": 30 },
-    "mw_Da": { "value": 3429.94, "abs_tol": 1.0 },
-    "extinction_280_reduced": { "value": 2980.0, "abs_tol": 1e-6 },
-    "extinction_280_oxidized": { "value": 3105.0, "abs_tol": 1e-6 },
-    "isoelectric_point": { "value": 6.90, "abs_tol": 0.15 }
+    "length": {
+     "equals": 30
+    },
+    "mw_Da": {
+     "value": 3429.94,
+     "abs_tol": 1.0
+    },
+    "extinction_280_reduced": {
+     "value": 2980.0,
+     "abs_tol": 1e-06
+    },
+    "extinction_280_oxidized": {
+     "value": 3105.0,
+     "abs_tol": 1e-06
+    },
+    "isoelectric_point": {
+     "value": 6.9,
+     "abs_tol": 0.15
+    }
+   }
+  },
+  {
+   "name": "glycylglycine (GG): average mass $2 \\times 57.0519 + 18.01524 = 132.11904$ Da from ExPASy's residue and water masses",
+   "inputs": {
+    "sequence": "GG"
+   },
+   "expect": {
+    "mw_Da": {
+     "value": 132.11904,
+     "abs_tol": 1e-09
+    },
+    "length": {
+     "equals": 2
+    }
+   }
+  },
+  {
+   "name": "glycine alone has only its two termini to ionise (N-terminal pK 7.50, C-terminal pK 3.55 in this program's Bjellqvist set), so the isoelectric point is their mean, $(7.50 + 3.55)/2 = 5.525$, and the net charge at pH 7.4 is $1/(1+10^{7.4-7.50}) - 1/(1+10^{3.55-7.4}) = -0.442547132433$",
+   "inputs": {
+    "sequence": "G",
+    "ph": 7.4
+   },
+   "expect": {
+    "isoelectric_point": {
+     "value": 5.525,
+     "abs_tol": 1e-09
+    },
+    "net_charge_at_ph": {
+     "value": -0.4425471324330503,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "counting rules: WYCCAILV has one Trp, one Tyr and two Cys, so the 280 nm extinction coefficient is $5500 + 1490 = 6990$ reduced and $6990 + 125 = 7115$ with the one cystine (Pace et al. 1995 values, as ProtParam gives them); GRAVY is the mean Kyte-Doolittle value, $17.1/8 = 2.1375$; aromaticity (F + W + Y)/length $= 2/8$",
+   "inputs": {
+    "sequence": "WYCCAILV"
+   },
+   "expect": {
+    "extinction_280_reduced": {
+     "value": 6990.0,
+     "abs_tol": 1e-09
+    },
+    "extinction_280_oxidized": {
+     "value": 7115.0,
+     "abs_tol": 1e-09
+    },
+    "gravy": {
+     "value": 2.1375,
+     "abs_tol": 1e-12
+    },
+    "aromaticity": {
+     "value": 0.25,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "a stop written as the last letter (GG*) is dropped: the same mass and length as GG",
+   "inputs": {
+    "sequence": "GG*"
+   },
+   "expect": {
+    "mw_Da": {
+     "value": 132.11904,
+     "abs_tol": 1e-09
+    },
+    "length": {
+     "equals": 2
+    }
+   }
+  },
+  {
+   "name": "no isoelectric point inside pH 0 to 14: 150 Arg (side-chain pK 12) keep the net charge above 0 at pH 14, since $150/(1+10^{2}) + 1/(1+10^{14-7.5}) - 1/(1+10^{3.55-14}) = 0.485 > 0$, so the pI is null with a warning, not pinned to 14",
+   "inputs": {
+    "sequence": "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+   },
+   "expect": {
+    "isoelectric_point": {
+     "equals": null
+    },
+    "length": {
+     "equals": 150
+    },
+    "warnings.0": {
+     "equals": "no isoelectric point between pH 0 and 14 with these pK values: the net charge keeps one sign over the whole range"
+    }
    }
   }
  ],
  "present": {
   "title": "Protein physicochemical properties",
   "key": [
-   { "key": "length", "label": "Length", "digits": 5 },
-   { "key": "mw_Da", "label": "Molecular weight", "unit": "Da", "digits": 6 },
-   { "key": "isoelectric_point", "label": "Isoelectric point (pI)", "digits": 3 },
-   { "key": "net_charge_at_ph", "label": "Net charge", "digits": 3 },
-   { "key": "gravy", "label": "GRAVY", "digits": 3 }
+   {
+    "key": "length",
+    "label": "Length",
+    "digits": 5
+   },
+   {
+    "key": "mw_Da",
+    "label": "Molecular weight",
+    "unit": "Da",
+    "digits": 6
+   },
+   {
+    "key": "isoelectric_point",
+    "label": "Isoelectric point (pI)",
+    "digits": 3
+   },
+   {
+    "key": "net_charge_at_ph",
+    "label": "Net charge",
+    "digits": 3
+   },
+   {
+    "key": "gravy",
+    "label": "GRAVY",
+    "digits": 3
+   }
   ],
-  "inputs": ["sequence", "ph"]
+  "inputs": [
+   "sequence",
+   "ph"
+  ]
  }
 }

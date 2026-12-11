@@ -1,7 +1,7 @@
 {
  "name": "pdb_parse",
- "version": "0.1.2",
- "summary": "Parses PDB or mmCIF protein/macromolecule coordinate files: chain and residue inventory, extracted sequences, center of mass, radius of gyration (Å), bounding box, and a 3D backbone scene.glb.",
+ "version": "0.2.0",
+ "summary": "Reads one model of a PDB or mmCIF file: chains, residues (numbers with insertion codes) and their one-letter sequences in file order, atom counts, and the centre of mass, radius of gyration (Å) and bounding box of every atom except waters, weighted by the CIAAW abridged standard atomic weights; writes a 3D backbone scene.glb. Refuses several models, unreadable coordinates, duplicate atoms, atom names whose element is ambiguous (when columns 77-78 are blank) and elements without a weight.",
  "command": [
   "{dir}/bin/bench-pdb-parse"
  ],
@@ -13,16 +13,48 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "structure_text": { "type": "string", "description": "Inline PDB or mmCIF text." },
-   "structure_file": { "type": "string", "format": "bench-file", "description": "Staged .pdb or .cif file." }
+   "structure_text": {
+    "type": "string",
+    "description": "Inline PDB or mmCIF text."
+   },
+   "structure_file": {
+    "type": "string",
+    "format": "bench-file",
+    "description": "Staged .pdb or .cif file."
+   }
   }
  },
  "outputs": {
-  "atom_count": { "unit": "1" },
-  "hetatm_count": { "unit": "1" },
-  "chain_count": { "unit": "1" },
-  "residue_count": { "unit": "1" },
-  "radius_of_gyration_A": { "unit": "Å" },
+  "atom_count": {
+   "unit": "1"
+  },
+  "hetatm_count": {
+   "unit": "1"
+  },
+  "water_atom_count": {
+   "unit": "1"
+  },
+  "chain_count": {
+   "unit": "1"
+  },
+  "residue_count": {
+   "unit": "1"
+  },
+  "unknown_residue_count": {
+   "unit": "1"
+  },
+  "radius_of_gyration_A": {
+   "unit": "Å"
+  },
+  "center_of_mass_A": {
+   "unit": "Å"
+  },
+  "bbox_size_A": {
+   "unit": "Å"
+  },
+  "alt_locations_dropped": {
+   "unit": "1"
+  },
   "chains": {},
   "scene.glb": {}
  },
@@ -34,20 +66,167 @@
     "structure_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 90.00           C\nATOM      2  CA  GLY A   2       3.800   0.000   0.000  1.00 90.00           C\nATOM      3  CA  VAL A   3       3.800   3.800   0.000  1.00 90.00           C\nATOM      4  CA  LEU A   4       0.000   3.800   0.000  1.00 90.00           C\n"
    },
    "expect": {
-    "atom_count": { "equals": 4 },
-    "residue_count": { "equals": 4 },
-    "chain_count": { "equals": 1 },
-    "radius_of_gyration_A": { "value": 2.68700577, "abs_tol": 1e-5 }
+    "atom_count": {
+     "equals": 4
+    },
+    "residue_count": {
+     "equals": 4
+    },
+    "chain_count": {
+     "equals": 1
+    },
+    "radius_of_gyration_A": {
+     "value": 2.68700577,
+     "abs_tol": 1e-05
+    }
+   }
+  },
+  {
+   "name": "mass weighting, closed form: C at the origin and O at $x = 1.2$ Å, CIAAW abridged weights $m_C = 12.011$, $m_O = 15.999$. Centre $x = 1.2\\,m_O/(m_C+m_O) = 0.685426633345$ Å; $R_g = 1.2\\sqrt{m_C m_O}/(m_C+m_O) = 0.593887439095$ Å",
+   "inputs": {
+    "structure_text": "ATOM      1  C   GLY A   1       0.000   0.000   0.000  1.00 20.00           C\nATOM      2  O   GLY A   1       1.200   0.000   0.000  1.00 20.00           O\n"
+   },
+   "expect": {
+    "center_of_mass_A.0": {
+     "value": 0.6854266333452338,
+     "rel_tol": 1e-12
+    },
+    "center_of_mass_A.1": {
+     "value": 0.0,
+     "abs_tol": 1e-12
+    },
+    "radius_of_gyration_A": {
+     "value": 0.5938874390954055,
+     "rel_tol": 1e-12
+    },
+    "residue_count": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "element from the atom name when columns 77-78 are blank (PDB format rule: a one-letter element sits in column 14, a two-letter one starts in column 13): ' CA ' is a carbon (C-alpha), 'CA  ' is calcium. With $m_C = 12.011$, $m_{Ca} = 40.078$ 2 Å apart: centre $x = 2 m_{Ca}/(m_C + m_{Ca}) = 1.538827775538$ Å, $R_g = 0.842415947326$ Å",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 20.00            \nHETATM    2 CA    CA A 101       2.000   0.000   0.000  1.00 20.00            \n"
+   },
+   "expect": {
+    "center_of_mass_A.0": {
+     "value": 1.5388277755380215,
+     "rel_tol": 1e-12
+    },
+    "radius_of_gyration_A": {
+     "value": 0.8424159473257541,
+     "rel_tol": 1e-12
+    },
+    "hetatm_count": {
+     "equals": 1
+    },
+    "atom_count": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "insertion codes: residues 52, 52A and 53 are three residues; the chain's sequence is AGS in file order",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  ALA A  52       0.000   0.000   0.000  1.00 20.00           C\nATOM      2  CA  GLY A  52A      3.800   0.000   0.000  1.00 20.00           C\nATOM      3  CA  SER A  53       7.600   0.000   0.000  1.00 20.00           C\n"
+   },
+   "expect": {
+    "residue_count": {
+     "equals": 3
+    },
+    "chains.0.sequence": {
+     "equals": "AGS"
+    },
+    "chain_count": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "waters are left out of the centre and $R_g$: the 3.8 Å square of case 1 plus one water oxygen 100 Å away still gives $R_g = 1.9\\sqrt{2} = 2.687006$ Å; the water is counted",
+   "inputs": {
+    "structure_text": "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 90.00           C\nATOM      2  CA  GLY A   2       3.800   0.000   0.000  1.00 90.00           C\nATOM      3  CA  VAL A   3       3.800   3.800   0.000  1.00 90.00           C\nATOM      4  CA  LEU A   4       0.000   3.800   0.000  1.00 90.00           C\nHETATM    5  O   HOH W   1     100.000 100.000 100.000  1.00 20.00           O\n"
+   },
+   "expect": {
+    "radius_of_gyration_A": {
+     "value": 2.6870057685088806,
+     "rel_tol": 1e-12
+    },
+    "water_atom_count": {
+     "equals": 1
+    },
+    "hetatm_count": {
+     "equals": 1
+    },
+    "atom_count": {
+     "equals": 4
+    }
+   }
+  },
+  {
+   "name": "mmCIF: the two atoms of case 2, with quoted atom names and the second row's values continued on the next line (CIF values are a whitespace-separated stream): same centre and $R_g$ as case 2",
+   "inputs": {
+    "structure_text": "data_test\nloop_\n_atom_site.group_PDB\n_atom_site.id\n_atom_site.type_symbol\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.label_seq_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.occupancy\n_atom_site.B_iso_or_equiv\nATOM 1 C \"C\" GLY A 1 0.000 0.000 0.000 1.00 20.00\nATOM 2 O 'O' GLY A 1\n1.200 0.000 0.000 1.00 20.00\n#\n"
+   },
+   "expect": {
+    "center_of_mass_A.0": {
+     "value": 0.6854266333452338,
+     "rel_tol": 1e-12
+    },
+    "radius_of_gyration_A": {
+     "value": 0.5938874390954055,
+     "rel_tol": 1e-12
+    },
+    "atom_count": {
+     "equals": 2
+    }
+   }
+  },
+  {
+   "name": "a four-character hydrogen name in a residue, element columns blank: 'HG11' of Val is a hydrogen, not mercury (in an ATOM record only hydrogens have four-character names starting in column 13). C and H 1.0 Å apart with CIAAW $m_C = 12.011$, $m_H = 1.008$: centre $x = m_H/(m_C+m_H) = 0.077425301482$ Å, $R_g = \\sqrt{m_C m_H}/(m_C+m_H) = 0.267265082218$ Å",
+   "inputs": {
+    "structure_text": "ATOM      1  CB  VAL A   1       0.000   0.000   0.000  1.00 20.00            \nATOM      2 HG11 VAL A   1       1.000   0.000   0.000  1.00 20.00            \n"
+   },
+   "expect": {
+    "center_of_mass_A.0": {
+     "value": 0.07742530148244874,
+     "rel_tol": 1e-12
+    },
+    "radius_of_gyration_A": {
+     "value": 0.26726508221763773,
+     "rel_tol": 1e-12
+    },
+    "atom_count": {
+     "equals": 2
+    }
    }
   }
  ],
  "present": {
   "title": "PDB / mmCIF structure summary",
   "key": [
-   { "key": "chain_count", "label": "Chains", "digits": 4 },
-   { "key": "residue_count", "label": "Residues", "digits": 5 },
-   { "key": "atom_count", "label": "Atoms", "digits": 6 },
-   { "key": "radius_of_gyration_A", "label": "Radius of gyration", "unit": "Å", "digits": 4 }
+   {
+    "key": "chain_count",
+    "label": "Chains",
+    "digits": 4
+   },
+   {
+    "key": "residue_count",
+    "label": "Residues",
+    "digits": 5
+   },
+   {
+    "key": "atom_count",
+    "label": "Atoms",
+    "digits": 6
+   },
+   {
+    "key": "radius_of_gyration_A",
+    "label": "Radius of gyration",
+    "unit": "Å",
+    "digits": 4
+   }
   ],
   "tables": [
    {
@@ -55,9 +234,19 @@
     "title": "Chains",
     "row": "Chain",
     "columns": [
-     { "key": "chain", "label": "ID" },
-     { "key": "residue_count", "label": "Residues", "digits": 5 },
-     { "key": "sequence", "label": "Sequence" }
+     {
+      "key": "chain",
+      "label": "ID"
+     },
+     {
+      "key": "residue_count",
+      "label": "Residues",
+      "digits": 5
+     },
+     {
+      "key": "sequence",
+      "label": "Sequence"
+     }
     ]
    }
   ]

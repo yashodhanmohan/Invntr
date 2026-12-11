@@ -1,7 +1,7 @@
 {
  "name": "variant_effect",
- "version": "0.1.2",
- "summary": "Annotates coding DNA variants (SNVs and indels): classifies synonymous, missense, nonsense, frameshift, inframe indel, start/stop loss, generates HGVS protein notation, and computes BLOSUM62 and Grantham severity scores.",
+ "version": "0.2.0",
+ "summary": "Protein consequence of a DNA change (substitution, deletion, insertion, or both) in a coding sequence that runs from ATG to its only in-frame stop, standard genetic code: synonymous, missense, nonsense, frameshift, in-frame insertion or deletion, start or stop loss, with the HGVS protein description (three-letter, without the parentheses HGVS asks for a predicted change) where the program can write it, and null where it cannot. For one residue replaced by another: BLOSUM62 (NCBI table) and Grantham's distance (his printed 1974 table).",
  "command": [
   "{dir}/bin/bench-variant-effect"
  ],
@@ -13,23 +13,55 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "cds": { "type": "string", "description": "Reference coding DNA sequence starting at ATG." },
-   "pos": { "type": "integer", "minimum": 1, "description": "1-based nucleotide coordinate in cds." },
-   "ref_allele": { "type": "string" },
-   "alt_allele": { "type": "string" }
+   "cds": {
+    "type": "string",
+    "description": "Coding DNA from the ATG to the stop codon, whole codons, no other in-frame stop."
+   },
+   "pos": {
+    "type": "integer",
+    "minimum": 1,
+    "description": "1-based nucleotide coordinate in cds."
+   },
+   "ref_allele": {
+    "type": "string",
+    "description": "Reference bases at pos (empty for a pure insertion before pos)."
+   },
+   "alt_allele": {
+    "type": "string",
+    "description": "Replacement bases (empty for a pure deletion)."
+   }
   },
-  "required": ["cds", "pos", "ref_allele", "alt_allele"]
+  "required": [
+   "cds",
+   "pos",
+   "ref_allele",
+   "alt_allele"
+  ]
  },
  "outputs": {
   "consequence": {},
   "hgvs_p": {},
-  "blosum62": { "unit": "1" },
-  "grantham_distance": { "unit": "1" }
+  "protein_pos": {
+   "unit": "1"
+  },
+  "blosum62": {
+   "unit": "1"
+  },
+  "grantham_distance": {
+   "unit": "1"
+  },
+  "wt_protein_len": {
+   "unit": "1"
+  },
+  "mut_protein_len": {
+   "unit": "1"
+  },
+  "mut_protein_has_stop": {}
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
   {
-   "name": "Val$\\to$Glu missense (GTG>GAG): p.Val2Glu, Grantham 121, BLOSUM62 -2",
+   "name": "Val$\\to$Glu missense (GTG>GAG): p.Val2Glu, Grantham 121 (printed table), BLOSUM62 -2",
    "inputs": {
     "cds": "ATGGTGTAA",
     "pos": 5,
@@ -37,10 +69,19 @@
     "alt_allele": "A"
    },
    "expect": {
-    "consequence": { "equals": "missense" },
-    "hgvs_p": { "equals": "p.Val2Glu" },
-    "blosum62": { "equals": -2 },
-    "grantham_distance": { "value": 121.0, "abs_tol": 1.0 }
+    "consequence": {
+     "equals": "missense"
+    },
+    "hgvs_p": {
+     "equals": "p.Val2Glu"
+    },
+    "blosum62": {
+     "equals": -2
+    },
+    "grantham_distance": {
+     "value": 121.0,
+     "abs_tol": 0.0
+    }
    }
   },
   {
@@ -52,20 +93,304 @@
     "alt_allele": "A"
    },
    "expect": {
-    "consequence": { "equals": "synonymous" },
-    "hgvs_p": { "equals": "p.Val2=" },
-    "grantham_distance": { "value": 0.0, "abs_tol": 1e-9 }
+    "consequence": {
+     "equals": "synonymous"
+    },
+    "hgvs_p": {
+     "equals": "p.Val2="
+    },
+    "grantham_distance": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "nonsense: GAG>TAG in ATG GAG TAA makes codon 2 a stop: p.Glu2Ter (HGVS writes a new stop as a substitution); no BLOSUM62 or Grantham score for a stop",
+   "inputs": {
+    "cds": "ATGGAGTAA",
+    "pos": 4,
+    "ref_allele": "G",
+    "alt_allele": "T"
+   },
+   "expect": {
+    "consequence": {
+     "equals": "nonsense"
+    },
+    "hgvs_p": {
+     "equals": "p.Glu2Ter"
+    },
+    "blosum62": {
+     "equals": null
+    },
+    "protein_pos": {
+     "equals": 2
+    }
+   }
+  },
+  {
+   "name": "start codon lost: ATG>ATA changes Met1, and HGVS writes the unknown consequence as p.Met1? (not p.Met1Ile)",
+   "inputs": {
+    "cds": "ATGGTGTAA",
+    "pos": 3,
+    "ref_allele": "G",
+    "alt_allele": "A"
+   },
+   "expect": {
+    "consequence": {
+     "equals": "start_loss"
+    },
+    "hgvs_p": {
+     "equals": "p.Met1?"
+    }
+   }
+  },
+  {
+   "name": "frameshift, by hand: ATG GAA TCG TTA AAC TAA (M E S L N *) with base 4 (G) deleted reads ATG AAT CGT TAA (M N R *). The first changed residue is Glu2, now Asn, and the new stop is the 3rd residue counting Asn as 1: p.Glu2AsnfsTer3",
+   "inputs": {
+    "cds": "ATGGAATCGTTAAACTAA",
+    "pos": 4,
+    "ref_allele": "G",
+    "alt_allele": ""
+   },
+   "expect": {
+    "consequence": {
+     "equals": "frameshift"
+    },
+    "hgvs_p": {
+     "equals": "p.Glu2AsnfsTer3"
+    },
+    "mut_protein_len": {
+     "equals": 3
+    }
+   }
+  },
+  {
+   "name": "frameshift whose first changed residue is a stop: ATG GCC TTA GCA TAA (M A L A *) with base 5 (C) deleted reads ATG GCT TAG (M A *); HGVS writes this as the nonsense substitution p.Leu3Ter, not p.Leu3TerfsTer1",
+   "inputs": {
+    "cds": "ATGGCCTTAGCATAA",
+    "pos": 5,
+    "ref_allele": "C",
+    "alt_allele": ""
+   },
+   "expect": {
+    "consequence": {
+     "equals": "frameshift"
+    },
+    "hgvs_p": {
+     "equals": "p.Leu3Ter"
+    }
+   }
+  },
+  {
+   "name": "in-frame deletion and the HGVS 3' rule: deleting the first TGG of ATG CTG TGG TGG GAA TAA turns MetLeuTrpTrpGlu into MetLeuTrpGlu, which HGVS names p.Trp4del (its own example), the most C-terminal Trp of the run",
+   "inputs": {
+    "cds": "ATGCTGTGGTGGGAATAA",
+    "pos": 7,
+    "ref_allele": "TGG",
+    "alt_allele": ""
+   },
+   "expect": {
+    "consequence": {
+     "equals": "inframe_deletion"
+    },
+    "hgvs_p": {
+     "equals": "p.Trp4del"
+    }
+   }
+  },
+  {
+   "name": "in-frame duplication: inserting TGG before GAA in ATG CTG TGG TGG GAA TAA gives MetLeuTrpTrpTrpGlu, which HGVS names p.Trp4dup (its own example)",
+   "inputs": {
+    "cds": "ATGCTGTGGTGGGAATAA",
+    "pos": 13,
+    "ref_allele": "",
+    "alt_allele": "TGG"
+   },
+   "expect": {
+    "consequence": {
+     "equals": "inframe_insertion"
+    },
+    "hgvs_p": {
+     "equals": "p.Trp4dup"
+    }
+   }
+  },
+  {
+   "name": "stop lost: TAA>CAA turns the stop of ATG GTG TAA into Gln, and the reading frame runs past the end of the sequence given, so HGVS writes p.Ter3GlnextTer?",
+   "inputs": {
+    "cds": "ATGGTGTAA",
+    "pos": 7,
+    "ref_allele": "T",
+    "alt_allele": "C"
+   },
+   "expect": {
+    "consequence": {
+     "equals": "stop_loss"
+    },
+    "hgvs_p": {
+     "equals": "p.Ter3GlnextTer?"
+    },
+    "mut_protein_has_stop": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "two neighbouring residues replaced: AAAGAA>TGGTGG in ATG AAA GAA TAA turns Lys2 Glu3 into Trp Trp, which HGVS writes as one deletion-insertion, p.Lys2_Glu3delinsTrpTrp",
+   "inputs": {
+    "cds": "ATGAAAGAATAA",
+    "pos": 4,
+    "ref_allele": "AAAGAA",
+    "alt_allele": "TGGTGG"
+   },
+   "expect": {
+    "consequence": {
+     "equals": "missense"
+    },
+    "hgvs_p": {
+     "equals": "p.Lys2_Glu3delinsTrpTrp"
+    },
+    "blosum62": {
+     "equals": null
+    }
+   }
+  },
+  {
+   "name": "Grantham's printed table, not his formula: Asp$\\to$Trp (GAT>TGG, one codon) is 181 in the table where the formula rounds to 191; BLOSUM62 D/W $= -4$",
+   "inputs": {
+    "cds": "ATGGATTAA",
+    "pos": 4,
+    "ref_allele": "GAT",
+    "alt_allele": "TGG"
+   },
+   "expect": {
+    "consequence": {
+     "equals": "missense"
+    },
+    "hgvs_p": {
+     "equals": "p.Asp2Trp"
+    },
+    "grantham_distance": {
+     "value": 181.0,
+     "abs_tol": 0.0
+    },
+    "blosum62": {
+     "equals": -4
+    }
+   }
+  },
+  {
+   "name": "Ser$\\to$Arg (AGC>AGA) is 110 in Grantham's printed table where the formula rounds to 109; BLOSUM62 S/R $= -1$",
+   "inputs": {
+    "cds": "ATGAGCTAA",
+    "pos": 6,
+    "ref_allele": "C",
+    "alt_allele": "A"
+   },
+   "expect": {
+    "hgvs_p": {
+     "equals": "p.Ser2Arg"
+    },
+    "grantham_distance": {
+     "value": 110.0,
+     "abs_tol": 0.0
+    },
+    "blosum62": {
+     "equals": -1
+    }
+   }
+  },
+  {
+   "name": "in-frame duplication just before the stop: inserting GTG between GTG and TAA of ATG GTG TAA gives MetValVal, which HGVS names p.Val2dup (a copy placed directly after the original); the stop is kept",
+   "inputs": {
+    "cds": "ATGGTGTAA",
+    "pos": 7,
+    "ref_allele": "",
+    "alt_allele": "GTG"
+   },
+   "expect": {
+    "consequence": {
+     "equals": "inframe_insertion"
+    },
+    "hgvs_p": {
+     "equals": "p.Val2dup"
+    },
+    "mut_protein_has_stop": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "in-frame insertion just before the stop: AAA between GTG and TAA gives MetValLys followed by the stop. It is an insertion, not a stop loss; HGVS would flank it with Ter, a form its insertion page does not show, so the description is null",
+   "inputs": {
+    "cds": "ATGGTGTAA",
+    "pos": 7,
+    "ref_allele": "",
+    "alt_allele": "AAA"
+   },
+   "expect": {
+    "consequence": {
+     "equals": "inframe_insertion"
+    },
+    "hgvs_p": {
+     "equals": null
+    },
+    "mut_protein_len": {
+     "equals": 3
+    },
+    "mut_protein_has_stop": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "a same-length change that brings in a stop after a changed residue: AAAGAA>TGGTAA in ATG AAA GAA TAA reads M W then a stop, which HGVS writes as one deletion-insertion up to the new stop, p.Lys2_Glu3delinsTrpTer (its own form, as in p.Pro578_Lys579delinsLeuTer); a stop is gained, so the consequence is nonsense",
+   "inputs": {
+    "cds": "ATGAAAGAATAA",
+    "pos": 4,
+    "ref_allele": "AAAGAA",
+    "alt_allele": "TGGTAA"
+   },
+   "expect": {
+    "consequence": {
+     "equals": "nonsense"
+    },
+    "hgvs_p": {
+     "equals": "p.Lys2_Glu3delinsTrpTer"
+    },
+    "mut_protein_len": {
+     "equals": 2
+    }
    }
   }
  ],
  "present": {
   "title": "Coding variant effect annotation",
   "key": [
-   { "key": "consequence", "label": "Consequence" },
-   { "key": "hgvs_p", "label": "HGVS protein" },
-   { "key": "grantham_distance", "label": "Grantham distance", "digits": 4 },
-   { "key": "blosum62", "label": "BLOSUM62", "digits": 3 }
+   {
+    "key": "consequence",
+    "label": "Consequence"
+   },
+   {
+    "key": "hgvs_p",
+    "label": "HGVS protein"
+   },
+   {
+    "key": "grantham_distance",
+    "label": "Grantham distance",
+    "digits": 4
+   },
+   {
+    "key": "blosum62",
+    "label": "BLOSUM62",
+    "digits": 3
+   }
   ],
-  "inputs": ["pos", "ref_allele", "alt_allele"]
+  "inputs": [
+   "pos",
+   "ref_allele",
+   "alt_allele"
+  ]
  }
 }

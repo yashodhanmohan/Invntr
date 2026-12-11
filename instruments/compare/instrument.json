@@ -1,7 +1,7 @@
 {
  "name": "compare",
- "version": "0.1.2",
- "summary": "Compare two tables of numbers cell by cell: relative error $(\\text{measured} - \\text{reference})/|\\text{reference}|$, the worst cell, whether all are within a tolerance. Tables are objects of rows, usually other runs' readings (\"@r0012:critical\"). Only rows and numeric columns present in both are compared.",
+ "version": "0.1.3",
+ "summary": "Compare two tables of numbers cell by cell: relative error $(\\text{measured} - \\text{reference})/|\\text{reference}|$, the worst cell, whether all are within a tolerance (inclusive; tolerance_rel 0 means exactly equal). Tables are objects of rows, usually other runs' readings (\"@r0012:critical\"). Only rows and numeric columns present in both are compared; text, true/false and missing cells are skipped. A reference of exactly 0 has no relative error: 0 against 0 is skipped, anything else against 0 fails the table. Refuses two cells whose row and column names join to the same name.",
  "command": [
   "{dir}/bin/bench-compare"
  ],
@@ -43,7 +43,8 @@
    "unit": "%"
   },
   "worst": {},
-  "all_within": {}
+  "all_within": {},
+  "warnings": {}
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
@@ -103,6 +104,159 @@
     },
     "compared": {
      "equals": 1
+    }
+   }
+  },
+  {
+   "name": "sign convention: a negative reference $-50$ against $-49$ is $(-49 - (-50))/|-50| = +2$ %, within 2.5 %",
+   "inputs": {
+    "reference": {
+     "p": {
+      "v": -50
+     }
+    },
+    "measured": {
+     "p": {
+      "v": -49
+     }
+    }
+   },
+   "expect": {
+    "cells.p v.error_pct": {
+     "value": 2.0,
+     "rel_tol": 1e-12
+    },
+    "all_within": {
+     "equals": true
+    },
+    "compared": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "columns filter and inclusive tolerance: only x is compared, 103 against 100 is exactly 3 % and tolerance_rel 0.03 counts it as within",
+   "inputs": {
+    "reference": {
+     "a": {
+      "x": 100,
+      "y": 100
+     }
+    },
+    "measured": {
+     "a": {
+      "x": 103,
+      "y": 200
+     }
+    },
+    "columns": [
+     "x"
+    ],
+    "tolerance_rel": 0.03
+   },
+   "expect": {
+    "compared": {
+     "equals": 1
+    },
+    "max_abs_error_pct": {
+     "value": 3.0,
+     "rel_tol": 1e-12
+    },
+    "all_within": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "reference 0 against measured 0.5: the relative error is unbounded, so the table fails and that cell is the worst (before 0.1.3 it was skipped and the table passed)",
+   "inputs": {
+    "reference": {
+     "a": {
+      "x": 0,
+      "y": 10
+     }
+    },
+    "measured": {
+     "a": {
+      "x": 0.5,
+      "y": 10
+     }
+    }
+   },
+   "expect": {
+    "all_within": {
+     "equals": false
+    },
+    "compared": {
+     "equals": 2
+    },
+    "cells.a x.ok": {
+     "equals": false
+    },
+    "worst": {
+     "equals": "a x"
+    },
+    "max_abs_error_pct": {
+     "equals": null
+    }
+   }
+  },
+  {
+   "name": "reference 0 against measured 0 is skipped (unchanged): only y is compared, 5 against 4 is +25 %",
+   "inputs": {
+    "reference": {
+     "a": {
+      "x": 0,
+      "y": 4
+     }
+    },
+    "measured": {
+     "a": {
+      "x": 0,
+      "y": 5
+     }
+    }
+   },
+   "expect": {
+    "compared": {
+     "equals": 1
+    },
+    "max_abs_error_pct": {
+     "value": 25.0,
+     "rel_tol": 1e-12
+    },
+    "all_within": {
+     "equals": false
+    }
+   }
+  },
+  {
+   "name": "tolerance_rel 0 is exact equality: 2 against $2 + 2^{-51}$ (one unit in the last place) differs by $100 \\cdot 2^{-52}$ % and fails",
+   "inputs": {
+    "reference": {
+     "a": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "measured": {
+     "a": {
+      "x": 1,
+      "y": 2.0000000000000004
+     }
+    },
+    "tolerance_rel": 0
+   },
+   "expect": {
+    "all_within": {
+     "equals": false
+    },
+    "compared": {
+     "equals": 2
+    },
+    "max_abs_error_pct": {
+     "value": 2.220446049250313e-14,
+     "rel_tol": 1e-12
     }
    }
   }
