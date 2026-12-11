@@ -1,7 +1,7 @@
 {
  "name": "smiles_graph",
- "version": "0.1.2",
- "summary": "Pure-Rust SMILES molecular graph analyzer: Hill formula, exact monoisotopic mass (Da), average MW (g/mol), RDBE, SSSR ring count, aromaticity, HBD/HBA, rotatable bonds, Ertl TPSA (Å²), and Lipinski/Veber drug-likeness checks.",
+ "version": "0.2.0",
+ "summary": "SMILES molecular graph: Hill formula (with charge), monoisotopic mass of the neutral atoms (Da), average MW (g/mol), RDBE, ring count, HBD/HBA as N/O atoms, rotatable bonds, Ertl TPSA (Å², N and O only; none for charged N), and the rule-of-five criteria it can count (MW, HBD, HBA; logP only if you give it). Aromatic hydrogens follow the OpenSMILES rules and every aromatic ring must have a Kekulé form. Refuses isotopes, wildcards and bracket text it does not read.",
  "command": [
   "{dir}/bin/bench-smiles-graph"
  ],
@@ -13,49 +13,319 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "smiles": { "type": "string", "description": "SMILES string of a molecule." }
+   "smiles": {
+    "type": "string",
+    "description": "SMILES string of a molecule."
+   },
+   "logp": {
+    "type": "number",
+    "unit": "1",
+    "description": "Optional calculated logP from a method you trust (Lipinski used CLogP > 5, or MLogP > 4.15). Without it, the rule-of-five check has three of its four criteria."
+   }
   },
-  "required": ["smiles"]
+  "required": [
+   "smiles"
+  ]
  },
  "outputs": {
   "formula": {},
-  "exact_mass_Da": { "unit": "Da" },
-  "mw_g_per_mol": { "unit": "g/mol" },
-  "rdbe": { "unit": "1" },
-  "heavy_atoms": { "unit": "1" },
-  "rings": { "unit": "1" },
-  "hbd": { "unit": "1" },
-  "hba": { "unit": "1" },
-  "rotatable_bonds": { "unit": "1" },
-  "tpsa_A2": { "unit": "Å^2" },
+  "exact_mass_Da": {
+   "unit": "Da"
+  },
+  "mw_g_per_mol": {
+   "unit": "g/mol"
+  },
+  "rdbe": {
+   "unit": "1"
+  },
+  "heavy_atoms": {
+   "unit": "1"
+  },
+  "rings": {
+   "unit": "1"
+  },
+  "hbd": {
+   "unit": "1"
+  },
+  "hba": {
+   "unit": "1"
+  },
+  "rotatable_bonds": {
+   "unit": "1"
+  },
+  "tpsa_A2": {
+   "unit": "Å^2"
+  },
   "lipinski_pass": {},
-  "veber_pass": {}
+  "veber_pass": {},
+  "ion_charge": {
+   "unit": "1"
+  },
+  "lipinski_violations": {
+   "unit": "1"
+  },
+  "lipinski_logp_checked": {},
+  "aromatic_atoms": {
+   "unit": "1"
+  }
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
   {
    "name": "aspirin CC(=O)Oc1ccccc1C(=O)O: $\\mathrm{C_9H_8O_4}$, 180.042259 Da, RDBE 6, 1 ring, TPSA 63.60 Å²",
-   "inputs": { "smiles": "CC(=O)Oc1ccccc1C(=O)O" },
+   "inputs": {
+    "smiles": "CC(=O)Oc1ccccc1C(=O)O"
+   },
    "expect": {
-    "formula": { "equals": "C9H8O4" },
-    "exact_mass_Da": { "value": 180.042259, "abs_tol": 1e-5 },
-    "rdbe": { "value": 6.0, "abs_tol": 1e-9 },
-    "rings": { "equals": 1 },
-    "hbd": { "equals": 1 },
-    "hba": { "equals": 4 },
-    "tpsa_A2": { "value": 63.60, "abs_tol": 0.05 }
+    "formula": {
+     "equals": "C9H8O4"
+    },
+    "exact_mass_Da": {
+     "value": 180.042259,
+     "abs_tol": 1e-05
+    },
+    "rdbe": {
+     "value": 6.0,
+     "abs_tol": 1e-09
+    },
+    "rings": {
+     "equals": 1
+    },
+    "hbd": {
+     "equals": 1
+    },
+    "hba": {
+     "equals": 4
+    },
+    "tpsa_A2": {
+     "value": 63.6,
+     "abs_tol": 0.05
+    }
+   }
+  },
+  {
+   "name": "thiophene c1ccsc1: $\\mathrm{C_4H_4S}$ (aromatic S has no H), 84.003371 Da (PubChem CID 8030); HBA 0 and TPSA 0 Å² (S is not counted)",
+   "inputs": {
+    "smiles": "c1ccsc1"
+   },
+   "expect": {
+    "formula": {
+     "equals": "C4H4S"
+    },
+    "exact_mass_Da": {
+     "value": 84.0033713,
+     "abs_tol": 1e-06
+    },
+    "hba": {
+     "equals": 0
+    },
+    "tpsa_A2": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "furan o1cccc1: $\\mathrm{C_4H_4O}$, 68.026215 Da (PubChem CID 8029), TPSA 13.14 Å² (Ertl aromatic O; PubChem 13.1)",
+   "inputs": {
+    "smiles": "o1cccc1"
+   },
+   "expect": {
+    "formula": {
+     "equals": "C4H4O"
+    },
+    "exact_mass_Da": {
+     "value": 68.026214747,
+     "abs_tol": 1e-06
+    },
+    "tpsa_A2": {
+     "value": 13.14,
+     "abs_tol": 0.005
+    }
+   }
+  },
+  {
+   "name": "pyrrole [nH]1cccc1: $\\mathrm{C_4H_5N}$, 67.042199 Da (PubChem CID 8027), HBD 1, TPSA 15.79 Å² (PubChem 15.8)",
+   "inputs": {
+    "smiles": "[nH]1cccc1"
+   },
+   "expect": {
+    "formula": {
+     "equals": "C4H5N"
+    },
+    "exact_mass_Da": {
+     "value": 67.042199164,
+     "abs_tol": 1e-06
+    },
+    "hbd": {
+     "equals": 1
+    },
+    "tpsa_A2": {
+     "value": 15.79,
+     "abs_tol": 0.005
+    }
+   }
+  },
+  {
+   "name": "pyridine c1ccncc1: $\\mathrm{C_5H_5N}$, 79.042199 Da (PubChem CID 1049), TPSA 12.89 Å² (PubChem 12.9)",
+   "inputs": {
+    "smiles": "c1ccncc1"
+   },
+   "expect": {
+    "formula": {
+     "equals": "C5H5N"
+    },
+    "exact_mass_Da": {
+     "value": 79.042199164,
+     "abs_tol": 1e-06
+    },
+    "tpsa_A2": {
+     "value": 12.89,
+     "abs_tol": 0.005
+    }
+   }
+  },
+  {
+   "name": "ammonium [NH4+]: $\\mathrm{H_4N^+}$, 18.034374 Da as the sum of neutral atoms, the convention of PubChem CID 223; no TPSA for a charged N",
+   "inputs": {
+    "smiles": "[NH4+]"
+   },
+   "expect": {
+    "formula": {
+     "equals": "H4N+"
+    },
+    "exact_mass_Da": {
+     "value": 18.034374132,
+     "abs_tol": 1e-06
+    },
+    "ion_charge": {
+     "equals": 1
+    },
+    "tpsa_A2": {
+     "equals": null
+    }
+   }
+  },
+  {
+   "name": "selenophene [se]1cccc1 (two-letter aromatic bracket atom): $\\mathrm{C_4H_4Se}$, 131.94782 Da (PubChem CID 136130)",
+   "inputs": {
+    "smiles": "[se]1cccc1"
+   },
+   "expect": {
+    "formula": {
+     "equals": "C4H4Se"
+    },
+    "exact_mass_Da": {
+     "value": 131.94782,
+     "abs_tol": 0.0001
+    }
+   }
+  },
+  {
+   "name": "2-methylthiophene Cc1cccs1: $\\mathrm{C_5H_6S}$, 98.019021 Da (PubChem CID 11126)",
+   "inputs": {
+    "smiles": "Cc1cccs1"
+   },
+   "expect": {
+    "formula": {
+     "equals": "C5H6S"
+    },
+    "exact_mass_Da": {
+     "value": 98.01902136,
+     "abs_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "1-methylpyrrole Cn1cccc1: $\\mathrm{C_5H_7N}$, 81.057849 Da (PubChem CID 7304), TPSA 4.93 Å² (Ertl n with an exocyclic single bond; PubChem 4.9)",
+   "inputs": {
+    "smiles": "Cn1cccc1"
+   },
+   "expect": {
+    "formula": {
+     "equals": "C5H7N"
+    },
+    "exact_mass_Da": {
+     "value": 81.057849228,
+     "abs_tol": 1e-06
+    },
+    "tpsa_A2": {
+     "value": 4.93,
+     "abs_tol": 0.005
+    }
+   }
+  },
+  {
+   "name": "indolizine c1ccn2cccc2c1: $\\mathrm{C_8H_7N}$, 117.057849 Da (PubChem CID 9230), TPSA 4.41 Å² (Ertl ring-fusion n; PubChem 4.4)",
+   "inputs": {
+    "smiles": "c1ccn2cccc2c1"
+   },
+   "expect": {
+    "formula": {
+     "equals": "C8H7N"
+    },
+    "exact_mass_Da": {
+     "value": 117.057849228,
+     "abs_tol": 1e-06
+    },
+    "tpsa_A2": {
+     "value": 4.41,
+     "abs_tol": 0.005
+    }
+   }
+  },
+  {
+   "name": "nitromethane CN(=O)=O: $\\mathrm{CH_3NO_2}$, 61.016378 Da (PubChem CID 6375), TPSA $11.68 + 2 \\times 17.07 = 45.82$ Å² (PubChem 45.8)",
+   "inputs": {
+    "smiles": "CN(=O)=O"
+   },
+   "expect": {
+    "formula": {
+     "equals": "CH3NO2"
+    },
+    "exact_mass_Da": {
+     "value": 61.016378338,
+     "abs_tol": 1e-06
+    },
+    "tpsa_A2": {
+     "value": 45.82,
+     "abs_tol": 0.005
+    }
    }
   }
  ],
  "present": {
   "title": "SMILES graph & drug-likeness",
   "key": [
-   { "key": "formula", "label": "Formula" },
-   { "key": "exact_mass_Da", "label": "Exact mass", "unit": "Da", "digits": 6 },
-   { "key": "tpsa_A2", "label": "TPSA", "unit": "Å²", "digits": 4 },
-   { "key": "rings", "label": "Rings", "digits": 3 },
-   { "key": "rotatable_bonds", "label": "Rotatable bonds", "digits": 3 }
+   {
+    "key": "formula",
+    "label": "Formula"
+   },
+   {
+    "key": "exact_mass_Da",
+    "label": "Exact mass",
+    "unit": "Da",
+    "digits": 6
+   },
+   {
+    "key": "tpsa_A2",
+    "label": "TPSA",
+    "unit": "Å²",
+    "digits": 4
+   },
+   {
+    "key": "rings",
+    "label": "Rings",
+    "digits": 3
+   },
+   {
+    "key": "rotatable_bonds",
+    "label": "Rotatable bonds",
+    "digits": 3
+   }
   ],
-  "inputs": ["smiles"]
+  "inputs": [
+   "smiles"
+  ]
  }
 }
