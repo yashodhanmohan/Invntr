@@ -196,6 +196,8 @@ Standard `sin`, `exp`, and `pow` call the host OS `libm`, which drifts in the lo
 
 Measured across macOS arm64 and Linux x86-64: **103 registry instruments, 814 common runs, 0 differences.**
 
+**Tested on purpose, on every pull request.** Four instruments are built wrong on purpose: with the compiler's folding of maths calls left on, with different target features, and with the operating system's maths library. A check must catch each wrong build, and a second normal build must pass clean. The same instruments are also built on Linux x86-64 and macOS arm64, and every known answer must match bit for bit. What each check catches, and what is not covered: [docs/reproducibility-gate.md](docs/reproducibility-gate.md). Run it yourself: `python3 tests/repro/planted.py`.
+
 ### What a run record says about the build (on `main`; not in the 0.2.3 release)
 
 Each run record names the source it ran (the instrument hash) and also what built the program, in its `build` field:

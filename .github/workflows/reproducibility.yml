@@ -1,0 +1,91 @@
+name: Reproducibility
+
+# Issue #4: the claim "two machines running the same instrument get the same bits" is tested, not
+# only observed. docs/reproducibility-gate.md says what each job proves and what it does not.
+#   planted: a fixed set of instruments is built wrong on purpose (compiler folding of maths calls
+#            left on, different target features, the OS maths library); each wrong build must be
+#            caught by a gate, and a second normal build must be flagged by none.
+#   twin:    the same set built the normal way on Linux x86-64 and on macOS arm64; every known
+#            answer's readings must be the same bit for bit.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: reproducibility-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  planted:
+    name: Planted wrong builds are caught (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build the kernel
+        run: cargo build --release --locked --bin invntr
+      - name: Build five ways, admit, and judge
+        run: python3 tests/repro/planted.py --work="$RUNNER_TEMP/repro" --evidence="$RUNNER_TEMP/evidence.json"
+      - name: Self-check (the test fails when a gate is switched off)
+        run: python3 tests/repro/planted.py --self-check --evidence="$RUNNER_TEMP/evidence.json"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: planted-evidence
+          path: ${{ runner.temp }}/evidence.json
+          if-no-files-found: ignore
+
+  twin-lab:
+    name: Normal build and known answers (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux-x86_64
+          - os: macos-15
+            platform: macos-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build the kernel
+        run: cargo build --release --locked --bin invntr
+      - name: Build the fixed set, record the builds, admit
+        run: python3 tests/repro/twin.py lab --out="$RUNNER_TEMP/twin-${{ matrix.platform }}"
+      - name: Keep the kernel for the comparison job
+        run: cp target/release/invntr "$RUNNER_TEMP/twin-${{ matrix.platform }}/invntr"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twin-${{ matrix.platform }}
+          path: ${{ runner.temp }}/twin-${{ matrix.platform }}
+          if-no-files-found: error
+
+  twin-agree:
+    name: Linux x86-64 and macOS arm64 agree bit for bit
+    needs: twin-lab
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: twin-*
+          path: ${{ runner.temp }}/twins
+      - name: Compare the two labs with invntr agree
+        run: |
+          chmod +x "$RUNNER_TEMP/twins/twin-linux-x86_64/invntr"
+          python3 tests/repro/twin.py compare "$RUNNER_TEMP/twins/twin-linux-x86_64" "$RUNNER_TEMP/twins/twin-macos-arm64" \
+            --kernel="$RUNNER_TEMP/twins/twin-linux-x86_64/invntr"
