@@ -182,7 +182,7 @@ cd Invntr
 cargo build --release                         # builds target/release/invntr
 sh packs/install.sh                           # builds compiled instruments into instruments/*/bin
 target/release/invntr admit --all --summary   # runs known answers in sandbox
-python3 tests/e2e.py target/release/invntr    # 264-check acceptance suite over MCP
+python3 tests/e2e.py target/release/invntr    # 272-check acceptance suite over MCP
 ```
 
 Four optional instruments wrap external programs (`circuit` / ngspice, `fea3d` / Gmsh, and macOS-only `solid` & `drawing`); see `instruments/<name>/install.sh`.

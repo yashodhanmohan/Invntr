@@ -9,7 +9,7 @@
 //!   - Its stdout and stderr are kept in the store as the run's log; they never reach MCP.
 
 use crate::instrument::{self, Instrument};
-use crate::lab::{now, sha256_hex, Lab};
+use crate::lab::{now, sha256_hex, Admission, Lab};
 use crate::sandbox;
 use crate::units;
 use anyhow::{bail, Context, Result};
@@ -47,10 +47,13 @@ pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<
     // The session's allowlist, before anything is journalled: a refusal here leaves no record.
     lab.may(&inst.name, if plan.kind == "selftest" { "be admitted" } else { "run" })?;
     let id = lab.next_id()?;
-    let inst_hash = inst.hash()?;
+    // The fingerprint and the version from the same read of the files: a sweep's members share
+    // an instrument loaded once, and its files may have been replaced since.
+    let fp = inst.fingerprint()?;
+    let inst_hash = fp.hash;
     let mut rec = json!({
         "id": id, "kind": plan.kind, "time": now(), "instrument": inst.name,
-        "version": inst.version(), "instrument_hash": inst_hash, "inputs": raw,
+        "version": fp.version, "instrument_hash": inst_hash, "inputs": raw,
     });
     if let Some(p) = &plan.parent {
         rec["parent"] = json!(p);
@@ -74,12 +77,11 @@ pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<
     rec["refs"] = json!(references(raw));
 
     if plan.gate {
-        let adm = lab.admissions()?;
-        let admitted = adm.get(&inst.name).and_then(|a| a["hash"].as_str()).map(String::from);
-        let why = match admitted {
-            None => Some(format!("{} has not passed its selftest", inst.name)),
-            Some(h) if h != inst_hash => Some(format!("{} changed since it passed its selftest", inst.name)),
-            _ => None,
+        let why = match lab.register()?.judge(&inst.name, Ok(&inst_hash)) {
+            Admission::Admitted => None,
+            Admission::NotAdmitted => Some(format!("{} has not passed its selftest", inst.name)),
+            // (Unhashable cannot happen here: the hash was taken above.)
+            Admission::Changed { .. } | Admission::Unhashable(_) => Some(format!("{} changed since it passed its selftest", inst.name)),
         };
         if let Some(why) = why {
             return finish(lab, rec, "refused", Some(why), Some(format!("run invntr_selftest with instrument \"{}\"", inst.name)));
@@ -746,13 +748,18 @@ pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
         }
         reports.push(rep);
     }
-    let mut adm = lab.admissions()?;
-    if all && inst.hash()? == hash {
-        adm.insert(inst.name.clone(), json!({"hash": hash, "version": inst.version(), "time": now(), "cases": reports.len()}));
-    } else {
-        adm.remove(&inst.name);
-    }
-    lab.save_admissions(&adm)?;
+    // Admitted only when every case passed and the files are still the ones they ran on; the
+    // version is read with that last fingerprint. The register is changed under its lock.
+    let keep = if all { Some(inst.fingerprint()?).filter(|f| f.hash == hash) } else { None };
+    let cases = reports.len();
+    lab.update_admissions(|adm| match keep {
+        Some(f) => {
+            adm.insert(inst.name.clone(), crate::lab::admission_entry(&hash, &f.version, now(), cases));
+        }
+        None => {
+            adm.remove(&inst.name);
+        }
+    })?;
     let mut out = json!({"instrument": inst.name, "admitted": all, "instrument_hash": hash, "cases": reports});
     if inst.is_source_package() {
         out["source_hash"] = json!(inst.source_hash()?);

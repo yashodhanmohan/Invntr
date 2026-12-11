@@ -4,7 +4,7 @@
 //! Nothing but protocol is ever written to stdout: instrument output goes to files.
 
 use crate::instrument::{self, scan};
-use crate::lab::{base64, Lab};
+use crate::lab::{base64, Admission, Lab};
 use crate::run::{self, typical_duration, Plan};
 use crate::refusal::{need_str, Reason, Refusal};
 use crate::review::{self, Session};
@@ -177,13 +177,14 @@ pub const PROTOCOL_VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-0
 
 pub fn catalogue_version(lab: &Lab) -> String {
     let (good, bad) = scan(&lab.instruments);
-    let adm = lab.admissions().unwrap_or_default();
+    // An unreadable register counts as empty here: the value only has to change when it does.
+    let register = lab.register().unwrap_or_else(|_| crate::lab::Register::default());
     let mut s: Vec<String> = good
         .iter()
         .map(|i| {
-            let hash = i.hash().unwrap_or_else(|_| "unbuilt".into());
-            let admitted = adm.get(&i.name).and_then(|a| a["hash"].as_str()) == Some(hash.as_str());
-            format!("{}={}:{}", i.name, hash, if admitted { "admitted" } else { "pending" })
+            let hash = i.hash().map_err(|e| format!("{e:#}"));
+            let admitted = register.judge(&i.name, hash.as_deref().map_err(String::clone)) == Admission::Admitted;
+            format!("{}={}:{}", i.name, hash.as_deref().unwrap_or("unbuilt"), if admitted { "admitted" } else { "pending" })
         })
         .collect();
     s.extend(bad.iter().map(|b| format!("!{}", b.folder)));
@@ -198,7 +199,7 @@ pub fn catalogue_version(lab: &Lab) -> String {
 
 fn tools(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) -> Result<Vec<Value>> {
     let (good, _) = scan(&lab.instruments);
-    let adm = lab.admissions()?;
+    let register = lab.register()?;
     let journal = lab.journal()?;
     let mut tools = vec![];
     // With an allowlist, only its instruments get a run_<name> tool (a listed tool is one a client
@@ -207,10 +208,9 @@ fn tools(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) 
     let inline = session.is_some() || max_inline_tools.is_none_or(|cap| listed.len() <= cap);
     if inline {
         for i in listed {
-            // Admitted only when there is an admission and it is for these exact files. (A missing
-            // admission and a hash that could not be computed must not compare equal: an unbuilt
-            // instrument with no admission was described as "Admitted.")
-            let admitted = matches!((adm.get(&i.name).and_then(|a| a["hash"].as_str()), i.hash().ok()), (Some(a), Some(h)) if a == h);
+            // Admitted only when there is an admission and it is for these exact files (an
+            // unbuilt instrument with no admission was once described as "Admitted.").
+            let admitted = register.judge(&i.name, i.hash().as_deref().map_err(|e| format!("{e:#}"))) == Admission::Admitted;
             let mut desc = format!("Instrument {} v{}. {}", i.name, i.version(), i.summary());
             if let Some(e) = i.manifest["estimate_s"].as_f64() {
                 desc += &format!(" Manifest estimate: ~{e} s.");
@@ -536,13 +536,19 @@ fn failure(lab: &Lab, session: Option<&Session>, tool: &str, args: &Value, body:
     match body["status"].as_str() {
         Some("refused") => {
             let name = inst.unwrap_or("");
-            let had = lab.admissions().ok().and_then(|a| a.get(name).and_then(|x| x["hash"].as_str()).map(String::from));
-            let reason = if had.is_some() { "revoked" } else { "not_admitted" };
+            // Revoked when the lab admitted it once (other files, or files it cannot fingerprint
+            // now), not admitted when it never did. An unreadable register reads as never.
+            let now = match instrument::find(&lab.instruments, name) {
+                Ok(i) => lab.admission(&i),
+                Err(e) => lab.register().map(|r| r.judge(name, Err(format!("{e:#}")))),
+            };
+            let had = now.is_ok_and(|a| a != Admission::NotAdmitted);
+            let reason = if had { "revoked" } else { "not_admitted" };
             if review {
                 return f("not_allowed", reason, list_one("the instrument is not admitted for its current files, and a reviewer cannot admit it; say so in the report"));
             }
             let mut s = step("invntr_selftest", json!({"instrument": name}),
-                if had.is_some() { "the instrument's files changed since it passed its selftest: run the selftest again, then make the call again" }
+                if had { "the instrument's files changed since it passed its selftest: run the selftest again, then make the call again" }
                 else { "the instrument has not passed its selftest: run it, then make the call again" });
             s["then"] = json!({"tool": tool, "arguments": args});
             f("not_allowed", reason, s)

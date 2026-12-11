@@ -2,7 +2,7 @@
 //! with every PNG a run produced inlined. A static file; no server.
 
 use crate::instrument::scan;
-use crate::lab::{base64, Lab};
+use crate::lab::{base64, Admission, Lab};
 use anyhow::Result;
 use serde_json::Value;
 use std::fmt::Write;
@@ -37,7 +37,7 @@ fn kv_table(v: &Value) -> String {
 
 pub fn write(lab: &Lab) -> Result<PathBuf> {
     let (good, bad) = scan(&lab.instruments);
-    let adm = lab.admissions()?;
+    let register = lab.register()?;
     let journal = lab.journal()?;
     let mut h = String::new();
     h += r#"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Invntr lab journal</title><style>
@@ -53,12 +53,13 @@ table.kv{border-collapse:collapse;font-size:13px;width:100%}table.kv td{border-t
 img{max-width:100%;border-radius:6px;border:1px solid var(--line);margin-top:10px;background:#fff}.err{font-size:13px;margin-top:6px}code{font:12px ui-monospace,monospace}
 </style></head><body><main><h1>Invntr</h1><p class=sub>The lab an AI operates. Instruments are plugins; every run is journalled and can be replayed.</p><h2>Instruments</h2><div class=grid>"#;
     for i in &good {
-        let hash = i.hash().unwrap_or_else(|_| "unbuilt-------".into());
-        let st = match adm.get(&i.name).and_then(|a| a["hash"].as_str()) {
-            Some(x) if x == hash => "<span class=ok>admitted</span>",
-            Some(_) => "<span class=warn>changed since selftest</span>",
-            None => "<span class=bad>not admitted</span>",
+        let fingerprint = i.hash().map_err(|e| format!("{e:#}"));
+        let st = match register.judge(&i.name, fingerprint.as_deref().map_err(String::clone)) {
+            Admission::Admitted => "<span class=ok>admitted</span>",
+            Admission::Changed { .. } | Admission::Unhashable(_) => "<span class=warn>changed since selftest</span>",
+            Admission::NotAdmitted => "<span class=bad>not admitted</span>",
         };
+        let hash = fingerprint.unwrap_or_else(|_| "unbuilt-------".into());
         let _ = write!(h, "<div class=card><div class=row><span class=id>{}</span><span class=chip>v{}</span>{st}</div><div class=sub>{}</div><code>{}</code></div>", esc(&i.name), esc(&i.version()), esc(&i.summary()), &hash[..12]);
     }
     for b in &bad {

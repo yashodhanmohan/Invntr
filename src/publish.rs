@@ -17,7 +17,7 @@
 //! (journalled as usual), so the page can show fresh comparisons.
 
 use crate::instrument;
-use crate::lab::{base64, Lab};
+use crate::lab::{base64, Admission, Lab, Register};
 use crate::present::{self, show};
 use crate::run;
 use crate::stale::{self, State, Verdict};
@@ -327,18 +327,16 @@ struct Installed {
     inst: instrument::Instrument,
 }
 
-fn trust(name: &str, hash: &str, journal: &[Value], installed: &HashMap<String, Installed>, adm: &Map<String, Value>) -> Value {
+fn trust(name: &str, hash: &str, journal: &[Value], installed: &HashMap<String, Installed>, register: &Register) -> Value {
     let tests: Vec<&Value> = journal.iter().filter(|r| r["kind"] == "selftest" && r["instrument"] == name && r["instrument_hash"] == hash).collect();
     let mut v = json!({"instrument": name, "hash": hash, "selftest_runs": tests.len(),
         "selftest_ids": tests.iter().map(|r| r["id"].clone()).collect::<Vec<_>>()});
-    if let Some(a) = adm.get(name) {
-        v["admitted_now"] = json!(a["hash"] == hash);
-        if a["hash"] == hash {
-            v["admitted_time"] = a["time"].clone();
-            v["admitted_cases"] = a["cases"].clone();
-        }
-    } else {
-        v["admitted_now"] = json!(false);
+    // Whether the lab's admission now is for exactly the hash the runs were made with.
+    let admitted_now = register.judge(name, Ok(hash)) == Admission::Admitted;
+    v["admitted_now"] = json!(admitted_now);
+    if let Some(a) = register.entry(name).filter(|_| admitted_now) {
+        v["admitted_time"] = a["time"].clone();
+        v["admitted_cases"] = a["cases"].clone();
     }
     match installed.get(name) {
         Some(ins) if ins.hash.as_deref() == Ok(hash) => {
@@ -723,7 +721,7 @@ pub fn write(lab: &Lab, study: &str, out: &Path, opt: &Options) -> Result<Value>
     let (good, _) = instrument::scan(&lab.instruments);
     let manifests: HashMap<String, Value> = good.iter().map(|i| (i.name.clone(), i.manifest.clone())).collect();
     let installed: HashMap<String, Installed> = good.into_iter().map(|i| (i.name.clone(), Installed { manifest: i.manifest.clone(), hash: i.hash().map_err(|e| format!("{e:#}")), inst: i })).collect();
-    let adm = lab.admissions()?;
+    let register = lab.register()?;
 
     // Claims and reviews of the study (records that carry `study`, never listed as runs).
     let claim_recs = crate::claim::of_study(&journal, study);
@@ -939,7 +937,7 @@ pub fn write(lab: &Lab, study: &str, out: &Path, opt: &Options) -> Result<Value>
         if let (Some(n), Some(h)) = (tname, thash) {
             if r["kind"] != "import" {
                 let key = format!("{n}@{}", short(h));
-                trusts.entry(key.clone()).or_insert_with(|| trust(n, h, &journal, &installed, &adm));
+                trusts.entry(key.clone()).or_insert_with(|| trust(n, h, &journal, &installed, &register));
                 v["trust"] = json!(key);
             }
         }

@@ -550,7 +550,7 @@ fn rfc3339(t: f64) -> String {
 
 pub fn list(lab: &lab::Lab) -> Result<Value> {
     let (good, bad) = instrument::scan(&lab.instruments);
-    let adm = lab.admissions()?;
+    let register = lab.register()?;
     let journal = lab.journal()?;
     let mut out = vec![];
     for i in &good {
@@ -565,10 +565,10 @@ pub fn list(lab: &lab::Lab) -> Result<Value> {
                 continue;
             }
         };
-        let admission = match adm.get(&i.name).and_then(|a| a["hash"].as_str()) {
-            Some(h) if h == hash => "admitted",
-            Some(_) => "changed since selftest",
-            None => "not admitted",
+        let admission = match register.judge(&i.name, Ok(&hash)) {
+            lab::Admission::Admitted => "admitted",
+            lab::Admission::Changed { .. } | lab::Admission::Unhashable(_) => "changed since selftest",
+            lab::Admission::NotAdmitted => "not admitted",
         };
         let mut v = json!({"name": i.name, "tool": format!("run_{}", i.name), "version": i.version(), "summary": i.summary(), "admission": admission, "instrument_hash": hash, "inputs": i.manifest["inputs"], "outputs": i.manifest["outputs"]});
         if let Some(a) = &lab.allow {

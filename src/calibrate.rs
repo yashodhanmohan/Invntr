@@ -48,7 +48,7 @@
 //! the correlation of each pair and how much wider each band would be with the others free.
 
 use crate::instrument::{self, Instrument};
-use crate::lab::{now, sha256_hex, Lab};
+use crate::lab::{now, sha256_hex, Admission, Lab};
 use crate::run::{self, Plan};
 use anyhow::{bail, Context, Result};
 use serde_json::{json, Map, Value};
@@ -1023,10 +1023,15 @@ pub fn calibrate(lab: &Lab, spec: &Value, progress: bool) -> Result<Value> {
     let inst = instrument::find(&lab.instruments, &name)?;
     let id = lab.next_id()?;
     let started = Instant::now();
-    let hash = inst.hash()?;
-    let admitted = lab.admissions()?.get(&inst.name).and_then(|a| a["hash"].as_str()).map(String::from);
-    if admitted.as_deref() != Some(hash.as_str()) {
-        let why = if admitted.is_none() { "has not passed its selftest" } else { "changed since it passed its selftest" };
+    // The calibration's record keeps the fingerprint it was let through on, with that read's version.
+    let fp = inst.fingerprint()?;
+    let (hash, version) = (fp.hash, fp.version);
+    let why = match lab.register()?.judge(&inst.name, Ok(&hash)) {
+        Admission::Admitted => None,
+        Admission::NotAdmitted => Some("has not passed its selftest"),
+        Admission::Changed { .. } | Admission::Unhashable(_) => Some("changed since it passed its selftest"),
+    };
+    if let Some(why) = why {
         return refuse(lab, &id, &name, spec, "refused", format!("{name} {why}"), &format!("run invntr_selftest with instrument \"{name}\""));
     }
     let s = match parse(lab, spec) {
@@ -1112,7 +1117,7 @@ pub fn calibrate(lab: &Lab, spec: &Value, progress: bool) -> Result<Value> {
         let first_err = cx.cache.lock().unwrap().values().find_map(|r| r.error.clone()).unwrap_or_default();
         let members = cx.order.lock().unwrap().clone();
         let rec = json!({"id": id, "kind": "calibration", "time": now(), "instrument": "calibrate", "of": name, "version": env!("CARGO_PKG_VERSION"),
-            "calibrated_version": s.inst.version(), "calibrated_instrument_hash": hash, "inputs": spec, "refs": run::references(spec), "members": members,
+            "calibrated_version": version, "calibrated_instrument_hash": hash, "inputs": spec, "refs": run::references(spec), "members": members,
             "status": "failed", "error": format!("no point could be judged ({} trials); first error: {first_err}", trials.len()),
             "hint": "run the base inputs with invntr run to see the instrument's error, and check each comparison's model and measured columns",
             "duration_s": (started.elapsed().as_secs_f64() * 1000.0).round() / 1000.0});
@@ -1436,7 +1441,7 @@ pub fn calibrate(lab: &Lab, spec: &Value, progress: bool) -> Result<Value> {
     let canonical = serde_json::to_string(&json!({"values": values, "files": files}))?;
     let rec = json!({
         "id": id, "kind": "calibration", "time": now(), "instrument": "calibrate", "of": name, "version": env!("CARGO_PKG_VERSION"),
-        "calibrated_version": s.inst.version(), "calibrated_instrument_hash": hash, "inputs": inputs,
+        "calibrated_version": version, "calibrated_instrument_hash": hash, "inputs": inputs,
         "refs": run::references(spec), "units": run::references(spec).into_iter().map(|mut r| {
             r["status"] = json!("unchecked");
             r["why"] = json!(if r["ref"].as_str().is_some_and(|x| x.contains('/')) { "a measured file: the kernel does not check the units of a file's columns" } else { "passed on to the trials, which check its unit against their inputs (see a trial's units); a number read for a start or a scale is taken as it is" });

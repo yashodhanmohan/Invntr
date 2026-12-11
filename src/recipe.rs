@@ -29,7 +29,7 @@
 //! unless they pass `--admit`.
 
 use crate::instrument;
-use crate::lab::Lab;
+use crate::lab::{Admission, Lab};
 use crate::run::{self, Plan};
 use crate::sweep;
 use anyhow::{bail, Context, Result};
@@ -517,11 +517,12 @@ pub fn run_file(lab: &Lab, file: &Path, opt: &Options) -> Result<Value> {
 /// its program is not built on this machine).
 fn usable(lab: &Lab, inst: &instrument::Instrument) -> std::result::Result<(), String> {
     let name = &inst.name;
+    // Unbuilt first: its error says how to build it, whatever the register holds.
     let hash = inst.hash().map_err(|e| format!("{e:#}"))?;
-    match lab.admissions().map_err(|e| format!("{e:#}"))?.get(name).and_then(|a| a["hash"].as_str()) {
-        Some(h) if h == hash => Ok(()),
-        Some(_) => Err(format!("{name} changed since it was admitted in this lab (invntr admit {name})")),
-        None => Err(format!("{name} is not admitted in this lab (invntr admit {name})")),
+    match lab.register().map_err(|e| format!("{e:#}"))?.judge(name, Ok(&hash)) {
+        Admission::Admitted => Ok(()),
+        Admission::Changed { .. } | Admission::Unhashable(_) => Err(format!("{name} changed since it was admitted in this lab (invntr admit {name})")),
+        Admission::NotAdmitted => Err(format!("{name} is not admitted in this lab (invntr admit {name})")),
     }
 }
 
