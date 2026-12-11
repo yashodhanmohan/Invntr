@@ -1,0 +1,121 @@
+{
+ "format": "invntr-ledger-1",
+ "issue": "Invntr Issue 02",
+ "page": "https://invntr.dev/papers/nature-660-molecular-machine",
+ "paper": "A. K. Singh, L. Martin, M. Sršen, F. S. Guttesen, …, F. Pauly, M. Pittelkow, J.-T. Lü, P. Hedegård & O. Tal, Current-driven molecular machine with rotation-enhanced conductance, Nature 660 (8144), pp. 404–410, doi 10.1038/s41586-026-11312-x",
+ "date": "2026-12-09",
+ "how": "Stage 1 (Gemini 4 Neon) reproduced the paper in an Invntr lab. Stage 2 (Claude Fable 5.2) checked the claims in the first draft of the essay against the authors' raw files with its own scripts, run outside Invntr, and wrote a report with a verdict on each claim. This file copies the claim-by-claim table of that report without change, so that the claims that did not hold stay on the record and are not raised again as new.",
+ "source": {
+  "report": "REPORT.md",
+  "written": "2026-12-09",
+  "by": "Claude Fable 5.2 (Stage 2)",
+  "section": "2. Claim-by-claim",
+  "sha256": "d2db8434c28ec300cc04a305e128d9a5de4dc93803aa412e9ffd6eb40479799c",
+  "columns": [
+   "#",
+   "Claim",
+   "Verdict",
+   "Independent result"
+  ],
+  "rows": 15,
+  "published_as": "stage2-report.md",
+  "published_sha256": "d9f773cdd1e5537d01fdf968b7c9d3b25491062b286a5f3884615ca69dd97b78",
+  "published_note": "The whole report, unchanged except that the reviewer's local folder name is written <lab>.",
+  "beyond_table": "a list of corrections to the first draft of this essay, and what it did not check",
+  "kept": "The report was found on 11 December 2026 in the reviewer's scratch folder on the machine that made the page. Its scripts and their outputs are not published, so these verdicts have no receipts."
+ },
+ "verdicts": null,
+ "verdicts_note": "Verdicts are as the reviewer wrote them (CORROBORATED, NUANCED, REFUTED and combinations such as 'Ranking CORROBORATED, factor REFUTED'); they are not mapped onto Issue 04's four verdicts. Cells are the report's Markdown, unchanged: **bold**, `code`.",
+ "findings": [
+  {
+   "n": "1a",
+   "finding": "MOESM6: all 6 Fig 2g/2h headers say `(mA)`, a 1,000× typo by Springer/authors",
+   "verdict": "**REFUTED as worded**",
+   "reason": "One shared string, used in 6 cells (Fig2g B3/E3/I3, Fig2h A3/D3/G3). Its runs are `\"Current onset, \" / I / onset / \" (\" / \"m\" in font **Symbol** / \"A)\"`. A Latin `m` in Symbol font displays as **μ**. Rendered with the Symbol font the header reads `(μA)` (inferred from the font run; I did not render it; a viewer lacking Symbol would show `m`). There is no typo in the file. It is a text-extraction trap: openpyxl/pandas drop the font and return `mA`."
+  },
+  {
+   "n": "1b",
+   "finding": "Values are μA-scale; 321 junctions; F = 456.82, p = 3.16e-94, η² = 0.742",
+   "verdict": "CORROBORATED",
+   "reason": "Fig 2g values 0.38–5.00; 144 + 107 + 70 = 321; F = 456.818, p = 3.157e-94, η² = 0.7418 (on bin-centre-expanded histogram data, not raw junction values). Article text gives no unit for I_onset; μA is inferred from Fig 1c (onset ≈ 0.7–1 μA) and the ~50 μA expulsion limit."
+  },
+  {
+   "n": "1c",
+   "finding": "\"Fivefold\" 3.04 → 0.62 μA",
+   "verdict": "NUANCED",
+   "reason": "3.040 / 0.620 = 4.90× is compressed vs intermediate only. Over-stretched mean is 1.554 μA, i.e. 2.51×. Parabola minima 3.42 / 3.32 / 3.67 Å confirmed; raw minima are at 3.6 / 2.8 / 3.5 Å. DFT grid is 1 Å (0, 0.9, 1.9, 2.9, 3.9…), and at 0.5 V the DFT peak is at 1.9 Å, so \"0.4–0.8 Å past the 2.9 Å peak\" is not resolvable."
+  },
+  {
+   "n": "2",
+   "finding": "MOESM5 Fig1f: row 11,490 reads 5.75616 between 5.7435 and 5.7445",
+   "verdict": "**NUANCED (row number wrong)**",
+   "reason": "The bad cell is **A11491** (raw XML: A11490 = 5.7435, A11491 = 5.75616, A11492 = 5.7445). Row 1 is blank, row 2 is the header. Only irregular step in any of the six traces. Step = 12.66 ms, i.e. +12.16 ms over nominal. Should be 5.7440."
+  },
+  {
+   "n": "3",
+   "finding": "Fig 1c: 37.26 μA / 0.594 G₀ at 0.810 V, 90.83 μA / 1.45 G₀ at 0.811 V, 30.80× vs cubic",
+   "verdict": "CORROBORATED numerically, **NUANCED in meaning**",
+   "reason": "37.2627 μA, 0.5937 G₀; 90.8304 μA, 1.4455 G₀. Ratio 30.80× vs our fit (V ≤ 0.66 V), 30.05× vs the authors' blue curve (1.2402 μA), 8.95× vs the previous sample (4.164 μA at 0.809 V, already 3.45× above cubic). The 0.810 V point is **one sample** on a monotonic runaway: 4.16 → 37 → 91 → 151 → … → 4,980 μA (78 G₀) in 15 mV. \"Plateau\" is wrong; it cannot be told apart from a mid-collapse sample. The fit ratio also moves with fit window: 21.5× (≤0.1 V), 40.7× (≤0.2 V), 30.7× (≤0.6 V)."
+  },
+  {
+   "n": "4a",
+   "finding": "27/27 at +420 mV (2.70 Hz), 15/15 at −420 mV",
+   "verdict": "CORROBORATED",
+   "reason": "Own state assignment (A high, B mid, C low; ≥2-sample debounce): 27 ABCA / 0, 15 ACBA / 0. Without debounce, slew samples give 26/2 and 14/2. ±540 mV: 90/3 and 77/2."
+  },
+  {
+   "n": "4b",
+   "finding": "p = 2.63e-43 \"at ±420 mV\"",
+   "verdict": "**REFUTED attribution**",
+   "reason": "That p is the pooled ±420 **and** ±540 table [[117,3],[2,92]]. ±420 alone, [[27,0],[0,15]]: Fisher p = 1.0e-11."
+  },
+  {
+   "n": "4c",
+   "finding": "~89 % / ~68 % of cycles miss state C at ±660 mV",
+   "verdict": "NUANCED",
+   "reason": "+660: 88.7 % (86.8–88.9 % over threshold choices). −660: 64.8 % (64–70 %). With a 2-sample debounce: 95 % / 98 %. C dwell is 0.5–0.7 ms, i.e. one sample, not \"roughly 1 ms\". Resolved C visits, my count: +660 B→C→A 27 vs A→C→B 0; −660 A→C→B 96 vs B→C→A 3, Fisher p = 1.7e-24. Polarity reversal holds, but the essay's p = 6.86e-73 comes from a hand-typed table [[108,8],[12,296]] that I could **not reproduce**. Also 32 of 59 (+660) and 60 of 159 (−660) caught C visits are B→C→B and carry no direction. The authors already disclose this in SI §2.3 / Fig. S8 (\"state C … represented only occasionally by 1–3 data points\", \"finite experimental sampling rate\"). Not our discovery."
+  },
+  {
+   "n": "4d",
+   "finding": "1.18 × 10¹² electrons per 360° turn",
+   "verdict": "CORROBORATED",
+   "reason": "I = 0.16961 μA (trace mean), f = 27 jumps / 10 s / 3 = 0.90 Hz; I/(e·f) = 1.176e12. P = 0.42 V × 0.1696 μA = 71.2 nW. Recipe's own uncertainty is ±0.40e12 (34 %); essay omits it."
+  },
+  {
+   "n": "4e",
+   "finding": "η = 5.56 × 10⁻¹³, \"half a trillionth of a percent\"",
+   "verdict": "**NUANCED number, REFUTED wording**",
+   "reason": "η = 6γ·e·f / I with **γ = 0.109**. That γ is the 20 K-assumed value for Sets 3/4, different junctions measured at 0.48–0.77 V, and the largest in Table S2. At 4.2 K, γ = 1.15–2.3 % gives η = 0.6–1.2e-13. Honest range ≈ 6e-14 to 6e-13. It is torque work over Joule heat, and with no load all of it is dissipated by friction, so it is not a thermodynamic efficiency. 5.56e-13 is half a trillionth as a fraction, i.e. **5.6e-11 percent**. \"Of a percent\" is off by 100×."
+  },
+  {
+   "n": "5a",
+   "finding": "Fig 3c 92 + 37 = 129, Fig 3d 92 + 38 = 130",
+   "verdict": "CORROBORATED",
+   "reason": "Exact. The unpaired cell is Fig3d C41 = 0.80663 G₀."
+  },
+  {
+   "n": "5b",
+   "finding": "\"Two atomic contacts formed below **both** cutoffs (45, 50 μA and 0.724, 0.745 G₀)\"",
+   "verdict": "**REFUTED**",
+   "reason": "Row-paired (implied V = I/G come out round: 0.82, 0.94, 0.98, 1.20 V…), they are **four different junctions**: 45 μA ↔ 0.986 G₀, 50 μA ↔ 0.787 G₀, 0.72432 G₀ ↔ 55 μA, 0.74458 G₀ ↔ 65 μA. None is below both."
+  },
+  {
+   "n": "5c",
+   "finding": "42 of 92 (45.7 %) molecular junctions in [0.724, 0.780] G₀",
+   "verdict": "NUANCED",
+   "reason": "41 in [0.724, 0.780]; 42 only if the 0.78015 G₀ maximum is included. Also: the paper only claims molecules stay ≤ 0.78 G₀, not that atomic contacts sit above it; only the 52 μA wording is contradicted by data. Welch t = 15.48, p = 1.17e-21 and t = 8.96, p = 8.96e-12 confirmed."
+  },
+  {
+   "n": "6a",
+   "finding": "Fig 4a: 3.12× at E = 0, 1,722× at −0.18 eV",
+   "verdict": "CORROBORATED, NUANCED",
+   "reason": "3.118× and 1,721.9× (max/min over 36 angle slices). The 1,722× is a single 0.01 eV grid point on a sharp resonance (T = 1.17): 222× at −0.17, 1,393× at −0.19, 1,202× at −0.20. Angle-averaged/min is 318×. New oddity: the deposited `Angle (Radian)` column is rounded to whole radians (0,0,0,1,1,…6) for 36 slices; the pattern matches round(10° × k), so the grid is 10°. Model 16.81× at 0.998 V confirmed."
+  },
+  {
+   "n": "6b",
+   "finding": "Set-4 V₀ = 1.050 ± 0.025 V vs Table S2 1.1 ± 0.1 V",
+   "verdict": "CORROBORATED",
+   "reason": "a = −43.504 ± 3.480, b = 63.345 ± 4.797, exact r = −0.99922, V₀ = 1.0503 ± 0.0247 V (1σ; 95 % = ±0.057). Uncorrelated propagation gives ±0.097, matching the table. ±0.025 is 1σ; say so."
+  }
+ ]
+}

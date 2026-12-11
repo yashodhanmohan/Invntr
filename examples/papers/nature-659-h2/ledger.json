@@ -1,0 +1,139 @@
+{
+ "format": "invntr-ledger-1",
+ "issue": "Invntr Issue 01",
+ "page": "https://invntr.dev/papers/nature-659-interstitial-hydrogen",
+ "paper": "C. Huang, S. Liu, W. Lv, C. Chen, …, J. Cairney, X. Pang, R. Shi & E. Y.-S. Chen, Towards observing interstitial hydrogen in solution in metal lattices, Nature 659 (8140), pp. 357–364, doi 10.1038/s41586-026-11238-4",
+ "date": "2026-12-09",
+ "how": "Stage 1 (Gemini 4 Neon) reproduced the paper in an Invntr lab. Stage 2 (Claude Fable 5.2) checked the claims in the first draft of the essay against the authors' raw files with its own scripts, run outside Invntr, and wrote a report with a verdict on each claim. This file copies the claim-by-claim table of that report without change, so that the claims that did not hold stay on the record and are not raised again as new.",
+ "source": {
+  "report": "CORROBORATION_REPORT.md",
+  "written": "2026-12-09",
+  "by": "Claude Fable 5.2 (Stage 2)",
+  "section": "2. Claim-by-claim",
+  "sha256": "6b1339b9264d36410d3aeb7eae35751ff0113a85757689e2569fc7cffa6e2800",
+  "columns": [
+   "#",
+   "Claim",
+   "Verdict",
+   "My numbers"
+  ],
+  "rows": 18,
+  "published_as": "stage2-report.md",
+  "published_sha256": "72160bbdc075189fe2ffa54e0acf248ce5cd2611e4127e47bd123cd4d4469bce",
+  "published_note": "The whole report, unchanged except that the reviewer's local folder name is written <lab>.",
+  "beyond_table": "a ranked list of corrections to the first draft of this essay, with notes on its receipts",
+  "kept": "The report was found on 11 December 2026 in the reviewer's scratch folder on the machine that made the page. Its scripts and their outputs are not published, so these verdicts have no receipts."
+ },
+ "verdicts": null,
+ "verdicts_note": "Verdicts are as the reviewer wrote them (CORROBORATED, NUANCED, REFUTED and combinations such as 'Ranking CORROBORATED, factor REFUTED'); they are not mapped onto Issue 04's four verdicts. Cells are the report's Markdown, unchanged: **bold**, `code`.",
+ "findings": [
+  {
+   "n": "1a",
+   "finding": "Paper says NN1 \"approximately 0.8 nm\"",
+   "verdict": "CORROBORATED",
+   "reason": "Quote is at line 57 of `paper_text.txt`, verbatim."
+  },
+  {
+   "n": "1b",
+   "finding": "CSV peaks 0.575 (obs) / 0.625 (rand)",
+   "verdict": "NUANCED",
+   "reason": "Argmax is right, but the split is noise: the randomized curve has 42,572 at 0.625 and 42,526 at 0.575, a gap of 46 counts against √N ≈ 206. Parabolic modes are 0.589 and 0.602. Both are \"about 0.6 nm\"."
+  },
+  {
+   "n": "1c",
+   "finding": "Poisson formula `(2π·n)^(-1/3)`",
+   "verdict": "CORROBORATED",
+   "reason": "Exact. From w(r) ∝ r²·exp(−4πnr³/3), mode at r³ = 1/(2πn). General k: r³ = (3k−1)/(4πn)."
+  },
+  {
+   "n": "1d",
+   "finding": "\"Physics predicts 0.634 nm\" confirms the CSV",
+   "verdict": "NUANCED",
+   "reason": "η = 0.50 is a free choice. A direct Poisson fit to the CSV gives n = 0.72 nm⁻³, i.e. η ≈ 0.58. Worse: the replicate tip (ED1) has the same 1.445 at.% D but peaks at 0.425 nm, which needs η = 1.6. Impossible. Reconstruction volume differs between tips, so the model cannot \"confirm\" anything."
+  },
+  {
+   "n": "1e",
+   "finding": "(mine) η-free test",
+   "verdict": "—",
+   "reason": "Poisson NN5/NN1 mode ratio is 7^(1/3) = 1.913. CSV: 1.92–1.96. Paper text: 1.2/0.8 = 1.50. The paper's NN5 figure (1.2 nm) matches the CSV (1.125–1.175). Only the NN1 figure is wrong. This is the clean proof."
+  },
+  {
+   "n": "2",
+   "finding": "Bulk D 1.443 % raw, 1.610 % corrected, paper 1.3 % / 473 wt ppm",
+   "verdict": "CORROBORATED, interpretation NUANCED",
+   "reason": "510,975 / 35,404,310 = 1.4433 %. Corrected 504,966 / 31,355,624 = 1.6104 %. 1.3 at.% → 472.8 wt ppm; 473 back-converts to 1.3005 at.%. 1.443 % → 525.0; 1.610 % → 589.2 (essay: 588.6, different mean mass). The corrected value is higher only because 4.05 M background ions (11.4 %, mostly Ni) leave the denominator. The D count itself falls."
+  },
+  {
+   "n": "3a",
+   "finding": "144/107,855 vs 1/33,399 = 44.6×",
+   "verdict": "CORROBORATED, NUANCED",
+   "reason": "Bins z ≥ 8.0 nm (25 bins) and z ≤ 3.5 nm (8 bins). Ratio 44.59. Fisher exact p = 7.9×10⁻¹⁶ (Yates χ² = 41.10, p = 1.45×10⁻¹⁰ reproduces). Exact 95 % CI on the ratio: **[7.9, 1,773]**. Move the matrix edge one bin (z ≤ 4.0) and it is 17×. The whole-tip 2 Da background (12.25 of 722,525 ions, `fig3_bulk.csv`) predicts 0.57 background counts in the matrix window, so the single matrix ion is consistent with zero."
+  },
+  {
+   "n": "3b",
+   "finding": "1 Da control flat, p = 0.715",
+   "verdict": "CORROBORATED for Fig. 3 only",
+   "reason": "Welch t = −0.372, p = 0.715. Pooled: 74/107,855 vs 27/33,399, ratio 0.85, Fisher p = 0.48. But in the replicate (ED4) 1 Da H is **depleted** in L1₂: 0.60×, p ≈ 10⁻⁵⁸. In Inconel L1₂ it is **enriched** 1.29× (p = 0.013) and 1.64× (p = 10⁻⁷). \"Flat\" is one tip."
+  },
+  {
+   "n": "3c-i",
+   "finding": "Ni z₀ = 5.55, D z₀ = 7.76 (the fit)",
+   "verdict": "CORROBORATED",
+   "reason": "Unweighted fit reproduces exactly: Ni 5.553 ± 0.055, D 7.763 ± 0.416, from 14 of 15 start points. Al, Ti, Co, Cr all put the boundary at 5.44–5.62."
+  },
+  {
+   "n": "3c-ii",
+   "finding": "\"+2.21 nm lag\" as a physical number",
+   "verdict": "NUANCED",
+   "reason": "The D fit returns w = 0.38 ± 0.60 nm (undetermined) and baseline c0 = 0.022 %, seven times the measured matrix. Three tests, three answers. (1) Simulating D that follows the Ni shape exactly, the same fit lands at z₀ ≥ 7.76 in 0.4 % of 2,000 draws (p = 0.004); bootstrap lag CI [1.7, 3.5] nm. (2) Fit-free: zone 5.5–7.5 nm has 10 D ions against 20.2 expected (p ≈ 0.01, window chosen after the fact). (3) Poisson-likelihood fit on the counts: z₀ = 6.42, 95 % CI [5.15, 7.65], lag +0.87 nm, test against the Ni position p = 0.17. Baseline pinned to the matrix: 6.77 ± 0.73. So a lag probably exists; its size is 0.9 to 2.2 nm depending on the estimator. One line profile, one precipitate."
+  },
+  {
+   "n": "3c-iii",
+   "finding": "\"Deuterium doesn't rise until 7.76 nm\"",
+   "verdict": "**REFUTED**",
+   "reason": "Raw file: 16 D ions between 4.0 and 7.5 nm (2,2,2,1,3,2,2,2) against 1 ion in the eight matrix bins. D is at 0.038 % by 4–5.5 nm, 13× matrix. It starts rising with Ni at 4 nm."
+  },
+  {
+   "n": "4a",
+   "finding": "7.41×, 3.06×, 2.08×",
+   "verdict": "CORROBORATED, NUANCED",
+   "reason": "Counts reproduce (76/82,843; 162/1,307,972; 45/102,060; 198/1,375,138). But the bins are core d ≥ +0.5 nm against matrix d < −1.0 nm, with the 1.5 nm in between thrown away. Nobody says so. Plain inside/outside (d > 0 vs d < 0): L1₂ 5.34×, D0₂₂ 2.79×, L1₂/D0₂₂ 1.75×."
+  },
+  {
+   "n": "4b",
+   "finding": "D0₂₂ ≈ 3× over matrix, both tips",
+   "verdict": "CORROBORATED",
+   "reason": "Every threshold from 0 to 2.0 nm, both tips, both matrix definitions: 2.4× to 4.1×. Fisher p < 10⁻⁸ at d ≥ 0.5. Second tip 2.90× (62/266,927 vs 321/4,010,129). Past 2.5 nm the second tip drops to matrix level (1/13,028, then 0/4,365), but the interval there is [0.02, 4.7], so it decides nothing."
+  },
+  {
+   "n": "4c",
+   "finding": "Deep core 2.77× and 2.40×",
+   "verdict": "CORROBORATED, p-values soft",
+   "reason": "13/32,578 vs 198/1,375,138 = 2.77×, exact CI [1.45, 4.85], Fisher p = 0.0014 (essay quotes Yates 4.87×10⁻⁴, wrong test for 13 counts). 22/22,990 vs 13/32,578 = 2.40×, CI [1.16, 5.18], Fisher p = 0.015."
+  },
+  {
+   "n": "4d",
+   "finding": "Alternative explanations for D0₂₂",
+   "verdict": "Tested, claim survives",
+   "reason": "**H₂⁺ artifact:** 1 Da H in D0₂₂ vs matrix is 0.91× (p = 0.40) and 1.18× (p = 0.05). Not enriched. **L1₂ bleed:** deep-core D0₂₂ carries Al = 1.16 % against 0.39 % matrix and 10.0 % L1₂, so about 8 % L1₂ admixture. That explains 21–23 % of the deep-core excess (42–45 % at d ≥ 0.5). Residual still significant: 13 observed vs 5.6 expected (p = 0.005); second tip 20 vs 7.1 (p = 5×10⁻⁵). **Bins:** see 4a. Not excluded: phase-dependent H₂⁺/H⁺ ratio and ion-trajectory overlap in particles only ~3 nm deep."
+  },
+  {
+   "n": "5",
+   "finding": "RRNG widths 0.248 / 0.088 / 0.074 Da; R = 1,300 / 2,703",
+   "verdict": "CORROBORATED",
+   "reason": "Windows 1.976–2.224, 1.951–2.039, 1.997–2.071. Δm = 1.548 mDa; R = 1,301 (FWHM), 2,704 (10 % valley, equal Gaussians). Widths are 48×–160× Δm. Both ions sit inside all three windows."
+  },
+  {
+   "n": "6",
+   "finding": "Density 8.155 vs 8.58 g/cm³",
+   "verdict": "NUANCED",
+   "reason": "M = 55.394 g/mol and a = 3.56 Å give 8.155. The paper states no lattice parameter; 3.56 Å is our assumption (3.55 → 8.22, 3.57 → 8.09). 8.58 would need a = 3.500 Å, which is not this alloy. Effect on positron depth: 5 %. Nothing rides on it."
+  },
+  {
+   "n": "7",
+   "finding": "83.15 K and 298 K diffusion",
+   "verdict": "Arithmetic CORROBORATED, physics NUANCED",
+   "reason": "83.15 K: D = 2.59×10⁻³⁵ m²/s, 2√(Dt) = 6.10×10⁻¹⁶ m in 1 h. 298 K: D = 6.27×10⁻¹⁵, 99 % loss from a 100 nm slab in 0.710 s. Q sweep: 10 % retained needs Q ≥ 54 kJ/mol at 10 s. All reproduce. But it is a slab with a perfect-sink surface and one D₀; a cylinder empties in 0.29 s. And Q = 45 kJ/mol is not \"typical pure nickel\": the standard Ni–H value is about 40.5 kJ/mol (D₀ 6.9×10⁻⁷), which gives 0.08 s. That Ni value is from my memory, not a lookup. Check it."
+  }
+ ]
+}

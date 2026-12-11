@@ -1,0 +1,139 @@
+{
+ "format": "invntr-ledger-1",
+ "issue": "Invntr Issue 03",
+ "page": "https://invntr.dev/papers/nature-659-m87-shadow",
+ "paper": "S. Lai, N. Thyagarajan, O. I. Wong & F. Diakogiannis, Independent interferometric observable confirms black hole shadow in M87*, Nature Vol. 659, Issue 8140, pp. 317–323, doi 10.1038/s41586-026-11241-9",
+ "date": "2026-12-10",
+ "how": "Stage 1 (Gemini 4 Neon) reproduced the paper in an Invntr lab. Stage 2 (Claude Fable 5.2) checked the claims in Stage 1's report (written before the essay) against the authors' raw files with its own scripts, run outside Invntr, and wrote a report with a verdict on each claim. This file copies the claim-by-claim table of that report without change, so that the claims that did not hold stay on the record and are not raised again as new.",
+ "source": {
+  "report": "corroboration_report.md",
+  "written": "2026-12-10",
+  "by": "Claude Fable 5.2 (Stage 2)",
+  "section": "2. Claim-by-claim",
+  "sha256": "ce45742ab60e925645f365ff92e4b8a8c6268fe04e9d7b2c6d0d489d6ec45d90",
+  "columns": [
+   "#",
+   "Claim",
+   "Verdict",
+   "My independent numbers"
+  ],
+  "rows": 18,
+  "published_as": "stage2-report.md",
+  "published_sha256": "9817041b50ce8bf7bcaf7bdd8b1f223c1f9f4d64d9ce4433b5f9a9fcd3919170",
+  "published_note": "The whole report, unchanged except that the reviewer's local folder name is written <lab>.",
+  "beyond_table": "an audit of the receipt ids, and notes on what the essay should and should not say",
+  "kept": "The report was found on 11 December 2026 in the reviewer's scratch folder on the machine that made the page. Its scripts and their outputs are not published, so these verdicts have no receipts."
+ },
+ "verdicts": null,
+ "verdicts_note": "Verdicts are as the reviewer wrote them (CORROBORATED, NUANCED, REFUTED and combinations such as 'Ranking CORROBORATED, factor REFUTED'); they are not mapped onto Issue 04's four verdicts. Cells are the report's Markdown, unchanged: **bold**, `code`.",
+ "findings": [
+  {
+   "n": "1",
+   "finding": "Metadata and dates",
+   "verdict": "**CORROBORATED**",
+   "reason": "From `article.html` meta + `<time>` tags: vol 659, issue 8140, pp 317–323, DOI ok. Received 17 Apr 2026, Accepted 02 Oct 2026, Published 11 Nov 2026, VoR 11 Nov 2026, Issue date 12 Nov 2026. Four authors, affiliations as stated (Wong: CSIRO + ICRAR-UWA; Diakogiannis: CSIRO Technology, Kensington)."
+  },
+  {
+   "n": "2",
+   "finding": "`ringFitting.py` line 234 slices azimuth, not radius",
+   "verdict": "**CORROBORATED (code)**",
+   "reason": "`cv2.warpPolar` output: axis 0 = angle, axis 1 = radius. Proven with a synthetic ring (`argmax` along axis 1 = 48–50 on every row), and by the file's own usage (`pol_img[:, r_idx]` is called `theta_slice`; `argmax(axis=1)` is `rpk`). Line 234 takes 2 rows = 2 azimuths (~135°) over all radii. It contradicts the paper's own Eq. 6 text (I_floor = ⟨I(r = 2r_pk, θ)⟩_θ). It runs in `run_all()` → notebook cell on `M87_*_225_sample.npy`."
+  },
+  {
+   "n": "3",
+   "finding": "Width bias −7.6 % to −13.1 %",
+   "verdict": "**NUANCED**",
+   "reason": "Method: the authors' `RingFit` class run unmodified, with `ehtim` replaced by a thin mock (regrid = identity at 64 px / 225 μas, no blur). Reproduced exactly on the 225-μas median images with no re-centring: −13.12 %, −7.60 %, −11.43 %; with centroid centring: −13.8 / −7.2 / −11.8 %. Widths (11.14 vs 12.82, 6.76 vs 7.32, 7.98 vs 9.01 μas). Floor inflated 6.9× / 3.4× / 3.4×. **But** these widths match neither version of Table 1 (16, 11, 12 μas). Table 1's footer says each cell is the mean over **all three fields of view**; only the 225 samples ship. Per-sample the bias is not even one-signed: positive in 10 / 21 / 5 of 50 samples (2017/18/21), medians −10.9 / −4.8 / −10.9 %. So: real bug, real effect on the shipped example, **unproven size on the published Table 1**. Diameter unaffected: yes."
+  },
+  {
+   "n": "4",
+   "finding": "Eq. (8) typo",
+   "verdict": "**CORROBORATED**",
+   "reason": "Raw LaTeX in the HTML (it is MathJax TeX, not MathML): numerator `\\|∫ I(θ) e^{iθ} dθ\\|`, denominator `∫ I(θ) e^{iθ} dθ`. Ratio has modulus 1 always. Code line 318 divides by `∫ I(θ) dθ`. Equation number (8) confirmed."
+  },
+  {
+   "n": "5",
+   "finding": "Blur-kernel typo",
+   "verdict": "**CORROBORATED**",
+   "reason": "Raw TeX: `e^{-i 2π² σ_b² ρ²}`. The same paper's own Gaussian transform two lines up is `V e^{-2π²σ²ρ²}` with no `i`. Attribute to \"the HTML version of record\"; we have not seen the PDF. Location is Methods, geometric modelling — not \"p. 923\"."
+  },
+  {
+   "n": "6",
+   "finding": "First null and second lobe in raw UVFITS",
+   "verdict": "**CORROBORATED, wording NUANCED**",
+   "reason": "Parsed all three files directly (408 / 592 / 1,659 visibilities; max 7.22 / 7.41 / 8.30 Gλ). Mean \\|V\\| in 3.8–4.2 Gλ: 0.062 / 0.062 / 0.108 Jy. In 5.3–5.7 Gλ: 0.120 / 0.191 / 0.216 Jy. The rebound is real and a Gaussian cannot do it (RSS ring vs Gaussian on the bins: 0.030 vs 0.082, 0.028 vs 0.119, 0.042 vs 0.177). The 2021 dip is **shallow** in the average (1.8–2×) and direction-dependent (single points down to 0.013 Jy). \"Deep null\" holds for 2017 and 2018 only."
+  },
+  {
+   "n": "7",
+   "finding": "2021 drop to 0.0384 Jy at 8.19 Gλ = \"literally the 2nd zero of J0\"",
+   "verdict": "**NUANCED**",
+   "reason": "Value is right: 24 points on NN/PV–MM/SW, 8.01–8.30 Gλ, mean 0.0381, median 0.0384 Jy, SNR ≈ 8–11. \"Literally the 2nd zero\" is not: the fit's own diameter puts that zero at 8.50 Gλ, the data stop at 8.30, no rebound is observed, and the fit also has a Gaussian taper pulling the long baselines down. Say \"falling toward\"."
+  },
+  {
+   "n": "8",
+   "finding": "Bessel fit 42.65 ± 1.21 (2021), 43.45 ± 1.86 (2018)",
+   "verdict": "**NUANCED**",
+   "reason": "Reproduced on Gemini's bins. The model is a 7-term Taylor series of J0 with a 0.01 floor and a Gaussian taper; exact J0 gives 42.81 / 43.47. Sensitivity: 10 different binnings give 41.1–43.4 (2021) and 42.7–46.5 (2018); all-points fits give 41.9–43.7 and 42.8–43.2; splitting uv by position angle gives 37.6 vs 44.7 (2018) and 40.3 vs 43.5 (2021). So the ring scale is ~42–44 μas with ~±1.5 μas of analysis choice. The \"matches xsringauss to 0.05 μas\" line is binning luck. **2017 is left out of the headline**: 47.84 ± 2.11 on Gemini's bins, 41.9–49.5 depending on weighting."
+  },
+  {
+   "n": "9",
+   "finding": "Closure invariants immune to gains",
+   "verdict": "**CORROBORATED**",
+   "reason": "My own numpy implementation (`torch` and the external `ClosureInvariants` package imported by `CI_torch_v2.py` are not installed, so the authors' code was read, not run). 50 trials, 0.2–5× amplitude, 0–2π phase, per station per timestamp: max \\|ΔCI\\| = 3.3e-16 / 4.4e-16 / 4.4e-16 in double precision (`ci_gain_out.txt`). In single precision, as stored in the UVFITS, it is 1.6e-07 (`ci_out.txt`): the floor is float rounding, not physics. Raw phases randomised to 1.81–1.82 rad rms. It is an algebraic identity and needs the per-timestamp L2 normalisation (without it, error is 22×)."
+  },
+  {
+   "n": "10",
+   "finding": "42.2 μas crescent beats non-rings by \"13–44×\" in χ²_CI",
+   "verdict": "**Ranking CORROBORATED, factor REFUTED**",
+   "reason": "Gemini's rivals appear fixed at untuned sizes (inferred from CSV names like `Disk_42uas`, `ElongSpot_50x22uas`; no script to confirm). I optimised every family (thermal-noise σ from 300 MC draws; multi-start Nelder–Mead, so rival χ² values are upper bounds; visibilities in single precision for this run). 2021: crescent 30.1; double 124; ring 125; disk 186; elongated Gaussian 205; Gaussian 284. 2018: 2.3 vs 22.7 (double) … 45. 2017: 6.1 vs 14.1 (double) … 84. Fair margin is **2.3× to ~10×**, best rival is a tuned double source. Useful extra: scanning the crescent diameter, χ²_CI bottoms out at 42.3 (2017), 44.9 (2018), 41.9 μas (2021). GenDIReCT median image: 2021 χ² 17.0, cos 0.979 (Gemini: 17.9, 0.9825); 2018 12.1; 2017 only 52–121 depending on image flip, worse than the tuned double (14.1), so do not generalise the 2021 figure. A *symmetric* ring is no better than a double; the asymmetry does the work."
+  },
+  {
+   "n": "11",
+   "finding": "Mass 6.5 ± 0.5, shares D 43.5 % / α 28.9 % / θ_d 27.6 %",
+   "verdict": "**CORROBORATED**",
+   "reason": "Constant from CODATA: 9.870629 μas per (10⁹ M☉ / Mpc); Gemini used 9.87062857. M = 6.530 ± 0.442. Shares 43.53 / 28.88 / 27.59 %. Zero-error ring leaves 0.376 (85 %). These shares rest on Gemini's choices: D symmetrised to ±0.75, α treated as normal ±0.4."
+  },
+  {
+   "n": "12",
+   "finding": "`mc_agrees: false`, \"asymmetric\" 68 % interval [6.098, 6.981]",
+   "verdict": "**NUANCED**",
+   "reason": "Interval reproduced (2 M draws: [6.097, 6.981]). It is +0.455 / −0.430 about the median, skewness 0.17. The flag trips by ~0.0004 over tolerance. Calling it \"nonlinear right-skew\" is generous. Also not like-for-like: the paper's +0.5/−0.4 carries an explicit (11.0/α) factor, i.e. α is outside it. Without α I get +0.38/−0.36; only with α do I get +0.46/−0.43. Inputs checked in `article.html`: D = 16.8 +0.8/−0.7 Mpc, α = 11.0 ± 0.4, range 10.67–12.06 → (6.0–6.7), M_star = 6.6 ± 0.4, all as Gemini used."
+  },
+  {
+   "n": "13",
+   "finding": "Table 1 / Extended Data Table 1 transcription",
+   "verdict": "**CORROBORATED**",
+   "reason": "All 80 GenDIReCT cells match `table1.html`; all 80 xsringauss cells match `ext_table1.jpg` (read by eye). `table2.html` has caption only. Side note: the 8 Table-1 diameters give 42.25 ± 1.38 (sample sd), not the printed 42.2 ± 1.5. Ext-Table gives 42.26 ± 1.13–1.21, matching 42.3 ± 1.1."
+  },
+  {
+   "n": "14",
+   "finding": "Opposite slopes: −0.71 vs +0.44 μas/yr",
+   "verdict": "**NUANCED**",
+   "reason": "Arithmetic exact: −0.706 ± 0.137 (p = 0.0021) and +0.436 ± 0.217 (**p = 0.091, not significant**). There are only three observing years. Drop 2021 and GenDIReCT's slope is +0.08 ± 0.48: the whole \"trend\" is two 2021 epochs, each within 1.6–2.1 of GenDIReCT's own σ from xsringauss. ANOVA F = 19.98, p = 0.0041 is right but is a year-group test. The \"sharper 2021 beam pulls the peak inward\" explanation is untested speculation."
+  },
+  {
+   "n": "15",
+   "finding": "xsringauss χ² = 576.48 / 7, 9.1×",
+   "verdict": "**CORROBORATED (arithmetic)**",
+   "reason": "Recomputed from the 8 epochs about the weighted mean: 576.48, p = 2.8e-120, √(χ²/7) = 9.07. GenDIReCT: 6.33, p = 0.50. Meaning: the ±0.1–0.2 are posterior widths, not epoch-to-epoch errors. The paper itself quotes ±1.1 for the scatter, so this is not an error by the authors."
+  },
+  {
+   "n": "16",
+   "finding": "2017-04-06 η differs by 60.8°",
+   "verdict": "**CORROBORATED**",
+   "reason": "148 vs 87.2. Also Welch t = 4.694, p = 0.0086, Δη = +41.0° on Table 1. On the xsringauss table the same test gives p = 0.095."
+  },
+  {
+   "n": "17",
+   "finding": "PV–JCMT 10,907.9 km, 24.65 μas, 30.06 μas",
+   "verdict": "**CORROBORATED, framing NUANCED**",
+   "reason": "From XYZ in `EHT2017.txt`: 10,907.926 km (PV–SMA is the same to 0.1 km). At 230 GHz: 8.369 Gλ, λ/B = 24.648 μas, 1.2197 λ/B = 30.06 μas. 21 → 55 non-SPT pairs (2.62×) confirmed; all are mutually visible above 10° for M87. Caveats: real data are at 227.07 / 228.19 GHz; the longest baseline actually in these files is 7.22 / 7.41 / 8.30 Gλ; and 1.22 λ/D is a filled-aperture Rayleigh figure, not how interferometer resolution is defined."
+  },
+  {
+   "n": "18",
+   "finding": "Azimuthal asymmetry A \"VERIFIED\"",
+   "verdict": "**NUANCED**",
+   "reason": "FFT values recomputed from receipts: 0.253 / 0.317 / 0.292. Paper: 0.20 / 0.31 / 0.26, each ± 0.01. My own run of the authors' method on the same images gives 0.264 / 0.318 / 0.305. Only 2018 matches. Same all-FOV caveat as row 3, so it is neither verified nor a discrepancy."
+  }
+ ]
+}
