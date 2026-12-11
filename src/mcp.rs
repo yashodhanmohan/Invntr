@@ -559,10 +559,16 @@ fn failure(lab: &Lab, session: Option<&Session>, tool: &str, args: &Value, body:
             }
             f("invalid_input", "invalid_inputs", meta_shape_step(lab, review, tool, args, inst).unwrap_or_else(|| list_one("fix the inputs the error names; invntr_instruments with this instrument shows its inputs, units and version")))
         }
+        // The files changed while the program ran (issue #38): nothing is wrong with the call or
+        // the inputs, and nothing of the run was kept; the same call again is the next step.
+        Some("failed") if body["error_source"] == crate::run::FILES_CHANGED => f("execution_error", "files_changed", step(tool, args.clone(),
+            "the instrument's files changed while it ran, so its readings were not kept: make the same call again once they stop changing; if the new files have not passed their selftest, that call is refused and says so")),
         Some("failed") => match run_id {
             Some(id) => f("execution_error", "run_failed", step("invntr_show", json!({"run": id}), "the instrument ran and failed; its record has the error and the end of its stderr")),
             None => f("execution_error", "run_failed", list_one("the call ran and failed; the error says why")),
         },
+        _ if body["files_changed"] == true || body["admission"]["files_changed"] == true => f("execution_error", "files_changed", step("invntr_selftest", json!({"instrument": inst.unwrap_or("")}),
+            "the instrument's files changed during its selftest, so it was not admitted: run the selftest again once they stop changing")),
         _ if body["admitted"] == false => f("execution_error", "selftest_failed", list_one("the instrument failed its known answers and stays refused; the cases say which")),
         _ => f("execution_error", "other", list_one("the call did not succeed; the result says why")),
     }
@@ -884,6 +890,13 @@ pub fn summary(rec: &Value) -> Value {
     let mut s = json!({"id": rec["id"], "run": rec["id"], "kind": rec["kind"], "instrument": rec["instrument"], "status": rec["status"]});
     for k in ["study", "inputs", "values", "duration_s", "error", "errors", "hint", "stderr_tail", "parent"] {
         if !rec[k].is_null() {
+            s[k] = rec[k].clone();
+        }
+    }
+    // A run whose files changed while it ran: what the gate let through and what was there at
+    // the end, so the caller sees why it failed without opening the record.
+    if rec["error_source"] == crate::run::FILES_CHANGED {
+        for k in ["error_source", "instrument_hash", "instrument_hash_after"] {
             s[k] = rec[k].clone();
         }
     }
@@ -1321,6 +1334,61 @@ mod tests {
         assert!(ver["isError"] == true && e.contains("lin version 2") && e.contains("invntr_registry_install"), "{e}");
 
         assert!(lab.journal().unwrap().is_empty(), "a refused call must not reach the run");
+        let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// Issue #38 over MCP: a run whose files changed while it ran is an execution error of its own
+    /// reason, `files_changed`, not "the instrument ran and failed"; the reply says which files the
+    /// gate saw and which were there at the end, and the next step is the same call again.
+    #[test]
+    fn a_run_whose_files_changed_names_the_change_and_the_same_call_as_its_next_step() {
+        use crate::run::hold;
+        let lab = temp_lab("files-changed");
+        hold::put(&lab, "vm", "1.0.0", 3, "MARK-M1", false);
+        rpc(&lab, None, "tools/call", json!({"name": "invntr_selftest", "arguments": {"instrument": "vm"}}));
+        let args = json!({"x": 2, "i": 1});
+        let reply = std::thread::scope(|s| {
+            let call = s.spawn(|| rpc(&lab, None, "tools/call", json!({"name": "run_vm", "arguments": args})).1);
+            let folder = hold::held(&lab);
+            hold::put(&lab, "vm", "1.0.1", 7, "MARK-M2", false);
+            hold::release(&folder);
+            call.join().unwrap()
+        });
+        assert_eq!(reply["isError"], true, "{reply:#}");
+        let b = body(&reply);
+        assert_eq!(b["status"], "failed");
+        assert_eq!(b["error_source"], crate::run::FILES_CHANGED);
+        assert!(b["instrument_hash"].is_string() && b["instrument_hash_after"].is_string() && b["instrument_hash"] != b["instrument_hash_after"], "{b:#}");
+        assert!(b.get("values").is_none() && b.get("files").is_none(), "{b:#}");
+        assert_eq!(b["next_step"]["tool"], "run_vm");
+        assert_eq!(b["next_step"]["arguments"], args);
+        assert_eq!(reply["_meta"][ERROR_CLASS_KEY], "execution_error");
+        let row = rows(&lab).into_iter().last().unwrap();
+        assert_eq!((row["error_class"].as_str(), row["reason"].as_str()), (Some("execution_error"), Some("files_changed")), "{row:#}");
+        let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// A selftest over MCP whose files change while a case runs: not admitted, reason
+    /// `files_changed`, and the next step is the selftest again.
+    #[test]
+    fn a_selftest_whose_files_changed_names_the_selftest_again_as_its_next_step() {
+        use crate::run::hold;
+        let lab = temp_lab("selftest-changed");
+        hold::put(&lab, "vt", "1.0.0", 3, "MARK-T1", true);
+        let reply = std::thread::scope(|s| {
+            let call = s.spawn(|| rpc(&lab, None, "tools/call", json!({"name": "invntr_selftest", "arguments": {"instrument": "vt"}})).1);
+            let folder = hold::held(&lab);
+            hold::put(&lab, "vt", "1.0.1", 3, "MARK-T2", true);
+            hold::release(&folder);
+            call.join().unwrap()
+        });
+        assert_eq!(reply["isError"], true, "{reply:#}");
+        let b = body(&reply);
+        assert_eq!((b["admitted"].as_bool(), b["files_changed"].as_bool()), (Some(false), Some(true)), "{b:#}");
+        assert_eq!(b["next_step"]["tool"], "invntr_selftest");
+        assert_eq!(b["next_step"]["arguments"], json!({"instrument": "vt"}));
+        let row = rows(&lab).into_iter().last().unwrap();
+        assert_eq!((row["error_class"].as_str(), row["reason"].as_str()), (Some("execution_error"), Some("files_changed")), "{row:#}");
         let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
     }
 }

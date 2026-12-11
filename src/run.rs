@@ -238,6 +238,25 @@ pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<
         log.extend_from_slice(&err_bytes);
     }
     rec["log"] = json!(lab.put(&log)?);
+
+    // The files again, now the program has ended, by the same function as at the gate (issue
+    // #38). If they are not the files the gate let through, the readings may have come from
+    // other files, perhaps files never admitted: the run fails, before result.json or out/ is
+    // read, so no reading and no output file reaches the record or the store. The log is kept.
+    // This check wins over every other ending (a timeout, a crash, the instrument's own
+    // refusal), so a refusal case can never pass on other files.
+    // What it does not see: files swapped and swapped back while the program ran (the end looks
+    // like the start). An edit in place is seen even when it keeps the file's size and sets its
+    // modification time back: the hash cache in lab.rs also keys on the change time, which a
+    // program cannot set. docs/run-records.md says so.
+    if let Some((after, error)) = moved_since(inst, &inst_hash) {
+        let _ = fs::remove_dir_all(&scratch);
+        rec["error_source"] = json!(FILES_CHANGED);
+        rec["instrument_hash_after"] = json!(after.as_ref().map(|f| &f.hash));
+        rec["version_after"] = json!(after.as_ref().map(|f| &f.version));
+        return finish(lab, rec, "failed", Some(error), Some(FILES_CHANGED_HINT.into()));
+    }
+
     let tail: Vec<&str> = std::str::from_utf8(&err_bytes).unwrap_or("").lines().rev().take(12).collect();
     let tail = tail.into_iter().rev().collect::<Vec<_>>().join("\n");
 
@@ -345,6 +364,30 @@ fn broken_ref(s: &str) -> bool {
 }
 
 pub const UNITS_HINT: &str = "write the reference as the error says: \"@run:key as <unit>\" passes the reading converted to that unit; \"@run:key unchecked\" passes the number as it is, without converting, when you know the units on record are wrong. invntr_show the run: \"units\" says what was checked";
+
+/// `error_source` of a run whose instrument files changed while it ran: not the instrument's
+/// own refusal (that is `"instrument"`), so a refusal case never passes this way.
+pub const FILES_CHANGED: &str = "files_changed";
+pub const FILES_CHANGED_HINT: &str = "run it again once the instrument's files stop changing; the gate checks the files as they are then, and refuses them if they have not passed their selftest";
+
+/// A fingerprint as the kernel shows it in words: its first 12 characters.
+fn short(h: &str) -> String {
+    h.chars().take(12).collect()
+}
+
+/// The files of `inst` now, when they are not the ones fingerprinted `before`: what they are
+/// (`None` when they cannot be fingerprinted any more, a program deleted for instance) and the
+/// error a run records. `None` when they are the same files.
+fn moved_since(inst: &Instrument, before: &str) -> Option<(Option<instrument::Fingerprint>, String)> {
+    match inst.fingerprint() {
+        Ok(f) if f.hash == before => None,
+        Ok(f) => {
+            let error = format!("the instrument's files changed while it ran (from {} to {}); its readings are not kept", short(before), short(&f.hash));
+            Some((Some(f), error))
+        }
+        Err(e) => Some((None, format!("the instrument's files changed while it ran (from {}; they cannot be fingerprinted now: {e:#}); its readings are not kept", short(before)))),
+    }
+}
 
 /// What follows the key in a value reference.
 enum Modifier {
@@ -733,10 +776,17 @@ pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
     let hash = inst.hash()?;
     let mut reports = vec![];
     let mut all = true;
+    // Whether the files moved during the selftest: in a case's run (that run failed), between
+    // cases (a case ran whole on other files), or after the last case.
+    let mut moved = false;
     for case in &cases {
         let name = case["name"].as_str().unwrap_or("case");
         let rec = execute(lab, inst, &case["inputs"], Plan { kind: "selftest", gate: false, ..Default::default() })?;
-        let (pass, checks) = grade(case, &rec);
+        let (mut pass, checks) = grade(case, &rec);
+        // A case that ran whole on other files proves nothing about these.
+        let elsewhere = rec["instrument_hash"].as_str() != Some(hash.as_str());
+        moved |= elsewhere || rec["error_source"] == FILES_CHANGED;
+        pass &= !elsewhere;
         all &= pass;
         let mut rep = json!({"case": name, "run": rec["id"], "pass": pass, "checks": checks});
         if let Some(r) = invntr_registry_core::cases::expected_refusal(case) {
@@ -745,12 +795,16 @@ pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
         if rec["status"] != "ok" {
             rep["error"] = rec["error"].clone();
             rep["stderr_tail"] = rec["stderr_tail"].clone();
+        } else if elsewhere {
+            rep["error"] = json!(format!("this case ran on other files ({}), not the ones being admitted ({})", short(rec["instrument_hash"].as_str().unwrap_or("")), short(&hash)));
         }
         reports.push(rep);
     }
     // Admitted only when every case passed and the files are still the ones they ran on; the
     // version is read with that last fingerprint. The register is changed under its lock.
     let keep = if all { Some(inst.fingerprint()?).filter(|f| f.hash == hash) } else { None };
+    moved |= all && keep.is_none();
+    let admitted = keep.is_some();
     let cases = reports.len();
     lab.update_admissions(|adm| match keep {
         Some(f) => {
@@ -760,7 +814,14 @@ pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
             adm.remove(&inst.name);
         }
     })?;
-    let mut out = json!({"instrument": inst.name, "admitted": all, "instrument_hash": hash, "cases": reports});
+    // "admitted" says what the register now holds: every case passed is not enough when the
+    // files moved after the last one.
+    let mut out = json!({"instrument": inst.name, "admitted": admitted, "instrument_hash": hash, "cases": reports});
+    if moved {
+        out["files_changed"] = json!(true);
+        out["error"] = json!(format!("{}'s files changed during its selftest, so it was not admitted (and any earlier admission was removed)", inst.name));
+        out["hint"] = json!("run the selftest again once the instrument's files stop changing");
+    }
     if inst.is_source_package() {
         out["source_hash"] = json!(inst.source_hash()?);
     }
@@ -824,6 +885,9 @@ pub fn replay(lab: &Lab, id: &str) -> Result<Value> {
     if rec["status"] != "ok" {
         report["error"] = rec["error"].clone();
         report["hint"] = rec["hint"].clone();
+        if rec["error_source"] == FILES_CHANGED {
+            report["error_source"] = json!(FILES_CHANGED);
+        }
         return Ok(report);
     }
     report["instrument_changed"] = json!(orig["instrument_hash"] != rec["instrument_hash"]);
@@ -885,4 +949,251 @@ pub fn import(lab: &Lab, paths: &[std::path::PathBuf], note: &str) -> Result<Val
         "output_hash": sha256_hex(canonical.as_bytes()), "input_files": {}});
     lab.append(&rec)?;
     Ok(rec)
+}
+
+/// An instrument that holds, for tests of files that change while a run is under way (issue #38).
+/// `y = k x`, with `marker` as a reading and in `out/marker.txt`, so a test can look for it
+/// anywhere. Its command is a launcher: with input `i = 1` (or `hold_case`, in its known answer)
+/// it writes `started` in its run folder and waits for a file `release` there, and only then
+/// reads `run.py`. So files swapped while it waits are the files the program really runs, as when
+/// they are replaced after the gate but before the program has read them. No sleep is guessed at.
+#[cfg(test)]
+pub(crate) mod hold {
+    use crate::lab::Lab;
+    use serde_json::json;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::time::{Duration, Instant};
+
+    const LAUNCH: &str = "import json, os, time\n\
+        r = json.load(open('request.json'))['inputs']\n\
+        if r.get('i') == 1:\n    open('started', 'w').close()\n    t = time.time()\n\
+        \x20   while not os.path.exists('release') and time.time() - t < 120:\n        time.sleep(0.02)\n\
+        here = os.path.dirname(os.path.abspath(__file__))\n\
+        exec(open(os.path.join(here, 'run.py')).read())\n";
+
+    /// Writes (or replaces, by rename, as an installer does) the instrument's files.
+    pub fn put(lab: &Lab, name: &str, version: &str, k: i64, marker: &str, hold_case: bool) {
+        put_with(lab, name, version, k, marker, hold_case, None)
+    }
+
+    /// [`put`], with a program that refuses every input with `refuse` when given.
+    pub fn put_with(lab: &Lab, name: &str, version: &str, k: i64, marker: &str, hold_case: bool, refuse: Option<&str>) {
+        let dir = lab.instruments.join(name);
+        let stage = lab.root.parent().unwrap().join(format!("staging-{name}"));
+        fs::create_dir_all(&dir).unwrap();
+        fs::create_dir_all(&stage).unwrap();
+        let manifest = json!({"name": name, "version": version, "summary": format!("y = {k} x"), "command": ["python3", "{dir}/launch.py"],
+            "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 1}, "i": {"type": "number", "default": 0}}},
+            "selftest": [{"name": "y = k x", "inputs": {"x": 2, "i": if hold_case { 1 } else { 0 }}, "expect": {"y": {"value": 2 * k, "rel_tol": 0}}}]});
+        let mut run = format!("import json, os\nr = json.load(open('request.json'))['inputs']\nos.makedirs('out', exist_ok=True)\nopen('out/marker.txt', 'w').write('{marker}')\njson.dump({{'values': {{'y': {k} * r['x'], 'marker': '{marker}'}}}}, open('result.json', 'w'))\n");
+        if let Some(why) = refuse {
+            run = format!("import json\njson.dump({{'error': '{why}'}}, open('result.json', 'w'))\n");
+        }
+        for (f, text) in [("launch.py", LAUNCH.to_string()), ("run.py", run), ("instrument.json", manifest.to_string())] {
+            fs::write(stage.join(f), text).unwrap();
+            fs::rename(stage.join(f), dir.join(f)).unwrap();
+        }
+    }
+
+    /// The run folder of a program holding now, if one is.
+    pub fn holding(lab: &Lab) -> Option<PathBuf> {
+        fs::read_dir(lab.root.join("scratch")).into_iter().flatten().flatten().map(|e| e.path()).find(|p| p.join("started").exists() && !p.join("release").exists())
+    }
+
+    /// The run folder of the program that is holding, once it is: waits for the condition, up to
+    /// two minutes, and panics past that.
+    pub fn held(lab: &Lab) -> PathBuf {
+        let end = Instant::now() + Duration::from_secs(120);
+        while Instant::now() < end {
+            if let Some(p) = holding(lab) {
+                return p;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        panic!("no program started holding within two minutes");
+    }
+
+    pub fn release(folder: &std::path::Path) {
+        fs::write(folder.join("release"), "").unwrap();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_lab(tag: &str) -> Lab {
+        let base = std::env::temp_dir().join(format!("invntr-run-test-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("lab")).unwrap();
+        fs::create_dir_all(base.join("instruments")).unwrap();
+        Lab::open(base.join("lab"), base.join("instruments")).unwrap()
+    }
+
+    /// Issue #38. The gate passes the admitted 1.0.0 (y = 3 x); before the program has read its
+    /// script, the files become 1.0.1 (y = 7 x), never admitted. The program runs 1.0.1. The run
+    /// is not ok, its record keeps no reading and no file, and the store has neither; the record
+    /// keeps the fingerprint the gate saw, the one found after, and the log.
+    #[test]
+    fn a_run_whose_files_change_before_the_program_reads_them_is_failed_and_keeps_no_reading() {
+        let lab = temp_lab("swap");
+        hold::put(&lab, "vs", "1.0.0", 3, "MARK-OLD-38", false);
+        assert_eq!(admit(&lab, &instrument::find(&lab.instruments, "vs").unwrap()).unwrap()["admitted"], true);
+        let inst = instrument::find(&lab.instruments, "vs").unwrap();
+        let h1 = inst.hash().unwrap();
+        let rec = std::thread::scope(|s| {
+            let run = s.spawn(|| execute(&lab, &inst, &json!({"x": 2, "i": 1}), Plan::default()).unwrap());
+            let folder = hold::held(&lab);
+            hold::put(&lab, "vs", "1.0.1", 7, "MARK-NEW-38", false);
+            hold::release(&folder);
+            run.join().unwrap()
+        });
+        let h2 = inst.hash().unwrap();
+        assert_ne!(h1, h2);
+        assert_eq!(rec["status"], "failed", "{rec:#}");
+        assert_eq!(rec["error_source"], FILES_CHANGED);
+        assert_eq!(rec["error"], format!("the instrument's files changed while it ran (from {} to {}); its readings are not kept", &h1[..12], &h2[..12]));
+        assert_eq!((rec["instrument_hash"].as_str(), rec["version"].as_str()), (Some(h1.as_str()), Some("1.0.0")), "the fingerprint the gate saw");
+        assert_eq!((rec["instrument_hash_after"].as_str(), rec["version_after"].as_str()), (Some(h2.as_str()), Some("1.0.1")), "the one found after");
+        assert!(rec["log"].is_string(), "the log is kept");
+        for k in ["values", "files", "output_hash", "stderr_tail"] {
+            assert!(rec.get(k).is_none(), "{k} must not be in the record: {rec:#}");
+        }
+        let journal = fs::read_to_string(lab.root.join("journal.jsonl")).unwrap();
+        assert!(!journal.contains("MARK-NEW-38"), "no reading of the files never admitted reaches the journal");
+        assert!(!lab.object(&sha256_hex(b"MARK-NEW-38")).exists(), "its output file is not in the store");
+        assert_eq!(lab.journal().unwrap().last().unwrap(), &rec, "the journal has the same record");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// A selftest whose files change while one of its cases runs does not admit, does not say it
+    /// did, and names the change; the register holds nothing for the instrument afterwards.
+    #[test]
+    fn a_selftest_whose_files_change_while_a_case_runs_does_not_admit() {
+        let lab = temp_lab("admit");
+        hold::put(&lab, "va", "1.0.0", 3, "MARK-A1", true);
+        let inst = instrument::find(&lab.instruments, "va").unwrap();
+        let out = std::thread::scope(|s| {
+            let run = s.spawn(|| admit(&lab, &inst).unwrap());
+            let folder = hold::held(&lab);
+            // Another version whose known answer passes too: only the change can stop it.
+            hold::put(&lab, "va", "1.0.1", 3, "MARK-A2", true);
+            hold::release(&folder);
+            run.join().unwrap()
+        });
+        assert_eq!(out["admitted"], false, "{out:#}");
+        assert_eq!(out["files_changed"], true);
+        assert_eq!(out["cases"][0]["pass"], false);
+        assert!(out["cases"][0]["error"].as_str().unwrap().starts_with("the instrument's files changed while it ran"), "{out:#}");
+        assert_eq!(lab.register().unwrap().judge("va", Ok("x")), Admission::NotAdmitted, "nothing admitted");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// A refusal case is never passed by a run whose files changed: the gate let through a
+    /// program that answers; the program that ran (never admitted) refuses with the case's text.
+    /// The run is not the instrument's own refusal, and the case fails.
+    #[test]
+    fn a_refusal_from_files_that_changed_mid_run_does_not_pass_a_refusal_case() {
+        let lab = temp_lab("refusal");
+        hold::put(&lab, "vr", "1.0.0", 3, "MARK-R1", false);
+        assert_eq!(admit(&lab, &instrument::find(&lab.instruments, "vr").unwrap()).unwrap()["admitted"], true);
+        let inst = instrument::find(&lab.instruments, "vr").unwrap();
+        let rec = std::thread::scope(|s| {
+            let run = s.spawn(|| execute(&lab, &inst, &json!({"x": -1, "i": 1}), Plan::default()).unwrap());
+            let folder = hold::held(&lab);
+            hold::put_with(&lab, "vr", "1.0.1", 3, "MARK-R2", false, Some("x must be zero or positive"));
+            hold::release(&folder);
+            run.join().unwrap()
+        });
+        assert_eq!((rec["status"].as_str(), rec["error_source"].as_str()), (Some("failed"), Some(FILES_CHANGED)), "{rec:#}");
+        let case = json!({"name": "r", "inputs": {"x": -1}, "expect_refusal": "x must be zero or positive"});
+        assert!(!grade(&case, &rec).0, "{rec:#}");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// A replay whose files change while it runs is failed, and its report says why.
+    #[test]
+    fn a_replay_whose_files_change_while_it_runs_is_failed_and_says_why() {
+        let lab = temp_lab("replay");
+        hold::put(&lab, "vp", "1.0.0", 3, "MARK-P1", false);
+        let inst = instrument::find(&lab.instruments, "vp").unwrap();
+        assert_eq!(admit(&lab, &inst).unwrap()["admitted"], true);
+        let orig = std::thread::scope(|s| {
+            let run = s.spawn(|| execute(&lab, &inst, &json!({"x": 2, "i": 1}), Plan::default()).unwrap());
+            hold::release(&hold::held(&lab));
+            run.join().unwrap()
+        });
+        assert_eq!(orig["status"], "ok", "{orig:#}");
+        let id = orig["id"].as_str().unwrap().to_string();
+        let report = std::thread::scope(|s| {
+            let rep = s.spawn(|| replay(&lab, &id).unwrap());
+            let folder = hold::held(&lab);
+            hold::put(&lab, "vp", "1.0.1", 7, "MARK-P2", false);
+            hold::release(&folder);
+            rep.join().unwrap()
+        });
+        assert_eq!((report["status"].as_str(), report["error_source"].as_str()), (Some("failed"), Some(FILES_CHANGED)), "{report:#}");
+        assert!(report.get("identical").is_none() && report.get("values").is_none(), "{report:#}");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// Files that cannot be fingerprinted when the program ends (a program in `hash_files`
+    /// deleted while it ran) count as changed: no fingerprint after, and the error says why.
+    #[test]
+    fn files_that_cannot_be_fingerprinted_after_the_run_count_as_changed() {
+        let lab = temp_lab("unhashable");
+        hold::put(&lab, "vu", "1.0.0", 3, "MARK-U1", false);
+        let dir = lab.instruments.join("vu");
+        fs::create_dir_all(dir.join("data")).unwrap();
+        fs::write(dir.join("data/table.bin"), "table").unwrap();
+        let mut m: Value = serde_json::from_str(&fs::read_to_string(dir.join("instrument.json")).unwrap()).unwrap();
+        m["hash_files"] = json!(["{dir}/data/table.bin"]);
+        fs::write(dir.join("instrument.json"), m.to_string()).unwrap();
+        let inst = instrument::find(&lab.instruments, "vu").unwrap();
+        assert_eq!(admit(&lab, &inst).unwrap()["admitted"], true);
+        let rec = std::thread::scope(|s| {
+            let run = s.spawn(|| execute(&lab, &inst, &json!({"x": 2, "i": 1}), Plan::default()).unwrap());
+            let folder = hold::held(&lab);
+            fs::remove_file(dir.join("data/table.bin")).unwrap();
+            hold::release(&folder);
+            run.join().unwrap()
+        });
+        assert_eq!((rec["status"].as_str(), rec["error_source"].as_str()), (Some("failed"), Some(FILES_CHANGED)), "{rec:#}");
+        assert!(rec["instrument_hash_after"].is_null() && rec["version_after"].is_null(), "{rec:#}");
+        let e = rec["error"].as_str().unwrap();
+        assert!(e.starts_with("the instrument's files changed while it ran (from ") && e.contains("they cannot be fingerprinted now") && e.ends_with("its readings are not kept"), "{e}");
+        assert!(rec.get("values").is_none());
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// A calibration whose trial runs across a file change says so: a warning, and `ok` false.
+    /// Every trial holds (base input i = 1) and is released; the first is released after the files
+    /// become another admitted version, so the later trials run.
+    #[test]
+    fn a_calibration_with_a_run_across_a_file_change_warns_and_is_not_ok() {
+        let lab = temp_lab("calibrate");
+        hold::put(&lab, "vc", "1.0.0", 3, "MARK-C1", false);
+        assert_eq!(admit(&lab, &instrument::find(&lab.instruments, "vc").unwrap()).unwrap()["admitted"], true);
+        let spec = json!({"instrument": "vc", "base": {"x": 2, "i": 1}, "parameters": {"x": {"min": 1, "max": 3}},
+            "compare": [{"name": "y", "model": {"reading": "y"}, "measured": {"value": 6}, "metric": "rms_rel"}], "max_runs": 40, "jobs": 1});
+        let rec = std::thread::scope(|s| {
+            let cal = s.spawn(|| crate::calibrate::calibrate(&lab, &spec, false).unwrap());
+            let first = hold::held(&lab);
+            hold::put(&lab, "vc", "1.0.1", 3, "MARK-C2", false);
+            assert_eq!(admit(&lab, &instrument::find(&lab.instruments, "vc").unwrap()).unwrap()["admitted"], true);
+            hold::release(&first);
+            while !cal.is_finished() {
+                if let Some(f) = hold::holding(&lab) {
+                    hold::release(&f);
+                }
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            cal.join().unwrap()
+        });
+        let warnings = rec["values"]["warnings"].as_array().cloned().unwrap_or_default();
+        assert!(warnings.iter().any(|w| w.as_str().is_some_and(|w| w.starts_with("1 of its runs failed because the instrument's files changed while they ran"))), "{rec:#}");
+        assert_eq!(rec["values"]["ok"], false);
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
 }

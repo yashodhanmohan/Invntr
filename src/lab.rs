@@ -34,6 +34,11 @@ struct FileStamp {
     mtime_secs: u64,
     mtime_nanos: u32,
     ino: u64,
+    /// When the file's inode last changed. Unlike the modification time, a program cannot set
+    /// it back: an edit in place that keeps the size and restores the modification time still
+    /// moves it.
+    ctime_secs: i64,
+    ctime_nanos: i64,
 }
 
 fn file_stamp(meta: &fs::Metadata) -> FileStamp {
@@ -44,19 +49,25 @@ fn file_stamp(meta: &fs::Metadata) -> FileStamp {
         .map(|d| (d.as_secs(), d.subsec_nanos()))
         .unwrap_or((0, 0));
     #[cfg(unix)]
-    let ino = std::os::unix::fs::MetadataExt::ino(meta);
+    let (ino, ctime_secs, ctime_nanos) = {
+        use std::os::unix::fs::MetadataExt;
+        (meta.ino(), meta.ctime(), meta.ctime_nsec())
+    };
     #[cfg(not(unix))]
-    let ino = 0;
-    FileStamp { len: meta.len(), mtime_secs, mtime_nanos, ino }
+    let (ino, ctime_secs, ctime_nanos) = (0, 0, 0);
+    FileStamp { len: meta.len(), mtime_secs, mtime_nanos, ino, ctime_secs, ctime_nanos }
 }
 
-/// Streaming SHA-256 of a file, cached in-process by `(path, len, mtime, inode)` so long-lived
-/// MCP servers and sweeps do not re-hash hundreds of megabytes of unchanged solver binaries on
-/// every request. Any edit, replace, or size/mtime change invalidates the entry immediately.
+/// Streaming SHA-256 of a file, cached in-process by `(path, len, mtime, inode, ctime)` so
+/// long-lived MCP servers and sweeps do not re-hash hundreds of megabytes of unchanged solver
+/// binaries on every request. Any edit or replacement invalidates the entry, including an edit in
+/// place that keeps the size and sets the modification time back (the change time still moves).
 pub fn sha256_file(path: &Path) -> Result<String> {
     static CACHE: OnceLock<Mutex<HashMap<PathBuf, (FileStamp, String)>>> = OnceLock::new();
-    let meta = fs::metadata(path)?;
-    let stamp = file_stamp(&meta);
+    // The times are read from the open file, not from the path again: a file swapped between a
+    // look at the path and the open could otherwise put one file's times beside another's hash.
+    let mut f = File::open(path)?;
+    let stamp = file_stamp(&f.metadata()?);
     let key = path.to_path_buf();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     if let Ok(map) = cache.lock() {
@@ -66,7 +77,6 @@ pub fn sha256_file(path: &Path) -> Result<String> {
             }
         }
     }
-    let mut f = File::open(path)?;
     let mut h = Sha256::new();
     let mut buf = [0u8; 65536];
     loop {
@@ -77,6 +87,10 @@ pub fn sha256_file(path: &Path) -> Result<String> {
         h.update(&buf[..n]);
     }
     let hash: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    // Remembered only when the file did not change while it was read.
+    if file_stamp(&f.metadata()?) != stamp {
+        return Ok(hash);
+    }
     if let Ok(mut map) = cache.lock() {
         map.insert(key, (stamp, hash.clone()));
     }
@@ -680,6 +694,32 @@ mod tests {
         assert!(target.get("beam").is_some() && target.get("pendulum").is_some(), "the link's target holds both admissions: {target}");
         assert!(lab.register().unwrap().entry("pendulum").is_some());
         let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// The file-hash cache must not hide an edit in place: same path, same size, same inode, and
+    /// the modification time set back to what it was. The change time gives it away.
+    #[cfg(unix)]
+    #[test]
+    fn an_edit_in_place_with_the_modification_time_restored_is_still_seen() {
+        use std::os::unix::fs::MetadataExt;
+        let dir = std::env::temp_dir().join(format!("invntr-lab-test-ctime-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("prog");
+        fs::write(&f, b"y = 3 x").unwrap();
+        let before = sha256_file(&f).unwrap();
+        let (mtime, ino) = (fs::metadata(&f).unwrap().modified().unwrap(), fs::metadata(&f).unwrap().ino());
+        // The change time has a coarse clock on some filesystems: make sure it can move.
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        let mut h = OpenOptions::new().write(true).open(&f).unwrap();
+        h.write_all(b"y = 7 x").unwrap();
+        h.set_modified(mtime).unwrap();
+        drop(h);
+        let meta = fs::metadata(&f).unwrap();
+        assert_eq!((meta.len(), meta.modified().unwrap(), meta.ino()), (7, mtime, ino), "the test's edit keeps size, modification time and inode");
+        assert_eq!(sha256_file(&f).unwrap(), sha256_hex(b"y = 7 x"));
+        assert_ne!(sha256_file(&f).unwrap(), before, "the cache must not return the old hash");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

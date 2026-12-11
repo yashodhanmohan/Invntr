@@ -1412,6 +1412,13 @@ pub fn calibrate(lab: &Lab, spec: &Value, progress: bool) -> Result<Value> {
             warnings.push(format!("{name}: {} measured points lie outside the model's x range and are not compared", e["dropped_outside_model"]));
         }
     }
+    // Runs whose instrument files changed while they ran (issue #38) kept no readings, so the
+    // search took their points as points that could not be judged and steered away from them.
+    let mut moved: Vec<String> = cx.cache.lock().unwrap().values().filter(|r| r.rec["error_source"] == run::FILES_CHANGED).map(|r| r.id.clone()).collect();
+    if !moved.is_empty() {
+        moved.sort();
+        warnings.push(format!("{} of its runs failed because the instrument's files changed while they ran (first: {}); the search could not judge those points, so the fit may be off: run the calibration again once the files stop changing", moved.len(), moved[0]));
+    }
     let improvement = if j_best > 0.0 { j_before / j_best } else { f64::INFINITY };
     let num = |x: f64| if x.is_finite() { json!(x) } else { Value::Null };
     let mut values = json!({

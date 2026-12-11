@@ -40,6 +40,10 @@ One `bench mcp` process stays open for the whole test. The test proves:
      once all land and a reader never meets half a file; a sweep whose instrument is replaced by a
      new, admitted version while it runs records each member with the version of the files it was
      fingerprinted with; files never admitted are refused mid-sweep, as before.
+ 22. a run whose files change between the gate and the end of its program (issue #38): replaced by
+     an admitted version or a never-admitted one while the program runs, or after the gate but
+     before the program reads them; each such run is failed, and none of its readings reaches the
+     record, a sweep's table, the study, the store or a published page.
 
 Usage: python3 tests/e2e.py [path/to/bench]   (default: ../target/debug/bench)
 Skips channel2d (slow) unless BENCH_E2E_FLOW=1.
@@ -1651,8 +1655,15 @@ fn main() {
        + ", ".join(f"{r['version']}/{'old' if r['instrument_hash'] == h1 else 'new' if r['instrument_hash'] == h2 else '?'}" for r in members))
     old_ok = [r for r in members if r["instrument_hash"] == h1 and r["status"] == "ok"]
     new_ok = [r for r in members if r["instrument_hash"] == h2 and r["status"] == "ok"]
-    ok(len(old_ok) == 2 and len(new_ok) == 4 and all(r["values"]["y"] == 6 for r in old_ok) and all(r["values"]["y"] == 10 for r in new_ok),
-       f"members ran on both versions: the first two on 1.0.0 (y = 6), the last four on 1.0.1 (y = 10)")
+    # Issue #38: the second member ran across the swap, so it is failed and keeps no reading
+    # (until #38 it was ok with 1.0.0's y = 6, and two members were ok on 1.0.0).
+    across = [r for r in members if r["status"] == "failed"]
+    ok(len(old_ok) == 1 and len(new_ok) == 4 and all(r["values"]["y"] == 6 for r in old_ok) and all(r["values"]["y"] == 10 for r in new_ok),
+       f"members ran on both versions: the first on 1.0.0 (y = 6), the last four on 1.0.1 (y = 10)")
+    ok(len(across) == 1 and across[0]["id"] == members[1]["id"] and across[0].get("error_source") == "files_changed"
+       and across[0]["error"] == f"the instrument's files changed while it ran (from {h1[:12]} to {h2[:12]}); its readings are not kept"
+       and across[0]["instrument_hash"] == h1 and across[0].get("instrument_hash_after") == h2 and not any(k in across[0] for k in ("values", "files", "output_hash")),
+       "the member whose program ran while its files became 1.0.1 is failed, names both fingerprints, and keeps no reading (issue #38)")
     full = next((r for r in journal21() if r["id"] == srec.get("run")), {})
     ok(full.get("swept_version") == "1.0.0" and full.get("swept_instrument_hash") == h1, "the sweep's own record keeps the version and fingerprint it was let through on (1.0.0)")
 
@@ -1668,11 +1679,148 @@ fn main() {
     members = [r for r in journal21()[j0:] if r.get("sweep") == srec.get("run") and r["kind"] == "run"]
     h3 = listing21()["vs"]["instrument_hash"]
     refused = [r for r in members if r["status"] == "refused"]
-    ok(started and in_time and len(members) == 4 and len(refused) == 2
-       and all(r["status"] == "ok" and r["instrument_hash"] == h2 and r["version"] == "1.0.1" and r["values"]["y"] == 10 for r in members if r not in refused)
+    # Issue #38: the held (second) member ran across the swap to 1.0.2: failed, no reading (until
+    # #38 it was ok with y = 10 under 1.0.1's fingerprint, and two members were ok).
+    across = [r for r in members if r["status"] == "failed"]
+    ok(started and in_time and len(members) == 4 and len(refused) == 2 and len(across) == 1
+       and all(r["status"] == "ok" and r["instrument_hash"] == h2 and r["version"] == "1.0.1" and r["values"]["y"] == 10 for r in members if r not in refused and r not in across)
        and all(r["error"] == "vs changed since it passed its selftest" and r["instrument_hash"] == h3 and r["version"] == "1.0.2" and "values" not in r for r in refused),
        f"files never admitted (1.0.2) are refused mid-sweep as before ({len(refused)} of 4 members), each record with the version of the files it refused; "
-       "the two members that ran gave 1.0.1's answer (y = 10), not the unadmitted files' (y = 14)")
+       "the member that ran before the swap gave 1.0.1's answer (y = 10), not the unadmitted files' (y = 14)")
+    ok(across and across[0]["id"] == members[1]["id"] and across[0].get("error_source") == "files_changed" and across[0]["instrument_hash"] == h2
+       and across[0].get("instrument_hash_after") == h3 and across[0].get("version_after") == "1.0.2" and "values" not in across[0],
+       "the member whose program ran while its files became the never-admitted 1.0.2 is failed with both fingerprints, and keeps no reading (issue #38)")
+
+    # 22. A run whose files change between the gate and the end of its program (issue #38). The
+    # program's launcher says when it holds (`started` in its run folder) and waits for `release`:
+    # with hold = 2 it has read its script and is running; with hold = 1 it has not read it yet,
+    # so the files swapped in are the files it runs, as when they are replaced after the gate but
+    # before the program reads them. Each member that ran across a swap is failed, and its reading
+    # (a marker no other text holds) reaches no record, sweep table, sweep file, study or page.
+    a22 = os.path.join(tmp, "a22")
+    lab22, inst22, stage22 = os.path.join(a22, "lab"), os.path.join(a22, "instruments"), os.path.join(a22, "staging")
+    env22 = {**os.environ, "INVNTR_LAB": lab22, "INVNTR_INSTRUMENTS": inst22}
+    os.makedirs(stage22, exist_ok=True)
+    launch22 = ("import json, os, time\nr = json.load(open('request.json'))['inputs']\n"
+                "src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'run.py')).read() if r['hold'] == 2 else None\n"
+                "if r['hold']:\n    open('started', 'w').close()\n    t = time.time()\n"
+                "    while not os.path.exists('release') and time.time() - t < 300:\n        time.sleep(0.02)\n"
+                "exec(src if src is not None else open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'run.py')).read())\n")
+
+    def put22(version, k):
+        """y = k x; a member that held reports the marker 'HELD-<version>' as a reading and in
+        out/marker.txt, and prints 'LOG-<version>' to its log. The markers are put together at run
+        time, so no file of the instrument holds them. Files are staged beside, then renamed in,
+        as an installer swaps them."""
+        d = os.path.join(inst22, "ws")
+        os.makedirs(d, exist_ok=True)
+        files = {"instrument.json": json.dumps({"name": "ws", "version": version, "summary": f"y = {k} x (version {version})", "command": ["python3", "{dir}/launch.py"],
+                                                "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 2}, "hold": {"type": "number", "default": 0}}},
+                                                "selftest": [{"name": f"y = {k} * 2", "inputs": {"x": 2}, "expect": {"y": {"value": 2 * k, "rel_tol": 0}}}]}),
+                 "launch.py": launch22,
+                 "run.py": "import json, os\nr = json.load(open('request.json'))['inputs']\n"
+                           f"m = ('HE' + 'LD-' + '{version}') if r['hold'] else 'plain'\nos.makedirs('out', exist_ok=True)\nopen('out/marker.txt', 'w').write(m)\n"
+                           f"print(('LO' + 'G-' + '{version}') if r['hold'] else 'plain', flush=True)\n"
+                           f"json.dump({{'values': {{'y': {k} * r['x'], 'marker': m}}}}, open('result.json', 'w'))\n"}
+        for f, text in files.items():
+            open(os.path.join(stage22, f), "w").write(text)
+            os.replace(os.path.join(stage22, f), os.path.join(d, f))
+
+    def admit22():
+        r = subprocess.run([BIN, "admit", "ws"], capture_output=True, text=True, env=env22)
+        try:
+            return json.loads(r.stdout)[0].get("admitted") is True
+        except (ValueError, IndexError, KeyError):
+            return False
+
+    journal22 = lambda: [json.loads(x) for x in open(os.path.join(lab22, "journal.jsonl")).read().splitlines() if x.strip()]
+    hash22 = lambda: next(i for i in json.loads(subprocess.run([BIN, "list"], capture_output=True, text=True, env=env22).stdout)["instruments"] if i["name"] == "ws")["instrument_hash"]
+
+    def held22(limit=300):
+        end = time.time() + limit
+        while time.time() < end:
+            for root, _, files in os.walk(lab22):
+                if "started" in files and "release" not in files:
+                    return root
+            time.sleep(0.02)
+        return None
+
+    def across22(hold, swap):
+        """A sweep of three members (x = 2), the second holding with `hold`; `swap` changes the
+        files while it holds. Returns (sweep record, its members in order, held in time)."""
+        j0 = len(journal22())
+        sw = subprocess.Popen([BIN, "sweep", "ws", "x=2", f"--grid=hold=0,{hold},0", "--collect=y", "--collect=marker", "--jobs=1", "--study=s22"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env22)
+        held = held22()
+        in_time = held is not None and sum(1 for r in journal22()[j0:] if r.get("sweep")) == 1
+        swap()
+        if held:
+            open(os.path.join(held, "release"), "w").close()
+        so, _ = sw.communicate(timeout=600)
+        srec = json.loads(so) if sw.returncode == 0 else {}
+        members = [r for r in journal22()[j0:] if r.get("sweep") == srec.get("run") and r["kind"] == "run"]
+        return next((r for r in journal22() if r["id"] == srec.get("run")), {}), members, in_time
+
+    def no_reading(r, frm, to, to_version):
+        return (r["status"] == "failed" and r.get("error_source") == "files_changed" and r["instrument_hash"] == frm and r.get("instrument_hash_after") == to
+                and r.get("version_after") == to_version and r["error"] == f"the instrument's files changed while it ran (from {frm[:12]} to {to[:12]}); its readings are not kept"
+                and not any(k in r for k in ("values", "files", "output_hash")) and isinstance(r.get("log"), str))
+
+    put22("1.0.0", 3)
+    ok(admit22(), "ws 1.0.0 (y = 3 x) is admitted")
+    w0 = hash22()
+
+    # Case 1: replaced by an admitted version while the program runs.
+    def to_101_admitted():
+        put22("1.0.1", 5)
+        admit22()
+    s1, m1, t1 = across22(2, to_101_admitted)
+    w1 = hash22()
+    ok(t1 and len(m1) == 3 and no_reading(m1[1], w0, w1, "1.0.1") and m1[0]["status"] == "ok" and m1[0]["values"]["y"] == 6 and m1[2]["status"] == "ok" and m1[2]["values"]["y"] == 10,
+       "case 1, files replaced by an admitted version (1.0.1) while the program runs: that member is failed with both fingerprints, no reading, no file; the others ran (y = 6, then 10)")
+
+    # Case 2: replaced by a version never admitted while the program runs.
+    s2, m2, t2 = across22(2, lambda: put22("1.0.2", 7))
+    w2 = hash22()
+    ok(t2 and len(m2) == 3 and no_reading(m2[1], w1, w2, "1.0.2") and m2[0]["status"] == "ok" and m2[2]["status"] == "refused",
+       "case 2, files replaced by a version never admitted (1.0.2) while the program runs: failed with both fingerprints, no reading; the next member is refused at the gate")
+
+    # Case 3: replaced after the gate, before the program has read them. The program runs the
+    # never-admitted 1.0.2 (y = 14); until #38 its record said ok, with 1.0.1's fingerprint.
+    put22("1.0.1", 5)
+    ok(hash22() == w1, "the admitted 1.0.1 is put back, byte for byte")
+    s3, m3, t3 = across22(1, lambda: put22("1.0.2", 7))
+    ok(t3 and len(m3) == 3 and no_reading(m3[1], w1, w2, "1.0.2") and m3[1]["version"] == "1.0.1",
+       "case 3, files replaced after the gate but before the program read them (it ran 1.0.2, y = 14): not ok, recorded with the fingerprint the gate saw and the one found after, no reading")
+
+    sweeps22 = [s1, s2, s3]
+    tables22 = [sw.get("values", {}).get("table", {}) for sw in sweeps22]
+    held_rows = [t.get(m[1]["id"], {}) for t, m in zip(tables22, [m1, m2, m3])]
+    ys22 = [sorted(r["y"] for r in t.values() if "y" in r) for t in tables22]
+    ok(all(sw.get("values", {}).get("failed_by_status", {}).get("failed") == 1 for sw in sweeps22)
+       and all(r.get("status") == "failed" and "y" not in r and "marker" not in r for r in held_rows) and ys22 == [[6, 10], [10], [10]],
+       f"each sweep counts its member that ran across a swap as failed, with no reading in its table; the readings kept are only the others' ({ys22}), never 1.0.2's y = 14")
+    page22 = os.path.join(a22, "s22.html")
+    pub22 = subprocess.run([BIN, "publish", "s22", page22], capture_output=True, text=True, env=env22)
+    ok(pub22.returncode == 0 and os.path.exists(page22), "the study of the three sweeps is published")
+    import hashlib
+    # The log is kept, as for any failed run: its printed marker may be only in the log objects
+    # the held records name, never in the journal, a sweep file, the study or the page.
+    logs22 = {os.path.join("objects", m[1].get("log") or "?") for m in (m1, m2, m3)}
+    leaks, logged = [], set()
+    for root, _, files in os.walk(lab22):
+        for f in files:
+            rel, data = os.path.relpath(os.path.join(root, f), lab22), open(os.path.join(root, f), "rb").read()
+            if b"HELD-" in data or (b"LOG-" in data and rel not in logs22):
+                leaks.append(rel)
+            if b"LOG-" in data and rel in logs22:
+                logged.add(rel)
+    page_bytes = open(page22, "rb").read()
+    if b"HELD-" in page_bytes or b"LOG-" in page_bytes:
+        leaks.append("s22.html")
+    stored = [v for v in ("1.0.0", "1.0.1", "1.0.2") if os.path.exists(os.path.join(lab22, "objects", hashlib.sha256(f"HELD-{v}".encode()).hexdigest()))]
+    ok(not leaks and not stored and logged == logs22 and os.path.exists(os.path.join(lab22, "studies.json")),
+       "no reading or output file of a member that ran across a swap is in the journal, a sweep's table or file, the study, the store or the published page; "
+       "what it printed is only in its kept log" + (f" (found in: {', '.join(leaks + stored)})" if leaks or stored else "") + ("" if logged == logs22 else f" (logs with the marker: {len(logged)} of 3)"))
 finally:
     proc.stdin.close()
     proc.wait(timeout=10)
