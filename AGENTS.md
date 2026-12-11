@@ -51,6 +51,8 @@ Read `README.md` first. Then:
 - **Instruments are admitted, never trusted.** A new or changed instrument must pass its known
   answers (`invntr admit <name>`) before it runs. Add known answers from a source you can cite;
   never loosen one to make a change pass.
+- **Reproducing a paper:** read `examples/papers/README.md` first. A new reproduction starts from the
+  paper's earlier `ledger.json` and keeps every finding in it with its verdict, the overstated ones included.
 - **Write math as `$…$` TeX** in summaries, descriptions and known-answer names
   (`$e^{-t/\tau}$`, `$\mathrm{H_2O}$`, `$10^{-6}$`). The subset is in
   `crates/registry-core/src/math.rs`; anything outside it is refused. Names people type (input

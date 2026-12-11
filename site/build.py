@@ -20,6 +20,7 @@ from pathlib import Path
 import typeset as T
 import papers as P
 import checks as CK
+import freshness as F
 
 SITE = Path(__file__).resolve().parent
 REPO = SITE.parent
@@ -1476,6 +1477,8 @@ Invntr refuses to run an instrument.
 8. If the lab lacks the instrument you need, write one (below) and admit it before you use it.
 9. To hand a study to another lab, or to run one you were given: `invntr_recipe_save` and `invntr_recipe_run`. A recipe is one
    file with the steps, their inputs and the readings; the other lab runs it with its own instruments and is told what agrees.
+10. To reproduce a published paper, read `examples/papers/README.md` in the repository first. Start from the paper's earlier
+   findings ledger, if it has one, and keep every finding in it with its verdict, the overstated ones included.
 
 ## Tools
 
@@ -1570,8 +1573,15 @@ def build():
             shutil.copy(rp, DIST / "papers" / rp.name)
     # Claim checks: the recipe beside its page (its .files/ folder stays in the repository; the replay clones it)
     shutil.copy(REPO / "examples" / "checks" / CK.SLUG / f"{CK.SLUG}.json", DIST / "checks" / f"{CK.SLUG}.json")
-    # Issue 04's findings ledger (every Stage 1 finding with its verdict), linked from the essay
-    shutil.copy(P.LEDGER4, DIST / "papers" / P.LEDGER4_PUBLIC)
+    # Each paper's findings ledger (every finding with its verdict), linked from its essay
+    for stem in sorted(p.name for p in P.PAPERS_DIR.iterdir() if p.is_dir()):
+        if P.ledger_path(stem).is_file():
+            shutil.copy(P.ledger_path(stem), DIST / "papers" / P.ledger_public(stem))
+        if (P.PAPERS_DIR / stem / "stage2-report.md").is_file():
+            shutil.copy(P.PAPERS_DIR / stem / "stage2-report.md", DIST / "papers" / P.report_public(stem))
+    # The instrument versions behind each page's receipts, beside the page (site/freshness.py)
+    for rel, rep in sorted(F.PUBLISHED.items()):
+        (DIST / rel).write_text(F.dump(rep))
     (DIST / "llms.txt").write_text(llms_txt(insts))
     (DIST / "llms-full.txt").write_text(llms_full_txt(insts))
     (DIST / "agents.md").write_text(agents_md(insts, tools))

@@ -1,10 +1,13 @@
 """Check the built site: every instrument has a page, every internal link resolves, no private
-paths or e-mail addresses leak, and a rebuild is byte-identical.
+paths or e-mail addresses leak, every paper page has a findings ledger or says none was kept, every
+paper and claim check lists the instrument versions behind its receipts (with a notice where the
+repository has a newer one), the planted cases in test_pages.py pass, and a rebuild is byte-identical.
 
     python3 site/build.py && python3 site/check.py
 """
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -17,6 +20,65 @@ REPO = SITE.parent
 
 def digest():
     return {p.relative_to(DIST).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(DIST.rglob("*")) if p.is_file()}
+
+
+ISSUE04 = {"page": "nature-660-rarefaction-shock.html", "findings": 24,
+           "counts": {"confirmed": 7, "true but innocent": 11, "overstated": 5, "not reproduced": 1}}
+
+
+def ledger_problems(text, name, folder):
+    """A paper page needs its findings ledger (a file beside it with every finding, each shown on the page with a
+    verdict and a reason) or the plain statement that none was kept."""
+    m = re.search(r'<h2 id="findings-ledger" data-ledger="(kept|none)"(?: data-ledger-file="([^"]+)")?>', text)
+    if not m:
+        return [f"{name}: neither a findings ledger nor the statement that none was kept"]
+    section = re.split(r"<h2[ >]", text[m.end():], maxsplit=1)[0]
+    if m.group(1) == "none":
+        return [] if "No findings ledger was kept for this paper" in section else [f"{name}: 'none kept' section without its statement"]
+    f = folder / (m.group(2) or "")
+    if not m.group(2) or not f.is_file():
+        return [f"{name}: ledger file {m.group(2)!r} is missing"]
+    led = json.loads(f.read_text())
+    found = led.get("findings") or []
+    out = []
+    if not found:
+        out.append(f"{name}: ledger {f.name} has no findings")
+    for x in found:
+        if not (str(x.get("verdict", "")).strip() and str(x.get("reason", "")).strip()):
+            out.append(f"{name}: ledger finding {x.get('n')} has no verdict or no reason")
+    shown = section.count("<li><strong>")
+    if shown != len(found):
+        out.append(f"{name}: the page shows {shown} findings, the ledger has {len(found)}")
+    if f'href="{m.group(2)}"' not in section:
+        out.append(f"{name}: the ledger section does not link {m.group(2)}")
+    return out
+
+
+def versions_problems(text, name, folder, current):
+    """A paper or claim-check page lists the instrument versions behind its receipts in a JSON file beside it; the page
+    shows the notice exactly when the repository has a newer (or no longer has a) version of one of them."""
+    import freshness as F
+    m = re.search(r'id="receipt-versions" data-versions="(current|newer)"', text)
+    if not m:
+        return [f"{name}: no receipt-versions line or notice"]
+    block = text[m.start():]
+    j = re.search(r'href="([^"]+-versions\.json)"', block)
+    if not j or not (folder / j.group(1)).is_file():
+        return [f"{name}: no versions file linked beside the page"]
+    rep = json.loads((folder / j.group(1)).read_text())
+    out = []
+    if rep.get("format") != F.FORMAT:
+        out.append(f"{name}: {j.group(1)} has format {rep.get('format')!r}")
+    for r in rep["instruments"]:
+        want = F.status(r["recipe_version"], current.get(r["name"]))
+        if r["status"] != want or r["repository_version"] != current.get(r["name"]):
+            out.append(f"{name}: {r['name']} is {r['status']} in {j.group(1)}, the repository says {want}")
+        if r["status"] != "current" and f"<code>{r['name']}</code>: the recipe used {r['recipe_version']}" not in re.sub(r"⟦/?[A-Z][^⟧]*⟧", "", block):
+            out.append(f"{name}: the notice does not name {r['name']}")
+    stale = any(r["status"] != "current" for r in rep["instruments"])
+    if (m.group(1) == "newer") != stale or rep["receipts_current"] == stale:
+        out.append(f"{name}: shows '{m.group(1)}' but its versions file says receipts_current={rep['receipts_current']}")
+    return out
 
 
 def main():
@@ -61,8 +123,27 @@ def main():
                 problems.append(f"{f.relative_to(DIST)}: contains a local path")
             if re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}", t):
                 problems.append(f"{f.relative_to(DIST)}: contains an e-mail address")
+    # Paper pages and claim checks: findings ledger, receipt versions; then the planted cases.
+    import freshness as F
+    current = F.current_versions()
+    papers = sorted(p for p in (DIST / "papers").glob("*.html") if p.name != "index.html")
+    if len(papers) < 4:
+        problems.append(f"only {len(papers)} paper pages")
+    for page in papers:
+        problems += ledger_problems(page.read_text(), f"papers/{page.name}", page.parent)
+    for page in papers + sorted((DIST / "checks").glob("*.html")):
+        problems += versions_problems(page.read_text(), page.relative_to(DIST).as_posix(), page.parent, current)
+    led4 = json.loads((DIST / "papers" / "nature-660-rarefaction-shock-ledger.json").read_text())
+    got = {v: [f["verdict"] for f in led4["findings"]].count(v) for v in ISSUE04["counts"]}
+    if len(led4["findings"]) != ISSUE04["findings"] or got != ISSUE04["counts"]:
+        problems.append(f"Issue 04 ledger: {len(led4['findings'])} findings {got}, expected {ISSUE04['findings']} {ISSUE04['counts']}")
+    import test_pages
+    problems += [f"planted case: {x}" for x in test_pages.cases()]
     before = digest()
-    subprocess.run([sys.executable, str(SITE / "build.py")], check=True, capture_output=True)
+    # The rebuild uses the first build's date, so a build across midnight still compares like for like.
+    built = json.loads(next((DIST / "papers").glob("*-versions.json")).read_text())["built"]
+    env = dict(os.environ, INVNTR_SITE_DATE=built)
+    subprocess.run([sys.executable, str(SITE / "build.py")], check=True, capture_output=True, env=env)
     if digest() != before:
         problems.append("a rebuild is not byte-identical")
     for p in problems:

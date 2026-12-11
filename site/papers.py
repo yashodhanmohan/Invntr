@@ -7,6 +7,7 @@ from the repository's archived consumer-lab data bundles at build time.
 import html
 import json
 import math
+import re
 from pathlib import Path
 
 E = html.escape
@@ -466,6 +467,8 @@ def _claim_checks():
 def paper1_essay_page(page_fn):
     d = load_paper("nature-659-h2")
     R = d["receipts"]
+    page = f"papers/{d['slug']}.html"
+    vtop, vcol = versions_blocks("nature-659-h2", page, R)
     c = lambda rid: chip(rid, R)
 
     # Compact JSON embedded once for the interactive receipt drawer
@@ -491,6 +494,8 @@ def paper1_essay_page(page_fn):
   </div></header>
 
   <div class="essay-body"><div class="wrap essay-col">
+
+    {vtop}
 
     <p class="essay-drop">Hydrogen is the smallest atom in the periodic table, and one of the most expensive headaches in heavy engineering. Slip a few parts per million of hydrogen into high-strength steel, a pipeline weld, or a turbine disk, and a tough, ductile metal can suddenly snap like chalk. Metallurgists call this <em>hydrogen embrittlement</em>, and they have argued about its atomic-scale choreography for more than a century.</p>
 
@@ -572,6 +577,8 @@ def paper1_essay_page(page_fn):
       </div>
     </div>
 
+    {findings_ledger(page, "nature-659-h2", 6, R)}
+
     <h2>The takeaway</h2>
 
     <p>Huang et al. have opened a genuine experimental window onto one of materials science’s quietest variables: how interstitial hydrogen partitions across coherent phases inside an undamaged metal crystal. Even after two independent AI models held every figure against the authors’ raw CSVs, the core discovery survives across four independent tips — while the audit adds sharper guardrails: an efficiency-free Poisson check resolving the 0.6 vs 0.8 nm NN1 discrepancy, an honest ~1–2 nm interface-lag envelope, and a three-tier L1₂ &gt; D0₂₂ &gt; Matrix retention ranking.</p>
@@ -592,6 +599,7 @@ def paper1_essay_page(page_fn):
         <span aria-hidden="true">·</span>
         <a href="index.html">All papers</a>
       </p>
+      {vcol}
     </aside>
 
   </div></div>
@@ -627,7 +635,7 @@ def paper1_essay_page(page_fn):
 </aside>
 <script type="application/json" id="paper-receipts">{receipts_json}</script>
 """
-    return page_fn(f"papers/{d['slug']}.html", f"{d['essay_title']} — Papers — Invntr", body,
+    return page_fn(page, f"{d['essay_title']} — Papers — Invntr", body,
                    d["essay_subtitle"])
 
 
@@ -931,6 +939,8 @@ def svg_fig3d_overlap(mol_vals, atom_vals, receipts):
 def paper2_essay_page(page_fn):
     d = load_paper("nature-660-rotor")
     R = d["receipts"]
+    page = f"papers/{d['slug']}.html"
+    vtop, vcol = versions_blocks("nature-660-rotor", page, R)
     c = lambda rid: chip(rid, R)
     receipts_json = json.dumps(R, separators=(",", ":"), sort_keys=True).replace("</", "<\\/")
 
@@ -954,6 +964,8 @@ def paper2_essay_page(page_fn):
   </div></header>
 
   <div class="essay-body"><div class="wrap essay-col">
+
+    {vtop}
 
     <p class="essay-drop">For over two thousand years, Archimedean screws have turned rotary motion into fluid flow — and, run in reverse inside hydroelectric turbines, turned flowing water into steady rotation. In <em>Nature</em> (Vol. 660, Issue 8144; published online 22 October 2026), a team led by Anil Kumar Singh, Michael Pittelkow, Per Hedegård, and Oren Tal reported the ultimate miniaturization of that ancient geometry: a single corkscrew-shaped molecule, suspended between two gold electrodes at 4.2 kelvin, that spins strictly one way under a steady DC electric current.</p>
 
@@ -1029,6 +1041,8 @@ def paper2_essay_page(page_fn):
       </div>
     </div>
 
+    {findings_ledger(page, "nature-660-rotor", 7, R)}
+
     <h2>The takeaway</h2>
 
     <p>Singh et al. have built a remarkably clean proof of principle: a single helical molecule acting as a DC-powered electrical turbine that amplifies its own current as it rotates. Every core physical result — the polarity-reversible cycling, the ~30× current surge on the brink of breakdown, and the sub-angstrom pitch tuning — holds under independent recomputation. And cross-examining the raw workbooks with two independent AI models surfaces the exact guardrails future teams and automated pipelines need: cell <code>A11491</code>’s timestamp glitch, <code>MOESM6</code>’s Symbol-font <code>μA</code> parsing trap, <code>MOESM8</code>’s integer-rounded radian column, and the 0.724–0.780 G₀ molecular/atomic boundary overlap.</p>
@@ -1049,6 +1063,7 @@ def paper2_essay_page(page_fn):
         <span aria-hidden="true">·</span>
         <a href="index.html">All papers</a>
       </p>
+      {vcol}
     </aside>
 
   </div></div>
@@ -1084,7 +1099,7 @@ def paper2_essay_page(page_fn):
 </aside>
 <script type="application/json" id="paper-receipts">{receipts_json}</script>
 """
-    return page_fn(f"papers/{d['slug']}.html", f"{d['essay_title']} — Papers — Invntr", body,
+    return page_fn(page, f"{d['essay_title']} — Papers — Invntr", body,
                    d["essay_subtitle"])
 
 
@@ -1438,6 +1453,8 @@ def svg_m87_epochs_and_bug(epochs, ringfit_bug, receipts):
 def paper3_essay_page(page_fn):
     d = load_paper("nature-659-m87")
     R = d["receipts"]
+    page = f"papers/{d['slug']}.html"
+    vtop, vcol = versions_blocks("nature-659-m87", page, R)
     c = lambda rid: chip(rid, R)
     receipts_json = json.dumps(R, separators=(",", ":"), sort_keys=True).replace("</", "<\\/")
 
@@ -1461,6 +1478,8 @@ def paper3_essay_page(page_fn):
   </div></header>
 
   <div class="essay-body"><div class="wrap essay-col">
+
+    {vtop}
 
     <p class="essay-drop">When the Event Horizon Telescope unveiled the first image of the supermassive black hole M87* in 2019, it looked unmistakably like a glowing asymmetric ring. Yet every radio astronomer knew the hardest part of making that picture wasn’t pointing the dishes — it was calibrating them. Water vapour racing above eight mountaintops scrambles the arrival time and strength of 1.3-millimetre radio waves every few seconds. Critics soon asked a sharp question: if imaging algorithms have to guess telescope calibration while reconstructing the sky, could the ring be partly a self-calibration or field-of-view artifact?</p>
 
@@ -1526,6 +1545,8 @@ def paper3_essay_page(page_fn):
 
     {svg_m87_epochs_and_bug(d['series']['epochs'], d['series']['ringfit_bug'], R)}
 
+    {findings_ledger(page, "nature-659-m87", 6, R)}
+
     <h2>The takeaway</h2>
 
     <p>Lai et al. deliver one of the cleanest sanity checks in black hole imaging: even after discarding all telescope amplitude and phase calibration, the Event Horizon Telescope’s closure invariants independently confirm a ~42 μas asymmetric ring in M87* across 2017, 2018, and 2021, outperforming every tuned non-ring shape by 2.3×–10×. At the same time, dual-model verification against the raw files pins down the exact engineering caveats: M87*’s mass precision is now bounded by galaxy distance and GRMHD theory rather than shadow diameter, <code>ringFitting.py</code> line 234 needs an axis transpose before anyone reuses its width extractor, and the HTML version of record carries two small equation typos.</p>
@@ -1546,6 +1567,7 @@ def paper3_essay_page(page_fn):
         <span aria-hidden="true">·</span>
         <a href="index.html">All papers</a>
       </p>
+      {vcol}
     </aside>
 
   </div></div>
@@ -1581,7 +1603,7 @@ def paper3_essay_page(page_fn):
 </aside>
 <script type="application/json" id="paper-receipts">{receipts_json}</script>
 """
-    return page_fn(f"papers/{d['slug']}.html", f"{d['essay_title']} — Papers — Invntr", body,
+    return page_fn(page, f"{d['essay_title']} — Papers — Invntr", body,
                    d["essay_subtitle"])
 
 
@@ -1827,13 +1849,42 @@ def svg_rsw_mach(rows, receipts):
 </figure>"""
 
 
-LEDGER4 = SITE.parent / "examples" / "papers" / "nature-660-rarefaction-shock" / "ledger.json"
-LEDGER4_PUBLIC = "nature-660-rarefaction-shock-ledger.json"
+PAPERS_DIR = SITE.parent / "examples" / "papers"
 
 
-def ledger_section(receipts):
-    """Issue 04: every Stage 1 finding with its Stage 2 verdict, read from the ledger committed next to the recipe."""
-    led = json.loads(LEDGER4.read_text())
+def ledger_path(stem):
+    return PAPERS_DIR / stem / "ledger.json"
+
+
+def report_public(stem):
+    """The second check's full report beside the page in site/dist/papers/ (Issues 01-03)."""
+    return f"{stem}-stage2-report.md"
+
+
+def ledger_public(stem):
+    """The ledger's file name beside the page in site/dist/papers/."""
+    return f"{stem}-ledger.json"
+
+
+LEDGER4 = ledger_path("nature-660-rarefaction-shock")
+LEDGER4_PUBLIC = ledger_public("nature-660-rarefaction-shock")
+
+
+def md_inline(text):
+    """The little Markdown a report's table cell uses: **bold**, *italic*, `code`, and a backslash before a pipe. Everything else is escaped."""
+    out = []
+    for i, part in enumerate(re.split(r"(`[^`]*`)", text)):
+        if i % 2:
+            out.append(f"<code>{E(part[1:-1].replace(chr(92) + '|', '|'))}</code>")
+        else:
+            t = E(part.replace(chr(92) + "|", "|"))
+            t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
+            out.append(re.sub(r"(?<![\w*])\*([^*\s](?:[^*]*[^*\s])?)\*(?![\w*])", r"<em>\1</em>", t))
+    return "".join(out)
+
+
+def _ledger_four(led, stem, num, receipts):
+    """Issue 04's ledger: every Stage 1 finding grouped under its Stage 2 verdict, with receipts and archive rows."""
     order = ("confirmed", "true but innocent", "overstated", "not reproduced")
     found = [f["verdict"] for f in led["findings"]]
     assert all(v in order for v in found), "unknown verdict in the ledger"
@@ -1841,6 +1892,7 @@ def ledger_section(receipts):
     for f in led["findings"]:
         missing = [r for r in f["receipts"] if r not in receipts]
         assert not missing, f"ledger finding {f['n']} cites receipts the page does not embed: {missing}"
+        assert f["reason"].strip(), f"ledger finding {f['n']} has no reason"
     groups = []
     for v in order:
         items = []
@@ -1855,9 +1907,10 @@ def ledger_section(receipts):
                       f'    <ul class="essay-list">\n      ' + "\n      ".join(items) + "\n    </ul>")
     wd = "".join(f"<li>{E(w['item'])} <strong>{E(w['status'][0].upper() + w['status'][1:])}.</strong></li>" for w in led["withdrawn"])
     c = led["counts"]
-    return f"""<h2>8. Every finding, including the ones that did not survive</h2>
+    pub = ledger_public(stem)
+    return f"""<h2 id="findings-ledger" data-ledger="kept" data-ledger-file="{E(pub)}">{num}. Every finding, including the ones that did not survive</h2>
 
-    <p>Stage 1 listed {len(led['findings'])} findings. Stage 2 tried to break each one against the raw files. Here is every one of them with its verdict, so that the ones that did not survive stay on the record and are not raised again as new: {c['confirmed']} confirmed, {c['true but innocent']} true but innocent, {c['overstated']} overstated and {c['not reproduced']} not reproduced. Finding numbers follow Stage 2’s report. The same ledger as data: <a href="{LEDGER4_PUBLIC}" download>{LEDGER4_PUBLIC}</a>, kept in the repository as <code>examples/papers/nature-660-rarefaction-shock/ledger.json</code>.</p>
+    <p>Stage 1 listed {len(led['findings'])} findings. Stage 2 tried to break each one against the raw files. Here is every one of them with its verdict, so that the ones that did not survive stay on the record and are not raised again as new: {c['confirmed']} confirmed, {c['true but innocent']} true but innocent, {c['overstated']} overstated and {c['not reproduced']} not reproduced. Finding numbers follow Stage 2’s report. The same ledger as data: <a href="{pub}" download>{pub}</a>, kept in the repository as <code>examples/papers/{stem}/ledger.json</code>.</p>
 
     """ + "\n\n    ".join(groups) + f"""
 
@@ -1865,9 +1918,59 @@ def ledger_section(receipts):
     <ul class="essay-list">{wd}</ul>"""
 
 
+def _ledger_as_written(led, stem, num):
+    """Issues 01-03: the claim-by-claim table of Stage 2's report, copied without change, verdicts as the reviewer wrote them."""
+    src = led["source"]
+    assert len(led["findings"]) == src["rows"], "ledger rows do not match its source table"
+    for f in led["findings"]:
+        assert f["finding"].strip() and f["verdict"].strip() and f["reason"].strip(), f"ledger row {f['n']} has an empty cell"
+    import datetime
+    import freshness as F
+    when = F.say_date(datetime.date.fromisoformat(src["written"]))
+    items = "\n      ".join(
+        f"<li><strong>{E(f['n'])} · {md_inline(f['finding'])}</strong><br>"
+        f"<em>Verdict:</em> {md_inline(f['verdict'])}<br>"
+        f"<em>The reviewer’s numbers:</em> {md_inline(f['reason'])}</li>" for f in led["findings"])
+    pub = ledger_public(stem)
+    rep = report_public(stem)
+    what = ("the first draft of this essay" if "first draft" in led["how"] else "the first reproduction’s report (written before this essay)")
+    return f"""<h2 id="findings-ledger" data-ledger="kept" data-ledger-file="{E(pub)}">{num}. Every claim in the second check’s table</h2>
+
+    <p>After the first reproduction (Gemini 4 Neon), a second model (Claude Fable 5.2) checked the claims in {what} against the authors’ raw files and wrote a report, dated {when}. Here are all {len(led['findings'])} rows of its claim-by-claim table, each with the reviewer’s verdict and numbers, copied without change, so that the claims that did not hold stay on the record and are not raised again as new. The report also has {E(src['beyond_table'])}; those are in the full report, published beside this page: <a href="{rep}">{rep}</a> (only the reviewer’s local folder name is replaced). This page was written or corrected after that report. The reviewer’s scripts ran outside Invntr and are not published, so these verdicts have no receipts. The table as data: <a href="{pub}" download>{pub}</a>, kept in the repository as <code>examples/papers/{stem}/ledger.json</code>.</p>
+
+    <ul class="essay-list">
+      {items}
+    </ul>"""
+
+
+def _ledger_none(stem, num):
+    return f"""<h2 id="findings-ledger" data-ledger="none">{num}. The findings ledger</h2>
+
+    <p>No findings ledger was kept for this paper: the list of findings and verdicts from its checks did not survive. What this page does show is the replay of its recipe and the differences from the paper that it states above.</p>"""
+
+
+def findings_ledger(page, stem, num, receipts):
+    """A paper's findings ledger, or the plain statement that none was kept. site/check.py requires one of the two."""
+    p = ledger_path(stem)
+    if not p.is_file():
+        return _ledger_none(stem, num)
+    led = json.loads(p.read_text())
+    assert led["findings"], f"{p} has no findings"
+    return _ledger_four(led, stem, num, receipts) if led.get("verdicts") else _ledger_as_written(led, stem, num)
+
+
+def versions_blocks(stem, page, receipts):
+    """(top, colophon): the newer-versions notice goes at the top of the essay; the 'current' line in the colophon."""
+    import freshness as F
+    rep, html_ = F.for_page(PAPERS_DIR / stem / f"{stem}.json", page, f"papers/{stem}-versions.json", receipts)
+    return ("", html_) if rep["receipts_current"] else (html_, "")
+
+
 def paper4_essay_page(page_fn):
     d = load_paper("nature-660-rarefaction-shock")
     R = d["receipts"]
+    page = f"papers/{d['slug']}.html"
+    vtop, vcol = versions_blocks("nature-660-rarefaction-shock", page, R)
     c = lambda rid: chip(rid, R)
     s = d["series"]
     rp = d["replay"]
@@ -1893,6 +1996,8 @@ def paper4_essay_page(page_fn):
   </div></header>
 
   <div class="essay-body"><div class="wrap essay-col">
+
+    {vtop}
 
     <p class="essay-drop">Every shock wave you have met is a compression. A thunderclap, a sonic boom, the crack of a whip: in each, pressure jumps up across a front thinner than a hair. The reverse, a sudden <em>drop</em> in pressure that stays sharp as it travels, does not happen in air or in steam. Open a valve on a tank of compressed air and the pressure inside drains away as a smooth ramp that gets wider the further it goes.</p>
 
@@ -1989,7 +2094,7 @@ def paper4_essay_page(page_fn):
       <li><strong>Whole files are too big to replay.</strong> The recipe carries small slices of the archive. The two whole-file identity checks, the row-by-row header count of slip 3 and the 1 ms window scan behind the sensor 3 numbers in section 6 run in <code>rebuild_files.py</code>, next to the recipe, which rebuilds every slice from the public archive and checks its SHA-256.</li>
     </ul>
 
-    {ledger_section(R)}
+    {findings_ledger(page, "nature-660-rarefaction-shock", 8, R)}
 
     <h2>The takeaway</h2>
 
@@ -2011,6 +2116,7 @@ def paper4_essay_page(page_fn):
         <span aria-hidden="true">·</span>
         <a href="index.html">All papers</a>
       </p>
+      {vcol}
     </aside>
 
   </div></div>
@@ -2046,5 +2152,5 @@ def paper4_essay_page(page_fn):
 </aside>
 <script type="application/json" id="paper-receipts">{receipts_json}</script>
 """
-    return page_fn(f"papers/{d['slug']}.html", f"{d['essay_title']} — Papers — Invntr", body,
+    return page_fn(page, f"{d['essay_title']} — Papers — Invntr", body,
                    d["essay_subtitle"])

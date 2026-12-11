@@ -321,8 +321,23 @@ def page(page_fn):
                    "A Shanghai company says its tokamak held a plasma for 3 hours 9 minutes at about 0.9 keV. What kind of progress that is, how far the road to fusion power still goes, and every number checked.")
 
 
+def versions_blocks(pg):
+    """(top, colophon) for this check, as for the papers (site/freshness.py). Versions and the date carry markers
+    for check_numbers.py: the receipts' versions are the data file's replay.instruments (checked equal to the
+    recipe's pins), the repository's from each manifest, the date is the build date."""
+    import freshness as F
+    recipe = SITE.parent / "examples" / "checks" / SLUG / f"{SLUG}.json"
+    pins = json.loads(recipe.read_text())["instruments"]
+    assert pins == pg.d["replay"]["instruments"], "the data file's replay.instruments differ from the recipe's pins"
+    mark = {"used": lambda n, t: pg.dd(f"replay.instruments.{n}", t), "current": lambda n, t: pg.m(n, t),
+            "date": lambda t: f"⟦B⟧{E(t)}⟦/B⟧" if MARK else E(t)}
+    rep, html_ = F.for_page(recipe, f"checks/{SLUG}.html", f"checks/{SLUG}-versions.json", pg.R, mark)
+    return ("", html_) if rep["receipts_current"] else (html_, "")
+
+
 def body(pg):
     d, R = pg.d, pg.R
+    vtop, vcol = versions_blocks(pg)
     n, f, a, c, i, ch, m, dd, fx = pg.n, pg.f, pg.a, pg.chip, pg.i, pg.ch, pg.m, pg.dd, pg.fx
     T09 = fx("0.9 keV", "es_cn")
     rp = d["replay"]
@@ -345,6 +360,8 @@ def body(pg):
   </div></header>
 
   <div class="essay-body"><div class="wrap essay-col">
+
+    {vtop}
 
     <p class="essay-drop">On {fx('8 December 2026', 'es_cn')} the Shanghai company Energy Singularity announced that its HH70 tokamak had held a plasma for {f('11,339 seconds', 'es_cn', link=True)}, {f('about 3 hours and 9 minutes', 'es_cn')}, in its experiment number {f('10,534', 'es_cn')}. It gave the plasma’s electron temperature as {f('about 0.9 keV', 'es_cn')}, which it calls {f('10 million degrees Celsius', 'es_cn')}. (A keV, a thousand electronvolts, is the unit plasma physicists use for temperature; {T09} is {n('rx_0p9', 'ion_temperature_K', 'mega', 3)} million kelvin.)</p>
 
@@ -481,6 +498,7 @@ def body(pg):
         <span aria-hidden="true">·</span>
         <a href="../papers/index.html#claim-checks">All claim checks</a>
       </p>
+      {vcol}
     </aside>
 
   </div></div>

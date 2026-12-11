@@ -13,7 +13,8 @@ Rebuilds the page body with markers (site/checks.py, MARK = True) and checks:
   transformer bound below the need, every power-balance run declaring its reactivity's temperature, the
   granted 0.8 s, the flat-profile and other labels, wording the 2026-12-11 review removed);
   D  a value of the data file; M  a number from an instrument's manifest or notes;
-  C  a value the page chose (listed).
+  C  a value the page chose (listed);
+  B  the site's build date (the receipt-versions line, site/freshness.py): must be the build date.
 Then every marker, chip, figure drawing, code block and the receipt data are removed and any digit left
 in the page text is reported, unless it is part of a name (HH70, TRIAM-1M, Q = 1, ...).
 Exit status 1 on any failure.
@@ -39,7 +40,7 @@ NAMES = [r"HH70", r"HH170", r"TRIAM-1M", r"ST25\(HTS\)", r"ST25-HTS", r"Q = 10?\
          r"D-³He", r"m\^3/s", r"hh70-three-hours", r"Nb3Sn", r"10¹⁸", r"10¹⁹", r"m³"]
 
 # ---------------------------------------------------------------- markers
-TOK = re.compile(r"⟦([NFAIDMC])(?::([^⟧]*))?⟧(.*?)⟦/\1⟧", re.S)
+TOK = re.compile(r"⟦([NFAIDMCB])(?::([^⟧]*))?⟧(.*?)⟦/\1⟧", re.S)
 
 
 def numbers_in(text):
@@ -77,7 +78,7 @@ def close(a, b, rel=1e-9):
 scoping = Path(sys.argv[1]).read_text() if len(sys.argv) > 1 else None
 csv_text = (HERE / "hh70-three-hours.files" / "long-plasmas.csv").read_text()
 blocks = re.split(r"</p>|</li>|</figcaption>|</td>|</div>", page)
-counts = {k: 0 for k in "NFAIDMC"}
+counts = {k: 0 for k in "NFAIDMCB"}
 assumed, chosen, unfound = [], [], []
 
 for blk in blocks:
@@ -127,12 +128,21 @@ for blk in blocks:
             if str(v) != text.replace(",", "") and str(v) != text:
                 fails.append(f"D {arg}: shows {text!r}, data {v!r}")
         elif kind == "M":
-            src = (REPO / "instruments" / arg / "instrument.json").read_text() + (REPO / "instruments" / arg / "NOTES.md").read_text()
+            notes = REPO / "instruments" / arg / "NOTES.md"
+            src = (REPO / "instruments" / arg / "instrument.json").read_text() + (notes.read_text() if notes.is_file() else "")
+            if re.fullmatch(r"\d+\.\d+\.\d+", text):  # a version (x.y.z): the manifest's own version, exactly
+                if json.loads((REPO / "instruments" / arg / "instrument.json").read_text()).get("version") != text:
+                    fails.append(f"M {arg}: version {text} is not its manifest's version")
+                continue
             for x in numbers_in(text):
                 if not re.search(rf"(?<![\d.]){re.escape(f'{x:g}')}(?![\d])", src):
                     fails.append(f"M {arg}: {x:g} not found in its manifest or notes")
         elif kind == "C":
             chosen.append(text)
+        elif kind == "B":
+            import freshness
+            if text != freshness.say_date(freshness.build_date()):
+                fails.append(f"B: shows {text!r}, the site's build date is {freshness.say_date(freshness.build_date())!r}")
 
 # ---------------------------------------------------------------- the page's claims against the receipts
 def val(label, path):
@@ -207,7 +217,8 @@ for m in re.finditer(r"[^.!?\n]*\d[^.!?\n]*", rest):
         fails.append(f"unexplained digit: {s[:160]!r}")
 
 print(f"markers: {counts['N']} computed numbers, {counts['F']} sourced facts, {counts['A']} assumed/by-eye inputs, "
-      f"{counts['I']} run inputs, {counts['D']} data values, {counts['M']} manifest facts, {counts['C']} chosen values")
+      f"{counts['I']} run inputs, {counts['D']} data values, {counts['M']} manifest facts, {counts['C']} chosen values, "
+      f"{counts['B']} build dates")
 print("assumed or by-eye inputs, as labelled on the page:")
 for t in assumed:
     print("  -", t)
