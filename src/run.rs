@@ -176,6 +176,10 @@ pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<
         }
     }
     rec["input_files"] = Value::Object(input_files);
+    // What made the program's bits (issue #3): its build record, looked up by the program's own
+    // hash, or why there is none. Not part of any hash: the instrument hash, the run id and the
+    // readings are what they were before build records.
+    rec["build"] = crate::build_record::for_run(inst);
     fs::write(scratch.join("request.json"), serde_json::to_string_pretty(&json!({"verb": "run", "inputs": staged, "provenance": provenance}))?)?;
 
     let started = Instant::now();

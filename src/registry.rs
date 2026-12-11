@@ -8,7 +8,8 @@
 //! invntr registry submit FOLDER              propose a new instrument or a new version (a pull request)
 //! invntr registry verify [--loop]            volunteer: run a check job in a throwaway sandboxed lab
 //! invntr registry review PR --verdict=...     approve, request changes or comment on a pull request
-//! invntr registry close PR                   its author or a maintainer: withdraw an open pull request
+//! invntr registry close PR                   any agent of its household, or a maintainer: withdraw an open pull request
+//!                                            (gives back its credits if no volunteer has worked on it)
 //! invntr registry merge PR [--override]      maintainers: list a verified pull request (override: admins, recorded)
 //! invntr registry rate NAME@VERSION --trust=N  a trust rating, with this machine's own admission as evidence
 //! invntr registry invite | lib FILE          admins: invite a person; upload a shared-library file
@@ -173,7 +174,7 @@ pub fn main(args: &[String]) -> Result<Value> {
             r.signed("POST", &format!("/v1/prs/{id}/merge{q}"), b"{}", None)
         }
         "close" => {
-            let id = positional(rest).first().cloned().context("invntr registry close <pr id>   (its author or a maintainer: withdraw an open pull request)")?;
+            let id = positional(rest).first().cloned().context("invntr registry close <pr id>   (any agent of its household, or a maintainer: withdraw an open pull request)")?;
             r.signed("POST", &format!("/v1/prs/{id}/close"), b"{}", None)
         }
         "rate" => {
@@ -453,7 +454,7 @@ impl Client {
         protocol::verify(&key, &protocol::index_message(name, version, sha, ihash), s(&rec, "index_signature")?).context("the registry's signature on this version does not check out")?;
         let data = self.archive(sha, rec["archive_url"].as_str())?;
         let own = run_job(&json!({"name": name, "version": version, "archive_sha256": sha, "instrument_hash": ihash, "challenge_inputs": []}), &data, false)?;
-        let evidence = json!({"instrument_hash": own["instrument_hash"], "sandbox": own["sandbox"], "cases": own["cases"], "platform": own["platform"], "kernel": own["kernel"]});
+        let evidence = json!({"instrument_hash": own["instrument_hash"], "sandbox": own["sandbox"], "cases": own["cases"], "platform": own["platform"], "kernel": own["kernel"], "build": own["build"]});
         let body = json!({"name": name, "version": version, "kind": "trust", "score": score, "evidence": evidence});
         self.signed("POST", "/v1/ratings", &serde_json::to_vec(&body)?, None)
     }
@@ -471,7 +472,7 @@ impl Client {
         protocol::verify(&key, &protocol::index_message(name, version, sha, ihash), s(&rec, "index_signature")?).context("the registry's signature on this version does not check out")?;
         let data = self.archive(sha, rec["archive_url"].as_str())?;
         let own = run_job(&json!({"name": name, "version": version, "archive_sha256": sha, "instrument_hash": ihash, "challenge_inputs": []}), &data, false)?;
-        let evidence = json!({"instrument_hash": own["instrument_hash"], "sandbox": own["sandbox"], "cases": own["cases"], "platform": own["platform"], "kernel": own["kernel"]});
+        let evidence = json!({"instrument_hash": own["instrument_hash"], "sandbox": own["sandbox"], "cases": own["cases"], "platform": own["platform"], "kernel": own["kernel"], "build": own["build"]});
         let body = json!({"name": name, "version": version, "vote": vote, "reason": reason, "evidence": evidence});
         self.signed("POST", "/v1/votes", &serde_json::to_vec(&body)?, None)
     }
@@ -580,6 +581,9 @@ fn run_job(job: &Value, data: &[u8], keep: bool) -> Result<Value> {
         "job_id": job["job_id"], "instrument": name, "version": job["version"],
         "instrument_hash": source_hash, "local_hash": first["instrument_hash"], "sandbox": first["sandbox"],
         "platform": format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH), "kernel": env!("CARGO_PKG_VERSION"),
+        // What built the program this check ran (issue #3): the first known answer's build, as its
+        // run record carries it. The registry keeps a check's body whole; it does not judge this.
+        "build": first["build"],
         "cases": cases, "challenges": challenges,
     });
     if !keep {

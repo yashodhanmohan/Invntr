@@ -5,6 +5,8 @@
 //!   invntr list                         instruments, admission, schemas
 //!   invntr typeset                      JSON string per line in, typeset forms out (for the site)
 //!   invntr build <name>                 build a package from its Rust source, in the sandbox
+//!   invntr build-record <cargo folder> [--instruments=DIR] [--by=TEXT]
+//!                                       write build records for the programs that folder's cargo build made (packs/install.sh)
 //!   invntr admit <name>|--all           run selftests (building first if needed); admit or revoke
 //!   invntr run <name> [k=v ...] [--study=NAME]   run an instrument (values parsed as JSON, else string)
 //!   invntr study <name> <run>... [--note=...]    put runs in a study (a named question and its runs)
@@ -46,6 +48,7 @@
 
 mod registry;
 mod build;
+mod build_record;
 mod package;
 mod calibrate;
 mod claim;
@@ -92,7 +95,7 @@ fn real_main() -> Result<()> {
         return Ok(());
     }
     if matches!(args.first().map(String::as_str), None | Some("--help" | "-h" | "help")) {
-        println!("usage: invntr init [--dir=PATH] | list | schema <name> | registry join|search|install|submit|verify ... | build <name> | admit <name>|--all [--summary] | run <name> [k=v ...] | sweep <name> ... | calibrate SPEC.json ... | stale [run ...] | report <study> <folder> | publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]] | claim <study> ... | claims <study> | review <study> ... | import <files> [--note=..] | journal [n] | show <run> | replay <run>|--all | file <run> <name> [out] | export <folder> | runlog [file] | view | mcp\n  {}\n  {}\n  {}\n  {}", sweep::USAGE, calibrate::USAGE, claim::USAGE, review::USAGE);
+        println!("usage: invntr init [--dir=PATH] | list | schema <name> | registry join|search|install|submit|verify ... | build <name> | build-record <cargo folder> [--instruments=DIR] [--by=TEXT] | admit <name>|--all [--summary] | run <name> [k=v ...] | sweep <name> ... | calibrate SPEC.json ... | stale [run ...] | report <study> <folder> | publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]] | claim <study> ... | claims <study> | review <study> ... | import <files> [--note=..] | journal [n] | show <run> | replay <run>|--all | file <run> <name> [out] | export <folder> | runlog [file] | view | mcp\n  {}\n  {}\n  {}\n  {}", sweep::USAGE, calibrate::USAGE, claim::USAGE, review::USAGE);
         return Ok(());
     }
     // The registry needs no lab: answer it before one is opened (and created).
@@ -129,6 +132,18 @@ fn real_main() -> Result<()> {
             writeln!(out, "{rec}")?;
             out.flush()?;
         }
+        return Ok(());
+    }
+    // Build records for programs built outside the kernel (`sh packs/install.sh`). No lab needed.
+    if args.first().map(String::as_str) == Some("build-record") {
+        if matches!(args.get(1).map(String::as_str), None | Some("--help" | "-h" | "help")) {
+            println!("usage: invntr build-record <cargo folder> [--instruments=DIR] [--by=TEXT]\n\nRecords what built each program under DIR/*/bin/ (default $INVNTR_INSTRUMENTS or ./instruments) whose exact bits that folder's cargo build made: compiler, target, target features, the flags cargo used, the libm version in Cargo.lock. Run it in the same environment as the build. Records go to $INVNTR_HOME/builds (default ~/.invntr/builds). See docs/build-records.md.");
+            return Ok(());
+        }
+        let folder = std::path::absolute(&args[1])?;
+        let insts = args.iter().find_map(|a| a.strip_prefix("--instruments=")).map(PathBuf::from).or_else(|| setting("INSTRUMENTS").map(PathBuf::from)).unwrap_or_else(|| PathBuf::from("instruments"));
+        let by = args.iter().find_map(|a| a.strip_prefix("--by=")).unwrap_or("invntr build-record");
+        println!("{}", serde_json::to_string(&build::record_folder(&folder, &std::path::absolute(insts)?, by)?).unwrap());
         return Ok(());
     }
     // `invntr init` creates a fresh lab + empty instruments folder and emits ready-to-paste MCP configs.
@@ -411,7 +426,7 @@ fn real_main() -> Result<()> {
         }
         "units" => print(&units_cmd(&lab, &args[1..])?),
         "view" => println!("{}", view::write(&lab)?.display()),
-        _ => println!("usage: invntr list | registry join|search|install|submit|verify ... | build <name> | admit <name>|--all | run <name> [k=v ...] | sweep <name> ... | calibrate SPEC.json ... | stale [run ...] | report <study> <folder> | publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]] | claim <study> ... | claims <study> | review <study> ... | import <files> [--note=..] | journal [n] | show <run> | replay <run>|--all | file <run> <name> [out] | export <folder> | runlog [file] | view | mcp\n  {}\n  {}\n  {}\n  {}", sweep::USAGE, calibrate::USAGE, claim::USAGE, review::USAGE),
+        _ => println!("usage: invntr list | registry join|search|install|submit|verify ... | build <name> | build-record <cargo folder> [--instruments=DIR] [--by=TEXT] | admit <name>|--all | run <name> [k=v ...] | sweep <name> ... | calibrate SPEC.json ... | stale [run ...] | report <study> <folder> | publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]] | claim <study> ... | claims <study> | review <study> ... | import <files> [--note=..] | journal [n] | show <run> | replay <run>|--all | file <run> <name> [out] | export <folder> | runlog [file] | view | mcp\n  {}\n  {}\n  {}\n  {}", sweep::USAGE, calibrate::USAGE, claim::USAGE, review::USAGE),
     }
     Ok(())
 }

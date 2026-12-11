@@ -139,7 +139,7 @@ pub fn build(inst: &Instrument) -> Result<Value> {
             }
             fs::rename(&staged, bin.join(p))?;
             let bin_path = bin.join(p);
-            let os_math = scan_os_math(&bin_path);
+            let os_math = os_math_symbols(&bin_path).unwrap_or_default();
             if expects_portable && !os_math.is_empty() {
                 let _ = fs::remove_file(&bin_path);
                 bail!(
@@ -151,9 +151,20 @@ pub fn build(inst: &Instrument) -> Result<Value> {
             if !os_math.is_empty() {
                 entry["os_math_symbols"] = json!(os_math);
             }
+            // The build record (src/build_record.rs): what made these bits, probed with the same
+            // sandboxed tools and the same flags as the build. A build that cannot be recorded
+            // still stands; its runs then say why there is no record.
+            let labels = [(work.clone(), "<build folder>"), (cache.clone(), "<invntr cargo cache>")];
+            let rec = crate::build_record::write(
+                &crate::build_record::Build { program: &bin_path, target_dir: &target_dir, manifest_dir: &src, built_by: "invntr build", labels: &labels },
+                &|tool: &str, args: &[String]| tool_output(&work, &cache, tool, args, Some(&src)),
+            );
+            match rec {
+                Ok(r) => entry["build_record"] = r["fingerprint"].clone(),
+                Err(e) => entry["build_record"] = json!({"recorded": false, "why": format!("{e:#}")}),
+            }
             built.push(entry);
         }
-        let _ = src;
         Ok(json!({
             "built": inst.name, "programs": built, "rustc": rustc, "sandbox": mode(),
             "cache": if use_shared { "shared" } else { "ephemeral" },
@@ -229,9 +240,18 @@ fn tool_version(work: &Path, cache: &Path, tool: &str) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
-/// Inspect a built binary for undefined OS transcendental math symbols (`tools/check_maths.sh` list).
-/// Best-effort: returns an empty list if `nm` is not installed.
-fn scan_os_math(binary: &Path) -> Vec<String> {
+/// `rustc` or `cargo` with arguments, sandboxed and with the cleared environment the build used.
+fn tool_output(work: &Path, cache: &Path, tool: &str, args: &[String], dir: Option<&Path>) -> Result<String> {
+    let out = sandboxed(work, None, cache, false, tool)?.args(args).current_dir(dir.unwrap_or(work)).stdin(Stdio::null()).output().with_context(|| format!("could not start {tool}"))?;
+    if !out.status.success() {
+        bail!("{tool} {} failed: {}", args.join(" "), String::from_utf8_lossy(&out.stderr).trim());
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).to_string())
+}
+
+/// The OS transcendental maths symbols a built program imports (`tools/check_maths.sh` list).
+/// `None` when `nm` is not installed or cannot read the program, so nothing was checked.
+pub fn os_math_symbols(binary: &Path) -> Option<Vec<String>> {
     const NAMES: &[&str] = &[
         "sin", "cos", "tan", "asin", "acos", "atan", "atan2",
         "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
@@ -240,9 +260,9 @@ fn scan_os_math(binary: &Path) -> Vec<String> {
         "sincos", "__sincos_stret", "__exp10",
     ];
     let args: &[&str] = if cfg!(target_os = "macos") { &["-u"] } else { &["-D", "-u"] };
-    let Ok(out) = Command::new("nm").args(args).arg(binary).output() else { return vec![] };
+    let out = Command::new("nm").args(args).arg(binary).output().ok()?;
     if !out.status.success() {
-        return vec![];
+        return None;
     }
     let mut found = std::collections::BTreeSet::new();
     for line in String::from_utf8_lossy(&out.stdout).lines() {
@@ -253,7 +273,7 @@ fn scan_os_math(binary: &Path) -> Vec<String> {
             found.insert(sym.to_string());
         }
     }
-    found.into_iter().collect()
+    Some(found.into_iter().collect())
 }
 
 /// A command with a cleared environment (only what the Rust tools need), wrapped in the sandbox.
@@ -337,4 +357,81 @@ fn read_tree(dir: &Path) -> Result<Files> {
     let mut out = Files::new();
     walk(dir, dir, &mut out)?;
     Ok(out)
+}
+
+/// `invntr build-record <cargo folder>`: build records for the programs a cargo build outside the
+/// kernel made (`sh packs/install.sh`), run right after it in the same environment. A program under
+/// `<instruments>/*/bin/` is recorded when the folder's target directory holds an artifact with
+/// exactly its bits; the flags are the ones cargo itself recorded for that artifact.
+pub fn record_folder(folder: &Path, instruments: &Path, built_by: &str) -> Result<Value> {
+    if !folder.join("Cargo.toml").is_file() {
+        bail!("{} has no Cargo.toml", folder.display());
+    }
+    let mut targets: Vec<PathBuf> = vec![];
+    let mut add = |p: PathBuf| {
+        if p.join("release").is_dir() && !targets.contains(&p) {
+            targets.push(p);
+        }
+    };
+    if let Some(t) = std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from) {
+        add(if t.is_absolute() { t } else { folder.join(t) });
+    }
+    add(folder.join("target"));
+    if let Ok(out) = Command::new("cargo").args(["metadata", "--no-deps", "--format-version", "1", "--offline"]).current_dir(folder).stderr(Stdio::null()).output() {
+        if let Some(t) = serde_json::from_slice::<Value>(&out.stdout).ok().and_then(|v| v["target_directory"].as_str().map(PathBuf::from)) {
+            add(t);
+        }
+    }
+    let seen: std::cell::RefCell<std::collections::HashMap<String, String>> = Default::default();
+    let tool = |t: &str, args: &[String]| -> Result<String> {
+        let key = format!("{t} {}", args.join(" "));
+        if let Some(v) = seen.borrow().get(&key) {
+            return Ok(v.clone());
+        }
+        let out = Command::new(t).args(args).current_dir(folder).stdin(Stdio::null()).output().with_context(|| format!("could not start {t}"))?;
+        if !out.status.success() {
+            bail!("{t} {} failed: {}", args.join(" "), String::from_utf8_lossy(&out.stderr).trim());
+        }
+        let text = String::from_utf8_lossy(&out.stdout).to_string();
+        seen.borrow_mut().insert(key, text.clone());
+        Ok(text)
+    };
+    let labels = [(folder.to_path_buf(), "<cargo folder>")];
+    let mut recorded = vec![];
+    let mut failed = vec![];
+    let mut dirs: Vec<PathBuf> = fs::read_dir(instruments).with_context(|| format!("cannot read {}", instruments.display()))?.flatten().map(|e| e.path().join("bin")).filter(|b| b.is_dir()).collect();
+    dirs.sort();
+    for bin in dirs {
+        let mut programs: Vec<PathBuf> = fs::read_dir(&bin)?.flatten().map(|e| e.path()).filter(|p| p.is_file() && !p.file_name().unwrap_or_default().to_string_lossy().starts_with('.')).collect();
+        programs.sort();
+        for p in programs {
+            let name = p.file_name().unwrap_or_default().to_string_lossy().to_string();
+            let prefix = format!("{}-", name.replace('-', "_"));
+            // Only programs this build could have made: an artifact of that name in a target folder.
+            let candidates: Vec<&PathBuf> = targets.iter().filter(|t| fs::read_dir(t.join("release").join("deps")).into_iter().flatten().flatten().any(|e| e.file_name().to_string_lossy().starts_with(&prefix))).collect();
+            if candidates.is_empty() {
+                continue;
+            }
+            let inst = bin.parent().and_then(|d| d.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let mut why = String::new();
+            let mut done = false;
+            for t in candidates {
+                match crate::build_record::write(&crate::build_record::Build { program: &p, target_dir: t, manifest_dir: folder, built_by, labels: &labels }, &tool) {
+                    Ok(_) => {
+                        recorded.push(json!(format!("{inst}/{name}")));
+                        done = true;
+                        break;
+                    }
+                    Err(e) => why = format!("{e:#}"),
+                }
+            }
+            if !done {
+                failed.push(json!({"program": format!("{inst}/{name}"), "why": why}));
+            }
+        }
+    }
+    let store = crate::build_record::store().to_string_lossy().to_string();
+    let home = std::env::var("HOME").unwrap_or_default();
+    let store = if !home.is_empty() && store.starts_with(&home) { format!("~{}", &store[home.len()..]) } else { store };
+    Ok(json!({"build_records": recorded.len(), "by": built_by, "store": store, "recorded": recorded, "not_recorded": failed}))
 }

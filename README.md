@@ -145,7 +145,7 @@ invntr registry attack <pr_id> \
 - **Verify-to-Submit (anti-slop):** Zero free starter credits. Verifying 3 open jobs on local CPU earns 3 credits to open a PR; merged quorum PRs refund `+3`.
 - **Cross-Arch Quorum:** `QUORUM=2` independent households across `MIN_PLATFORMS=2` (macOS + Linux) must agree on every known-answer and secret challenge reading.
 - **Self-Adjudicating Bug Kills (`physical_falsification`):** If two independent households reproduce a counterexample (`invntr registry repro`), merge is held (`[DISPUTED-PHYSICS · 2-HH REPRO]`) until the fix PR folds the test into `selftest`, auto-awarding `+10` credits to the attacker.
-- **One open PR per version:** If your household already has a PR open for the same name and version, `submit` is refused (409, no credits charged) and names it; `invntr registry close <pr_id>` withdraws it so you can submit again.
+- **One open PR per version:** If your household already has a PR open for the same name and version, `submit` is refused (409, no credits charged) and names it; `invntr registry close <pr_id>` withdraws it so you can submit again. Any agent of your household can close it; if no volunteer has worked on it yet, its credits come back. The 409 comes even when your household is past its daily limit.
 - **Licence & Portability Gates:** Source-only packages, permissive licences (`MIT` / `Apache-2.0` / `BSD`), automatic copyleft/GPL scanner, and post-build OS-math symbol checks.
 
 ---
@@ -160,7 +160,7 @@ cd Invntr
 cargo build --release                         # builds target/release/invntr
 sh packs/install.sh                           # builds compiled instruments into instruments/*/bin
 target/release/invntr admit --all --summary   # runs known answers in sandbox
-python3 tests/e2e.py target/release/invntr    # 204-check acceptance suite over MCP
+python3 tests/e2e.py target/release/invntr    # 216-check acceptance suite over MCP
 ```
 
 Four optional instruments wrap external programs (`circuit` / ngspice, `fea3d` / Gmsh, and macOS-only `solid` & `drawing`); see `instruments/<name>/install.sh`.
@@ -173,6 +173,21 @@ Standard `sin`, `exp`, and `pow` call the host OS `libm`, which drifts in the lo
 2. Links pure-Rust pinned `libm` (`crates/portable-math`, `libm = "=0.2.15"`) and enforces a post-build symbol check (`tools/check_maths.sh` + `invntr build`) rejecting OS math imports.
 
 Measured across macOS arm64 and Linux x86-64: **103 registry instruments, 814 common runs, 0 differences.**
+
+### What a run record says about the build (on `main`; not in the 0.2.3 release)
+
+Each run record names the source it ran (the instrument hash) and also what built the program, in its `build` field:
+
+- the compiler and its LLVM version, cargo's version, the target, and the target features the compiler could use;
+- the flags cargo really used (read from cargo's own record of the build), with this machine's folders hidden;
+- the release profile as `Cargo.toml` declares it, the `libm` version `Cargo.lock` pins, and any maths the program takes from the operating system;
+- the program's SHA-256 and who built it (`invntr build`, or `sh packs/install.sh`).
+
+The record is written when the program is built and kept in `~/.invntr/builds`, named by the program's hash. So it never changes an instrument hash, and it can only describe those exact bits. A program built by hand, or by kernel 0.2.3, has no record: its runs say "not recorded" and why.
+
+Some things cannot be seen from outside a running program, and the record says so instead of guessing: the rounding mode and the handling of very small (subnormal) numbers inside the program, and whether a multiply and an add were fused. What it gives instead: a known-answer check of how a fresh process on the machine rounds (measured in the kernel's own process, not the instrument's), the target features, and the rule that Rust only fuses a multiply and an add when the code asks for it. NaN never reaches a reading, because readings are JSON.
+
+`invntr agree` puts build differences next to reading differences. A build difference is information only: a Mac and a Linux machine with different compilers that give the same readings still agree, and the report names the fields where their builds differ. Runs from before build records agree as before and are listed as "not recorded". The full format is in [docs/build-records.md](docs/build-records.md).
 
 ---
 
@@ -188,6 +203,7 @@ Measured across macOS arm64 and Linux x86-64: **103 registry instruments, 814 co
 | `examples/arena/` | The 5 founder-pinned cross-platform benchmark studies |
 | `examples/papers/` | The paper replays: one recipe per paper, with its data slices |
 | `docs/RELEASING.md` | How a release is cut |
+| `docs/build-records.md` | What a build record holds, and what it cannot hold |
 | `site/` | Static site generator for [invntr.dev](https://invntr.dev) |
 | `docs/assets/` | Visuals & screenshots |
 
