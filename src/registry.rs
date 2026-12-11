@@ -638,6 +638,14 @@ fn run_job(job: &Value, data: &[u8], keep: bool) -> Result<Value> {
     let journal = |lab: &Path| -> Vec<Value> {
         std::fs::read_to_string(lab.join("journal.jsonl")).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
     };
+    // The package's files changed on this machine while it was being checked (something outside
+    // this job touched its folder). That says nothing about the package, and a failed known
+    // answer would count against its author: report nothing, so the job stays open.
+    let disturbed = |report_says: bool, lab: &Path| report_says || journal(lab).iter().any(|r| r["error_source"] == crate::run::FILES_CHANGED);
+    if disturbed(report[0]["files_changed"] == true, &lab) {
+        let _ = std::fs::remove_dir_all(&tmp);
+        bail!("{name}: its files changed on this machine while it was being checked, so nothing was reported; run the check again");
+    }
     let selftests: Vec<Value> = journal(&lab).into_iter().filter(|r| r["kind"] == "selftest" && r["instrument"] == name).collect();
     let case_defs: Vec<Value> = pkg.manifest["selftest"].as_array().cloned().unwrap_or_default();
     let cases: Vec<Value> = case_defs.iter().enumerate().map(|(k, c)| case_outcome(c, &selftests.get(k).cloned().unwrap_or(json!({})))).collect();
@@ -651,6 +659,10 @@ fn run_job(job: &Value, data: &[u8], keep: bool) -> Result<Value> {
         let _ = run_self(&args)?;
         let rec = journal(&lab).into_iter().nth(before).unwrap_or(json!({}));
         challenges.push(json!({"inputs": inputs, "status": rec["status"].as_str().unwrap_or("not run"), "values": rec["values"]}));
+    }
+    if disturbed(false, &lab) {
+        let _ = std::fs::remove_dir_all(&tmp);
+        bail!("{name}: its files changed on this machine while it was being checked, so nothing was reported; run the check again");
     }
     let first = selftests.first().cloned().unwrap_or(json!({}));
     // The source fingerprint, the one the registry signed: for a package built from source the

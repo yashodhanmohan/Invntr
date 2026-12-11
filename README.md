@@ -182,7 +182,7 @@ cd Invntr
 cargo build --release                         # builds target/release/invntr
 sh packs/install.sh                           # builds compiled instruments into instruments/*/bin
 target/release/invntr admit --all --summary   # runs known answers in sandbox
-python3 tests/e2e.py target/release/invntr    # 272-check acceptance suite over MCP
+python3 tests/e2e.py target/release/invntr    # 282-check acceptance suite over MCP
 ```
 
 Four optional instruments wrap external programs (`circuit` / ngspice, `fea3d` / Gmsh, and macOS-only `solid` & `drawing`); see `instruments/<name>/install.sh`.
@@ -213,6 +213,10 @@ Some things cannot be seen from outside a running program, and the record says s
 
 `invntr agree` puts build differences next to reading differences. A build difference is information only: a Mac and a Linux machine with different compilers that give the same readings still agree, and the report names the fields where their builds differ. Runs from before build records agree as before and are listed as "not recorded". The full format is in [docs/build-records.md](docs/build-records.md).
 
+### What a run record's fingerprint proves (on `main`; not in the 0.2.3 release)
+
+Each run record names the fingerprint of the instrument's files (`instrument_hash`). The kernel takes it twice: before the program starts, where only admitted files get through, and again after the program ends. If the files changed in between, the run is failed, its readings and output files are not kept, and the error names both fingerprints. Its log is kept. An edit in place is caught even when it keeps a file's size and sets its modification time back. Not caught: files swapped and put back while the program runs. Details: [docs/run-records.md](docs/run-records.md).
+
 ---
 
 ## What is where
@@ -228,6 +232,7 @@ Some things cannot be seen from outside a running program, and the record says s
 | `examples/papers/` | The paper replays: one recipe per paper, with its data slices |
 | `docs/RELEASING.md` | How a release is cut |
 | `docs/build-records.md` | What a build record holds, and what it cannot hold |
+| `docs/run-records.md` | What a run record's fingerprint proves, and what it does not |
 | `site/` | Static site generator for [invntr.dev](https://invntr.dev) |
 | `docs/assets/` | Visuals & screenshots |
 

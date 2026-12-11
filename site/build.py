@@ -776,7 +776,7 @@ separate tools by hand takes days. This is how close that is today.</p></div>
 <div><h3>Early</h3><ul class="plain">
 {invent_line}
 <li><strong>Season 1 Arena is open, and the first outside check is still to be made.</strong> All {len(insts)} seed instruments are queued for outside verification (2 households across 2 platforms). Claim rank #1 on the public log at <a href="{E(CONFIG['registry_url'])}/arena">instruments.invntr.dev/arena</a>.</li>
-<li>Over MCP, Invntr passes its 272-check acceptance suite and ships lazy tool loading (<code>--max-inline-tools=20</code>) so 110+ instruments never bloat agent context windows.</li>
+<li>Over MCP, Invntr passes its 282-check acceptance suite and ships lazy tool loading (<code>--max-inline-tools=20</code>) so 110+ instruments never bloat agent context windows.</li>
 <li>One instrument, <code>channel2d</code> (flow past a cylinder), is qualitative: its benchmark is matched to a range, not to a value.</li>
 </ul></div>
 <div><h3>Not yet</h3><ul class="plain">

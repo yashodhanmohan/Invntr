@@ -31,7 +31,9 @@ The rules, the same in the kernel (`invntr admit`) and in the registry (`crates/
   broken `result.json` (which is what a crash leaves), or inputs the kernel itself rejected never
   pass a refusal case, whatever text their error has. The kernel reads the error the instrument
   wrote, not its exit status: an instrument that writes its error and then exits with a failure
-  status has still refused, and passes.
+  status has still refused, and passes. A run whose instrument files changed while it ran is marked
+  `error_source: "files_changed"` and never passes either, even when the files that ran refused
+  with the expected text (on `main`, not in 0.2.3; see [run-records.md](run-records.md)).
 - **The error must contain the text** (an exact, case-sensitive substring). Another reason fails the
   case. So does an answer: an instrument that returns readings for inputs it should refuse fails.
 - **The text must be at least 8 characters**: enough to name the reason, not one letter any error has.
