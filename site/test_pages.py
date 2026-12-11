@@ -6,7 +6,8 @@ here depends on today's real version numbers or papers:
   - one whose versions all match says its receipts are current, and shows no notice;
   - 0.10.0 counts as newer than 0.9.0; an instrument the repository no longer has is named;
   - a recipe that runs an instrument it does not pin, or a receipt whose version differs from the pin, stops the build;
-  - a paper with no ledger says so plainly, and check.py fails a page that has neither a ledger nor that statement.
+  - a paper with no ledger says so plainly, and check.py fails a page that has neither a ledger nor that statement;
+  - a ledger made from a published report must list its corrections, each with a known status, all shown on the page.
 """
 import datetime
 import json
@@ -117,6 +118,34 @@ def cases():
             need("<strong>REFUTED</strong>" in kept and "<code>y</code> | z, <em>only</em> 2*3" in kept, "ledger: report Markdown not shown as written")
             (dist / "planted-ledger.json").unlink()
             need(check.ledger_problems(kept, "planted.html", dist) != [], "ledger: check.py passes a page whose ledger file is missing")
+            # 6. a ledger made from a published report must list the report's corrections, each shown with its status
+            led2 = dict(led, source=dict(led["source"], published_as="stage2-report.md"))
+            need(P.corrections_problems(led2) != [], "corrections: a published report without a corrections list passes")
+            (P.PAPERS_DIR / "planted" / "ledger.json").write_text(json.dumps(led2))
+            try:
+                P.findings_ledger("papers/planted.html", "planted", 9, {})
+                fails.append("corrections: the build accepted a published report without a corrections list")
+            except AssertionError:
+                pass
+            (dist / "planted-ledger.json").write_text(json.dumps(led2))
+            need(check.ledger_problems(kept + "<h2>The takeaway</h2>", "planted.html", dist) != [],
+                 "corrections: check.py passes a page whose published report has no corrections list")
+            led3 = dict(led2, corrections_note="Our list.", corrections=[
+                {"id": "Must fix 1", "item": "Drop the lag.", "status": "fixed on 11 December 2026", "what": "Dropped."},
+                {"id": "Minor 2", "item": "Say classically.", "status": "applied before 11 December 2026"}])
+            (P.PAPERS_DIR / "planted" / "ledger.json").write_text(json.dumps(led3))
+            (dist / "planted-ledger.json").write_text(json.dumps(led3))
+            kept3 = P.findings_ledger("papers/planted.html", "planted", 9, {})
+            need(check.ledger_problems(kept3 + "<h2>The takeaway</h2>", "planted.html", dist) == [], "corrections: check.py fails a full corrections list")
+            need("of the 2 corrections and guardrails taken from it, 1 was applied before 11 December 2026 and 1 was fixed on 11 December 2026" in kept3,
+                 "corrections: the page does not count what was applied")
+            need("written or corrected after that report" not in kept3, "corrections: the old vague sentence is still shown")
+            hid = kept3.replace('<li data-correction="Minor 2"', '<li data-hidden="Minor 2"', 1)
+            need(check.ledger_problems(hid + "<h2>The takeaway</h2>", "planted.html", dist) != [], "corrections: check.py passes a page that hides a correction")
+            bad = dict(led3, corrections=[dict(led3["corrections"][0], status="done")])
+            need(P.corrections_problems(bad) != [], "corrections: an unknown status passes")
+            bad = dict(led3, corrections=[{"id": "Must fix 1", "item": "Drop the lag.", "status": "fixed on 11 December 2026"}])
+            need(P.corrections_problems(bad) != [], "corrections: a fix that does not say what changed passes")
         finally:
             P.PAPERS_DIR = saved
     F.PUBLISHED.clear()

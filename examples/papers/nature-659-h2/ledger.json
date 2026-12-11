@@ -4,7 +4,7 @@
  "page": "https://invntr.dev/papers/nature-659-interstitial-hydrogen",
  "paper": "C. Huang, S. Liu, W. Lv, C. Chen, …, J. Cairney, X. Pang, R. Shi & E. Y.-S. Chen, Towards observing interstitial hydrogen in solution in metal lattices, Nature 659 (8140), pp. 357–364, doi 10.1038/s41586-026-11238-4",
  "date": "2026-12-09",
- "how": "Stage 1 (Gemini 4 Neon) reproduced the paper in an Invntr lab. Stage 2 (Claude Fable 5.2) checked the claims in the first draft of the essay against the authors' raw files with its own scripts, run outside Invntr, and wrote a report with a verdict on each claim. This file copies the claim-by-claim table of that report without change, so that the claims that did not hold stay on the record and are not raised again as new.",
+ "how": "Stage 1 (Gemini 4 Neon) reproduced the paper in an Invntr lab. Stage 2 (Claude Fable 5.2) checked the claims in the first draft of the essay against the authors' raw files with its own scripts, run outside Invntr, and wrote a report with a verdict on each claim. This file copies the claim-by-claim table of that report without change, so that the claims that did not hold stay on the record and are not raised again as new. Its corrections list is not copied: it is our own record of what the page did about each of the report's corrections (see corrections_note).",
  "source": {
   "report": "CORROBORATION_REPORT.md",
   "written": "2026-12-09",
@@ -134,6 +134,143 @@
    "finding": "83.15 K and 298 K diffusion",
    "verdict": "Arithmetic CORROBORATED, physics NUANCED",
    "reason": "83.15 K: D = 2.59×10⁻³⁵ m²/s, 2√(Dt) = 6.10×10⁻¹⁶ m in 1 h. 298 K: D = 6.27×10⁻¹⁵, 99 % loss from a 100 nm slab in 0.710 s. Q sweep: 10 % retained needs Q ≥ 54 kJ/mol at 10 s. All reproduce. But it is a slab with a perfect-sink surface and one D₀; a cylinder empties in 0.29 s. And Q = 45 kJ/mol is not \"typical pure nickel\": the standard Ni–H value is about 40.5 kJ/mol (D₀ 6.9×10⁻⁷), which gives 0.08 s. That Ni value is from my memory, not a lookup. Check it."
+  }
+ ],
+ "corrections_note": "Our own list, not copied from the report: every numbered correction and guardrail in the report, plus each table row whose point no numbered item covers, with what this page does about it. Checked item by item against the built page on 11 December 2026. Numbers that come only from the report are marked on the page as the report's and have no receipt.",
+ "corrections": [
+  {
+   "id": "Must fix 1",
+   "item": "Drop the 2.21 nm “kinetic shadow” and “D doesn’t rise until 7.76 nm”; say D rises with Ni but more slowly, a lag of roughly 1–2 nm, in one profile.",
+   "status": "fixed on 11 December 2026",
+   "what": "Heading, body, takeaway and caption had it already; the Fig. 3 description still said D “steps up 2.21 nm deeper … at 7.76 nm”, and the shaded band spanned exactly 5.55–7.76 nm. The description now says D rises with Ni, more slowly, a lag of roughly 1–2 nm; the band now marks the 5.5–7.5 nm zone; the report’s counts are marked and linked as the report’s."
+  },
+  {
+   "id": "Must fix 2",
+   "item": "Four receipt chips point at the wrong run (0.61 fm, 0.71 s, 8.155 g/cm³, the 7/1 line-scan counts); r0133’s takeaway says χ² = 63.03, its output 63.08.",
+   "status": "fixed on 11 December 2026",
+   "what": "Three chips were re-pointed before today (r0144, r0141, r0151, each checked against its payload). Today: the line-scan chip now sits on the L1₂-vs-matrix test it holds, the L1₂-vs-D0₂₂ p = 0.07 is marked as the report’s, r0133 says 63.08, r0140’s takeaway and r0155’s title now say what those runs hold."
+  },
+  {
+   "id": "Must fix 3",
+   "item": "r0128 is broken (Gaussian 1 ± 1 on one ion); remove its chip or give the exact interval [7.9, 1,773].",
+   "status": "fixed on 11 December 2026",
+   "what": "The chip was still beside the exact interval, which r0128 does not hold. Chip removed; the interval and Fisher p are now marked as the report’s (no receipt), and r0128’s takeaway says why it is not used."
+  },
+  {
+   "id": "Should fix 4",
+   "item": "44.6× rests on one matrix ion: say “at least ~8×, best estimate 45×”; the 4.36× replicate “reproduces the direction”.",
+   "status": "fixed on 11 December 2026",
+   "what": "Wording was applied before; today the [7.9, 1,773] interval is attributed to the report, the receipt’s own χ² p is given, the lattice diagram’s bare “4.4×–44.6×” is gone, and the index card leads with “45× best estimate, on a single matrix ion”."
+  },
+  {
+   "id": "Should fix 5",
+   "item": "“Zero preference” for 1 Da H holds in this profile only; the point is that D does not track H.",
+   "status": "fixed on 11 December 2026",
+   "what": "Body said so already; the Fig. 3 description still said H “remains flat”. Now “in this profile”, and the 0.60× and 1.3–1.6× figures are marked as the report’s."
+  },
+  {
+   "id": "Should fix 6",
+   "item": "State the Inconel bins (core > 0.5 nm inside, matrix > 1.0 nm outside); drop “whole-phase proxigram counts”; quote ranges.",
+   "status": "fixed on 11 December 2026",
+   "what": "Bins and the label fix were applied before; today the Fig. 4 description states the bins, the plain inside/outside ratios (5.34×, 2.79×, 1.75×) are marked as the report’s, and the ranges 5.3–7.4× and 1.75–2.8× are given."
+  },
+  {
+   "id": "Should fix 7",
+   "item": "“Rules out interface bleed” → bleed explains about a fifth; deep-core p-values should be Fisher exact (0.0014, 0.015).",
+   "status": "fixed on 11 December 2026",
+   "what": "Wording was applied before, but the Fisher p-values sat under receipts that hold Yates χ² values. Now the receipts’ χ² values are given and the exact ones are marked as the report’s."
+  },
+  {
+   "id": "Should fix 8",
+   "item": "Not a “solubility ladder”: counts after a timed leak, a retention ranking; the paper says “thermodynamic and kinetic effects”.",
+   "status": "fixed on 11 December 2026",
+   "what": "“Retention ranking” was applied before; today the paper’s own words are quoted, the lattice-diagram caption no longer says crystal chemistry “sets the hierarchy”, and its unsourced “deepest well (−0.28 eV)” is gone."
+  },
+  {
+   "id": "Should fix 9",
+   "item": "Quote the main text (“only a low D concentration”) beside the caption’s “lack of D”.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Should fix 10",
+   "item": "0.8 nm: “both about 0.6 nm”, drop +39.1 % and the η = 0.50 model, use the NN5/NN1 ratio test, “disagrees with the deposited data”, not a typo.",
+   "status": "fixed on 11 December 2026",
+   "what": "Most was applied before; today Fig. 1 no longer draws the η = 0.50 band or says the peaks fall inside it, “+33% below the text” became “about a third higher”, and 0.589/0.602 nm and 1.92–1.96 are marked as the report’s."
+  },
+  {
+   "id": "Should fix 11",
+   "item": "Delete the invented “unannotated interior sub-volume”; say 1.3 at.% cannot be reproduced from the deposited file and why the corrected figure rises.",
+   "status": "fixed on 11 December 2026",
+   "what": "The sub-volume line was gone before; today the page says plainly that 1.3 at.% cannot be reproduced from the file, and the 4.05 million background ions are marked as the report’s count."
+  },
+  {
+   "id": "Should fix 12",
+   "item": "Mass-overlap box: no “behind the curtain” or “airtight”; the authors state the overlap; a window width is not resolving power.",
+   "status": "fixed on 11 December 2026",
+   "what": "The box was fixed before; r0137’s takeaway still compared R = 2,703 with the .RRNG bins (“100× sharper”). That comparison is gone."
+  },
+  {
+   "id": "Minor 13",
+   "item": "Order of events: FIB-sharpened before charging, cryo-PFIB after; “100 nm” is not in the paper.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Minor 14",
+   "item": "1.229 V is light water (D₂O ≈ 1.262 V, from memory — look it up); 1.6 V is a cell voltage; “high cathodic fugacity” does not follow.",
+   "status": "fixed on 11 December 2026",
+   "what": "The page now says D₂O needs “slightly more” without a number (not verified from a citable source), and “driving high cathodic deuterium fugacity” is gone from the text and r0149."
+  },
+  {
+   "id": "Minor 15",
+   "item": "Cohen’s d = 2.69 is the average-variance form; name the formula or drop it.",
+   "status": "fixed on 11 December 2026",
+   "what": "The essay does not use it; r0122’s takeaway now names the form and gives the report’s pooled-SD 2.17 as the report’s."
+  },
+  {
+   "id": "Minor 16",
+   "item": "“Smaller than an atomic nucleus” is classical extrapolation: add “classically”.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Minor 17",
+   "item": "Delete the pure-BCC-iron “empty needle” claim, which has no run behind it.",
+   "status": "applied before 11 December 2026",
+   "what": "Deleted before today."
+  },
+  {
+   "id": "Minor 18",
+   "item": "“Multi-element alloys inherently slow hydrogen” is wrong (Inconel worked too); the sweep is a toy slab model: say “in this model”.",
+   "status": "fixed on 11 December 2026",
+   "what": "The MPEA sentence was gone; the margin card and r0160 still called slow MPEA diffusion “load-bearing”. Now “in this model”, a toy model that shows the margin, not the cause."
+  },
+  {
+   "id": "Minor 19",
+   "item": "Density: add “assuming a = 3.56 Å”.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Minor 20",
+   "item": "Colophon: “13/13 claims holding” sits beside a false sentence and wrong chips; recount.",
+   "status": "fixed on 11 December 2026",
+   "what": "The 13/13 count was gone; the pill still said “2-model corroborated” and the colophon said every receipt was “corroborated”. It now says replay repeats the arithmetic, not the typed-in counts, and that report-only numbers are marked."
+  },
+  {
+   "id": "Minor 21",
+   "item": "Headline register: match the authors’ hedge (“Towards observing…”, “consistent with random solid solution”); vacancy and elastic-field effects “cannot be fully excluded”.",
+   "status": "fixed on 11 December 2026",
+   "what": "Subtitle and lede were fixed before; section 2 still said “First proof” and “the physical conclusion holds”. Now “a baseline”, “consistent with a random solid solution”, with the paper’s own hedge quoted."
+  },
+  {
+   "id": "Table 4d",
+   "item": "Two alternatives for the D0₂₂ signal were not excluded: a phase-dependent H₂⁺/H⁺ ratio and ion-trajectory overlap in ~3 nm particles.",
+   "status": "fixed on 11 December 2026",
+   "what": "The page did not mention them; section 4 now names both as open in the report."
+  },
+  {
+   "id": "Table 7",
+   "item": "The Ni–H value (40.5 kJ/mol) is from the reviewer’s memory, not a lookup.",
+   "status": "applied before 11 December 2026",
+   "what": "Not used on the page; the page uses only the model’s 45 kJ/mol and does not call it typical of nickel."
   }
  ]
 }

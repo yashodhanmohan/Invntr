@@ -597,6 +597,8 @@ figure.code.hero-install code { font-size: 10.4px; line-height: 1.5; }
 .paper-note-strip { margin-top: 28px; max-width: 960px; padding: 18px 22px; border-left: 3px solid var(--line-strong); background: var(--raise); font-size: 0.95rem; color: var(--muted); }
 .paper-note-strip p { margin: 0; max-width: 78ch; }
 .paper-note-strip strong { color: var(--ink); }
+/* The newer-versions notice at the top of an essay: spaced like a figure (.paper-fig), so it does not sit on the first paragraph. */
+.essay-col > .paper-note-strip { margin: 0 0 42px; }
 
 /* Essay layout */
 .essay-hero { padding: 64px 0 42px; border-bottom: 1px solid var(--line); background: var(--bg); }

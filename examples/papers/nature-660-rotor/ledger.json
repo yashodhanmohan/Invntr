@@ -4,7 +4,7 @@
  "page": "https://invntr.dev/papers/nature-660-molecular-machine",
  "paper": "A. K. Singh, L. Martin, M. Sršen, F. S. Guttesen, …, F. Pauly, M. Pittelkow, J.-T. Lü, P. Hedegård & O. Tal, Current-driven molecular machine with rotation-enhanced conductance, Nature 660 (8144), pp. 404–410, doi 10.1038/s41586-026-11312-x",
  "date": "2026-12-09",
- "how": "Stage 1 (Gemini 4 Neon) reproduced the paper in an Invntr lab. Stage 2 (Claude Fable 5.2) checked the claims in the first draft of the essay against the authors' raw files with its own scripts, run outside Invntr, and wrote a report with a verdict on each claim. This file copies the claim-by-claim table of that report without change, so that the claims that did not hold stay on the record and are not raised again as new.",
+ "how": "Stage 1 (Gemini 4 Neon) reproduced the paper in an Invntr lab. Stage 2 (Claude Fable 5.2) checked the claims in the first draft of the essay against the authors' raw files with its own scripts, run outside Invntr, and wrote a report with a verdict on each claim. This file copies the claim-by-claim table of that report without change, so that the claims that did not hold stay on the record and are not raised again as new. Its corrections list is not copied: it is our own record of what the page did about each of the report's corrections (see corrections_note).",
  "source": {
   "report": "REPORT.md",
   "written": "2026-12-09",
@@ -116,6 +116,122 @@
    "finding": "Set-4 V₀ = 1.050 ± 0.025 V vs Table S2 1.1 ± 0.1 V",
    "verdict": "CORROBORATED",
    "reason": "a = −43.504 ± 3.480, b = 63.345 ± 4.797, exact r = −0.99922, V₀ = 1.0503 ± 0.0247 V (1σ; 95 % = ±0.057). Uncorrelated propagation gives ±0.097, matching the table. ±0.025 is 1σ; say so."
+  }
+ ],
+ "corrections_note": "Our own list, not copied from the report: every numbered correction and guardrail in the report, plus each table row whose point no numbered item covers, with what this page does about it. Checked item by item against the built page on 11 December 2026. Numbers that come only from the report are marked on the page as the report's and have no receipt.",
+ "corrections": [
+  {
+   "id": "Must fix 1",
+   "item": "Publication date: online 22 October 2026, not 8 December; drop “within 24 hours of publication” from the subtitle, drop cap and takeaway.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Must fix 2",
+   "item": "The “1,000× Excel unit trap”: the workbook shows μA (the m is in Symbol font); only font-blind machine readers get mA. Remove “typo”, “glitch”, “mislabels”.",
+   "status": "fixed on 11 December 2026",
+   "what": "The words were gone; the body still said the m “displays visually as μ inside Excel” as fact and cited a parabola-fit receipt (r0120) for it, and r0120 was labelled DISCREPANCY for it. Now the finding is credited to the second check and said to be inferred from the font run, the chip is removed, r0120 is labelled as the fit it is, and the Fig. 2g label and caption match."
+  },
+  {
+   "id": "Must fix 3",
+   "item": "Row 11,490 → cell A11491, in section 2, the takeaway and r0103.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Must fix 4",
+   "item": "Fig. 3 overlap: two atomic contacts below 52 μA and two others below 0.78 G₀, none below both; 41 of 92 (44.6 %), not 42.",
+   "status": "fixed on 11 December 2026",
+   "what": "Body, caption and r0128 had it; the Fig. 3d description still said “42 molecular junctions”. Now 41 of 92 (countable in the plotted Fig. 3d values), and the row pairing is credited to the second check."
+  },
+  {
+   "id": "Must fix 5",
+   "item": "p = 2.63 × 10⁻⁴³ is the pooled ±420 and ±540 mV table; say so, or give Fisher p = 1.0 × 10⁻¹¹ for ±420 mV.",
+   "status": "fixed on 11 December 2026",
+   "what": "Pooling was said before, but the report’s p = 1.0 × 10⁻¹¹ sat under r0093, which holds only the pooled test. Now the chip is on the pooled p, the ±420 mV p is marked as the report’s, and the debounced state assignment is credited to the second check."
+  },
+  {
+   "id": "Must fix 6",
+   "item": "Not “half a trillionth of a percent”; state γ = 10.9 % at an assumed 20 K from other junctions, the range 0.6–5.6 × 10⁻¹³, and call it torque work per unit Joule heat.",
+   "status": "fixed on 11 December 2026",
+   "what": "Range and wording were in the body, but the 4.2 K figure was not marked as the report’s and r0100 was titled “Thermodynamic Torque-Work Efficiency”. Now the body says where γ comes from and why it is not an engine efficiency, and r0100 is retitled."
+  },
+  {
+   "id": "Should fix 7",
+   "item": "The 30× jump is one sample on a runaway, 9× the previous point; drop “plateau” and the decimals; the smooth pre-jump rise is 3.4×; the subtitle says “conduct 30× better”.",
+   "status": "fixed on 11 December 2026",
+   "what": "Body had “single sample” and no plateau; the subtitle still said “boosting its conductance 30×”, the Fig. 1c description said “30.80x”, the index card said “conductance surge”, and the 3.45× pre-jump rise was missing. All four fixed; the 3.45× comes from the deposited sweep and the r0085 fit."
+  },
+  {
+   "id": "Should fix 8",
+   "item": "“Fivefold” → 4.9× against compressed, 2.5× against over-stretched; the means come from histogram bins.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Should fix 9",
+   "item": "Credit SI §2.3 / Fig. S8; give ranges (87–89 %, 64–70 %); “2 kHz deposited traces”; one 0.5 ms sample.",
+   "status": "fixed on 11 December 2026",
+   "what": "Credit, ranges and wording were applied, but the ranges and the 27/0 vs 3/96 count sat under r0094, which holds a different, hand-typed table. Now those numbers are marked as the second check’s and the chip is removed (see Table 4c)."
+  },
+  {
+   "id": "Should fix 10",
+   "item": "“Full 120,000-sample traces” → six traces of 20,000 samples.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Should fix 11",
+   "item": "“Barriers of roughly 420 meV” is DFT; fitted barriers are 12–24 meV (4.2 K) or 55–115 meV (20 K).",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Should fix 12",
+   "item": "Delete or soften “0.4–0.8 Å past DFT’s 2.9 Å torque peak” (1 Å DFT grid).",
+   "status": "fixed on 11 December 2026",
+   "what": "Deleted before today. Today the parabolic minima of sets 2 and 3 (3.32, 3.67 Å), which sat under the set-1 receipt, are marked as the report’s."
+  },
+  {
+   "id": "Should fix 13",
+   "item": "1,722× is one 10 meV grid point; neighbours 222× and 1,393×.",
+   "status": "fixed on 11 December 2026",
+   "what": "The wording was applied before, but the neighbouring 222× and 1,393× sat under r0130, which holds only the −0.18 eV point. Now they are marked as the report’s."
+  },
+  {
+   "id": "Should fix 14",
+   "item": "Do not say the paper claims collapsed atomic contacts sit above 0.78 G₀.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Should fix 15",
+   "item": "Small: “Au(111) tips” is the DFT model; “never rotates”; 2.70 Hz is a jump rate; “100 %” holds for ±420 mV only; ±0.025 V is 1σ; replay checks recomputation, not extraction.",
+   "status": "fixed on 11 December 2026",
+   "what": "Body had most of these; the motor diagram still said “Au(111) tips” and “100% directional”, r0090 said “2.70 Hz exact match”, r0117 lacked “1σ”, and the colophon said every receipt was corroborated. All fixed; the colophon now says replay does not check hand-typed inputs."
+  },
+  {
+   "id": "Should fix 16",
+   "item": "The same errors outside the body: index card, Fig. 2g text, Fig. 3d text, receipts r0100, r0103, r0120, and the recipe’s plot title.",
+   "status": "still open",
+   "what": "Page parts fixed: the index card and r0103 before today; the Fig. 3d description, r0100 and r0120 today. Still open: the recipe’s Fig. 2g plot title says “(uA, corrected from MOESM6 mA typo)”. Recipes are outside this change; it needs the recipe re-export."
+  },
+  {
+   "id": "Should fix 17",
+   "item": "“Roughly 10⁻²³” backward hopping is the authors’ figure (SI §2.4.1, dataset 3): attribute it.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Should fix 18",
+   "item": "Q₁₀ = 1.35 × 10⁴ comes from made-up rate constants: label it an illustration or cut it.",
+   "status": "fixed on 11 December 2026",
+   "what": "The essay does not use the number, but r0118 presented it as a finding. Its title and takeaway now say it is an illustration with made-up rates."
+  },
+  {
+   "id": "Should fix 19",
+   "item": "Add the rounded Angle (Radian) column in MOESM8 Fig. 4a, a real deposit defect.",
+   "status": "fixed on 11 December 2026",
+   "what": "Added before today; today credited to the second check, which found it."
+  },
+  {
+   "id": "Table 4c",
+   "item": "p = 6.86 × 10⁻⁷³ comes from a hand-typed table [[108,8],[12,296]] the reviewer could not reproduce.",
+   "status": "fixed on 11 December 2026",
+   "what": "That table is run r0094. It is no longer cited; its title and takeaway say it was not reproduced, and the page gives the second check’s own count as the report’s."
   }
  ]
 }
