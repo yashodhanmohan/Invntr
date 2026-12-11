@@ -73,6 +73,18 @@ Or connect your AI agent and ask: *"A 1.5 m steel cantilever takes 2 kN at its t
 
 Once connected, your agent is told when to reach for the lab: whenever you ask it to design, invent, size, simulate, calculate or check something, and before it calls such work finished. If no instrument fits, it says so and marks its estimate as unchecked.
 
+### When your AI client keeps an old tool list
+
+When the instruments folder changes, the server sends `notifications/tools/list_changed`, with its reply to the client's next request. Not every client acts on it, and nothing depends on it: **`invntr_registry_search`, `invntr_instruments` and `invntr_run` are in every tool list and never change name, so a client that never refreshes its list can still find and call any admitted instrument.** (A blind reviewer's session, `invntr review`, is the one exception: it lists its allowed instruments as `run_<name>` instead.) With `--max-inline-tools=20` and more than 20 instruments, the list has no `run_<name>` tools at all and `invntr_run` is the way in; a `run_<name>` the client remembers still works. The lab decides every call from its current state, not from what the client remembers: an edited instrument is refused until its selftest passes again, inputs from an old schema are refused by name, and `invntr_run` refuses anything besides `instrument` and `inputs` (a remembered `version` included) before anything runs.
+
+| Client | What we observed (macOS, 11 Dec 2026) | How to refresh |
+|---|---|---|
+| Scripted client in `tests/e2e.py` (sections 12–15) | Ignores `list_changed` on purpose. Above the cap, a cached `run_<name>` still runs and the 21st instrument runs through `invntr_run`; revoked, unknown, un-admitted and wrong-input calls are refused with the next tool named, and the program does not run. Runs on every pull request. | Not needed: `invntr_run` |
+| Claude Code CLI 2.1.337 | Started the server from `--mcp-config` and called `tools/list` at startup (seen in the lab's `mcp_telemetry.jsonl`). The CLI was not logged in on the test machine, so no model ran: **`list_changed` handling not tested.** | Not tested. A new session connects again and gets a fresh list; `invntr_run` works either way |
+| Codex | **Not tested** (not installed on the test machine) | Not tested; `invntr_run` works either way |
+| OpenClaw | **Not tested** (not installed on the test machine) | Not tested; `invntr_run` works either way |
+| Antigravity | **Not tested** (not installed on the test machine) | Not tested; `invntr_run` works either way |
+
 ---
 
 ## Bring an instrument, or check one
@@ -117,7 +129,7 @@ cd Invntr
 cargo build --release                         # builds target/release/invntr
 sh packs/install.sh                           # builds compiled instruments into instruments/*/bin
 target/release/invntr admit --all --summary   # runs known answers in sandbox
-python3 tests/e2e.py target/release/invntr    # 160-check acceptance suite over MCP
+python3 tests/e2e.py target/release/invntr    # 182-check acceptance suite over MCP
 ```
 
 Four optional instruments wrap external programs (`circuit` / ngspice, `fea3d` / Gmsh, and macOS-only `solid` & `drawing`); see `instruments/<name>/install.sh`.

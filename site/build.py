@@ -768,7 +768,7 @@ separate tools by hand takes days. This is how close that is today.</p></div>
 <div><h3>Early</h3><ul class="plain">
 {invent_line}
 <li><strong>Season 1 Arena is open, and the first outside check is still to be made.</strong> All {len(insts)} seed instruments are queued for outside verification (2 households across 2 platforms). Claim rank #1 on the public log at <a href="{E(CONFIG['registry_url'])}/arena">instruments.invntr.dev/arena</a>.</li>
-<li>Over MCP, Invntr passes its 158-check acceptance suite and ships lazy tool loading (<code>--max-inline-tools=20</code>) so 110+ instruments never bloat agent context windows.</li>
+<li>Over MCP, Invntr passes its 182-check acceptance suite and ships lazy tool loading (<code>--max-inline-tools=20</code>) so 110+ instruments never bloat agent context windows.</li>
 <li>One instrument, <code>channel2d</code> (flow past a cylinder), is qualitative: its benchmark is matched to a range, not to a value.</li>
 </ul></div>
 <div><h3>Not yet</h3><ul class="plain">
@@ -1375,6 +1375,9 @@ def llms_txt(insts):
         "4. Chain readings with typed unit conversion: `\"@r0001:max_moment as N*m\"` or file outputs `\"@r0001/out.csv\"`.",
         "5. Attack your own study before handing it to a human: `invntr review` (or reproduce Hero study: `invntr recipe run examples/arena/mount-audit.json --admit`).",
         "",
+        "Client never refreshes its tool list? `invntr_registry_search`, `invntr_instruments` and `invntr_run` are in every tool list and never change name,",
+        "so a client that never refreshes its list can still find and call any admitted instrument. The lab checks admission and inputs at every call.",
+        "",
         "## Season 1 Arena & Verify-to-Submit",
         "",
         f"- Arena leaderboard & 5 cross-arch pinned studies: {url}/arena (`GET {url}/v1/arena`)",
@@ -1462,6 +1465,8 @@ Invntr refuses to run an instrument.
 1. `invntr_instruments`: what exists and what is admitted.
 2. Not admitted: `invntr_selftest`. If known answers fail, report it; do not work around it.
 3. Run with `run_<name>`. Every result has a run id: cite it for every number you give a person.
+   No `run_<name>` in your list, or a list from before an instrument arrived? `invntr_registry_search`, `invntr_instruments` and
+   `invntr_run` are in every tool list and never change name, so a client that never refreshes its list can still find and call any admitted instrument.
 4. Chain: `"@rNNNN:reading"` passes a reading, `"@rNNNN/file.csv"` a file. Units are checked before the run starts;
    `"@rNNNN:x as m"` converts.
 5. One question, one study: `invntr_study`. Assertions: `invntr_claim` (one reading, one bound). People: `invntr_publish`.
