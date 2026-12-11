@@ -170,7 +170,7 @@ impl Lab {
                 return Ok(r);
             }
         }
-        bail!("no run called {id}; invntr_journal lists the runs")
+        Err(crate::refusal::Refusal::new(crate::refusal::Reason::UnknownRun, id, format!("no run called {id}; invntr_journal lists the runs")))
     }
 
     pub fn admissions(&self) -> Result<Map<String, Value>> {
@@ -212,7 +212,7 @@ impl Lab {
         let journal = self.journal()?;
         for r in runs {
             if !journal.iter().any(|j| j["id"] == r.as_str()) {
-                bail!("no run called {r}; invntr_journal lists the runs");
+                return Err(crate::refusal::Refusal::new(crate::refusal::Reason::UnknownRun, r.as_str(), format!("no run called {r}; invntr_journal lists the runs")));
             }
         }
         let mut studies = self.studies()?;

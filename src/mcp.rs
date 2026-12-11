@@ -6,6 +6,7 @@
 use crate::instrument::{self, scan};
 use crate::lab::{base64, Lab};
 use crate::run::{self, typical_duration, Plan};
+use crate::refusal::{need_str, Reason, Refusal};
 use crate::review::{self, Session};
 use crate::view;
 use anyhow::{Context, Result};
@@ -20,7 +21,7 @@ use std::io::{BufRead, Write};
 pub fn serve(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) -> Result<()> {
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
-    let mut signature = String::new();
+    let mut catalogue = String::new();
     let mut initialized = false;
     for line in stdin.lock().lines() {
         let line = line?;
@@ -34,38 +35,91 @@ pub fn serve(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usiz
                 continue;
             }
         };
-        let sig = instrument_signature(lab);
-        if initialized && sig != signature {
+        // The catalogue changed since the last request (an instrument added, edited, admitted or
+        // revoked, here or by another process): the tool list may have changed with it.
+        let now = catalogue_version(lab);
+        if initialized && now != catalogue {
             send(&mut out, &json!({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}))?;
         }
-        signature = sig;
+        catalogue = now;
 
-        let method = msg["method"].as_str().unwrap_or("");
-        let Some(id) = msg.get("id").cloned() else {
-            if method == "notifications/initialized" {
+        if msg.get("id").is_none() {
+            if msg["method"] == "notifications/initialized" {
                 initialized = true;
             }
             continue;
-        };
-        let reply = match method {
-            "initialize" => Ok(json!({
-                "protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"),
-                "capabilities": {"tools": {"listChanged": true}},
-                "serverInfo": {"name": "invntr", "version": env!("CARGO_PKG_VERSION")},
-                "instructions": if session.is_some() { review::INSTRUCTIONS } else { INSTRUCTIONS },
-            })),
-            "ping" => Ok(json!({})),
-            "tools/list" => tools_with_telemetry(lab, session, max_inline_tools),
-            "tools/call" => Ok(call(lab, &msg["params"], session)),
-            _ => Err(anyhow::anyhow!("method not found: {method}")),
-        };
-        let resp = match reply {
-            Ok(r) => json!({"jsonrpc": "2.0", "id": id, "result": r}),
-            Err(e) => json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32601, "message": format!("{e:#}")}}),
-        };
-        send(&mut out, &resp)?;
+        }
+        if let Some(reply) = respond_at(lab, session, max_inline_tools, &msg, &catalogue) {
+            writeln!(out, "{reply}")?;
+            out.flush()?;
+        }
     }
     Ok(())
+}
+
+/// Where Invntr's own fields go in a result's `_meta` (the MCP key format: a prefix of dot-separated
+/// labels and a slash, then a name). Every result carries the catalogue version; a tool result
+/// that is an error carries the next step and the error's class as well.
+pub const CATALOGUE_KEY: &str = "invntr.dev/catalogue_version";
+pub const NEXT_STEP_KEY: &str = "invntr.dev/next_step";
+pub const ERROR_CLASS_KEY: &str = "invntr.dev/error_class";
+
+/// The token figure in the telemetry is an estimate from the byte count, not a tokenizer count.
+pub const EST_TOKENS_RULE: &str = "estimate: bytes / 4, rounded up; no tokenizer was run";
+
+/// The reply to one request, as the exact line written to stdout (without its newline), or None
+/// for a notification. Writes the request's telemetry row, with the reply's size in bytes.
+#[cfg(test)]
+pub fn respond(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>, msg: &Value) -> Option<String> {
+    respond_at(lab, session, max_inline_tools, msg, &catalogue_version(lab))
+}
+
+/// The tools whose call can change the catalogue (they admit or install instruments): after one,
+/// the version is computed again. Any other call answers with the version the request began with
+/// (computing it reads every instrument's files, so it is done once per request).
+const CHANGE_CATALOGUE: &[&str] = &["invntr_selftest", "invntr_registry_install", "invntr_recipe_run"];
+
+/// `respond`, given the catalogue version computed when the request arrived.
+pub fn respond_at(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>, msg: &Value, catalogue: &str) -> Option<String> {
+    let id = msg.get("id").cloned()?;
+    let method = msg["method"].as_str().unwrap_or("");
+    let mut telemetry = None;
+    let reply = match method {
+        "initialize" => Ok(json!({
+            "protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"),
+            "capabilities": {"tools": {"listChanged": true}},
+            "serverInfo": {"name": "invntr", "version": env!("CARGO_PKG_VERSION")},
+            "instructions": if session.is_some() { review::INSTRUCTIONS } else { INSTRUCTIONS },
+        })),
+        "ping" => Ok(json!({})),
+        "tools/list" => tools_list(lab, session, max_inline_tools, catalogue).map(|(r, t)| {
+            telemetry = Some(t);
+            r
+        }),
+        "tools/call" => {
+            let (r, t) = call(lab, &msg["params"], session, catalogue);
+            telemetry = Some(t);
+            Ok(r)
+        }
+        _ => Err(anyhow::anyhow!("method not found: {method}")),
+    };
+    let resp = match reply {
+        Ok(mut r) => {
+            if r["_meta"][CATALOGUE_KEY].is_null() {
+                r["_meta"][CATALOGUE_KEY] = json!(catalogue);
+            }
+            json!({"jsonrpc": "2.0", "id": id, "result": r})
+        }
+        Err(e) => json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32601, "message": format!("{e:#}")}}),
+    };
+    let line = serde_json::to_string(&resp).unwrap_or_default();
+    if let Some(mut t) = telemetry {
+        t["reply_bytes"] = json!(line.len());
+        t["est_tokens"] = json!(line.len().div_ceil(4));
+        t["est_tokens_rule"] = json!(EST_TOKENS_RULE);
+        append_telemetry(lab, &t);
+    }
+    Some(line)
 }
 
 const INSTRUCTIONS: &str = "Invntr is the lab for your user's scientific and engineering work. Reach for it whenever your user asks you to \
@@ -90,11 +144,26 @@ fn send(out: &mut impl Write, v: &Value) -> Result<()> {
     Ok(())
 }
 
-fn instrument_signature(lab: &Lab) -> String {
+/// The catalogue version: one value for the lab's instruments as a client sees them. It changes
+/// when an instrument is added, removed or edited (its files' hash), when one is admitted or its
+/// admission no longer matches (revoked), and when a folder becomes broken or is fixed; it does not
+/// change otherwise (runs, studies, re-admitting the same files). The first 16 hex digits of a
+/// SHA-256 over "name=hash:admitted|pending" for each instrument and "!folder" for each broken one,
+/// sorted. A client holding an older value knows its tool list may be behind and can list again.
+pub fn catalogue_version(lab: &Lab) -> String {
     let (good, bad) = scan(&lab.instruments);
-    let mut s: Vec<String> = good.iter().map(|i| format!("{}={}", i.name, i.hash().unwrap_or_default())).collect();
+    let adm = lab.admissions().unwrap_or_default();
+    let mut s: Vec<String> = good
+        .iter()
+        .map(|i| {
+            let hash = i.hash().unwrap_or_else(|_| "unbuilt".into());
+            let admitted = adm.get(&i.name).and_then(|a| a["hash"].as_str()) == Some(hash.as_str());
+            format!("{}={}:{}", i.name, hash, if admitted { "admitted" } else { "pending" })
+        })
+        .collect();
     s.extend(bad.iter().map(|b| format!("!{}", b.folder)));
-    s.join(";")
+    s.sort();
+    crate::lab::sha256_hex(s.join(";").as_bytes())[..16].to_string()
 }
 
 fn tools(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) -> Result<Vec<Value>> {
@@ -118,12 +187,12 @@ fn tools(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) 
         }
     }
     let run_arg = json!({"type": "object", "properties": {"run": {"type": "string", "description": "a run id such as r0003"}}, "required": ["run"]});
-    tools.push(json!({"name": "invntr_run", "description": "Run any installed, admitted instrument by name with an inputs object. Use invntr_instruments to inspect schemas or invntr_registry_install to add instruments.", "inputSchema": {"type": "object", "properties": {"instrument": {"type": "string"}, "inputs": {"type": "object", "default": {}}}, "required": ["instrument"]}}));
+    tools.push(json!({"name": "invntr_run", "description": "Run any installed, admitted instrument by name with an inputs object. invntr_instruments with {\"instrument\": name} gives one instrument's inputs (without it, every instrument's: a long reply); invntr_registry_install adds instruments.", "inputSchema": {"type": "object", "properties": {"instrument": {"type": "string"}, "inputs": {"type": "object", "default": {}}}, "required": ["instrument"]}}));
     tools.push(json!({"name": "invntr_registry_search", "description": "Search the Invntr instrument registry (https://instruments.invntr.dev) for verified scientific and engineering instruments.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "description": "search keywords or instrument name"}, "registry": {"type": "string", "description": "optional registry URL override"}}, "required": ["query"]}}));
     tools.push(json!({"name": "invntr_registry_install", "description": "Download, verify signature and fingerprint, unpack an instrument from the registry into this lab, and optionally admit it in the sandbox (admit defaults to true).", "inputSchema": {"type": "object", "properties": {"name": {"type": "string", "description": "instrument name, or name@version"}, "replace": {"type": "boolean", "default": false}, "admit": {"type": "boolean", "default": true, "description": "build and run its known-answer selftest in the sandbox immediately"}, "registry": {"type": "string"}}, "required": ["name"]}}));
     tools.push(json!({"name": "invntr_registry_verify", "description": "Claim and verify open registry jobs in a throwaway sandboxed lab (local CPU only, 0 LLM tokens) to earn household verification credits.", "inputSchema": {"type": "object", "properties": {"name": {"type": "string", "description": "optional instrument name filter"}, "max_jobs": {"type": "integer", "default": 1, "minimum": 1, "maximum": 10}, "registry": {"type": "string"}}}}));
     tools.push(json!({"name": "invntr_registry_attack", "description": "Submit a reproducible counterexample (crash, nan_inf, determinism_break, or physical_falsification with source_citation) against a registry PR.", "inputSchema": {"type": "object", "properties": {"pr_id": {"type": "string", "description": "pull request id"}, "kind": {"type": "string", "enum": ["crash", "nan_inf", "determinism_break", "physical_falsification"]}, "falsifying_case": {"type": "object", "description": "selftest-format counterexample: {inputs: {...}, expect?: {...}}"}, "source_citation": {"type": "string"}, "invariant_kind": {"type": "string"}, "model_family": {"type": "string"}, "report": {"type": "string"}, "registry": {"type": "string"}}, "required": ["pr_id", "kind", "falsifying_case"]}}));
-    tools.push(json!({"name": "invntr_instruments", "description": "List every instrument: version, admission, schema, typical duration, and broken folders with their errors.", "inputSchema": {"type": "object", "properties": {}}}));
+    tools.push(json!({"name": "invntr_instruments", "description": "List every instrument: version, admission, schema, typical duration, and broken folders with their errors. Pass instrument for one instrument's entry only (a much smaller reply).", "inputSchema": {"type": "object", "properties": {"instrument": {"type": "string", "description": "only this instrument"}}}}));
     tools.push(json!({"name": "invntr_selftest", "description": "Run an instrument's selftest cases against their known answers. Pass: the instrument is admitted for its current files. Fail: it is refused until fixed.", "inputSchema": {"type": "object", "properties": {"instrument": {"type": "string"}}, "required": ["instrument"]}}));
     tools.push(json!({"name": "invntr_journal", "description": "The latest runs, newest last: id, kind, instrument, status, key values.", "inputSchema": {"type": "object", "properties": {"last": {"type": "integer", "default": 20}, "instrument": {"type": "string"}}}}));
     tools.push(json!({"name": "invntr_show", "description": "One run's full record: inputs, values, files with hashes, log hash, errors.", "inputSchema": run_arg}));
@@ -194,7 +263,11 @@ fn tools(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) 
     Ok(tools)
 }
 
-fn call(lab: &Lab, params: &Value, session: Option<&Session>) -> Value {
+/// One tool call: the result, and its telemetry row (written by `respond` once the reply's size is
+/// known). An error result's text body (an object) keeps every field it had and gains `next_step`
+/// (the tool to call next and its arguments) and `catalogue_version`; the same next step and the
+/// error's class are in the result's `_meta`.
+fn call(lab: &Lab, params: &Value, session: Option<&Session>, catalogue_before: &str) -> (Value, Value) {
     let name = canonical(params["name"].as_str().unwrap_or(""));
     let name = name.as_str();
     let args = params.get("arguments").cloned().unwrap_or(json!({}));
@@ -202,90 +275,261 @@ fn call(lab: &Lab, params: &Value, session: Option<&Session>) -> Value {
         Some(s) => review::dispatch(lab, s, name, &args),
         None => dispatch(lab, name, &args),
     };
-    match reply {
-        Ok((v, images, is_error)) => {
-            if is_error {
-                let err_msg = v["error"].as_str().unwrap_or("tool returned error");
-                log_tool_error(lab, name, &args, err_msg, session.is_some());
-            }
-            let mut content = vec![json!({"type": "text", "text": serde_json::to_string_pretty(&v).unwrap()})];
-            content.extend(images);
-            json!({"content": content, "isError": is_error})
-        }
+    let (mut body, images, is_error, err) = match reply {
+        Ok((v, images, is_error)) => (v, images, is_error, None),
         Err(e) => {
             let msg = format!("{e:#}");
-            log_tool_error(lab, name, &args, &msg, session.is_some());
             let (hint, next_tool) = error_hint(&msg);
             let mut body = json!({"error": msg, "hint": hint});
             if let Some(nt) = next_tool {
+                // The older field, kept for clients that read it; `next_step` is the one to follow.
                 body["next_tool"] = json!(nt);
             }
-            json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&body).unwrap()}], "isError": true})
+            (body, vec![], true, Some(e))
+        }
+    };
+    // After the call: a selftest or an install changes the catalogue.
+    let catalogue = if CHANGE_CATALOGUE.contains(&name) { catalogue_version(lab) } else { catalogue_before.to_string() };
+    let instrument = instrument_of(lab, name, &args, &body);
+    let mut meta = json!({CATALOGUE_KEY: catalogue});
+    let mut rec = json!({
+        "ts": crate::lab::now(),
+        "event": if is_error { "tool_error" } else { "tool_call" },
+        "pid": std::process::id(),
+        "tool": name,
+        "review_mode": session.is_some(),
+        "catalogue_version": catalogue,
+    });
+    if let Some(i) = &instrument {
+        rec["instrument"] = json!(i);
+    }
+    if is_error {
+        let f = failure(lab, session, name, &args, &body, err.as_ref(), instrument.as_deref());
+        rec["category"] = json!(f.category());
+        rec["error_class"] = json!(f.class);
+        rec["reason"] = json!(f.reason);
+        rec["error"] = json!(body["error"].as_str().unwrap_or("tool returned error"));
+        rec["next_step_tool"] = f.step["tool"].clone();
+        if body.is_object() {
+            body["next_step"] = f.step.clone();
+            body["catalogue_version"] = json!(catalogue);
+        }
+        meta[NEXT_STEP_KEY] = f.step;
+        meta[ERROR_CLASS_KEY] = json!(f.class);
+    }
+    rec["schemas"] = json!(schema_count(name, &body));
+    if name == "invntr_registry_search" {
+        rec["query"] = args["query"].clone();
+        if let Some(r) = body["results"].as_array() {
+            rec["results"] = json!(r.len());
         }
     }
+    let mut content = vec![json!({"type": "text", "text": serde_json::to_string_pretty(&body).unwrap()})];
+    content.extend(images);
+    (json!({"content": content, "isError": is_error, "_meta": meta}), rec)
 }
 
-fn tools_with_telemetry(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) -> Result<Value> {
+/// The `tools/list` result and its telemetry row.
+fn tools_list(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>, catalogue: &str) -> Result<(Value, Value)> {
     let (good, _) = scan(&lab.instruments);
     let installed_instruments = good.len();
     let inline = session.is_some() || max_inline_tools.is_none_or(|cap| installed_instruments <= cap);
     let list = tools(lab, session, max_inline_tools)?;
     let inline_instruments = list.iter().filter(|t| t["name"].as_str().is_some_and(|n| n.starts_with("run_"))).count();
-    let payload = json!({"tools": list});
-    let schema_bytes = serde_json::to_string(&payload).map(|s| s.len()).unwrap_or(0);
-    let est_tokens = schema_bytes.div_ceil(4);
-    append_telemetry(
-        lab,
-        &json!({
-            "ts": crate::lab::now(),
-            "event": "tools_list",
-            "tools_count": payload["tools"].as_array().map(|a| a.len()).unwrap_or(0),
-            "installed_instruments": installed_instruments,
-            "inline_instruments": inline_instruments,
-            "collapsed": !inline,
-            "schema_bytes": schema_bytes,
-            "est_tokens": est_tokens,
-            "review_mode": session.is_some(),
-        }),
-    );
-    Ok(payload)
-}
-
-fn classify_error(msg: &str) -> &'static str {
-    if msg.contains("no tool called") {
-        "unknown_tool"
-    } else if msg.contains("no instrument called") || msg.contains("not installed") {
-        "uninstalled_instrument"
-    } else if msg.contains("not admitted") || msg.contains("selftest") {
-        "unadmitted_instrument"
-    } else if msg.contains("unit") && (msg.contains("mismatch") || msg.contains("incompatible") || msg.contains("expected")) {
-        "unit_mismatch"
-    } else if msg.contains("budget") || msg.contains("may not use") || msg.contains("not allowed") {
-        "budget_or_scope_refused"
-    } else if msg.starts_with("pass \"") || msg.contains("missing") || msg.contains("invalid") {
-        "invalid_arguments"
-    } else {
-        "execution_error"
-    }
-}
-
-fn log_tool_error(lab: &Lab, tool: &str, args: &Value, msg: &str, review_mode: bool) {
-    let instrument = tool
-        .strip_prefix("run_")
-        .map(str::to_string)
-        .or_else(|| args["instrument"].as_str().map(str::to_string));
-    let mut rec = json!({
+    let tools_count = list.len();
+    let payload = json!({"tools": list, "_meta": {CATALOGUE_KEY: catalogue}});
+    // Measured as in 0.2.3: {"tools": [...]} without _meta. The whole reply is `reply_bytes`.
+    let schema_bytes = serde_json::to_string(&json!({"tools": payload["tools"]})).map(|s| s.len()).unwrap_or(0);
+    let rec = json!({
         "ts": crate::lab::now(),
-        "event": "tool_error",
-        "tool": tool,
-        "category": classify_error(msg),
-        "error": msg,
-        "review_mode": review_mode,
+        "event": "tools_list",
+        "pid": std::process::id(),
+        "tools_count": tools_count,
+        "installed_instruments": installed_instruments,
+        "inline_instruments": inline_instruments,
+        "schemas": inline_instruments,
+        "collapsed": !inline,
+        "max_inline_tools": max_inline_tools,
+        "schema_bytes": schema_bytes,
+        "review_mode": session.is_some(),
+        "catalogue_version": catalogue,
     });
-    if let Some(inst) = instrument {
-        rec["instrument"] = json!(inst);
+    Ok((payload, rec))
+}
+
+/// How many instruments' input schemas a tool result carries: `invntr_instruments` gives one per
+/// instrument listed, `invntr_registry_search` one per registry record (raw records carry
+/// "inputs"). Other results carry none.
+fn schema_count(tool: &str, body: &Value) -> usize {
+    let with_inputs = |a: Option<&Vec<Value>>| a.into_iter().flatten().filter(|x| !x["inputs"].is_null()).count();
+    match tool {
+        "invntr_instruments" => with_inputs(body["instruments"].as_array()),
+        "invntr_registry_search" => with_inputs(body["results"].as_array()),
+        _ => 0,
     }
-    append_telemetry(lab, &rec);
+}
+
+/// The instrument a call was about, when there is one.
+fn instrument_of(lab: &Lab, tool: &str, args: &Value, body: &Value) -> Option<String> {
+    if let Some(i) = tool.strip_prefix("run_") {
+        return Some(i.to_string());
+    }
+    if tool == "invntr_registry_install" {
+        return body["installed"].as_str().or(args["name"].as_str()).map(|n| n.split('@').next().unwrap_or(n).to_string());
+    }
+    if let Some(i) = args["instrument"].as_str() {
+        return Some(i.to_string());
+    }
+    if let Some(i) = body["of"].as_str() {
+        return Some(i.to_string());
+    }
+    if tool == "invntr_replay" {
+        return args["run"].as_str().and_then(|r| lab.find_run(r).ok()).and_then(|r| r["instrument"].as_str().map(String::from));
+    }
+    None
+}
+
+/// Why a call failed, sorted for counting (issue 9), and the next step to take.
+///
+/// `class` is one of:
+///   - "unknown_target": the call named a tool or an instrument this lab does not have;
+///   - "not_allowed": a well-formed call the lab will not carry out (the instrument is not
+///     admitted, or was edited since; a blind review's scope or budget);
+///   - "invalid_input": the arguments or inputs failed the checks (missing, misplaced, unknown or
+///     out-of-schema inputs, a unit mismatch, a run id the journal does not have);
+///   - "execution_error": the call was carried out and failed (an instrument's error, a failed
+///     selftest, the registry unreachable, anything else).
+/// `reason` is finer. `step` is {"tool", "arguments", "why"}, and for an instrument that must pass
+/// its selftest first, "then": the original call to make again after it.
+struct Failure {
+    class: &'static str,
+    reason: &'static str,
+    step: Value,
+}
+
+impl Failure {
+    /// The older `category` values of the telemetry, kept for anything that counts them.
+    fn category(&self) -> &'static str {
+        match self.reason {
+            "unknown_tool" => "unknown_tool",
+            "unknown_instrument" => "uninstalled_instrument",
+            "not_admitted" | "revoked" => "unadmitted_instrument",
+            "unit_mismatch" => "unit_mismatch",
+            "review_scope" | "review_budget" => "budget_or_scope_refused",
+            "invalid_inputs" | "missing_argument" | "stray_arguments" | "unknown_run" => "invalid_arguments",
+            _ => "execution_error",
+        }
+    }
+}
+
+fn step(tool: &str, arguments: Value, why: &str) -> Value {
+    json!({"tool": tool, "arguments": arguments, "why": why})
+}
+
+fn failure(lab: &Lab, session: Option<&Session>, tool: &str, args: &Value, body: &Value, err: Option<&anyhow::Error>, inst: Option<&str>) -> Failure {
+    let review = session.is_some();
+    let f = |class, reason, step| Failure { class, reason, step };
+    let list_one = |why: &str| match inst {
+        Some(i) => step("invntr_instruments", json!({"instrument": i}), why),
+        None => step("invntr_instruments", json!({}), why),
+    };
+    if let Some(r) = err.and_then(Refusal::of) {
+        return match r.reason {
+            Reason::UnknownTool => f("unknown_target", "unknown_tool", step("invntr_instruments", json!({}),
+                "this server has no tool by that name. invntr_instruments lists the instruments; invntr_run runs any admitted one by name; tools/list gives the current tools")),
+            Reason::UnknownInstrument if review => f("unknown_target", "unknown_instrument", step("invntr_instruments", json!({}), "this lab has no instrument by that name; these are the ones this review may use")),
+            Reason::UnknownInstrument => f("unknown_target", "unknown_instrument", step("invntr_registry_install", json!({"name": r.subject, "admit": true}),
+                "this lab has no instrument by that name: install it from the registry (admit: true runs its known answers in the sandbox), or look for another with invntr_registry_search")),
+            Reason::BrokenInstrument => f("execution_error", "broken_instrument", step("invntr_instruments", json!({}), "the instrument's folder cannot be read; invntr_instruments lists the error under \"broken\"")),
+            Reason::UnknownRun => f("invalid_input", "unknown_run", step("invntr_journal", json!({}), "the journal has no run by that id; invntr_journal lists the runs")),
+            Reason::MissingArgument => {
+                let mut s = step(tool, args.clone(), "call the same tool again with the argument named in \"needs\"; tools/list has the tool's inputSchema");
+                s["needs"] = json!([r.subject]);
+                f("invalid_input", "missing_argument", s)
+            }
+            Reason::StrayArguments => f("invalid_input", "stray_arguments", stray_step(args, inst, &list_one)),
+            Reason::ReviewScope => f("not_allowed", "review_scope", step("invntr_instruments", json!({}),
+                "outside what this review may use: tools/list has the tools you have, invntr_instruments the instruments")),
+        };
+    }
+    if let Some(e) = err {
+        let msg = format!("{e:#}");
+        if msg.contains(crate::run::UNITS_HINT) {
+            return f("invalid_input", "unit_mismatch", list_one("a unit did not match; the error says what to write instead"));
+        }
+        if msg.starts_with("pass \"") {
+            // Argument checks not yet typed (publish, sweep and calibration specs).
+            let mut s = step(tool, args.clone(), "call the same tool again with the argument the error names; tools/list has the tool's inputSchema");
+            if let Some(k) = msg.strip_prefix("pass \"").and_then(|r| r.split('"').next()) {
+                s["needs"] = json!([k]);
+            }
+            return f("invalid_input", "missing_argument", s);
+        }
+        return f("execution_error", "other", list_one("the call failed; the error says why. invntr_instruments shows the lab's instruments and their state"));
+    }
+    match body["refusal"].as_str() {
+        Some("review_budget") => return f("not_allowed", "review_budget", step(review::BUDGET_TOOL, json!({}), "past the review's budget; invntr_budget says what is left")),
+        Some("review_scope") => return f("not_allowed", "review_scope", step("invntr_instruments", json!({}), "outside what this review may use; invntr_instruments lists the instruments it may use")),
+        _ => {}
+    }
+    let run_id = body["run"].as_str().or(body["replay"].as_str());
+    match body["status"].as_str() {
+        Some("refused") => {
+            let name = inst.unwrap_or("");
+            let had = lab.admissions().ok().and_then(|a| a.get(name).and_then(|x| x["hash"].as_str()).map(String::from));
+            let reason = if had.is_some() { "revoked" } else { "not_admitted" };
+            if review {
+                return f("not_allowed", reason, list_one("the instrument is not admitted for its current files, and a reviewer cannot admit it; say so in the report"));
+            }
+            let mut s = step("invntr_selftest", json!({"instrument": name}),
+                if had.is_some() { "the instrument's files changed since it passed its selftest: run the selftest again, then make the call again" }
+                else { "the instrument has not passed its selftest: run it, then make the call again" });
+            s["then"] = json!({"tool": tool, "arguments": args});
+            f("not_allowed", reason, s)
+        }
+        Some("invalid") => {
+            if body["hint"].as_str() == Some(crate::run::UNITS_HINT) {
+                return f("invalid_input", "unit_mismatch", list_one("a unit did not match; the error says what to write instead"));
+            }
+            f("invalid_input", "invalid_inputs", meta_shape_step(lab, review, tool, args, inst).unwrap_or_else(|| list_one("fix the inputs the error names; invntr_instruments with this instrument shows its inputs, units and version")))
+        }
+        Some("failed") => match run_id {
+            Some(id) => f("execution_error", "run_failed", step("invntr_show", json!({"run": id}), "the instrument ran and failed; its record has the error and the end of its stderr")),
+            None => f("execution_error", "run_failed", list_one("the call ran and failed; the error says why")),
+        },
+        _ if body["admitted"] == false => f("execution_error", "selftest_failed", list_one("the instrument failed its known answers and stays refused; the cases say which")),
+        _ => f("execution_error", "other", list_one("the call did not succeed; the result says why")),
+    }
+}
+
+/// `invntr_run` given keys beside `instrument` and `inputs`: when the keys are only inputs put in the
+/// wrong place (no "inputs" given, no "version"), the next step is the same call with them moved
+/// inside "inputs". Otherwise, the instrument's schema.
+fn stray_step(args: &Value, inst: Option<&str>, list_one: &dyn Fn(&str) -> Value) -> Value {
+    let stray: serde_json::Map<String, Value> = args.as_object().into_iter().flatten().filter(|(k, _)| *k != "instrument" && *k != "inputs").map(|(k, v)| (k.clone(), v.clone())).collect();
+    match inst {
+        Some(i) if args.get("inputs").is_none() && !stray.contains_key("version") => step(
+            "invntr_run",
+            json!({"instrument": i, "inputs": stray}),
+            "the same call with the inputs moved inside \"inputs\"; nothing ran",
+        ),
+        _ => list_one("put the inputs inside \"inputs\"; invntr_instruments with this instrument shows its inputs and the version this lab has"),
+    }
+}
+
+/// `run_<name>` called with the meta-tool's shape (`{"inputs": {...}}`) for an instrument that has no
+/// input called "inputs": the next step is the same inputs through `invntr_run`.
+fn meta_shape_step(lab: &Lab, review: bool, tool: &str, args: &Value, inst: Option<&str>) -> Option<Value> {
+    let name = tool.strip_prefix("run_")?;
+    let keys: Vec<&String> = args.as_object()?.keys().collect();
+    if review || keys != ["inputs"] || !args["inputs"].is_object() {
+        return None;
+    }
+    let i = instrument::find(&lab.instruments, inst.unwrap_or(name)).ok()?;
+    if !i.manifest["inputs"]["properties"]["inputs"].is_null() {
+        return None;
+    }
+    Some(step("invntr_run", json!({"instrument": name, "inputs": args["inputs"]}), "run_<name> takes the inputs themselves; this is the same call through invntr_run, which takes them inside \"inputs\""))
 }
 
 fn append_telemetry(lab: &Lab, rec: &Value) {
@@ -330,7 +574,7 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
     }
     match name {
         "invntr_run" => {
-            let inst_name = args["instrument"].as_str().context("pass \"instrument\"")?;
+            let inst_name = need_str(args, "instrument")?;
             let inst = instrument::find(&lab.instruments, inst_name)?;
             stray_run_args(&inst, args)?;
             let inputs = args.get("inputs").cloned().unwrap_or_else(|| json!({}));
@@ -340,12 +584,12 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
             Ok((summary(&rec), images, err))
         }
         "invntr_registry_search" => {
-            let q = args["query"].as_str().context("pass \"query\"")?;
+            let q = need_str(args, "query")?;
             let reg = args["registry"].as_str().map(String::from);
             Ok((crate::registry::search(q, reg)?, vec![], false))
         }
         "invntr_registry_install" => {
-            let what = args["name"].as_str().context("pass \"name\"")?;
+            let what = need_str(args, "name")?;
             let replace = args["replace"] == true;
             let admit = args.get("admit").and_then(Value::as_bool).unwrap_or(true);
             let reg = args["registry"].as_str().map(String::from);
@@ -371,9 +615,9 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
             let reg = args["registry"].as_str().map(String::from);
             Ok((crate::registry::attack(&pr_id, args, reg)?, vec![], false))
         }
-        "invntr_instruments" => Ok((crate::list(lab)?, vec![], false)),
+        "invntr_instruments" => Ok((only_instrument(crate::list(lab)?, args)?, vec![], false)),
         "invntr_selftest" => {
-            let i = instrument::find(&lab.instruments, args["instrument"].as_str().context("pass \"instrument\"")?)?;
+            let i = instrument::find(&lab.instruments, need_str(args, "instrument")?)?;
             let r = run::admit(lab, &i)?;
             let err = r["admitted"] != true;
             Ok((r, vec![], err))
@@ -384,15 +628,15 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
             let start = j.len().saturating_sub(n);
             Ok((json!(j[start..].iter().map(summary).collect::<Vec<_>>()), vec![], false))
         }
-        "invntr_show" => Ok((lab.find_run(args["run"].as_str().context("pass \"run\"")?)?, vec![], false)),
+        "invntr_show" => Ok((lab.find_run(need_str(args, "run")?)?, vec![], false)),
         "invntr_replay" => {
-            let r = run::replay(lab, args["run"].as_str().context("pass \"run\"")?)?;
+            let r = run::replay(lab, need_str(args, "run")?)?;
             let err = r["status"] != "ok";
             Ok((r, vec![], err))
         }
         "invntr_file" => {
-            let rec = lab.find_run(args["run"].as_str().context("pass \"run\"")?)?;
-            let file = args["file"].as_str().context("pass \"file\"")?;
+            let rec = lab.find_run(need_str(args, "run")?)?;
+            let file = need_str(args, "file")?;
             let hash = if file == "log" { rec["log"].as_str() } else { rec["files"][file].as_str() };
             let hash = hash.with_context(|| format!("run {} has no file {file:?}", rec["id"]))?;
             let bytes = std::fs::read(lab.object(hash))?;
@@ -409,7 +653,7 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
         }
         "invntr_study" => {
             let runs: Vec<String> = args["runs"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-            Ok((lab.add_to_study(args["name"].as_str().context("pass \"name\"")?, &runs, args["note"].as_str())?, vec![], false))
+            Ok((lab.add_to_study(need_str(args, "name")?, &runs, args["note"].as_str())?, vec![], false))
         }
         "invntr_sweep" => {
             let rec = crate::sweep::sweep(lab, args, false)?;
@@ -425,16 +669,16 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
             let only: Vec<String> = args["runs"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
             Ok((crate::stale::report(lab, if only.is_empty() { None } else { Some(&only) })?, vec![], false))
         }
-        "invntr_recipe_save" => Ok((crate::recipe::save(lab, args["study"].as_str().context("pass \"study\"")?, std::path::Path::new(args["file"].as_str().context("pass \"file\"")?))?, vec![], false)),
+        "invntr_recipe_save" => Ok((crate::recipe::save(lab, need_str(args, "study")?, std::path::Path::new(need_str(args, "file")?))?, vec![], false)),
         "invntr_recipe_run" => {
             let opt = crate::recipe::Options { study: args["study"].as_str().map(String::from), admit: args["admit"] == true };
-            let out = crate::recipe::run_file(lab, std::path::Path::new(args["file"].as_str().context("pass \"file\"")?), &opt)?;
+            let out = crate::recipe::run_file(lab, std::path::Path::new(need_str(args, "file")?), &opt)?;
             let bad = out["summary"]["differ"] != 0 || out["summary"]["failed"] != 0;
             Ok((out, vec![], bad))
         }
         "invntr_report" => {
-            let folder = std::path::PathBuf::from(args["folder"].as_str().context("pass \"folder\"")?);
-            Ok((crate::report::write(lab, args["study"].as_str().context("pass \"study\"")?, &folder)?, vec![], false))
+            let folder = std::path::PathBuf::from(need_str(args, "folder")?);
+            Ok((crate::report::write(lab, need_str(args, "study")?, &folder)?, vec![], false))
         }
         "invntr_publish" => {
             let (study, out, opt) = crate::publish::from_mcp(args)?;
@@ -446,15 +690,30 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
             let err = rec["status"] != "ok";
             Ok((summary(&rec), vec![], err))
         }
-        "invntr_claims" => Ok((crate::claim::list(lab, args["study"].as_str().context("pass \"study\"")?)?, vec![], false)),
+        "invntr_claims" => Ok((crate::claim::list(lab, need_str(args, "study")?)?, vec![], false)),
         "invntr_review" => {
             let (study, opt) = review::from_mcp(args)?;
             let r = review::run(lab, &study, &opt)?;
             let err = r["status"] != "ok";
             Ok((r, vec![], err))
         }
-        _ => anyhow::bail!("no tool called {name}; tools/list shows them"),
+        _ => Err(Refusal::new(Reason::UnknownTool, name, format!("no tool called {name}; tools/list shows them"))),
     }
+}
+
+/// `invntr_instruments` with `instrument`: that instrument's entry only (and its folder, if broken).
+/// A name the lab does not have is refused as an unknown instrument.
+pub fn only_instrument(mut v: Value, args: &Value) -> Result<Value> {
+    let Some(name) = args["instrument"].as_str() else { return Ok(v) };
+    for (k, key) in [("instruments", "name"), ("broken", "folder")] {
+        if let Some(a) = v[k].as_array_mut() {
+            a.retain(|i| i[key] == name);
+        }
+    }
+    if v["instruments"].as_array().is_none_or(|a| a.is_empty()) && v["broken"].as_array().is_none_or(|a| a.is_empty()) {
+        return Err(Refusal::new(Reason::UnknownInstrument, name, format!("no instrument called {name}; invntr_instruments lists them")));
+    }
+    Ok(v)
 }
 
 /// `invntr_run` takes `instrument` and `inputs`, nothing else. A client moving from a remembered
@@ -480,7 +739,7 @@ fn stray_run_args(inst: &instrument::Instrument, args: &Value) -> Result<()> {
             inst.name
         );
     }
-    anyhow::bail!("{msg}")
+    Err(Refusal::new(Reason::StrayArguments, inst.name.as_str(), msg))
 }
 
 /// The part of a record worth reading: no hashes except where they identify outputs.
@@ -529,36 +788,188 @@ mod tests {
         Lab::open(root, instruments).unwrap()
     }
 
+    fn rpc(lab: &Lab, session: Option<&Session>, method: &str, params: Value) -> (String, Value) {
+        let line = respond(lab, session, Some(20), &json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})).unwrap();
+        let v: Value = serde_json::from_str(&line).unwrap();
+        (line, v["result"].clone())
+    }
+
+    fn body(result: &Value) -> Value {
+        serde_json::from_str(result["content"][0]["text"].as_str().unwrap()).unwrap()
+    }
+
+    fn rows(lab: &Lab) -> Vec<Value> {
+        let raw = std::fs::read_to_string(lab.root.join("mcp_telemetry.jsonl")).unwrap_or_default();
+        raw.lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+    }
+
+    /// A small instrument, y = k x, that really runs (python3).
+    fn lin(lab: &Lab, name: &str, k: i64) {
+        let dir = lab.instruments.join(name);
+        std::fs::create_dir_all(&dir).unwrap();
+        let manifest = json!({"name": name, "version": "1", "command": ["python3", "{dir}/run.py"],
+            "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 1}}},
+            "selftest": [{"name": "k", "inputs": {"x": 2}, "expect": {"y": {"value": 2 * k, "rel_tol": 0}}}]});
+        std::fs::write(dir.join("instrument.json"), manifest.to_string()).unwrap();
+        std::fs::write(dir.join("run.py"), format!("import json\nr = json.load(open('request.json'))['inputs']\njson.dump({{'values': {{'y': {k} * r['x']}}}}, open('result.json', 'w'))\n")).unwrap();
+    }
+
     #[test]
     fn telemetry_logs_tools_list_and_wrong_tool_errors() {
         let lab = temp_lab("telemetry");
-        let list = tools_with_telemetry(&lab, None, Some(20)).unwrap();
+        let (line, list) = rpc(&lab, None, "tools/list", json!({}));
         assert!(list["tools"].as_array().unwrap().len() >= 20);
 
-        let err1 = call(&lab, &json!({"name": "nonexistent_mcp_tool", "arguments": {}}), None);
+        let (_, err1) = rpc(&lab, None, "tools/call", json!({"name": "nonexistent_mcp_tool", "arguments": {}}));
         assert_eq!(err1["isError"], true);
 
-        let err2 = call(&lab, &json!({"name": "invntr_run", "arguments": {"instrument": "ghost_solver", "inputs": {}}}), None);
+        let (_, err2) = rpc(&lab, None, "tools/call", json!({"name": "invntr_run", "arguments": {"instrument": "ghost_solver", "inputs": {}}}));
         assert_eq!(err2["isError"], true);
 
-        let raw = std::fs::read_to_string(lab.root.join("mcp_telemetry.jsonl")).unwrap();
-        let rows: Vec<Value> = raw.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let rows = rows(&lab);
         assert_eq!(rows.len(), 3);
 
         assert_eq!(rows[0]["event"], "tools_list");
         assert!(rows[0]["schema_bytes"].as_u64().unwrap() > 1000);
         assert!(rows[0]["est_tokens"].as_u64().unwrap() > 250);
         assert_eq!(rows[0]["collapsed"], false);
+        // The size is the exact line the client reads, and the token figure says it is an estimate.
+        assert_eq!(rows[0]["reply_bytes"].as_u64().unwrap() as usize, line.len());
+        assert_eq!(rows[0]["est_tokens"].as_u64().unwrap() as usize, line.len().div_ceil(4));
+        assert!(rows[0]["est_tokens_rule"].as_str().unwrap().starts_with("estimate"));
 
         assert_eq!(rows[1]["event"], "tool_error");
         assert_eq!(rows[1]["tool"], "nonexistent_mcp_tool");
         assert_eq!(rows[1]["category"], "unknown_tool");
+        assert_eq!(rows[1]["error_class"], "unknown_target");
 
         assert_eq!(rows[2]["event"], "tool_error");
         assert_eq!(rows[2]["tool"], "invntr_run");
         assert_eq!(rows[2]["instrument"], "ghost_solver");
         assert_eq!(rows[2]["category"], "uninstalled_instrument");
+        assert_eq!(rows[2]["reason"], "unknown_instrument");
 
+        let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// The catalogue version is in every result, stays the same while nothing about the
+    /// instruments changes, and changes when one is added, admitted or edited.
+    #[test]
+    fn catalogue_version_follows_instruments_and_admissions_only() {
+        let lab = temp_lab("catalogue");
+        let v = |r: &Value| r["_meta"][CATALOGUE_KEY].as_str().unwrap().to_string();
+        let (_, l0) = rpc(&lab, None, "tools/list", json!({}));
+        let (_, j0) = rpc(&lab, None, "tools/call", json!({"name": "invntr_journal", "arguments": {}}));
+        let (_, p0) = rpc(&lab, None, "ping", json!({}));
+        assert!(j0["content"][0]["text"].as_str().unwrap().starts_with('['), "an array body keeps its shape");
+        assert_eq!((v(&l0), v(&p0)), (v(&j0), v(&j0)), "unchanged across calls when nothing changed");
+
+        lin(&lab, "lin", 3);
+        let (_, added) = rpc(&lab, None, "tools/call", json!({"name": "invntr_instruments", "arguments": {}}));
+        assert_ne!(v(&added), v(&j0), "changes when an instrument is added");
+
+        let (_, admitted) = rpc(&lab, None, "tools/call", json!({"name": "invntr_selftest", "arguments": {"instrument": "lin"}}));
+        assert_eq!(admitted["isError"], false, "{admitted}");
+        assert_ne!(v(&admitted), v(&added), "changes when it is admitted (the result already has the new value)");
+
+        let (_, ran) = rpc(&lab, None, "tools/call", json!({"name": "run_lin", "arguments": {"x": 2}}));
+        assert_eq!(ran["isError"], false, "{ran}");
+        let (_, again) = rpc(&lab, None, "tools/call", json!({"name": "invntr_selftest", "arguments": {"instrument": "lin"}}));
+        assert_eq!(v(&ran), v(&admitted), "a run does not change it");
+        assert_eq!(v(&again), v(&admitted), "admitting the same files again does not change it");
+
+        std::fs::write(lab.instruments.join("lin").join("notes.txt"), "edited").unwrap();
+        let (_, edited) = rpc(&lab, None, "tools/list", json!({}));
+        assert_ne!(v(&edited), v(&admitted), "changes when an admitted instrument is edited (revoked)");
+        let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// A refused call carries the next step as {tool, arguments}; a script follows it without
+    /// reading prose, makes the original call again ("then"), and it succeeds.
+    #[test]
+    fn a_refusal_names_a_next_step_a_script_can_follow() {
+        let lab = temp_lab("next-step");
+        lin(&lab, "lin", 3);
+        let call0 = json!({"name": "run_lin", "arguments": {"x": 2}});
+        let (_, refused) = rpc(&lab, None, "tools/call", call0.clone());
+        let b = body(&refused);
+        assert_eq!((refused["isError"].as_bool(), b["status"].as_str()), (Some(true), Some("refused")));
+        assert_eq!(b["next_step"], refused["_meta"][NEXT_STEP_KEY], "the same step in the text and in _meta");
+        assert_eq!(refused["_meta"][ERROR_CLASS_KEY], "not_allowed");
+        assert_eq!(b["catalogue_version"], refused["_meta"][CATALOGUE_KEY]);
+        let step = &b["next_step"];
+        let (_, done) = rpc(&lab, None, "tools/call", json!({"name": step["tool"], "arguments": step["arguments"]}));
+        assert_eq!(done["isError"], false, "{done}");
+        let then = &step["then"];
+        assert_eq!(json!({"name": then["tool"], "arguments": then["arguments"]}), call0);
+        let (_, ok) = rpc(&lab, None, "tools/call", json!({"name": then["tool"], "arguments": then["arguments"]}));
+        assert_eq!((ok["isError"].as_bool(), body(&ok)["values"]["y"].as_f64()), (Some(false), Some(6.0)));
+
+        // Inputs beside "instrument": the next step is the same call with them inside "inputs".
+        let (_, flat) = rpc(&lab, None, "tools/call", json!({"name": "invntr_run", "arguments": {"instrument": "lin", "x": 5}}));
+        let s = &body(&flat)["next_step"];
+        assert_eq!(s["arguments"], json!({"instrument": "lin", "inputs": {"x": 5}}));
+        let (_, ok) = rpc(&lab, None, "tools/call", json!({"name": s["tool"], "arguments": s["arguments"]}));
+        assert_eq!(body(&ok)["values"]["y"].as_f64(), Some(15.0));
+
+        // The meta-tool's shape sent to run_<name>: the next step is the same inputs through invntr_run.
+        let (_, shaped) = rpc(&lab, None, "tools/call", json!({"name": "run_lin", "arguments": {"inputs": {"x": 4}}}));
+        let s = &body(&shaped)["next_step"];
+        assert_eq!((s["tool"].as_str(), &s["arguments"]), (Some("invntr_run"), &json!({"instrument": "lin", "inputs": {"x": 4}})));
+
+        // A missing argument names what is needed; an unknown run points at the journal.
+        let (_, miss) = rpc(&lab, None, "tools/call", json!({"name": "invntr_selftest", "arguments": {}}));
+        assert_eq!(body(&miss)["next_step"]["needs"], json!(["instrument"]));
+        let (_, norun) = rpc(&lab, None, "tools/call", json!({"name": "invntr_show", "arguments": {"run": "r9999"}}));
+        assert_eq!(body(&norun)["next_step"]["tool"], "invntr_journal");
+
+        // One instrument's schema on its own: a smaller reply than the whole list.
+        lin(&lab, "lin2", 2);
+        let (one_line, one) = rpc(&lab, None, "tools/call", json!({"name": "invntr_instruments", "arguments": {"instrument": "lin"}}));
+        let (all_line, _) = rpc(&lab, None, "tools/call", json!({"name": "invntr_instruments", "arguments": {}}));
+        assert_eq!(body(&one)["instruments"].as_array().unwrap().len(), 1);
+        assert!(one_line.len() < all_line.len());
+
+        let rows = rows(&lab);
+        let classes: Vec<&str> = rows.iter().filter_map(|r| r["error_class"].as_str()).collect();
+        assert_eq!(classes, ["not_allowed", "invalid_input", "invalid_input", "invalid_input", "invalid_input"]);
+        assert!(rows.iter().filter(|r| r["event"] == "tool_call" || r["event"] == "tool_error").all(|r| r["reply_bytes"].as_u64().unwrap() > 0));
+        let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// In a blind review, every next step names a tool the reviewer is allowed to call.
+    #[test]
+    fn review_refusals_point_only_at_tools_the_reviewer_has() {
+        let lab = temp_lab("review-steps");
+        lin(&lab, "lin", 3);
+        lin(&lab, "other", 2);
+        let s = Session { review: "rv".into(), study: "st".into(), review_study: "Review of st".into(), max_runs: 1, max_minutes: 5.0, instruments: vec!["lin".into()] };
+        let calls = [
+            json!({"name": "run_lin", "arguments": {"x": 1}}),
+            json!({"name": "run_other", "arguments": {"x": 1}}),
+            json!({"name": "invntr_selftest", "arguments": {"instrument": "lin"}}),
+            json!({"name": "invntr_run", "arguments": {"instrument": "lin", "inputs": {}}}),
+            json!({"name": "invntr_show", "arguments": {}}),
+            json!({"name": "invntr_instruments", "arguments": {"instrument": "ghost"}}),
+            json!({"name": "no_such_tool", "arguments": {}}),
+        ];
+        for c in calls {
+            let (_, r) = rpc(&lab, Some(&s), "tools/call", c.clone());
+            assert_eq!(r["isError"], true, "{c} -> {r}");
+            let t = r["_meta"][NEXT_STEP_KEY]["tool"].as_str().unwrap().to_string();
+            assert!(review::allowed(&s, &t), "{c}: next step {t} is not a reviewer's tool");
+        }
+        // Past the review's budget: the next step is invntr_budget.
+        rpc(&lab, None, "tools/call", json!({"name": "invntr_selftest", "arguments": {"instrument": "lin"}}));
+        let (_, first) = rpc(&lab, Some(&s), "tools/call", json!({"name": "run_lin", "arguments": {"x": 1}}));
+        assert_eq!(first["isError"], false, "{first}");
+        let (_, over) = rpc(&lab, Some(&s), "tools/call", json!({"name": "run_lin", "arguments": {"x": 2}}));
+        assert_eq!(over["_meta"][ERROR_CLASS_KEY], "not_allowed", "{over}");
+        assert_eq!(over["_meta"][NEXT_STEP_KEY]["tool"], review::BUDGET_TOOL);
+        let (_, left) = rpc(&lab, Some(&s), "tools/call", json!({"name": review::BUDGET_TOOL, "arguments": {}}));
+        assert_eq!(left["isError"], false);
+        assert_eq!(rows(&lab).last().unwrap()["event"], "tool_call");
+        assert_eq!(rows(&lab).iter().rev().nth(1).unwrap()["reason"], "review_budget");
         let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
     }
 
@@ -574,14 +985,14 @@ mod tests {
             "selftest": [{"name": "k", "inputs": {"x": 2}, "expect": {"y": {"value": 2, "rel_tol": 0}}}]});
         std::fs::write(dir.join("instrument.json"), manifest.to_string()).unwrap();
 
-        let flat = call(&lab, &json!({"name": "invntr_run", "arguments": {"instrument": "lin", "x": 5}}), None);
+        let flat = call(&lab, &json!({"name": "invntr_run", "arguments": {"instrument": "lin", "x": 5}}), None, "").0;
         assert_eq!(flat["isError"], true);
         let body: Value = serde_json::from_str(flat["content"][0]["text"].as_str().unwrap()).unwrap();
         let e = body["error"].as_str().unwrap();
         assert!(e.contains("\"x\"") && e.contains("inside \"inputs\"") && e.contains("nothing ran"), "{e}");
         assert_eq!(body["next_tool"], "invntr_instruments");
 
-        let ver = call(&lab, &json!({"name": "invntr_run", "arguments": {"instrument": "lin", "version": "1", "inputs": {"x": 5}}}), None);
+        let ver = call(&lab, &json!({"name": "invntr_run", "arguments": {"instrument": "lin", "version": "1", "inputs": {"x": 5}}}), None, "").0;
         let body: Value = serde_json::from_str(ver["content"][0]["text"].as_str().unwrap()).unwrap();
         let e = body["error"].as_str().unwrap();
         assert!(ver["isError"] == true && e.contains("lin version 2") && e.contains("invntr_registry_install"), "{e}");

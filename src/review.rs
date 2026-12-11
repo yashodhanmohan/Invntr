@@ -142,7 +142,9 @@ pub fn sweep_members(spec: &Value) -> usize {
 
 /// A call the review's budget or rules refuse, journalled like any refused run and put in the
 /// review study.
-fn refuse(lab: &Lab, s: &Session, kind: &str, inst: &str, args: &Value, msg: String) -> Result<mcp::Reply> {
+/// `limit` is what turned the call away, for the MCP next step and the telemetry: "review_scope"
+/// (outside what the review may use) or "review_budget" (past its runs or minutes).
+fn refuse(lab: &Lab, s: &Session, kind: &str, inst: &str, args: &Value, msg: String, limit: &str) -> Result<mcp::Reply> {
     let id = lab.next_id()?;
     let mut rec = json!({"id": id, "kind": kind, "time": now(), "instrument": inst, "inputs": args, "status": "refused", "error": msg,
         "hint": "invntr_budget shows what the review has left", "review": s.review});
@@ -156,7 +158,7 @@ fn refuse(lab: &Lab, s: &Session, kind: &str, inst: &str, args: &Value, msg: Str
     rec["refs"] = json!(run::references(args));
     lab.append(&rec)?;
     lab.add_to_study(&s.review_study, &[id.clone()], None)?;
-    Ok((json!({"run": id, "kind": kind, "status": "refused", "error": msg, "budget": budget(lab, s)?}), vec![], true))
+    Ok((json!({"run": id, "kind": kind, "status": "refused", "refusal": limit, "error": msg, "budget": budget(lab, s)?}), vec![], true))
 }
 
 /// Strips what a blind reviewer must not see from a record: an import's note and source paths.
@@ -201,19 +203,19 @@ fn off_limits(lab: &Lab, s: &Session, id: &str) -> Result<Option<String>> {
 pub fn dispatch(lab: &Lab, s: &Session, name: &str, args: &Value) -> Result<mcp::Reply> {
     if let Some(inst) = name.strip_prefix("run_") {
         if !allowed(s, name) {
-            return refuse(lab, s, "run", inst, args, format!("{inst} is not one of the instruments this review may use ({})", s.instruments.join(", ")));
+            return refuse(lab, s, "run", inst, args, format!("{inst} is not one of the instruments this review may use ({})", s.instruments.join(", ")), "review_scope");
         }
         return spend(lab, s, name, inst, "run", 1, args);
     }
     if !allowed(s, name) {
-        bail!("{name} is not available to a blind reviewer: it reads or writes outside the journal, changes the lab's admissions or studies, or reveals the designer's notes. The tools you have are listed by tools/list");
+        return Err(crate::refusal::Refusal::new(crate::refusal::Reason::ReviewScope, name, format!("{name} is not available to a blind reviewer: it reads or writes outside the journal, changes the lab's admissions or studies, or reveals the designer's notes. The tools you have are listed by tools/list")));
     }
     match name {
         BUDGET_TOOL => Ok((budget(lab, s)?, vec![], false)),
         "invntr_sweep" => {
             let inst = args["instrument"].as_str().unwrap_or("").to_string();
             if !s.instruments.contains(&inst) {
-                return refuse(lab, s, "sweep", &inst, args, format!("{inst:?} is not one of the instruments this review may use ({})", s.instruments.join(", ")));
+                return refuse(lab, s, "sweep", &inst, args, format!("{inst:?} is not one of the instruments this review may use ({})", s.instruments.join(", ")), "review_scope");
             }
             let mut spec = args.clone();
             spec["study"] = json!(s.review_study);
@@ -222,31 +224,31 @@ pub fn dispatch(lab: &Lab, s: &Session, name: &str, args: &Value) -> Result<mcp:
             spend(lab, s, name, &inst, "sweep", n, &spec)
         }
         "invntr_replay" => {
-            let id = args["run"].as_str().context("pass \"run\"")?;
+            let id = crate::refusal::need_str(args, "run")?;
             let orig = lab.find_run(id)?;
             let inst = orig["instrument"].as_str().unwrap_or("").to_string();
             if !s.instruments.contains(&inst) {
-                return refuse(lab, s, "replay", &inst, args, format!("{id} is a run of {inst}, which is not one of the instruments this review may use"));
+                return refuse(lab, s, "replay", &inst, args, format!("{id} is a run of {inst}, which is not one of the instruments this review may use"), "review_scope");
             }
             spend(lab, s, name, &inst, "replay", 1, args)
         }
         "invntr_file" => {
-            let rid = args["run"].as_str().context("pass \"run\"")?;
-            let file = args["file"].as_str().context("pass \"file\"")?;
+            let rid = crate::refusal::need_str(args, "run")?;
+            let file = crate::refusal::need_str(args, "file")?;
             if file == "log" {
-                bail!("run logs are not part of a blind review: read a run's readings with invntr_show and its output files with invntr_file");
+                return Err(crate::refusal::Refusal::new(crate::refusal::Reason::ReviewScope, rid, "run logs are not part of a blind review: read a run's readings with invntr_show and its output files with invntr_file"));
             }
             lab.find_run(rid)?;
             if let Some(why) = off_limits(lab, s, rid)? {
-                bail!("{why}; its files are not part of a blind review");
+                return Err(crate::refusal::Refusal::new(crate::refusal::Reason::ReviewScope, rid, format!("{why}; its files are not part of a blind review")));
             }
             mcp::dispatch(lab, name, args)
         }
         "invntr_show" => {
-            let id = args["run"].as_str().context("pass \"run\"")?;
+            let id = crate::refusal::need_str(args, "run")?;
             let rec = lab.find_run(id)?;
             if rec["kind"] == "review" || hidden_runs(lab, s)?.contains(id) {
-                bail!("{}", off_limits(lab, s, id)?.unwrap_or_default());
+                return Err(crate::refusal::Refusal::new(crate::refusal::Reason::ReviewScope, id, off_limits(lab, s, id)?.unwrap_or_default()));
             }
             Ok((redact(rec), vec![], false))
         }
@@ -263,7 +265,7 @@ pub fn dispatch(lab: &Lab, s: &Session, name: &str, args: &Value) -> Result<mcp:
             if let Some(a) = v["instruments"].as_array_mut() {
                 a.retain(|i| i["name"].as_str().is_some_and(|n| s.instruments.iter().any(|x| x == n)));
             }
-            Ok((v, vec![], false))
+            Ok((mcp::only_instrument(v, args)?, vec![], false))
         }
         "invntr_claims" => {
             // The reviewed study's claims, without any earlier review's verdicts.
@@ -293,7 +295,7 @@ fn spend(lab: &Lab, s: &Session, tool: &str, inst: &str, kind: &str, cost: usize
     }
     for id in &named {
         if let Some(why) = off_limits(lab, s, id)? {
-            return refuse(lab, s, kind, inst, args, why);
+            return refuse(lab, s, kind, inst, args, why, "review_scope");
         }
     }
     let b = budget(lab, s)?;
@@ -301,16 +303,16 @@ fn spend(lab: &Lab, s: &Session, tool: &str, inst: &str, kind: &str, cost: usize
     let mins = b["minutes_used"].as_f64().unwrap_or(0.0);
     let what = if kind == "sweep" { format!("this sweep has {cost} member{}", if cost == 1 { "" } else { "s" }) } else { format!("this {kind}") };
     if cost > 0 && used + cost > s.max_runs {
-        return refuse(lab, s, kind, inst, args, format!("over the review's budget of {} runs: {used} used, {} left, and {what} would make {}. Use fewer members or fewer runs", s.max_runs, s.max_runs.saturating_sub(used), used + cost));
+        return refuse(lab, s, kind, inst, args, format!("over the review's budget of {} runs: {used} used, {} left, and {what} would make {}. Use fewer members or fewer runs", s.max_runs, s.max_runs.saturating_sub(used), used + cost), "review_budget");
     }
     if cost > 0 && mins >= s.max_minutes {
-        return refuse(lab, s, kind, inst, args, format!("the review's {} minutes of instrument time are used ({mins:.2} min)", s.max_minutes));
+        return refuse(lab, s, kind, inst, args, format!("the review's {} minutes of instrument time are used ({mins:.2} min)", s.max_minutes), "review_budget");
     }
     if cost > 0 {
         if let Some((typ, _)) = run::typical_duration(&lab.journal()?, inst) {
             let est = typ * cost as f64 / 60.0;
             if mins + est > s.max_minutes {
-                return refuse(lab, s, kind, inst, args, format!("{what} would take about {est:.1} minutes of instrument time ({inst} typically takes {typ:.1} s a run), and {:.1} of the review's {} minutes are left", s.max_minutes - mins, s.max_minutes));
+                return refuse(lab, s, kind, inst, args, format!("{what} would take about {est:.1} minutes of instrument time ({inst} typically takes {typ:.1} s a run), and {:.1} of the review's {} minutes are left", s.max_minutes - mins, s.max_minutes), "review_budget");
             }
         }
     }
@@ -627,7 +629,7 @@ pub fn from_args(args: &[String]) -> Result<(String, Options)> {
 }
 
 pub fn from_mcp(args: &Value) -> Result<(String, Options)> {
-    let study = args["study"].as_str().context("pass \"study\"")?.to_string();
+    let study = crate::refusal::need_str(args, "study")?.to_string();
     let mut o = Options::default();
     if let Some(m) = args["model"].as_str() {
         o.model = m.into();

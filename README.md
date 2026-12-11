@@ -85,6 +85,37 @@ When the instruments folder changes, the server sends `notifications/tools/list_
 | OpenClaw | **Not tested** (not installed on the test machine) | Not tested; `invntr_run` works either way |
 | Antigravity | **Not tested** (not installed on the test machine) | Not tested; `invntr_run` works either way |
 
+**On `main`, not in the released 0.2.3:** every result also carries a catalogue version in `_meta` (it changes when an instrument is added, edited, admitted or revoked, and not otherwise), so a script can see that its list is behind (the server now also sends `list_changed` when only an admission changes), and every error result names the next step as data: the tool to call and its arguments (for an un-admitted instrument: `invntr_selftest`, then the original call again). Whether an AI client shows `_meta` to its model is not tested; the next step is also in the result's text. Details: [docs/mcp-telemetry.md](docs/mcp-telemetry.md).
+
+### How big the tool list is, and what happens past the cap
+
+An instrument that arrives past `--max-inline-tools=20` is **not evicted, refused or queued**. It is installed and admitted like any other. What changes is the list: once the lab has more than 20 instruments, all the `run_<name>` tools leave `tools/list` together (there is no "hot set" kept), and `invntr_run` reaches every admitted instrument by name. A `run_<name>` a client remembers still works. An instrument that is installed but not admitted is refused when called, with the next step, and `invntr_instruments` shows each one's admission, so none looks callable while it is not.
+
+Measured on an Apple M3 Pro (macOS), 11 Dec 2026, with the kernel from `main` after 0.2.3. Bytes are exact (the reply as the client reads it); tokens are **an estimate only**, bytes ÷ 4, because no model or tokenizer ran.
+
+| Reply | Bytes | ~Tokens (estimate) |
+|---|---|---|
+| Fresh `invntr init` lab: first `tools/list` (24 tools, no instruments) | 15,912 | 3,978 |
+| 20 admitted instruments: `tools/list` with all 20 `run_<name>` tools | 76,055 | 19,014 |
+| 21 to 30 instruments: `tools/list` (no `run_<name>` tools) | 15,913 | 3,979 |
+| 30 instruments, if there were no cap | 106,467 | 26,617 |
+| All 116 shelf instruments, if there were no cap | 337,654 | 84,414 |
+| One instrument's schema: `invntr_instruments` with `{"instrument": name}` (29 shelf instruments) | 1,991 to 22,745 (median 8,628) | 498 to 5,687 |
+| Every instrument's schema: `invntr_instruments` with no argument, 30 / 116 instruments | 234,484 / 883,809 | 58,621 / 220,953 |
+| `invntr_registry_search` for "beam" (7 records) | 82,838 | 20,710 |
+
+Cold start, median of 5 runs: `invntr init` 4 ms, the server's first reply 3 ms, the first `tools/list` 1 ms (an empty lab). Not measured: the time and tokens a model spends reading the list (no model ran), a client's own start-up, and installing instruments from the registry (that builds them from source; a one-time cost per instrument).
+
+What the numbers say. Below the cap the list grows by about 3 KB per instrument; past it the list stays at 16 KB however many instruments the lab has. The cost comes back if an agent asks for every schema at once: `invntr_instruments` with no argument returns every instrument's inputs and outputs, and at 30 instruments that is twice the uncapped list. So ask for one: `{"instrument": "beam"}` (on `main`; 0.2.3 has no filter). The MCP registry search returns the registry's raw records, known-answer cases included (the command-line `invntr registry search` strips those); that is not changed yet.
+
+Every `tools/list` and every tool reply is logged in the lab's `mcp_telemetry.jsonl` with its exact size, and the replies that carry schemas say how many (on `main`). To measure again on your machine, after `cargo build --release` and `sh packs/install.sh`:
+
+```sh
+python3 tools/measure_tool_lists.py target/release/invntr --out=sizes.json
+```
+
+The run above is [docs/measurements/mcp-tool-list-sizes-2026-12-11.json](docs/measurements/mcp-tool-list-sizes-2026-12-11.json). One of the 30 instruments, `drawing`, could not be admitted at its step: it uses the program of the `solid` instrument, which comes later in the alphabet and was not yet in the lab. Its entry had no schema, so the one-schema row counts the other 29.
+
 ---
 
 ## Bring an instrument, or check one
@@ -129,7 +160,7 @@ cd Invntr
 cargo build --release                         # builds target/release/invntr
 sh packs/install.sh                           # builds compiled instruments into instruments/*/bin
 target/release/invntr admit --all --summary   # runs known answers in sandbox
-python3 tests/e2e.py target/release/invntr    # 182-check acceptance suite over MCP
+python3 tests/e2e.py target/release/invntr    # 204-check acceptance suite over MCP
 ```
 
 Four optional instruments wrap external programs (`circuit` / ngspice, `fea3d` / Gmsh, and macOS-only `solid` & `drawing`); see `instruments/<name>/install.sh`.

@@ -276,7 +276,7 @@ pub fn find(dir: &Path, name: &str) -> Result<Instrument> {
         return Ok(i);
     }
     if let Some(b) = bad.iter().find(|b| b.folder == name) {
-        bail!("instrument folder {} is broken: {}", b.folder, b.error);
+        return Err(crate::refusal::Refusal::new(crate::refusal::Reason::BrokenInstrument, name, format!("instrument folder {} is broken: {}", b.folder, b.error)));
     }
-    bail!("no instrument called {name}; invntr_instruments lists them")
+    Err(crate::refusal::Refusal::new(crate::refusal::Reason::UnknownInstrument, name, format!("no instrument called {name}; invntr_instruments lists them")))
 }

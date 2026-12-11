@@ -12,6 +12,9 @@ One `bench mcp` process stays open for the whole test. The test proves:
      counted), stale runs (changed instrument, fed by a stale run), and study reports;
   8. units of references (@run:key): checked, converted on request (as <unit>), refused before
      the run on a mismatch, recorded per reference, shown in reports;
+ 16. the same client follows a refusal's next step (issue #8) without reading prose; every result
+     carries the catalogue version; the telemetry records exact reply sizes and failure classes
+     (issues #13, #9), and tools/telemetry_summary.py counts them.
  12-15. a stale client (issue #7): a second server with --max-inline-tools=20 and 20 admitted
      instruments, and a client that lists its tools once and ignores tools/list_changed. A 21st
      instrument is admitted; the cached run_<name> still runs, the new one runs through invntr_run;
@@ -104,6 +107,7 @@ class Client:
                 self.notes.append(msg["method"])
                 continue
             assert msg["id"] == self.n and "error" not in msg, msg
+            self.last_bytes = len(line.rstrip("\n").encode())  # the reply as read, for the telemetry check
             return msg["result"]
 
     def call(self, tool, **args):
@@ -113,6 +117,12 @@ class Client:
 
     def tools(self):
         return [t["name"] for t in self.rpc("tools/list")["tools"]]
+
+    def result(self, tool, args):
+        """The whole tool result (content, isError, _meta) and its text body."""
+        r = self.rpc("tools/call", {"name": tool, "arguments": args})
+        t = r["content"][0]["text"]
+        return r, (json.loads(t) if t.startswith(("{", "[")) else t)
 
     def close(self):
         self.p.stdin.close()
@@ -1012,6 +1022,75 @@ print(json.dumps({"claims": [{"claim": c["id"], "verdict": "survived", "attacks"
     adm = json.load(open(os.path.join(s_lab, "admissions.json")))["k04"]
     ok(not err and r["values"]["y"] == 12 and rec["version"] == "2" and rec["instrument_hash"] == adm["hash"],
        "with the current schema it runs version 2, the exact files admitted (the run's instrument hash is the admission's)")
+
+    # 16. The next step and the catalogue version (issue #8), on the same client that never lists again.
+    CAT, STEP, CLASS = "invntr.dev/catalogue_version", "invntr.dev/next_step", "invntr.dev/error_class"
+    lst = sc.rpc("tools/list")
+    v0 = lst["_meta"][CAT]
+    r1, _ = sc.result("invntr_journal", {"last": 1})
+    r2, _ = sc.result("invntr_instruments", {"instrument": "k05"})
+    ok(isinstance(v0, str) and len(v0) == 16 and r1["_meta"][CAT] == v0 and r2["_meta"][CAT] == v0,
+       "every result carries the catalogue version in _meta (tools/list, an array result, an object result), the same while nothing changes")
+
+    def follow(tool, args):
+        """Make a call; while it is refused, do what next_step says, then make the call again."""
+        r, body = sc.result(tool, args)
+        steps = []
+        while r["isError"] and len(steps) < 3:
+            st = r["_meta"][STEP]
+            ok(body["next_step"] == st and body["catalogue_version"] == r["_meta"][CAT] and r["_meta"][CLASS],
+               f"refused {tool}: the next step, the catalogue version and the class are in the result, the step in the text too")
+            steps.append(st["tool"])
+            s_r, s_body = sc.result(st["tool"], st["arguments"])
+            ok(not s_r["isError"], f"the next step {st['tool']} succeeds")
+            nxt = st.get("then") or {"tool": st["tool"], "arguments": st["arguments"]}
+            if st.get("then") is None:
+                return s_body, steps
+            r, body = sc.result(nxt["tool"], nxt["arguments"])
+        return body, steps
+
+    body, steps = follow("invntr_run", {"instrument": "k22", "inputs": {"x": 2}})
+    ok(steps == ["invntr_selftest"] and body["status"] == "ok" and body["values"]["y"] == 44,
+       "k22 (never admitted): the script follows next_step (invntr_selftest k22), makes the call again, and gets k22(x=2) = 44")
+    body, steps = follow("run_k07", {"x": 2})
+    ok(steps == ["invntr_selftest"] and body["values"]["y"] == 14, "k07 (edited since admission): same route through its cached run_k07, k07(x=2) = 14")
+    body, steps = follow("invntr_run", {"instrument": "k06", "x": 2})
+    ok(steps == ["invntr_run"] and body["values"]["y"] == 12, "x beside instrument: next_step is the same call with x inside inputs, and it runs: k06(x=2) = 12")
+    body, steps = follow("run_k06", {"inputs": {"x": 3}})
+    ok(steps == ["invntr_run"] and body["values"]["y"] == 18, "invntr_run's shape sent to run_k06: next_step is the same inputs through invntr_run: 18")
+    r, body = sc.result("run_k04", {"x": 3})
+    ok(r["_meta"][CLASS] == "invalid_input" and r["_meta"][STEP] == {"tool": "invntr_instruments", "arguments": {"instrument": "k04"}, "why": r["_meta"][STEP]["why"]},
+       "an old schema (x for k04, now u): next_step fetches k04's current schema only")
+    sch, _ = sc.result(r["_meta"][STEP]["tool"], r["_meta"][STEP]["arguments"])
+    ok(json.loads(sch["content"][0]["text"])["instruments"][0]["inputs"]["properties"].keys() == {"u"}, "and that schema says u")
+    r, body = sc.result("run_k99", {"x": 1})
+    ok(r["_meta"][CLASS] == "unknown_target" and r["_meta"][STEP]["tool"] == "invntr_registry_install" and r["_meta"][STEP]["arguments"] == {"name": "k99", "admit": True}
+       and body.get("next_tool") == "invntr_registry_install", "an unknown instrument: next_step installs it by name (not followed here: it needs the registry); next_tool kept")
+    r9, b9 = sc.result("no_such_tool", {})
+    ok(r9["_meta"][CLASS] == "unknown_target" and r9["_meta"][STEP]["tool"] == "invntr_instruments", "an unknown tool: next_step lists the instruments")
+
+    v1 = sc.rpc("tools/list")["_meta"][CAT]
+    ok(v1 != v0, "the catalogue version changed after admissions (k22, k07)")
+    lin("k23", 23)
+    r_add, _ = sc.result("invntr_journal", {"last": 1})
+    with open(os.path.join(s_inst, "k23", "run.py"), "a") as fh:
+        fh.write("\n# edited\n")
+    r_edit, _ = sc.result("invntr_journal", {"last": 1})
+    ok(len({v1, r_add["_meta"][CAT], r_edit["_meta"][CAT]}) == 3, "it changes after an instrument is added (k23) and again after it is edited")
+
+    # Telemetry (issues #13, #9): exact sizes and classes, counted by tools/telemetry_summary.py.
+    sc.rpc("tools/list")
+    read = sc.last_bytes
+    rows = [json.loads(l) for l in open(os.path.join(s_lab, "mcp_telemetry.jsonl"))]
+    last_list = [r for r in rows if r["event"] == "tools_list"][-1]
+    ok(last_list["reply_bytes"] == read and last_list["est_tokens"] == -(-read // 4) and last_list["est_tokens_rule"].startswith("estimate"),
+       f"the telemetry's tools/list size is the exact bytes the client read ({read}); the token figure is labelled an estimate")
+    one = [r for r in rows if r.get("tool") == "invntr_instruments" and r.get("instrument") == "k04"][-1]
+    ok(one["schemas"] == 1 and one["reply_bytes"] > 0, "a schema fetch is logged with its size and the number of schemas it carried")
+    summ = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "telemetry_summary.py"), os.path.join(s_lab, "mcp_telemetry.jsonl"), "--json"], capture_output=True, text=True)
+    sm = json.loads(summ.stdout)
+    ok(summ.returncode == 0 and sm["3_not_allowed"] >= 4 and sm["4_invalid_input"] >= 8 and sm["unknown_target"] >= 3 and sm["calls_by_tool_and_instrument"].get("invntr_run k21", 0) >= 1,
+       f"tools/telemetry_summary.py counts not allowed ({sm.get('3_not_allowed')}), invalid input ({sm.get('4_invalid_input')}) and unknown targets ({sm.get('unknown_target')}) apart, and calls by instrument")
     sc.close()
 finally:
     proc.stdin.close()
