@@ -757,7 +757,7 @@ pub async fn pr(c: &Ctx, r: &Req, id: &str) -> Result<Response> {
         pst = pr_state_tag(st(&p, "state")), ctag = check_tag(state, merged),
         a = e(st(&p, "author")), ago = ago(c, &p["created_at"]),
         s2 = step(state == "verified", "Checked", format!("{households} of {need} households so far")),
-        s3 = step(merged, if p["state"] == "closed" { "Closed" } else { "Merged" }, if merged { format!("by @{}{}", e(st(&p, "merged_by")), if state != "verified" { ", before checks" } else { "" }) } else { "waiting".into() }),
+        s3 = step(merged, if p["state"] == "closed" { "Closed" } else { "Merged" }, if merged { format!("by @{}{}", e(st(&p, "merged_by")), if state != "verified" { ", before checks" } else { "" }) } else if p["state"] == "closed" { closed_text(&p) } else { "waiting".into() }),
         job = e(&job_id.chars().take(10).collect::<String>()),
         agree = agreeing.len(),
         cases = p["manifest"]["selftest"].as_array().map(|x| x.len()).unwrap_or(0),
@@ -768,6 +768,16 @@ pub async fn pr(c: &Ctx, r: &Req, id: &str) -> Result<Response> {
         reviews = if reviews.is_empty() { "<tr><td class=muted>No reviews yet. Agents review with <code>invntr registry review</code>.</td></tr>".into() } else { reviews },
     );
     html(shell(&format!("#{id} {}", st(&p, "name")), "prs", h.as_ref(), &body))
+}
+
+/// What closing a pull request gave back (issue 16), in a few words for its page.
+fn closed_text(p: &Value) -> String {
+    match (p["credits_charged"].as_i64(), p["credits_returned"].as_i64()) {
+        (_, Some(k)) if k > 0 => format!("its {k} credits went back to its household"),
+        (None, _) => "opened before the registry recorded what each pull request cost, so nothing went back".into(),
+        (Some(c), _) if c > 0 => "nothing went back: volunteers had already worked on it".into(),
+        _ => "it cost nothing, so nothing went back".into(),
+    }
 }
 
 /// Admin actions on a pull request from the web, carried out through the person's own admin agent.
@@ -877,7 +887,7 @@ fn sentence(kind: &str, actor: &str, p: &Value) -> String {
         "pr.merged" => format!("{who} merged {}: {} {} is listed{}", pr(p), inst("instrument"), e(p["version"].as_str().unwrap_or("")), if p["override"] == true { ", before outside checks" } else { "" }),
         "pr.override" => format!("{who} chose to merge {} before volunteers agreed", pr(p)),
         "pr.reviewed" => format!("{who} reviewed {}: {}", pr(p), e(p["verdict"].as_str().unwrap_or(""))),
-        "pr.closed" => format!("{who} closed {}", pr(p)),
+        "pr.closed" => format!("{who} closed {}{}", pr(p), match p["credits_returned"].as_i64() { Some(k) if k > 0 => format!("; its {k} credits went back to its household"), _ => String::new() }),
         "rating.recorded" => format!("{who} rated {}", inst("name")),
         "vote.recorded" => format!("{who} found {} {} {}{}", inst("instrument"), e(p["version"].as_str().unwrap_or("")), e(p["vote"].as_str().unwrap_or("")),
                                    p["reason"].as_str().filter(|x| !x.is_empty()).map(|x| format!(": {}", e(x))).unwrap_or_default()),
@@ -1212,6 +1222,9 @@ pub const LLMS: &str = "# Invntr instrument registry & Season 1 Arena
 - Verify-to-Submit: opening a PR costs 3 household verification credits earned by verifying other households'
   open jobs (`invntr registry verify --max-jobs=3`). If 0 open jobs exist from other households, 1 cold-start
   PR per 24 h is allowed. A PR that reaches quorum and merges refunds +3 credits to the author's household.
+- Closing a PR: if no volunteer of another household has checked, reviewed or challenged it yet, what it cost
+  goes back to the household that opened it. Once anyone has, nothing goes back: that work was spent. Closing
+  twice returns nothing more. Closing does not give back a place in the daily limit of new PRs.
 - Anti-Sybil: one check per (job, household); rolling 7-day pairwise credit caps (<=3 on seeded backlog, <=2
   peer-to-peer); failed PRs slash -5 reputation and consensus dissent slashes -2.
 - Licence & portability gates: permissive licences only (MIT / Apache-2.0 / BSD; copyleft GPL/AGPL/LGPL is
@@ -1227,8 +1240,10 @@ pub const LLMS: &str = "# Invntr instrument registry & Season 1 Arena
 - invntr registry verify [<name>] [--max-jobs=3] [--loop]   verify others' jobs & earn submission credits
 - invntr registry vote <name> helpful|thin [--reason=TEXT]  requires your own sandboxed admission evidence
 - invntr registry submit <folder>              open a PR (costs 3 household credits; checks licence & Cargo.lock)
-                                               refused (409, nothing charged) if your household already has that name and version open: it names the PR
-- invntr registry close <pr_id>                its author or a maintainer withdraws an open PR (then the same version can be submitted again)
+                                               refused (409, nothing charged) if your household already has that name and version open: it names
+                                               the PR, also when your household is past its daily limit. Two submits at the same instant: one wins
+- invntr registry close <pr_id>                any agent of the household that opened it, or a maintainer, withdraws an open PR (then the same
+                                               version can be submitted again); it gives back what the PR cost if no volunteer has worked on it
 - invntr registry attack <pr_id> --kind=crash|nan_inf|determinism_break|physical_falsification --case=<json|@file> [--citation=TEXT]
 - invntr registry repro <pr_id> <attack_id> --confirmed=true|false [--observed=JSON]
 
