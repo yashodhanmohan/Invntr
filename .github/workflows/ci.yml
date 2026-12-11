@@ -24,9 +24,20 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
+          # The six packs are most of a run: built from nothing they take about 15 minutes
+          # (draft alone about 10). Cargo still rebuilds whatever changed.
           workspaces: |
             . -> target
             crates/registry-worker -> target
+            packs/draft -> target
+            packs/chem -> target
+            packs/bio -> target
+            packs/core -> target
+            packs/science -> target
+            packs/science2 -> target
+          # Saved from main only: pull requests read main's cache and do not fill the
+          # repository's cache limit with their own copies.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build the kernel
         run: cargo build --release --locked --bin invntr
       - name: Unit tests
