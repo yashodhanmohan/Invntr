@@ -52,7 +52,7 @@ impl Lab {
     /// the manifests when the journal grew, and every few seconds.
     fn refresh(&mut self) -> bool {
         self.studies = std::fs::read_to_string(self.root.join("studies.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|v| v["studies"].as_array().cloned()).unwrap_or_default();
-        self.admissions = std::fs::read_to_string(self.root.join("admissions.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null);
+        self.admissions = follow::read_admissions(&self.root);
         let path = self.root.join("journal.jsonl");
         let len = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
         let grew = len != self.journal_len;

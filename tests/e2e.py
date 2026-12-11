@@ -36,6 +36,10 @@ One `bench mcp` process stays open for the whole test. The test proves:
  20. a refusal as a known answer (issue #5): a case with "expect_refusal" passes only when the
      instrument itself refuses with that reason; answering, crashing or another reason fails it;
      refusal cases alone are never enough; challenges never start from a refusal case.
+ 21. one admission register, many writers (issue #11, first step): admissions by many processes at
+     once all land and a reader never meets half a file; a sweep whose instrument is replaced by a
+     new, admitted version while it runs records each member with the version of the files it was
+     fingerprinted with; files never admitted are refused mid-sweep, as before.
 
 Usage: python3 tests/e2e.py [path/to/bench]   (default: ../target/debug/bench)
 Skips channel2d (slow) unless BENCH_E2E_FLOW=1.
@@ -1543,6 +1547,132 @@ fn main() {
        "a published receipt grades the refusal case again from the journal, as the kernel did")
     sub20 = subprocess.run([BIN, "registry", "submit", os.path.join(inst20, "sqrt_refuses"), "--dry-run"], capture_output=True, text=True, env={**env20, "INVNTR_HOME": os.path.join(a20, "home")})
     ok(sub20.returncode == 0 and json.loads(sub20.stdout).get("dry_run") is True, "the registry's package rules (registry submit --dry-run) accept a manifest with a refusal case")
+
+    # 21. One admission register, many writers, and the version read with the fingerprint (issue
+    # #11, first step). Instruments admitted by separate processes at once all land, and a reader
+    # never meets half a file. A sweep loads its instrument once; its files are replaced by a new
+    # version, admitted while the sweep runs: every member records the version of the files it was
+    # fingerprinted with. Files never admitted are refused mid-sweep, as before.
+    import time
+    a21 = os.path.join(tmp, "a21")
+    lab21, inst21, stage21 = os.path.join(a21, "lab"), os.path.join(a21, "instruments"), os.path.join(a21, "staging")
+    env21 = {**os.environ, "INVNTR_LAB": lab21, "INVNTR_INSTRUMENTS": inst21}
+    os.makedirs(stage21, exist_ok=True)
+
+    def put21(name, version, k):
+        """y = k x. The member with i = 1 holds: it writes `started` in its own run folder once its
+        program is running, then waits for a file `release` there. Files are staged beside, then
+        renamed in, as an installer swaps them."""
+        d = os.path.join(inst21, name)
+        os.makedirs(d, exist_ok=True)
+        files = {"instrument.json": json.dumps({"name": name, "version": version, "summary": f"y = {k} x (version {version})", "command": ["python3", "{dir}/run.py"],
+                                                "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 1}, "i": {"type": "number", "default": 0}}},
+                                                "selftest": [{"name": f"y = {k} * 2", "inputs": {"x": 2}, "expect": {"y": {"value": 2 * k, "rel_tol": 0}}}]}),
+                 "run.py": "import json, os, time\nr = json.load(open('request.json'))['inputs']\nif r['i'] == 1:\n    open('started', 'w').close()\n    t = time.time()\n"
+                           "    while not os.path.exists('release') and time.time() - t < 300:\n        time.sleep(0.02)\n"
+                           f"json.dump({{'values': {{'y': {k} * r['x']}}}}, open('result.json', 'w'))\n"}
+        for f, text in files.items():
+            open(os.path.join(stage21, f), "w").write(text)
+            os.replace(os.path.join(stage21, f), os.path.join(d, f))
+
+    def admit21(name):
+        r = subprocess.run([BIN, "admit", name], capture_output=True, text=True, env=env21)
+        try:
+            return json.loads(r.stdout)[0].get("admitted") is True
+        except (ValueError, IndexError, KeyError):
+            return False
+
+    register21 = lambda: json.load(open(os.path.join(lab21, "admissions.json")))
+    journal21 = lambda: [json.loads(x) for x in open(os.path.join(lab21, "journal.jsonl")).read().splitlines() if x.strip()]
+    listing21 = lambda: {i["name"]: i for i in json.loads(subprocess.run([BIN, "list"], capture_output=True, text=True, env=env21).stdout)["instruments"]}
+
+    names21 = [f"c{k:02d}" for k in range(12)]
+    for k, n in enumerate(names21):
+        put21(n, "1", k + 1)
+    adm_procs = [subprocess.Popen([BIN, "admit", n], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env21) for n in names21]
+    reads21, bad21 = 0, 0
+    while any(p.poll() is None for p in adm_procs):
+        try:
+            register21()
+            reads21 += 1
+        except FileNotFoundError:
+            pass
+        except ValueError:
+            bad21 += 1
+    outs21 = [p.communicate() for p in adm_procs]
+    each21 = [json.loads(o)[0].get("admitted") is True if p.returncode == 0 else False for p, (o, _) in zip(adm_procs, outs21)]
+    reg21, lst21 = register21(), listing21()
+    ok(all(each21) and sorted(reg21) == names21 and all(lst21[n]["admission"] == "admitted" and reg21[n]["hash"] == lst21[n]["instrument_hash"] for n in names21),
+       f"12 instruments admitted by 12 processes at once: each says admitted, and the register keeps all 12 ({len(reg21)} kept)")
+    ok(bad21 == 0 and not any(f.startswith("admissions.json.tmp") for f in os.listdir(lab21)),
+       f"a reader parsing admissions.json all through ({reads21} reads) never met half a file, and no temp file is left")
+
+    put21("vs", "1.0.0", 3)
+    ok(admit21("vs"), "vs 1.0.0 (y = 3 x) is admitted")
+    h1 = register21()["vs"]["hash"]
+    # Members run in grid order (--jobs=1), x = 2 throughout. The second member (i = 1) holds: its
+    # program says when it is running and waits to be released. So the files are replaced (and
+    # admitted) while it runs, with no sleep to guess at, whatever this machine's speed or load.
+    sweep_cli = lambda n: subprocess.Popen([BIN, "sweep", "vs", "x=2", f"--grid=i={','.join(str(i) for i in range(n))}", "--jobs=1"],
+                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env21)
+    member_count = lambda j0: sum(1 for r in journal21()[j0:] if r.get("sweep"))
+
+    def held_member(limit=300):
+        """Waits until the holding member's program is running; returns its run folder, or None."""
+        end = time.time() + limit
+        while time.time() < end:
+            for root, _, files in os.walk(lab21):
+                if "started" in files and "release" not in files:
+                    return root
+            time.sleep(0.02)
+        return None
+
+    def release(folder):
+        if folder:
+            open(os.path.join(folder, "release"), "w").close()
+
+    j0 = len(journal21())
+    sw = sweep_cli(6)
+    held = held_member()
+    started = held is not None
+    put21("vs", "1.0.1", 5)
+    readmitted = admit21("vs")
+    in_time = member_count(j0) == 1
+    release(held)
+    so, _ = sw.communicate(timeout=600)
+    h2 = register21()["vs"]["hash"]
+    srec = json.loads(so) if sw.returncode == 0 else {}
+    members = [r for r in journal21()[j0:] if r.get("sweep") == srec.get("run") and r["kind"] == "run"]
+    by_hash = {h1: "1.0.0", h2: "1.0.1"}
+    ok(started and readmitted and in_time and h1 != h2 and len(members) == 6,
+       "a sweep of 6 starts on vs 1.0.0; while its second member's program is running, its files become 1.0.1 (y = 5 x), which is admitted")
+    ok(all(r["instrument_hash"] in by_hash and r["version"] == by_hash[r["instrument_hash"]] for r in members),
+       "every member's recorded version is the version of the files it was fingerprinted with: "
+       + ", ".join(f"{r['version']}/{'old' if r['instrument_hash'] == h1 else 'new' if r['instrument_hash'] == h2 else '?'}" for r in members))
+    old_ok = [r for r in members if r["instrument_hash"] == h1 and r["status"] == "ok"]
+    new_ok = [r for r in members if r["instrument_hash"] == h2 and r["status"] == "ok"]
+    ok(len(old_ok) == 2 and len(new_ok) == 4 and all(r["values"]["y"] == 6 for r in old_ok) and all(r["values"]["y"] == 10 for r in new_ok),
+       f"members ran on both versions: the first two on 1.0.0 (y = 6), the last four on 1.0.1 (y = 10)")
+    full = next((r for r in journal21() if r["id"] == srec.get("run")), {})
+    ok(full.get("swept_version") == "1.0.0" and full.get("swept_instrument_hash") == h1, "the sweep's own record keeps the version and fingerprint it was let through on (1.0.0)")
+
+    j0 = len(journal21())
+    sw = sweep_cli(4)
+    held = held_member()
+    started = held is not None
+    put21("vs", "1.0.2", 7)
+    in_time = member_count(j0) == 1
+    release(held)
+    so, _ = sw.communicate(timeout=600)
+    srec = json.loads(so) if sw.returncode == 0 else {}
+    members = [r for r in journal21()[j0:] if r.get("sweep") == srec.get("run") and r["kind"] == "run"]
+    h3 = listing21()["vs"]["instrument_hash"]
+    refused = [r for r in members if r["status"] == "refused"]
+    ok(started and in_time and len(members) == 4 and len(refused) == 2
+       and all(r["status"] == "ok" and r["instrument_hash"] == h2 and r["version"] == "1.0.1" and r["values"]["y"] == 10 for r in members if r not in refused)
+       and all(r["error"] == "vs changed since it passed its selftest" and r["instrument_hash"] == h3 and r["version"] == "1.0.2" and "values" not in r for r in refused),
+       f"files never admitted (1.0.2) are refused mid-sweep as before ({len(refused)} of 4 members), each record with the version of the files it refused; "
+       "the two members that ran gave 1.0.1's answer (y = 10), not the unadmitted files' (y = 14)")
 finally:
     proc.stdin.close()
     proc.wait(timeout=10)

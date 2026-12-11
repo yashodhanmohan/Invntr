@@ -17,7 +17,7 @@
 
 use crate::build_record;
 use crate::instrument;
-use crate::lab::Lab;
+use crate::lab::{Admission, Lab};
 use crate::run::{self, Plan};
 use anyhow::{Context, Result};
 use invntr_registry_core::agreement::Rule;
@@ -29,10 +29,10 @@ use std::path::Path;
 /// Run `count` seeded challenge inputs on each named instrument (admitted ones only).
 pub fn challenges(lab: &Lab, names: &[String], seed: u64, count: usize) -> Result<Value> {
     let (good, _) = instrument::scan(&lab.instruments);
-    let admissions = lab.admissions()?;
+    let register = lab.register()?;
     let mut out = vec![];
     for inst in good.iter().filter(|i| names.is_empty() || names.contains(&i.name)) {
-        let usable = inst.hash().ok().is_some_and(|h| admissions.get(&inst.name).and_then(|a| a["hash"].as_str()) == Some(h.as_str()));
+        let usable = register.judge(&inst.name, inst.hash().as_deref().map_err(|e| format!("{e:#}"))) == Admission::Admitted;
         if !usable {
             out.push(json!({"instrument": inst.name, "skipped": "not admitted in this lab"}));
             continue;

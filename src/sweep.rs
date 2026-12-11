@@ -19,8 +19,8 @@
 //! member order, paths in sorted order, all before any member starts, so the jobs count never
 //! changes a draw.
 
-use crate::instrument::{self, Instrument};
-use crate::lab::{now, sha256_hex, Lab};
+use crate::instrument::{self, Fingerprint, Instrument};
+use crate::lab::{now, sha256_hex, Admission, Lab};
 use crate::run::{self, Plan};
 use anyhow::{bail, Context, Result};
 use serde_json::{json, Map, Value};
@@ -257,14 +257,18 @@ pub fn sweep(lab: &Lab, spec: &Value, progress: bool) -> Result<Value> {
     let started = Instant::now();
 
     // The gate, once: an un-admitted instrument is one refused sweep, not N refused runs.
-    let inst_hash = inst.hash()?;
-    let admitted = lab.admissions()?.get(&inst.name).and_then(|a| a["hash"].as_str()).map(String::from);
-    if admitted.as_deref() != Some(inst_hash.as_str()) {
-        let why = if admitted.is_none() { "has not passed its selftest" } else { "changed since it passed its selftest" };
+    // The sweep's record keeps the fingerprint it was let through on, with that read's version.
+    let fp = inst.fingerprint()?;
+    let why = match lab.register()?.judge(&inst.name, Ok(&fp.hash)) {
+        Admission::Admitted => None,
+        Admission::NotAdmitted => Some("has not passed its selftest"),
+        Admission::Changed { .. } | Admission::Unhashable(_) => Some("changed since it passed its selftest"),
+    };
+    if let Some(why) = why {
         return refuse(lab, &id, name, spec, "refused", format!("{name} {why}"), &format!("run invntr_selftest with instrument \"{name}\""));
     }
     match plan(lab, &inst, spec) {
-        Ok(p) => run_members(lab, &inst, spec, &id, &inst_hash, p, started, progress),
+        Ok(p) => run_members(lab, &inst, spec, &id, &fp, p, started, progress),
         Err(e) => refuse(lab, &id, name, spec, "invalid", format!("{e:#}"), "fix the sweep's spec; paths are dotted into the inputs (study.thickness, precompressions.0)"),
     }
 }
@@ -386,7 +390,7 @@ fn plan(lab: &Lab, inst: &Instrument, spec: &Value) -> Result<SweepPlan> {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn run_members(lab: &Lab, inst: &Instrument, spec: &Value, id: &str, inst_hash: &str, p: SweepPlan, started: Instant, progress: bool) -> Result<Value> {
+fn run_members(lab: &Lab, inst: &Instrument, spec: &Value, id: &str, fp: &Fingerprint, p: SweepPlan, started: Instant, progress: bool) -> Result<Value> {
     let n = p.members.len();
     let results: Mutex<Vec<Option<std::result::Result<Value, String>>>> = Mutex::new((0..n).map(|_| None).collect());
     let member_plan = json!({
@@ -553,7 +557,7 @@ fn run_members(lab: &Lab, inst: &Instrument, spec: &Value, id: &str, inst_hash: 
     let canonical = serde_json::to_string(&json!({"values": values, "files": files}))?;
     let mut rec = json!({
         "id": id, "kind": "sweep", "time": now(), "instrument": "sweep", "of": inst.name, "version": env!("CARGO_PKG_VERSION"),
-        "swept_version": inst.version(), "swept_instrument_hash": inst_hash, "inputs": inputs,
+        "swept_version": fp.version, "swept_instrument_hash": fp.hash, "inputs": inputs,
         "members": member_ids, "values": values, "files": files, "input_files": {},
         "output_hash": sha256_hex(canonical.as_bytes()),
         "duration_s": (started.elapsed().as_secs_f64() * 1000.0).round() / 1000.0,

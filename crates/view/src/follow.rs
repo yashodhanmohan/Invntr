@@ -371,6 +371,29 @@ fn admission_burst(journal: &[Value], i: usize, n_cases: usize) -> std::ops::Ran
     (i + 1 - cur)..(i + 1)
 }
 
+/// `admissions.json` as the kernel last wrote it (Null when there is none). The kernel replaces
+/// it whole (a temp file renamed over it), so a read never meets half a file.
+pub fn read_admissions(lab_root: &std::path::Path) -> Value {
+    std::fs::read_to_string(lab_root.join("admissions.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null)
+}
+
+/// An admission the register holds, as the window reads it.
+pub struct Admitted {
+    /// How many known answers it passed, when the register says.
+    pub cases: Option<u64>,
+}
+
+/// Whether the register holds an admission of `inst` made at or after `t0` (a second's slack:
+/// the selftests' first record is written before the kernel's admission time). The window's only
+/// reading of an entry. It does not compare fingerprints (it never hashes an instrument): the
+/// kernel decided, and an entry is there only for files that passed. The entry's shape is the
+/// kernel's (`lab::admission_entry`); `tests/fixtures/admissions.json` holds it, and a test on
+/// each side reads that file, so a change on one side fails the other's test.
+pub fn admitted_since(admissions: &Value, inst: &str, t0: f64) -> Option<Admitted> {
+    let adm = &admissions[inst];
+    adm["time"].as_f64().filter(|t| t + 1.0 >= t0).map(|_| Admitted { cases: adm["cases"].as_u64() })
+}
+
 /// "admitting transducer: 4 of 9 known answers passed", then the kernel's verdict from
 /// `admissions.json` once the last case is in.
 pub fn admission_tick(journal: &[Value], i: usize, ctx: &Ctx) -> Tick {
@@ -391,10 +414,8 @@ pub fn admission_tick(journal: &[Value], i: usize, ctx: &Ctx) -> Tick {
     }
     let done = burst.len();
     let t0 = first["time"].as_f64().unwrap_or(0.0);
-    let adm = &ctx.admissions[inst];
-    let admitted = adm["time"].as_f64().is_some_and(|t| t + 1.0 >= t0);
-    if n > 0 && done >= n && admitted {
-        let cases_n = adm["cases"].as_u64().unwrap_or(n as u64);
+    if let Some(adm) = admitted_since(ctx.admissions, inst, t0).filter(|_| n > 0 && done >= n) {
+        let cases_n = adm.cases.unwrap_or(n as u64);
         return Tick { key, text: format!("{inst} admitted: {cases_n} of {cases_n} known answers passed"), tone: Tone::Ok, settled: true };
     }
     let last_t = r["time"].as_f64().unwrap_or(0.0);
@@ -790,6 +811,29 @@ mod tests {
         // An older admission does not count for a new burst.
         let old = json!({"beam": {"time": 50.0, "cases": 3}});
         assert!(!tick(&j, 3, &Ctx { admissions: &old, ..ok }).unwrap().settled);
+    }
+
+    /// The register's shape, as the kernel writes it: the kernel's test
+    /// (`lab::tests::the_windows_fixture_has_the_shape_the_kernel_writes`) checks this fixture
+    /// against its writer, this one reads it the way the window does. A change on either side
+    /// fails one of them.
+    #[test]
+    fn the_window_reads_the_register_the_kernel_writes() {
+        let reg: Value = serde_json::from_str(include_str!("../tests/fixtures/admissions.json")).unwrap();
+        let t = reg["beam"]["time"].as_f64().unwrap();
+        let a = admitted_since(&reg, "beam", t).expect("an admission at the burst's start counts");
+        assert_eq!(a.cases, Some(3));
+        assert!(admitted_since(&reg, "beam", t + 0.5).is_some(), "a second's slack");
+        assert!(admitted_since(&reg, "beam", t + 2.0).is_none(), "an older admission does not count for a newer burst");
+        assert!(admitted_since(&reg, "other", 0.0).is_none());
+        assert!(admitted_since(&Value::Null, "beam", 0.0).is_none(), "no register: nothing admitted");
+        // The file as the window loads it.
+        let dir = std::env::temp_dir().join(format!("bench-view-register-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(read_admissions(&dir), Value::Null);
+        std::fs::write(dir.join("admissions.json"), include_str!("../tests/fixtures/admissions.json")).unwrap();
+        assert_eq!(read_admissions(&dir), reg);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

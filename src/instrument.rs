@@ -1,7 +1,7 @@
 //! Instruments: plugin folders found at run time. Each holds an `instrument.json` manifest and
 //! whatever program the manifest's `command` runs. The kernel never links instrument code.
 
-use crate::lab::tree_hash;
+use crate::lab::tree_hash_with;
 use anyhow::{bail, Context, Result};
 use serde_json::{json, Map, Value};
 use std::fs;
@@ -11,6 +11,31 @@ pub struct Instrument {
     pub name: String,
     pub dir: PathBuf,
     pub manifest: Value,
+}
+
+/// An instrument's fingerprint and the version stated by the files it was taken from.
+pub struct Fingerprint {
+    pub hash: String,
+    pub version: String,
+}
+
+fn version_of(manifest: &Value) -> String {
+    manifest["version"].as_str().unwrap_or("0").to_string()
+}
+
+/// Each file's digest for a tree hash. With `seen`, the top-level `instrument.json` is read whole
+/// (not through the digest cache) and its bytes kept, so its version is known for exactly the
+/// bytes hashed.
+fn manifest_digest(mut seen: Option<&mut Option<Vec<u8>>>) -> impl FnMut(&str, &Path) -> Result<String> + '_ {
+    move |rel, path| match seen.as_deref_mut() {
+        Some(slot) if rel == "instrument.json" => {
+            let bytes = fs::read(path)?;
+            let digest = crate::lab::sha256_hex(&bytes);
+            *slot = Some(bytes);
+            Ok(digest)
+        }
+        _ => crate::lab::sha256_file(path),
+    }
 }
 
 /// A folder that looks like an instrument but whose manifest is broken.
@@ -37,8 +62,10 @@ impl Instrument {
         Ok(Instrument { name, dir: dir.to_path_buf(), manifest })
     }
 
+    /// The version of the manifest loaded with this instrument. What a run records is
+    /// [`Instrument::fingerprint`]'s, read from the files at the moment they are hashed.
     pub fn version(&self) -> String {
-        self.manifest["version"].as_str().unwrap_or("0").to_string()
+        version_of(&self.manifest)
     }
 
     pub fn summary(&self) -> String {
@@ -73,8 +100,12 @@ impl Instrument {
     /// The source fingerprint: what the registry signs and volunteers compare. For a package built
     /// from source it leaves out `bin/`, `target/` and the built programs; otherwise it is [`hash`].
     pub fn source_hash(&self) -> Result<String> {
+        self.source_hash_reading(None)
+    }
+
+    fn source_hash_reading(&self, seen: Option<&mut Option<Vec<u8>>>) -> Result<String> {
         if !self.is_source_package() {
-            return self.hash();
+            return self.hash_reading(seen);
         }
         use invntr_registry_core::cargo::{built_output, built_program};
         let mut digests = vec![];
@@ -84,20 +115,38 @@ impl Instrument {
                 digests.push(crate::lab::sha256_file(Path::new(&self.expand(f)))?);
             }
         }
-        Ok(invntr_registry_core::fingerprint::combine(crate::lab::tree_hash_where(&self.dir, |rel| !built_output(rel))?, &digests))
+        Ok(invntr_registry_core::fingerprint::combine(tree_hash_with(&self.dir, |rel| !built_output(rel), manifest_digest(seen))?, &digests))
     }
 
     /// Hash of the folder plus every file in `hash_files` (compiled binaries the command runs),
     /// so a rebuilt binary revokes admission just like an edited script. For a package built from
     /// source: the source fingerprint plus the programs this machine built from it.
     pub fn hash(&self) -> Result<String> {
+        self.hash_reading(None)
+    }
+
+    /// The fingerprint of the files now, and the version those same files state: the version is
+    /// read from the very bytes of `instrument.json` that went into the hash. A sweep or a
+    /// calibration loads its instrument once; when the files are replaced while it runs, each
+    /// member records the version of the files it was fingerprinted with, never the one loaded
+    /// at the start. Files with no readable manifest state no version: "0", as
+    /// [`Instrument::version`] says for a manifest without one.
+    pub fn fingerprint(&self) -> Result<Fingerprint> {
+        let mut seen = None;
+        let hash = self.hash_reading(Some(&mut seen))?;
+        let version = seen.as_deref().and_then(|b| serde_json::from_slice::<Value>(b).ok()).map(|m| version_of(&m)).unwrap_or_else(|| "0".into());
+        Ok(Fingerprint { hash, version })
+    }
+
+    /// [`Instrument::hash`]; with `seen`, `instrument.json` is read whole and its bytes kept there.
+    fn hash_reading(&self, seen: Option<&mut Option<Vec<u8>>>) -> Result<String> {
         if self.is_source_package() {
             let mut built = vec![];
             for p in self.built_programs() {
                 let path = self.dir.join("bin").join(&p);
                 built.push(crate::lab::sha256_file(&path).with_context(|| format!("{} is not built yet: run invntr build {} (or invntr admit {}, which builds it first)", self.name, self.name, self.name))?);
             }
-            return Ok(invntr_registry_core::fingerprint::with_built(self.source_hash()?, &built));
+            return Ok(invntr_registry_core::fingerprint::with_built(self.source_hash_reading(seen)?, &built));
         }
         let mut digests = vec![];
         for f in self.manifest["hash_files"].as_array().into_iter().flatten() {
@@ -105,7 +154,7 @@ impl Instrument {
             let fh = crate::lab::sha256_file(Path::new(&path)).with_context(|| format!("{} is not built: {path} is missing (run its install.sh or sh packs/install.sh)", self.name))?;
             digests.push(fh);
         }
-        Ok(invntr_registry_core::fingerprint::combine(tree_hash(&self.dir)?, &digests))
+        Ok(invntr_registry_core::fingerprint::combine(tree_hash_with(&self.dir, |_| true, manifest_digest(seen))?, &digests))
     }
 
     /// `{dir}` is the instrument's folder; `{bench_bin}` the folder holding the bench binary,
@@ -279,4 +328,45 @@ pub fn find(dir: &Path, name: &str) -> Result<Instrument> {
         return Err(crate::refusal::Refusal::new(crate::refusal::Reason::BrokenInstrument, name, format!("instrument folder {} is broken: {}", b.folder, b.error)));
     }
     Err(crate::refusal::Refusal::new(crate::refusal::Reason::UnknownInstrument, name, format!("no instrument called {name}; invntr_instruments lists them")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn write(dir: &Path, version: &str, body: &str) {
+        let m = json!({"name": "beam", "version": version, "summary": format!("beam {version}"), "command": ["python3", "{dir}/run.py"], "inputs": {"type": "object", "properties": {}}});
+        // Replaced by rename, as a person or an installer swaps a folder's files.
+        for (name, text) in [("instrument.json", m.to_string()), ("run.py", body.to_string())] {
+            fs::write(dir.join(format!("{name}.new")), text).unwrap();
+            fs::rename(dir.join(format!("{name}.new")), dir.join(name)).unwrap();
+        }
+    }
+
+    /// A sweep loads its instrument once. When the files become another version while it runs,
+    /// the fingerprint taken for a member says the version of the files it hashed, not the one
+    /// loaded at the start (a member was recorded as 1.0.0 with the 1.0.1 files' fingerprint).
+    #[test]
+    fn the_fingerprint_states_the_version_of_the_files_it_hashed() {
+        let dir = std::env::temp_dir().join(format!("invntr-fingerprint-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        write(&dir, "1.0.0", "print(1)\n");
+        let loaded = Instrument::load(&dir).unwrap();
+        let first = loaded.fingerprint().unwrap();
+        assert_eq!((first.version.as_str(), first.hash.as_str()), ("1.0.0", loaded.hash().unwrap().as_str()));
+
+        write(&dir, "1.0.1", "print(2)  # the new version\n");
+        let fresh = Instrument::load(&dir).unwrap();
+        let now = loaded.fingerprint().unwrap();
+        assert_eq!(loaded.version(), "1.0.0", "the loaded manifest is still the old one");
+        assert_eq!(now.hash, fresh.hash().unwrap(), "the same fingerprint as the new files loaded afresh");
+        assert_ne!(now.hash, first.hash);
+        assert_eq!(now.version, "1.0.1", "the version of the files hashed, not of the manifest loaded");
+
+        // Files with no manifest state no version.
+        fs::remove_file(dir.join("instrument.json")).unwrap();
+        assert_eq!(loaded.fingerprint().unwrap().version, "0");
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
