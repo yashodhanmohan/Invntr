@@ -14,11 +14,11 @@ const BASE_URL = `https://github.com/yashodhanmohan/Invntr/releases/download/v${
 const ASSETS = {
   "darwin-arm64": {
     file: "invntr-macos-arm64.tar.gz",
-    sha256: "5bd0ae4ed6ea3649bfd99258fff5311e95f3ca095307ea1a53ebcef26edc5a6d",
+    sha256: "ab8ee2c750cba9c439071cd92344966e94861d130835a31246c42a146249b995",
   },
   "linux-x64": {
     file: "invntr-linux-x86_64.tar.gz",
-    sha256: "56183ee66257a03a73457255a14ca1934645feac4ac4cd9a9853b75ec2d9c3e2",
+    sha256: "690daf72cdd9044ab453b80df91c8ba5203b389ac86498d5e5055ee2d963e858",
   },
 };
 

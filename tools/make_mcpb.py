@@ -7,12 +7,14 @@ For each platform it downloads the release's tarball from GitHub, checks it agai
 SHA256SUMS.txt, and zips the `invntr` binary with a manifest and the icon into
 `invntr-<platform>.mcpb`. The zip is byte-for-byte repeatable (fixed times and order), so anyone can
 rebuild a bundle from the published tarball and compare hashes. It then sets `version`, the two
-download addresses and the two `fileSha256` values in server.json.
+download addresses and the two `fileSha256` values in server.json, and the version and the two
+tarball hashes that the npm wrapper (packages/invntr-mcp/bin/invntr-mcp.js) checks its download
+against.
 
-After it: upload the two .mcpb files to the release, commit server.json, and run the
+After it: upload the two .mcpb files to the release, commit server.json and the wrapper, and run the
 "Publish to MCP Registry" workflow. docs/RELEASING.md has every step.
 """
-import hashlib, io, json, pathlib, subprocess, sys, tarfile, zipfile
+import hashlib, io, json, pathlib, re, subprocess, sys, tarfile, zipfile
 
 REPO = "yashodhanmohan/Invntr"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -68,6 +70,19 @@ def main():
     server["packages"] = packages
     (ROOT / "server.json").write_text(json.dumps(server, indent=2, ensure_ascii=False) + "\n")
     print("server.json updated")
+    wrapper = ROOT / "packages/invntr-mcp/bin/invntr-mcp.js"
+    js = wrapper.read_text()
+    js, n = re.subn(r'const VERSION = "[^"]*";', f'const VERSION = "{version}";', js)
+    if n != 1:
+        sys.exit(f"{wrapper}: expected one VERSION line, found {n}")
+    for plat, _ in PLATFORMS:
+        tar_name = f"invntr-{plat}.tar.gz"
+        js, n = re.subn(r'(file: "' + re.escape(tar_name) + r'",\s*sha256: ")[0-9a-f]{64}(")',
+                        lambda m: m.group(1) + sums[tar_name] + m.group(2), js)
+        if n != 1:
+            sys.exit(f"{wrapper}: expected one pinned hash for {tar_name}, found {n}")
+    wrapper.write_text(js)
+    print("npm wrapper updated")
 
 
 if __name__ == "__main__":
