@@ -140,6 +140,8 @@ It prints the four counts (2 as "not counted here"), the other two classes, each
 of tool lists and of replies that carried schemas, and how many calls went to each tool and
 instrument. It reads files from older kernels too, and counts their errors as "unclassified".
 
-What is **not done yet**: the task set and the comparison the issue asks for (the same tasks with
-every schema listed and with `--max-inline-tools`, with completion rates). These counters are what
-that comparison will read.
+The task set and the harness that compares the same tasks with every schema listed and with
+`--max-inline-tools` are in [bench/selection](../bench/selection/README.md). It counts "wrong
+candidate" (count 2) from the rows' tool and instrument, and "no suitable candidate" (count 1) from
+the search results it received. What is **not done yet**: a run with a real model, so there are no
+model results.
