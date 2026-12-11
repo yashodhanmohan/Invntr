@@ -137,6 +137,16 @@ pub struct TempCurves {
     pub conductivity: Vec<[f64; 2]>,
 }
 
+/// Every sparse factorisation here runs on one thread (issue #5). faer splits a factorisation
+/// across as many threads as the machine has, and the split changes the order of the sums:
+/// measured on the Kirsch known answer, 1, 2, 4 and 12 threads gave four different sets of bits
+/// (33 numbers, the largest change 1e-10 relative outside the declared near-zero readings). One
+/// thread makes the readings depend only on the arithmetic, not on the machine's core count.
+pub(crate) fn one_thread() -> faer::Par {
+    faer::set_global_parallelism(faer::Par::Seq);
+    faer::Par::Seq
+}
+
 pub(crate) fn interp(curve: &[[f64; 2]], t: f64) -> Option<f64> {
     let (first, last) = (curve.first()?, curve.last()?);
     if t <= first[0] {

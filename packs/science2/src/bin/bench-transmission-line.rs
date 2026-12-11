@@ -126,6 +126,14 @@ fn modp(x: f64, m: f64) -> f64 {
     if r >= m { 0.0 } else { r }
 }
 
+/// An angle in degrees by the lab's convention (issue #5): in (-180, 180], zero as +0. A phase
+/// exactly on the cut of atan2 comes out +180 or -180 by the sign of a zero, or of rounding
+/// below the last digit of pi; both are the same direction, reported as +180.
+fn angle_deg(rad: f64) -> f64 {
+    let d = rad.to_degrees() + 0.0;
+    if d <= -180.0 { d + 360.0 } else { d }
+}
+
 /// Plain zero for a negative zero, so the journal reads 0 and not -0.
 fn z0f(x: f64) -> f64 {
     x + 0.0
@@ -336,7 +344,7 @@ fn main() {
         "electrical_length_deg": f(360.0 * lw),
         "load": load,
         "gamma_mag": f(g),
-        "gamma_phase_deg": if matched { Value::Null } else { f(z0f(theta.to_degrees())) },
+        "gamma_phase_deg": if matched { Value::Null } else { f(angle_deg(theta)) },
         "swr": f(swr),
         "return_loss_dB": f(return_loss_db),
         "mismatch_loss_dB": f(mismatch_loss_db),
@@ -344,7 +352,7 @@ fn main() {
         "zin_r_ohm": zin.map_or(Value::Null, |z| f(z0f(z.re))),
         "zin_x_ohm": zin.map_or(Value::Null, |z| f(z0f(z.im))),
         "zin_infinite": zin.is_none(),
-        "gamma_in_phase_deg": if matched { Value::Null } else { f(z0f(gamma_in.arg().to_degrees())) },
+        "gamma_in_phase_deg": if matched { Value::Null } else { f(angle_deg(gamma_in.arg())) },
         "vmax_from_load_wavelengths": f(vmax_wl),
         "vmin_from_load_wavelengths": f(vmin_wl),
         "quarter_wave_z_ohm": f(qwt_real),

@@ -463,6 +463,7 @@ fn linear_solve(n: usize, map: &[usize], trips: &[(usize, usize, f64)], r: &[f64
         })
         .collect();
     let k = SparseColMat::<usize, f64>::try_new_from_triplets(nfree, nfree, &t).map_err(|e| FeaError::Solver(format!("{e:?}")))?;
+    crate::one_thread();
     let llt = k
         .sp_cholesky(Side::Lower)
         .map_err(|e| FeaError::Unrestrained(format!("the tangent is not positive definite ({e:?}): the model is unrestrained or has collapsed")))?;

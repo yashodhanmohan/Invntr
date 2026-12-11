@@ -153,6 +153,7 @@ pub fn solve_mesh(study: &Study, mesh: Mesh) -> Result<Results> {
         }
     }
     let k = SparseColMat::<usize, f64>::try_new_from_triplets(nfree, nfree, &trip).map_err(|e| FeaError::Solver(format!("assembly: {e:?}")))?;
+    crate::one_thread();
     let llt = k.sp_cholesky(Side::Lower).map_err(|e| FeaError::Unrestrained(format!("{e:?}")))?;
     let mut rhs = Mat::<f64>::zeros(nfree, 1);
     for (g, m) in map.iter().enumerate() {

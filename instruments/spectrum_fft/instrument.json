@@ -1,6 +1,6 @@
 {
  "name": "spectrum_fft",
- "version": "0.1.2",
+ "version": "0.1.3",
  "summary": "Spectrum of an equally sampled signal (inline samples, a csv, or a synthetic test signal): windowed FFT amplitude spectrum, peak frequencies and amplitudes refined between bins by a least-squares sine fit, power spectral density (one periodogram or Welch's average), total harmonic distortion, SNR, SINAD, effective bits, SFDR and the noise floor. Writes the spectrum, PSD, peaks and harmonics as csv.",
  "command": [
   "{dir}/bin/bench-spectrum-fft"
@@ -1053,6 +1053,45 @@
     },
     "segment_count": {
      "equals": 1
+    }
+   }
+  },
+  {
+   "name": "on the cut of $\\mathrm{atan2}$: 16 exact samples of $-1.5 \\sin(2\\pi \\cdot 4n/16)$ at 16 Hz, $0, -1.5, 0, 1.5, \\ldots$, rect window. $-1.5 \\sin\\theta = 1.5 \\sin(\\theta + 180^\\circ)$, so the tone is 4 Hz, amplitude 1.5, phase $180^\\circ$: the fitted cosine part is zero and the sine part negative, which puts the phase on the cut, where rounding below the last digit of $\\pi$ decides $\\pm 180^\\circ$. Angles are reported in $(-180^\\circ, 180^\\circ]$, so $+180^\\circ$ (0.1.2 said $-180^\\circ$)",
+   "inputs": {
+    "samples": [
+     0,
+     -1.5,
+     0,
+     1.5,
+     0,
+     -1.5,
+     0,
+     1.5,
+     0,
+     -1.5,
+     0,
+     1.5,
+     0,
+     -1.5,
+     0,
+     1.5
+    ],
+    "sample_rate_Hz": 16,
+    "window": "rect"
+   },
+   "expect": {
+    "fundamental_Hz": {
+     "value": 4.0,
+     "rel_tol": 1e-09
+    },
+    "fundamental_amplitude": {
+     "value": 1.5,
+     "rel_tol": 1e-09
+    },
+    "fundamental_phase_deg": {
+     "value": 180.0,
+     "abs_tol": 1e-09
     }
    }
   }

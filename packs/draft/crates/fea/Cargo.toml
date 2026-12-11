@@ -19,6 +19,7 @@ faer = { version = "0.24", default-features = false, features = ["std", "sparse-
 [dev-dependencies]
 serde_json = { workspace = true }
 
-# Native builds factorise on all cores; the wasm build stays single-threaded.
+# Native builds have faer's rayon feature, but every factorisation is pinned to one thread at run
+# time (`one_thread` in src/lib.rs): the split across threads changed the bits (issue #5).
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 faer = { version = "0.24", default-features = false, features = ["std", "sparse-linalg", "rayon"] }

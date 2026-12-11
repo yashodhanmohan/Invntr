@@ -51,6 +51,14 @@ rectangular $\phi/\psi$ boxes.
 - **Unchanged:** the angle formula. Wherever 0.1.2 gave a finite angle off the branch cut, 0.2.0
   gives the same bits.
 
+## Version 0.2.1 (11 December 2026): the refusal is a known answer
+
+- The program is unchanged. Two known answers now check the refusal when every residue is
+  degenerate (coincident atoms, and collinear atoms), with the text of the reason.
+- **Needs a kernel newer than 0.2.3.** These are refusal cases (`expect_refusal`), which Invntr
+  0.2.3 cannot read: it refuses to admit or install this version. So 0.2.1 cannot be listed on
+  the registry until the next kernel release; 0.2.0 stays as it is.
+
 ## What a second witness should check
 
 1. **The sign convention against a reference.** The IUPAC-IUB 1970 rule says a clockwise turn of
@@ -76,7 +84,7 @@ rectangular $\phi/\psi$ boxes.
    image, whose zero has the other sign (unit test
    `dihedral_checked_puts_the_cut_at_plus_180_and_zero_at_plus_0`).
 
-## Known answers (7 cases)
+## Known answers (9 cases)
 
 All were fixed before the new code ran, from hand geometry. Cases 2-7 were first run on the 0.1.2
 binary. Case 2 failed there on $\psi$ (−180) and on the class (outlier). Case 3 failed by evaluating
@@ -91,6 +99,10 @@ and 7 failed only on readings 0.1.2 did not have.
 5. Chain break of 10 Å: nothing is computed across it.
 6. Insertion code 52A: the helix numbered 52, 52A, 53 gives the angles of case 1 for 52A.
 7. Glycine: counted, not classified; the favored share is null.
+8. Every residue degenerate, coincident atoms: the run is refused, and the reason names A2's
+   $\phi$ and the zero bond (0.2.1).
+9. Every residue degenerate, collinear atoms: refused, the reason names A2's $\phi$ and the
+   straight bond angle at N (0.2.1).
 
 Unit tests in `packs/science/src/linalg.rs` cover `dihedral_checked`:
 - it matches the old function bit for bit off the cut;

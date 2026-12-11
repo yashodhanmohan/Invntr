@@ -1,6 +1,6 @@
 {
  "name": "ramachandran",
- "version": "0.2.0",
+ "version": "0.2.1",
  "summary": "Backbone dihedral angles ($\\phi$, $\\psi$, $\\omega$) from the N, CA and C atoms of one model of a PDB or mmCIF file, in $(-180^\\circ, 180^\\circ]$, with a coarse sort of each residue into rectangular $\\phi$/$\\psi$ boxes (helix, sheet, left-handed helix; favored, allowed, outlier). The boxes are this instrument's own and are not MolProbity's contours; glycine is counted but not classified. Collinear or coincident atoms and chain breaks are reported, never turned into an angle. Writes a 3D scene.glb.",
  "command": [
   "{dir}/bin/bench-ramachandran"
@@ -236,6 +236,20 @@
      "abs_tol": 1e-09
     }
    }
+  },
+  {
+   "name": "refusal, every residue degenerate (coincident atoms): the only residue with both neighbours, A2, has N and CA at the same point, so its $\\phi$ (C(1), N(2), CA(2), C(2): bond 2 to 3 has length 0) is undefined, no residue has both angles, and the run is refused with that first reason. Needs a kernel newer than 0.2.3",
+   "inputs": {
+    "structure_text": "ATOM      1  C   ALA A   1       0.000   0.000   0.000  1.00 20.00           C\nATOM      2  N   ALA A   2       1.000   0.000   0.000  1.00 20.00           N\nATOM      3  CA  ALA A   2       1.000   0.000   0.000  1.00 20.00           C\nATOM      4  C   ALA A   2       1.000   1.000   0.000  1.00 20.00           C\nATOM      5  N   ALA A   3       2.000   1.000   0.000  1.00 20.00           N\n"
+   },
+   "expect_refusal": "no residue has a defined phi and psi; first degenerate angle: A:ALA2 phi (atoms 2 and 3 coincide (bond length 0 Å))"
+  },
+  {
+   "name": "refusal, every residue degenerate (collinear atoms): C(1), N(2) and CA(2) lie on the x axis, so the bond angle at N(2) is $180^\\circ$ and $\\phi$ of A2 is undefined; A2 is the only residue with both neighbours, so the run is refused. Needs a kernel newer than 0.2.3",
+   "inputs": {
+    "structure_text": "ATOM      1  C   ALA A   1       0.000   0.000   0.000  1.00 20.00           C\nATOM      2  N   ALA A   2       1.000   0.000   0.000  1.00 20.00           N\nATOM      3  CA  ALA A   2       2.000   0.000   0.000  1.00 20.00           C\nATOM      4  C   ALA A   2       2.000   1.000   0.000  1.00 20.00           C\nATOM      5  N   ALA A   3       3.000   1.000   0.000  1.00 20.00           N\n"
+   },
+   "expect_refusal": "no residue has a defined phi and psi; first degenerate angle: A:ALA2 phi (atoms 1 to 3 are collinear: the bond angle at atom 2 is within 0.000 degrees of 0 or 180"
   }
  ],
  "present": {

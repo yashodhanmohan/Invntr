@@ -1,7 +1,7 @@
 {
  "name": "fit",
- "version": "0.3.1",
- "summary": "Nonlinear least-squares fit of a model to measured data (damped Levenberg-Marquardt with a scaled Jacobian, exact complex-step derivatives, tolerances at machine precision; one method, no bounds on parameters): parameters, standard errors from $s^2 (J^T J)^{-1}$, residual sum of squares, residual standard deviation, predictions at given $x$. Files: fit.csv (x, y, fitted, residual), fit.png (data, curve, residuals). `converged` is true only when the solution passes its checks (stop reason, gradient, conditioning, finite errors); otherwise `warnings` says why.",
+ "version": "0.4.0",
+ "summary": "Nonlinear least-squares fit of a model to measured data (damped Levenberg-Marquardt with a scaled Jacobian, complex-step derivatives with a fixed step of $10^{-30}$ times the larger of 1 and the parameter: exact to rounding at ordinary scales, but not at a kink or a domain edge, not for parameters smaller than about $10^{-14}$ (the steps stop there; rescale them), and not where a derivative times that step is not small (NOTES.md gives each function and these limits, with examples), tolerances at machine precision; one method, no bounds on parameters): parameters, standard errors from $s^2 (J^T J)^{-1}$, residual sum of squares, residual standard deviation, predictions at given $x$. Files: fit.csv (x, y, fitted, residual), fit.png (data, curve, residuals). `converged` is true only when the solution passes its checks (stop reason, gradient, conditioning, finite errors); otherwise `warnings` says why.",
  "command": [
   "{dir}/bin/bench-fit"
  ],
@@ -191,6 +191,171 @@
     },
     "converged": {
      "equals": true
+    }
+   }
+  },
+  {
+   "name": "a parameter inside abs is fitted: data $y = |2x|$ at $x = -2, -1, 1, 2$, model $|a x|$ from $a = 1$. For $a > 0$ the model is $a|x|$, linear in $a$, so least squares gives $a = \\sum |x| y / \\sum x^2 = 20/10 = 2$ and RSS 0. (0.3.1 dropped the derivative of abs, so $a$ never moved.)",
+   "inputs": {
+    "data": "x,y\n-2,4\n-1,2\n1,2\n2,4\n",
+    "model": "abs(a*x)",
+    "params": {
+     "a": 1
+    }
+   },
+   "expect": {
+    "params.a": {
+     "value": 2,
+     "rel_tol": 1e-09
+    },
+    "converged": {
+     "equals": true
+    },
+    "rss": {
+     "max": 1e-20
+    }
+   }
+  },
+  {
+   "name": "on the cut of the complex log: a whole power above 16 of a negative base, $y = 3 (x - 5)^{18}$ at $x = 3, 4, 6, 7$ (786432, 3, 3, 786432), model $a (x-5)^{18}$ from $a = 1$. $(x-5)^{18} \\ge 0$ is real for every $x$ and the model is linear in $a$, so $a = 3$ and RSS 0 up to rounding of $2^{18}$ ($10^{-12}$ is $10^{-24}$ of $\\sum y^2$). (0.3.1 took this power through $\\log$ of $-2 + 0i$, whose angle is $\\pm\\pi$ by the sign of a zero, and read $\\sin(18\\pi)$ rounding as a slope of order $10^{20}$.)",
+   "inputs": {
+    "data": "x,y\n3,786432\n4,3\n6,3\n7,786432\n",
+    "model": "a*(x-5)^18",
+    "params": {
+     "a": 1
+    }
+   },
+   "expect": {
+    "params.a": {
+     "value": 3,
+     "rel_tol": 1e-09
+    },
+    "converged": {
+     "equals": true
+    },
+    "rss": {
+     "max": 1e-12
+    }
+   }
+  },
+  {
+   "name": "refusal on the cut: $\\sqrt{a - x}$ from $a = 1$ at $x = 0, 1, 2$ has no real value at $x = 2$ ($\\sqrt{-1}$), so the fit cannot start. (0.3.1 answered $\\sqrt{-1} \\approx 6 \\times 10^{-17}$, the real part of $i$, and fitted on.) Needs a kernel newer than 0.2.3",
+   "inputs": {
+    "data": "x,y\n0,1\n1,0\n2,1\n",
+    "model": "sqrt(a - x)",
+    "params": {
+     "a": 1
+    }
+   },
+   "expect_refusal": "the model is not finite at the starting values (first at x = 2)"
+  },
+  {
+   "name": "a parameter inside arctan is fitted: exact data $y = \\arctan(2x)$ at $x = -2, -1, 0.5, 1, 3$ (the closed form, rounded correctly to doubles: computed at 300 bits with mpmath), model $\\arctan(a x)$ from $a = 1$: $a = 2$, RSS 0. (0.4.0 as first written built $\\arctan$ from $1 \\pm i z$, where the step vanished: $a$ stayed at 1.)",
+   "inputs": {
+    "data": "x,y\n-2,-1.3258176636680326\n-1,-1.1071487177940904\n0.5,0.7853981633974483\n1,1.1071487177940904\n3,1.4056476493802699\n",
+    "model": "arctan(a*x)",
+    "params": {
+     "a": 1
+    }
+   },
+   "expect": {
+    "params.a": {
+     "value": 2,
+     "rel_tol": 1e-09
+    },
+    "converged": {
+     "equals": true
+    },
+    "rss": {
+     "max": 1e-20
+    }
+   }
+  },
+  {
+   "name": "a large argument of tanh: exact data $y = 2\\tanh(400x)$ at $x = 0.001, 0.002, 1, 2$ ($2\\tanh(0.4)$, $2\\tanh(0.8)$, 2, 2, rounded correctly to doubles: computed at 300 bits with mpmath), model $a \\tanh(400x)$ from $a = 1$: $a = 2$, RSS 0. (0.4.0 as first written formed $\\tanh$ from $e^{2z}$, which overflows past $z = 354.9$, and refused the start.)",
+   "inputs": {
+    "data": "x,y\n0.001,0.7598979245104498\n0.002,1.328073540535698\n1,2.0\n2,2.0\n",
+    "model": "a*tanh(400*x)",
+    "params": {
+     "a": 1
+    }
+   },
+   "expect": {
+    "params.a": {
+     "value": 2,
+     "rel_tol": 1e-09
+    },
+    "converged": {
+     "equals": true
+    },
+    "rss": {
+     "max": 1e-20
+    }
+   }
+  },
+  {
+   "name": "a divisor beyond $10^{154}$ (a constructed edge): $y = 3x$ at $x = 1, 2, 3$, model $a x \\cdot 10^{200} / 10^{200}$ from $a = 1$. The model is $a x$, so $a = 3$, RSS 0. (0.4.0 as first written divided through $|b|^2 = 10^{400}$, which overflows: $\\infty/\\infty$, so the start was refused. Data of ordinary size are needed: with $y$ near $10^{-200}$ every squared residual underflows to 0 and no fit can move.)",
+   "inputs": {
+    "data": "x,y\n1,3\n2,6\n3,9\n",
+    "model": "a*x*1e200/1e200",
+    "params": {
+     "a": 1
+    }
+   },
+   "expect": {
+    "params.a": {
+     "value": 3,
+     "rel_tol": 1e-09
+    },
+    "converged": {
+     "equals": true
+    },
+    "rss": {
+     "max": 1e-20
+    }
+   }
+  },
+  {
+   "name": "stopped at the edge of the model's domain: data $y = \\sqrt{\\max(3 - x, 0)}$ at $x = 0, \\ldots, 5$, model $\\sqrt{a - x}$ from $a = 6$. The model has a value only for $a \\ge 5$, and there the RSS $\\sum (\\sqrt{a - x_i} - y_i)^2$ rises with $a$ (each term's slope $(\\sqrt{a - x_i} - y_i)/\\sqrt{a - x_i} \\ge 0$), so the best $a$ the model allows is 5, on the edge: RSS $= (\\sqrt{5} - \\sqrt{3})^2 + (2 - \\sqrt{2})^2 + (\\sqrt{3} - 1)^2 + 2 + 1 = 4.1330774$. That is not a minimum of the fit, so it is not converged and says why. (0.4.0 before this case called it converged, with no warning.)",
+   "inputs": {
+    "data": "x,y\n0,1.7320508075688772\n1,1.4142135623730951\n2,1.0\n3,0.0\n4,0.0\n5,0.0\n",
+    "model": "sqrt(a - x)",
+    "params": {
+     "a": 6
+    }
+   },
+   "expect": {
+    "params.a": {
+     "min": 5,
+     "max": 5.000001
+    },
+    "rss": {
+     "value": 4.133077442955,
+     "rel_tol": 1e-06
+    },
+    "converged": {
+     "equals": false
+    },
+    "warnings.0": {
+     "equals": "the fit stopped at the edge of the model's domain, not at a minimum: the next step goes where the model has no finite value (for example sqrt or log of a negative number), so steps that went there were not taken"
+    }
+   }
+  },
+  {
+   "name": "a derivative with no real value: data $y = x^2$ at $x = -3, -2, -1$, model $x^a$ from $a = 2$. At $a = 2$ the model has values, but its derivative in $a$, $x^a \\ln x$, has none for $x < 0$, so the fit cannot move and says so (warning 1; warning 0 is that the optimiser stopped). (0.4.0 before this case said the fit does not depend on $a$, which is not true.)",
+   "inputs": {
+    "data": "x,y\n-3,9\n-2,4\n-1,1\n",
+    "model": "x^a",
+    "params": {
+     "a": 2
+    }
+   },
+   "expect": {
+    "converged": {
+     "equals": false
+    },
+    "warnings.1": {
+     "equals": "the derivative with respect to a has no real value at the solution (first at x = -3): for example a power of a negative number whose exponent is fitted, x^a with x < 0"
     }
    }
   }

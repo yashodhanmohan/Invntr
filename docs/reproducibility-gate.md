@@ -32,7 +32,8 @@ or powers, and all build in seconds without large libraries.
 | `filter_design` | Logarithms, `exp_m1` and `tanh` of the filter's ripple; its synthesis error reading sits at rounding level |
 | `transmission_line` | `ln` and `atan2` with fixed coefficients (the microstrip formulas); its residual reading sits at rounding level |
 
-Why so few: the test compiles the set five times. Four instruments with 28 known answers keep the
+Why so few: the test compiles the set five times. Four instruments with 30 known answers (28 when
+the results below were recorded; `transmission_line` gained two on 12 December 2026) keep the
 whole job to minutes. The search that picked `plate_bending` covered every compiled instrument of the
 `core`, `science` and `science2` packs (97 that admit; the `chem`, `bio` and `draft` packs were not
 searched): with folding on, only `plate_bending` changed bits on Linux (4 of its 5 known answers),
@@ -128,7 +129,7 @@ every known answer. In CI this happens on `ubuntu-24.04` (x86-64) and on `macos-
 arm64). Each job uploads its lab's journal, its build records and the kernel it used. A third job
 runs `invntr agree` between the two journals and fails unless:
 
-- every one of the 28 known-answer runs has its twin on the other machine,
+- every one of the known-answer runs (30 today) has its twin on the other machine,
 - `agree` finds no disagreement by any instrument's rule, and
 - every pair's output hash is the same: the same readings, bit for bit.
 
@@ -143,9 +144,11 @@ is caught here by its flags. What still passes: a wrong build whose only differe
 features, since two architectures always differ there. On one machine, `planted.py` catches that
 one through the build record.
 
-Not yet run on GitHub Actions: as of 11 December 2026 the workflow
-(`.github/workflows/reproducibility.yml`) is written and every command in it was run by hand on the
-machine its job targets, but no Actions run has happened.
+On GitHub Actions: the workflow (`.github/workflows/reproducibility.yml`) first ran on 11 December
+2026, on the pull request that added it, and all four jobs passed (the planted test on Linux, the
+two normal builds on Linux x86-64 and macOS arm64, and the comparison between them). It has run on
+every pull request and push to `main` since. GitHub's macOS runners are sometimes scarce; a macOS
+job that is cancelled before it starts says nothing about the code and is run again.
 
 Measured between the owner's Mac (arm64, rustc 1.98.1) and Linux machine (x86-64, rustc 1.99.1), in
 both directions:

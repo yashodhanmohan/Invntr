@@ -4,13 +4,15 @@
 
 use std::f64::consts::PI;
 
-use rustfft::FftPlanner;
+use rustfft::FftPlannerScalar;
 use serde::{Deserialize, Serialize};
 
 use crate::{Complex64, Fid, MAX_POINTS, NmrError, Result, Spectrum, bad_param, finite};
 
+/// One code path on every machine (issue #5): `FftPlanner::new` picks AVX, SSE or NEON code by
+/// what the processor has, and each path sums in its own order; the scalar planner does not look.
 fn fft_in_place(data: &mut [Complex64], inverse: bool) {
-    let mut planner = FftPlanner::<f64>::new();
+    let mut planner = FftPlannerScalar::<f64>::new();
     let plan = if inverse { planner.plan_fft_inverse(data.len()) } else { planner.plan_fft_forward(data.len()) };
     plan.process(data);
 }

@@ -1,6 +1,6 @@
 {
  "name": "transmission_line",
- "version": "0.1.2",
+ "version": "0.1.3",
  "summary": "Lossless transmission line: characteristic impedance (given, air- or dielectric-filled coax, or microstrip by Hammerstad's quasi-static formulas), load reflection coefficient, standing-wave ratio, return and mismatch loss, input impedance of the loaded line at a physical or electrical length, voltage maxima and minima, quarter-wave transformer and single shunt-stub matching (short or open stub, both solutions). No conductor or dielectric loss, no dispersion, zero strip thickness.",
  "command": [
   "{dir}/bin/bench-transmission-line"
@@ -167,6 +167,44 @@
    "expect": {
     "eps_eff": { "value": 1.0, "rel_tol": 1e-12 },
     "z0_ohm": { "value": 166.70684310574478, "rel_tol": 1e-09 }
+   }
+  },
+  {
+   "name": "on the cut of $\\mathrm{atan2}$: a short circuit seen through a half-wave line repeats itself (Pozar sec. 2.3). $\\Gamma_L = (0 - 50)/(0 + 50) = -1$ and $\\Gamma_{in} = \\Gamma_L e^{-2j\\beta l} = -e^{-2\\pi j} = -1$: both phases are $180^\\circ$, reported in $(-180^\\circ, 180^\\circ]$ (0.1.2 said $-180^\\circ$ for $\\Gamma_{in}$ and $+180^\\circ$ for $\\Gamma_L$, the same number)",
+   "inputs": {
+    "line": "z0",
+    "z0_ohm": 50,
+    "load_r_ohm": 0,
+    "length_wavelengths": 0.5
+   },
+   "expect": {
+    "gamma_phase_deg": {
+     "value": 180.0,
+     "abs_tol": 1e-09
+    },
+    "gamma_in_phase_deg": {
+     "value": 180.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "on the cut of $\\mathrm{atan2}$: 100 ohm through a quarter-wave 50 ohm line. $\\Gamma_L = 50/150 = 1/3$ (phase $0^\\circ$) and $\\Gamma_{in} = \\Gamma_L e^{-j\\pi} = -1/3$, phase $180^\\circ$ in $(-180^\\circ, 180^\\circ]$ (0.1.2 said $-180^\\circ$)",
+   "inputs": {
+    "line": "z0",
+    "z0_ohm": 50,
+    "load_r_ohm": 100,
+    "length_wavelengths": 0.25
+   },
+   "expect": {
+    "gamma_phase_deg": {
+     "value": 0.0,
+     "abs_tol": 1e-09
+    },
+    "gamma_in_phase_deg": {
+     "value": 180.0,
+     "abs_tol": 1e-09
+    }
    }
   }
  ],

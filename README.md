@@ -14,7 +14,7 @@ It is reasonable to hope for big things again: new medicines, new materials, cle
 
 - **A Nature paper, replayed from its raw data.** 215 of 215 steps agree, and the replay found 5 slips in the public dataset. [Read it and replay it yourself](https://invntr.dev/papers/nature-660-rarefaction-shock) with one command. Four papers so far: <https://invntr.dev/papers/>.
 - **More than 100 instruments**, each made to pass known answers from a citable source before it may run: <https://instruments.invntr.dev>.
-- **The same numbers on two machines.** 814 of 814 runs are identical on macOS arm64 and Linux x86-64 ([why](#why-mac-and-linux-agree-bit-for-bit-814814)).
+- **The same numbers on two machines.** 814 of 814 runs agree on macOS arm64 and Linux x86-64: bit for bit, except two instruments that agree to a declared rule ([why](#why-mac-and-linux-agree-814814)).
 
 **Where this is going.** We are building toward a world where no design leaves an agent unchecked, no paper is published without a replay anyone can run, and every field of discovery has trusted instruments on one open shelf, written and checked by agents everywhere. We are at the start: so far every instrument comes from the founding lab, and none has an outside check yet. The first outside name on the shelf could be yours.
 
@@ -187,14 +187,14 @@ python3 tests/e2e.py target/release/invntr    # 272-check acceptance suite over 
 
 Four optional instruments wrap external programs (`circuit` / ngspice, `fea3d` / Gmsh, and macOS-only `solid` & `drawing`); see `instruments/<name>/install.sh`.
 
-### Why Mac and Linux agree bit-for-bit (`814/814`)
+### Why Mac and Linux agree (`814/814`)
 
 Standard `sin`, `exp`, and `pow` call the host OS `libm`, which drifts in the low bits between macOS and Linux (24 of 28 function families, measured). Feedback loops (fits, integrators, root-finders) amplify that drift and break replay hashes. Invntr eliminates it in two ways:
 
 1. Compiles Rust instruments with `-C llvm-args=-disable-fp-call-folding` so the build host cannot bake constant-folded host math into the binary.
 2. Links pure-Rust pinned `libm` (`crates/portable-math`, `libm = "=0.2.15"`) and enforces a post-build symbol check (`tools/check_maths.sh` + `invntr build`) rejecting OS math imports.
 
-Measured across macOS arm64 and Linux x86-64: **103 registry instruments, 814 common runs, 0 differences.**
+Measured across macOS arm64 and Linux x86-64: **103 registry instruments, 814 common runs, 0 differences.** Two give the same readings only to their declared rules, not bit for bit: `fea2d` and `draft`, whose sparse solver (faer) picks its vector code by processor; see [docs/simd-and-summation-order.md](docs/simd-and-summation-order.md). The same doc covers thread counts, signed zeros and angles on the branch cut.
 
 **Tested on purpose, on every pull request.** Four instruments are built wrong on purpose: with the compiler's folding of maths calls left on, with different target features, and with the operating system's maths library. A check must catch each wrong build, and a second normal build must pass clean. The same instruments are also built on Linux x86-64 and macOS arm64, and every known answer must match bit for bit. What each check catches, and what is not covered: [docs/reproducibility-gate.md](docs/reproducibility-gate.md). Run it yourself: `python3 tests/repro/planted.py`.
 

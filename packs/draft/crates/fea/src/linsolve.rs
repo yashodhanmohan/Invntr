@@ -19,7 +19,7 @@ pub(crate) fn cholesky_solve(n: usize, col_ptr: &[usize], rows: &[usize], vals: 
     let mut l = Vec::new();
     l.try_reserve_exact(symbolic.len_val()).map_err(|_| FeaError::Solver("out of memory for the factor".into()))?;
     l.resize(symbolic.len_val(), 0.0);
-    let par = faer::get_global_parallelism();
+    let par = crate::one_thread();
     let mut buf = MemBuffer::try_new(symbolic.factorize_numeric_llt_scratch::<f64>(par, Default::default()))
         .map_err(|_| FeaError::Solver("out of memory".into()))?;
     symbolic

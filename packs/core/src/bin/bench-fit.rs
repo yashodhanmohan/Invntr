@@ -14,9 +14,30 @@ impl C64 {
     fn add(self, o: Self) -> Self { C64(self.0 + o.0, self.1 + o.1) }
     fn sub(self, o: Self) -> Self { C64(self.0 - o.0, self.1 - o.1) }
     fn mul(self, o: Self) -> Self { C64(self.0 * o.0 - self.1 * o.1, self.0 * o.1 + self.1 * o.0) }
+    /// (a + i a') / (b + i b') = ((a b + a' b') + i (a' b - a b')) / (b^2 + b'^2), with the divisor
+    /// first scaled by a power of two near 1/max(|b|, |b'|). Scaling by a power of two is exact, so
+    /// the result has the same bits as the unscaled formula wherever that one neither overflowed
+    /// nor underflowed; and |b|^2 no longer overflows for |b| above 1.3e154 (it gave NaN for a
+    /// finite quotient) or underflows below 1e-154. The unscaled formula's rounding is kept on
+    /// purpose: a once-rounded a/b moved the iteration count of fits recorded in the paper replays.
     fn div(self, o: Self) -> Self {
-        let d = o.0 * o.0 + o.1 * o.1;
-        C64((self.0 * o.0 + self.1 * o.1) / d, (self.1 * o.0 - self.0 * o.1) / d)
+        let m = o.0.abs().max(o.1.abs());
+        if m == 0.0 {
+            // Division by exactly 0: the real quotient's infinity (or NaN for 0/0), as a/0 is in
+            // floating point; the formula below would give NaN for every a.
+            return C64(self.0 / o.0, self.1 / o.0);
+        }
+        if !m.is_finite() {
+            let d = o.0 * o.0 + o.1 * o.1;
+            return C64((self.0 * o.0 + self.1 * o.1) / d, (self.1 * o.0 - self.0 * o.1) / d);
+        }
+        // m = f 2^e with f in [1, 2); the scale is 2^-e, e kept within [-1022, 1022] so that it is
+        // a normal number.
+        let e = ((((m.to_bits() >> 52) & 0x7ff) as i64) - 1023).clamp(-1022, 1022);
+        let s = f64::from_bits(((1023 - e) as u64) << 52);
+        let (b, b1) = (o.0 * s, o.1 * s);
+        let d = b * b + b1 * b1;
+        C64((self.0 * b + self.1 * b1) / d * s, (self.1 * b - self.0 * b1) / d * s)
     }
     fn neg(self) -> Self { C64(-self.0, -self.1) }
     fn exp(self) -> Self { let e = self.0.exp(); C64(e * self.1.cos(), e * self.1.sin()) }
@@ -35,24 +56,52 @@ impl C64 {
                 k >>= 1;
             }
             res
+        } else if self.0 < 0.0 {
+            // The model is real. A negative base has a real power only for a whole exponent that
+            // is not being varied: (-1)^n |base|^n, taken on -base so the complex log never
+            // reaches its cut. There, atan2(+-0, negative) is +-pi, and the sign of a zero would
+            // decide the imaginary part, which is the derivative (issue #5). Any other power of a
+            // negative number has no real value: NaN, so the model is not finite there.
+            if o.1 == 0.0 && o.0.fract() == 0.0 {
+                let r = self.neg().ln().mul(o).exp();
+                if (o.0 / 2.0).fract() == 0.0 { r } else { r.neg() }
+            } else {
+                C64(f64::NAN, f64::NAN)
+            }
         } else {
             self.ln().mul(o).exp()
         }
     }
     fn sqrt(self) -> Self { self.pow(C64::r(0.5)) }
+    /// The real logarithm: defined for a positive real part only. Without this guard the complex
+    /// log would answer ln|x| for a negative x, with an imaginary part of +-pi that the
+    /// complex-step derivative reads as a slope.
+    fn real_ln(self) -> Self { if self.0 > 0.0 { self.ln() } else { C64(f64::NAN, f64::NAN) } }
+    /// |f| with its derivative: sign(f) f'. At f = 0 exactly (the kink) the derivative from the
+    /// right, |f'|, is used, whatever the sign of the zero. A NaN passes through.
+    fn abs(self) -> Self {
+        if self.0 < 0.0 {
+            self.neg()
+        } else if self.0 == 0.0 {
+            C64(0.0, self.1.abs())
+        } else {
+            self
+        }
+    }
     fn sin(self) -> Self { C64(self.0.sin() * self.1.cosh(), self.0.cos() * self.1.sinh()) }
     fn cos(self) -> Self { C64(self.0.cos() * self.1.cosh(), -self.0.sin() * self.1.sinh()) }
     fn tan(self) -> Self { self.sin().div(self.cos()) }
+    /// tanh with its derivative 1/cosh^2, to first order in the step. The earlier form,
+    /// (e^2z - 1)/(e^2z + 1), overflowed to NaN once the argument passed 354.9; cosh^2 may still
+    /// overflow, and then the derivative is 0, as it is to every printed digit.
     fn tanh(self) -> Self {
-        let e2 = self.mul(C64::r(2.0)).exp();
-        e2.sub(C64::r(1.0)).div(e2.add(C64::r(1.0)))
+        let c = self.0.cosh();
+        C64(self.0.tanh(), self.1 / (c * c))
     }
-    fn atan(self) -> Self {
-        let i = C64(0.0, 1.0);
-        let one = C64::r(1.0);
-        let iz = i.mul(self);
-        one.add(iz).div(one.sub(iz)).ln().mul(C64(0.0, -0.5))
-    }
+    /// arctan with its derivative 1/(1 + x^2), to first order in the step. The earlier form,
+    /// log((1 + iz)/(1 - iz)) i/2, added the step (1e-30 times a derivative) to 1, where it
+    /// vanished: a parameter inside arctan was never fitted.
+    fn atan(self) -> Self { C64(self.0.atan(), self.1 / (1.0 + self.0 * self.0)) }
 }
 
 #[derive(Clone, Debug)]
@@ -205,15 +254,15 @@ fn eval_c64(e: &Expr, x: C64, env: &HashMap<String, C64>) -> Result<C64, String>
             let v = eval_c64(a, x, env)?;
             match f.as_str() {
                 "exp" => v.exp(),
-                "log" => v.ln(),
-                "log10" => v.ln().div(C64::r(10.0_f64.ln())),
+                "log" => v.real_ln(),
+                "log10" => v.real_ln().div(C64::r(10.0_f64.ln())),
                 "sqrt" => v.sqrt(),
                 "sin" => v.sin(),
                 "cos" => v.cos(),
                 "tan" => v.tan(),
                 "tanh" => v.tanh(),
                 "arctan" => v.atan(),
-                "abs" => C64::r(v.0.abs()),
+                "abs" => v.abs(),
                 _ => return Err(format!("unknown function '{f}'")),
             }
         }
@@ -324,8 +373,15 @@ fn main() {
     };
 
     let f0 = eval_vec(&b0, &x).unwrap_or_else(|e| fail(&e, None));
-    if f0.iter().any(|v| !v.is_finite()) {
-        fail("the model is not finite at the starting values", None);
+    if let Some(i) = f0.iter().position(|v| !v.is_finite()) {
+        fail(
+            &format!("the model is not finite at the starting values (first at x = {})", x[i]),
+            Some(if f0[i].is_infinite() {
+                "the value is infinite: a division by 0, or an overflow (beyond about 1.8e308, for example exp of more than 709.78, or a large power)"
+            } else {
+                "the value is not a number: sqrt, log or a non-whole power of a negative number, log(0), 0/0, or infinity minus infinity"
+            }),
+        );
     }
 
     // Damped Levenberg-Marquardt with Jacobian column scaling
@@ -340,6 +396,8 @@ fn main() {
     };
     let (mut res, mut rss) = resid_of(&b);
     let mut converged_opt = false;
+    // Steps whose candidate had no finite value (outside the model's domain).
+    let mut no_value_steps = 0usize;
     for _ in 0..max_evals.min(2000) {
         let jmat = jac_complex(&b);
         nfev += p;
@@ -379,6 +437,9 @@ fn main() {
                 break;
             }
         } else {
+            if !crss.is_finite() {
+                no_value_steps += 1;
+            }
             lambda *= 5.0;
             if lambda > 1e16 {
                 converged_opt = step_norm < 1e-12 * b_norm;
@@ -392,11 +453,43 @@ fn main() {
     if !converged_opt {
         warnings.push("the optimiser stopped without converging".into());
     }
+    // At the edge of the model's domain: the undamped Gauss-Newton step from the solution lands
+    // where the model has no finite value. At an interior minimum that step is negligible and
+    // stays inside the domain. (Not judged when a derivative itself has no value, below.)
+    let slopes_finite = jmat.iter().all(|row| row.iter().all(|v| v.is_finite()));
+    if slopes_finite && no_value_steps > 0 {
+        let mut jtj = vec![vec![0.0; p]; p];
+        let mut jtr = vec![0.0; p];
+        for i in 0..n {
+            for a in 0..p {
+                jtr[a] -= jmat[i][a] * res[i];
+                for c in 0..p {
+                    jtj[a][c] += jmat[i][a] * jmat[i][c];
+                }
+            }
+        }
+        if let Ok(step) = solve_linear(jtj, jtr) {
+            let cand: Vec<f64> = b.iter().zip(&step).map(|(&bi, &si)| bi + si).collect();
+            if !resid_of(&cand).1.is_finite() {
+                warnings.push(
+                    "the fit stopped at the edge of the model's domain, not at a minimum: the next step goes where the model has no finite value (for example sqrt or log of a negative number), so steps that went there were not taken"
+                        .into(),
+                );
+            }
+        }
+    }
     let mut norms = vec![0.0; p];
     for j in 0..p {
         norms[j] = (0..n).map(|i| jmat[i][j].powi(2)).sum::<f64>().sqrt();
     }
-    let (se, cond) = if norms.iter().any(|&nv| nv == 0.0 || !nv.is_finite()) {
+    let no_slope = (0..p).find_map(|j| (0..n).find(|&i| !jmat[i][j].is_finite()).map(|i| (j, i)));
+    let (se, cond) = if let Some((j, i)) = no_slope {
+        warnings.push(format!(
+            "the derivative with respect to {} has no real value at the solution (first at x = {}): for example a power of a negative number whose exponent is fitted, x^a with x < 0",
+            names[j], x[i]
+        ));
+        (vec![f64::NAN; p], f64::INFINITY)
+    } else if norms.iter().any(|&nv| nv == 0.0 || !nv.is_finite()) {
         warnings.push("the fit does not depend on one or more parameters at the solution".into());
         (vec![f64::NAN; p], f64::INFINITY)
     } else {

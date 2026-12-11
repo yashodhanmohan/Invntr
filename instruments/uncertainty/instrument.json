@@ -1,6 +1,6 @@
 {
  "name": "uncertainty",
- "version": "0.1.2",
+ "version": "0.2.0",
  "summary": "Measurement uncertainty budget after the GUM (JCGM 100): a formula over named quantities with standard uncertainties, optional dof and correlations gives the combined standard uncertainty from numeric sensitivities, Welch-Satterthwaite effective dof, coverage factor from Student's t, expanded uncertainty, a contribution table, and a fixed-seed Monte Carlo cross-check validated as in GUM Supplement 1 (JCGM 101) section 8.",
  "command": [
   "{dir}/bin/bench-uncertainty"
@@ -240,6 +240,236 @@
     "mc_u": {"value": 1.0606601717798212, "abs_tol": 0.012},
     "mc_agrees": {"equals": false}
    }
+  },
+  {
+   "name": "on the cut of $\\mathrm{atan2}$, exactly: $y = \\mathrm{atan2}(-v, w)$ with $v = 0$ known exactly ($u = 0$) and $w = -2 \\pm 0.1$. $-v$ is $-0$, and $\\mathrm{atan2}(-0, w < 0) = -\\pi$ (C11 F.10.1.4), but $-\\pi$ and $\\pi$ are one direction and this instrument reads a zero $y$ of either sign as $+0$: $y = \\pi$. For every $w < 0$ the angle stays $\\pi$, so $u_c = 0$ and the Monte Carlo spread is 0 ($w$ is 20 standard uncertainties from 0), up to the rounding of a sum of 200000 equal draws, at most $n \\varepsilon \\pi = 200000 \\times 2.22 \\times 10^{-16} \\times \\pi \\approx 1.4 \\times 10^{-10}$: abs $1.4 \\times 10^{-10}$. (0.1.2 said $-\\pi$; with $\\mathrm{atan2}(v, w)$ it said $+\\pi$.)",
+   "inputs": {
+    "formula": "atan2(-v, w)",
+    "quantities": {
+     "v": {
+      "value": 0,
+      "u": 0
+     },
+     "w": {
+      "value": -2,
+      "u": 0.1
+     }
+    }
+   },
+   "expect": {
+    "y": {
+     "value": 3.141592653589793,
+     "abs_tol": 1e-12
+    },
+    "u_c": {
+     "value": 0,
+     "abs_tol": 1e-12
+    },
+    "mc_u": {
+     "value": 0,
+     "abs_tol": 1.4e-10
+    }
+   }
+  },
+  {
+   "name": "refusal, across the cut of $\\mathrm{atan2}$: $\\mathrm{atan2}(v, w)$ with $v = 0 \\pm 0.1$ and $w = -2 \\pm 0.1$. Half the draws give an angle near $+\\pi$ and half near $-\\pi$: the mean of those is near 0 and the spread near $\\pi$, both meaningless for an angle near $\\pi$, so the run is refused with the reason. Needs a kernel newer than 0.2.3",
+   "inputs": {
+    "formula": "atan2(v, w)",
+    "quantities": {
+     "v": {
+      "value": 0,
+      "u": 0.1
+     },
+     "w": {
+      "value": -2,
+      "u": 0.1
+     }
+    }
+   },
+   "expect_refusal": "atan2(y, x) crosses its branch cut"
+  },
+  {
+   "name": "two angles, each on its own side of the cut, never crossing it: $y = \\mathrm{atan2}(a, b) - \\mathrm{atan2}(c, d)$ with $a = 1$, $b = c = d = -1$, each $\\pm 0.01$. $\\mathrm{atan2}(1, -1) = 3\\pi/4$ and $\\mathrm{atan2}(-1, -1) = -3\\pi/4$, so $y = 3\\pi/2 = 4.71238898038469$. Each sensitivity is $\\pm 1/2$ ($\\partial\\,\\mathrm{atan2}(y, x)/\\partial y = x/(x^2+y^2)$, $\\partial/\\partial x = -y/(x^2+y^2)$), so $u_c = \\sqrt{4 (0.5 \\times 0.01)^2} = 0.01$; rel $10^{-6}$ for the finite-difference sensitivities. Neither call's draws come within 70 standard uncertainties of its cut, so this is not refused",
+   "inputs": {
+    "formula": "atan2(a, b) - atan2(c, d)",
+    "quantities": {
+     "a": {
+      "value": 1,
+      "u": 0.01
+     },
+     "b": {
+      "value": -1,
+      "u": 0.01
+     },
+     "c": {
+      "value": -1,
+      "u": 0.01
+     },
+     "d": {
+      "value": -1,
+      "u": 0.01
+     }
+    }
+   },
+   "expect": {
+    "y": {
+     "value": 4.71238898038469,
+     "abs_tol": 1e-12
+    },
+    "u_c": {
+     "value": 0.01,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "across the cut, but the result is continuous there: $y = \\cos(\\mathrm{atan2}(v, w))$ with $v = 0 \\pm 0.1$, $w = -2 \\pm 0.1$. The draws cross the cut, yet $\\cos$ is the same at $+\\pi$ and $-\\pi$, so this is answered. $\\cos(\\mathrm{atan2}(v, w)) = w/\\sqrt{v^2 + w^2}$, so $y = -1$ at the values and both sensitivities are 0 ($u_c = 0$; the central differences are exact mirror images). Monte Carlo: $y = -1/\\sqrt{1 + v^2/w^2} \\approx -1 + v^2/(2w^2) - 3v^4/(8w^4)$, with $E[v^2/w^2] = 0.01 \\times 0.25 \\times 1.0075$ and $E[v^4/w^4] = 3 \\times 10^{-4} \\times 0.0640625$: mean $-0.998748$ (abs $3 \\times 10^{-5}$, 5 standard errors of a 200000-draw mean). Spread: the leading term $v^2/(2w^2)$ alone gives $\\frac{1}{2}\\sqrt{E[v^4/w^4] - E[v^2/w^2]^2} = 1.794 \\times 10^{-3}$, and the next term $-3v^4/(8w^4)$, which moves the other way, brings it to $1.7745 \\times 10^{-3}$ (rel 0.025, about 5 standard errors of a 200000-draw spread of a squared normal). (0.2.0 as first written refused this; 0.1.2 answered it the same way)",
+   "inputs": {
+    "formula": "cos(atan2(v, w))",
+    "quantities": {
+     "v": {
+      "value": 0,
+      "u": 0.1
+     },
+     "w": {
+      "value": -2,
+      "u": 0.1
+     }
+    }
+   },
+   "expect": {
+    "y": {
+     "value": -1,
+     "abs_tol": 1e-12
+    },
+    "u_c": {
+     "value": 0,
+     "abs_tol": 1e-12
+    },
+    "mc_mean": {
+     "value": -0.998748,
+     "abs_tol": 3e-05
+    },
+    "mc_u": {
+     "value": 0.0017745,
+     "rel_tol": 0.025
+    }
+   }
+  },
+  {
+   "name": "across the cut, a whole multiple of the angle: $y = \\sin(2\\,\\mathrm{atan2}(v, w))$, $v = 0 \\pm 0.1$, $w = -2 \\pm 0.1$; $\\sin(\\pm 2\\pi)$ is the same, so it is answered. $y = \\sin(2\\pi) = 0$; $\\partial y/\\partial v = 2\\cos(2\\theta)\\, w/(v^2 + w^2) = -1$ and $\\partial y/\\partial w = -2\\cos(2\\theta)\\, v/(v^2+w^2) = 0$, so $u_c = 0.1$ (rel $10^{-6}$ for the finite differences)",
+   "inputs": {
+    "formula": "sin(2*atan2(v, w))",
+    "quantities": {
+     "v": {
+      "value": 0,
+      "u": 0.1
+     },
+     "w": {
+      "value": -2,
+      "u": 0.1
+     }
+    }
+   },
+   "expect": {
+    "y": {
+     "value": 0,
+     "abs_tol": 1e-15
+    },
+    "u_c": {
+     "value": 0.1,
+     "rel_tol": 1e-06
+    }
+   }
+  },
+  {
+   "name": "across the cut, continuous but not periodic: $y = |\\mathrm{atan2}(v, w)|$, $v = 0 \\pm 0.1$, $w = -2 \\pm 0.1$. $|{+\\pi}| = |{-\\pi}|$, so it is answered: $y = \\pi$, $u_c = 0$ (a kink: the two central differences are equal). Monte Carlo mean: $|\\theta| = \\pi - \\arctan(|v|/|w|) \\approx \\pi - |v|/|w| + |v|^3/(3|w|^3)$, $E|v| = 0.1\\sqrt{2/\\pi}$, $E|v|^3 = 2\\sqrt{2/\\pi} \\times 10^{-3}$, $E[1/|w|] = 0.5 \\times 1.0025$: mean $3.10167$ (abs $3.5 \\times 10^{-4}$, 5 standard errors)",
+   "inputs": {
+    "formula": "abs(atan2(v, w))",
+    "quantities": {
+     "v": {
+      "value": 0,
+      "u": 0.1
+     },
+     "w": {
+      "value": -2,
+      "u": 0.1
+     }
+    }
+   },
+   "expect": {
+    "y": {
+     "value": 3.141592653589793,
+     "abs_tol": 1e-12
+    },
+    "u_c": {
+     "value": 0,
+     "abs_tol": 1e-12
+    },
+    "mc_mean": {
+     "value": 3.10167,
+     "abs_tol": 0.00035
+    }
+   }
+  },
+  {
+   "name": "refusal, the result jumps at the cut: $y = \\mathrm{atan2}(v, w)/2$, $v = 0 \\pm 0.1$, $w = -2 \\pm 0.1$. The draws cross the cut and the result is $+\\pi/2$ on one side and $-\\pi/2$ on the other, so the run is refused with the two values. Needs a kernel newer than 0.2.3",
+   "inputs": {
+    "formula": "atan2(v, w)/2",
+    "quantities": {
+     "v": {
+      "value": 0,
+      "u": 0.1
+     },
+     "w": {
+      "value": -2,
+      "u": 0.1
+     }
+    }
+   },
+   "expect_refusal": "atan2(y, x) crosses its branch cut and the result jumps there"
+  },
+  {
+   "name": "refusal, a jump far below the result's size: $y = t_0 + \\mathrm{atan2}(v, w)/(2\\pi \\cdot 1000)$ with $t_0 = 1.7 \\times 10^9 \\pm 10^{-3}$ (a time in seconds), $v = 0 \\pm 0.1$, $w = -2 \\pm 0.1$. Across the cut the result jumps by $2\\pi/(2\\pi \\cdot 1000) = 10^{-3}$, about 0.9 of its spread, but only $6 \\times 10^{-13}$ of its size. It must be refused: 16 units in the last place of $1.7 \\times 10^9$ is $3.8 \\times 10^{-6}$, far below the jump. Needs a kernel newer than 0.2.3",
+   "inputs": {
+    "formula": "t0 + atan2(v, w)/(2*pi*1000)",
+    "quantities": {
+     "t0": {
+      "value": 1700000000.0,
+      "u": 0.001
+     },
+     "v": {
+      "value": 0,
+      "u": 0.1
+     },
+     "w": {
+      "value": -2,
+      "u": 0.1
+     }
+    }
+   },
+   "expect_refusal": "atan2(y, x) crosses its branch cut and the result jumps there"
+  },
+  {
+   "name": "refusal, the same at a frequency: $y = f_0 + \\mathrm{atan2}(v, w)/(2\\pi)$ with $f_0 = 2 \\times 10^{14} \\pm 0.3$, $v = 0 \\pm 0.1$, $w = -2 \\pm 0.1$: a jump of 1 across the cut, $5 \\times 10^{-15}$ of the result's size; 16 units in the last place of $2 \\times 10^{14}$ is 0.5, below the jump. Refused. Needs a kernel newer than 0.2.3",
+   "inputs": {
+    "formula": "f0 + atan2(v, w)/(2*pi)",
+    "quantities": {
+     "f0": {
+      "value": 200000000000000.0,
+      "u": 0.3
+     },
+     "v": {
+      "value": 0,
+      "u": 0.1
+     },
+     "w": {
+      "value": -2,
+      "u": 0.1
+     }
+    }
+   },
+   "expect_refusal": "atan2(y, x) crosses its branch cut and the result jumps there"
   }
  ],
  "present": {

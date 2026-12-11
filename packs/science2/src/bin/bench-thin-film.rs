@@ -302,8 +302,16 @@ fn csv_row(s: &mut String, x: f64, pt: &Point) {
 
 const CSV_TAIL: &str = "Rs,Rp,R_avg,Ts,Tp,T_avg,As,Ap,A_avg";
 
+/// An angle in degrees by the lab's convention (issue #5): in (-180, 180], zero as +0. A phase
+/// exactly on the cut of atan2 comes out +180 or -180 by the sign of a zero, or of rounding
+/// below the last digit of pi; both are the same direction, reported as +180.
+fn angle_deg(rad: f64) -> f64 {
+    let d = rad.to_degrees() + 0.0;
+    if d <= -180.0 { d + 360.0 } else { d }
+}
+
 fn phase_deg(r: C) -> Value {
-    if r.abs() < 1e-12 || !r.abs().is_finite() { Value::Null } else { finite_json(r.im.atan2(r.re).to_degrees()) }
+    if r.abs() < 1e-12 || !r.abs().is_finite() { Value::Null } else { finite_json(angle_deg(r.im.atan2(r.re))) }
 }
 
 fn main() {

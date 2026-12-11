@@ -219,6 +219,7 @@ fn conduction(study: &Study, mesh: &Mesh, fixed: &[FixedTemperature], conv: &[Co
     let mut temps: Vec<f64> = known.iter().map(|k| k.unwrap_or(0.0)).collect();
     if nfree > 0 {
         let k = SparseColMat::<usize, f64>::try_new_from_triplets(nfree, nfree, &t).map_err(|e| FeaError::Solver(format!("{e:?}")))?;
+        crate::one_thread();
         let llt = k
             .sp_cholesky(Side::Lower)
             .map_err(|e| FeaError::Solver(format!("the conduction matrix is singular ({e:?}): add a fixed temperature or convection")))?;
