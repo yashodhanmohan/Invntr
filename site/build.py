@@ -19,6 +19,7 @@ from pathlib import Path
 
 import typeset as T
 import papers as P
+import checks as CK
 
 SITE = Path(__file__).resolve().parent
 REPO = SITE.parent
@@ -1529,6 +1530,7 @@ def build():
         shutil.rmtree(DIST)
     (DIST / "instruments").mkdir(parents=True)
     (DIST / "papers").mkdir(parents=True)
+    (DIST / "checks").mkdir(parents=True)
     (DIST / "assets").mkdir()
     for src_name, dst_name in (("style.css", "style.css"), ("style.css", CSS_FILE),
                                ("site.js", "site.js"), ("site.js", JS_FILE)):
@@ -1546,7 +1548,8 @@ def build():
              "papers/nature-659-interstitial-hydrogen.html": P.paper1_essay_page(page),
              "papers/nature-660-molecular-machine.html": P.paper2_essay_page(page),
              "papers/nature-659-m87-shadow.html": P.paper3_essay_page(page),
-             "papers/nature-660-rarefaction-shock.html": P.paper4_essay_page(page)}
+             "papers/nature-660-rarefaction-shock.html": P.paper4_essay_page(page),
+             f"checks/{CK.SLUG}.html": CK.page(page)}
     for i in insts:
         pages[f"instruments/{i['name']}.html"] = inst_page(i, adms.get(i["name"]), shows.get(i["name"]))
     for p, html_ in pages.items():
@@ -1558,6 +1561,8 @@ def build():
         rp = REPO / rel_recipe
         if rp.is_file():
             shutil.copy(rp, DIST / "papers" / rp.name)
+    # Claim checks: the recipe beside its page (its .files/ folder stays in the repository; the replay clones it)
+    shutil.copy(REPO / "examples" / "checks" / CK.SLUG / f"{CK.SLUG}.json", DIST / "checks" / f"{CK.SLUG}.json")
     # Issue 04's findings ledger (every Stage 1 finding with its verdict), linked from the essay
     shutil.copy(P.LEDGER4, DIST / "papers" / P.LEDGER4_PUBLIC)
     (DIST / "llms.txt").write_text(llms_txt(insts))

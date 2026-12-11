@@ -453,10 +453,14 @@ def papers_index_page(page_fn):
   <div class="paper-note-strip">
     <p><strong>How this series works:</strong> Every essay is written to stand on its own as a clear scientific explainer. Behind the scenes, an independent agent installs Invntr as an outside user, fetches the paper’s public source data, runs every check in a local sandbox, and exports a single replayable recipe file you can re-run yourself.</p>
   </div>
-</div></section>
-"""
+</div></section>""" + _claim_checks()
     return page_fn("papers/index.html", "Papers — Invntr", body,
                    "Landmark scientific papers explained from first principles, with every number checked against the authors' raw data.")
+
+
+def _claim_checks():
+    import checks  # checks imports this module; import late
+    return checks.index_card()
 
 
 def paper1_essay_page(page_fn):
