@@ -1,6 +1,6 @@
 [package]
 name = "invntr"
-version = "0.2.2"
+version = "0.2.3"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Sandboxed, tamper-evident scientific and engineering verification lab over MCP (110 Rust tools, Seatbelt/Landlock, blind adversarial review)."
@@ -25,7 +25,7 @@ anyhow = "1"
 serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.10"
 miniz_oxide = "=0.8.9"
-invntr-registry-core = { version = "0.2.2", path = "crates/registry-core" }
+invntr-registry-core = { version = "0.2.3", path = "crates/registry-core" }
 ureq = { version = "2.12", default-features = false, features = ["tls", "json"] }
 getrandom = "0.2"
 toml_edit = "0.22"

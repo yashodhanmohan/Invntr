@@ -17,7 +17,7 @@ Add to Claude Code, Cursor, Codex, OpenClaw, or any MCP client:
 }
 ```
 
-On first launch, `invntr-mcp` downloads the prebuilt `invntr` binary (`v0.2.2`) for macOS arm64 or Linux x86-64 from [GitHub Releases](https://github.com/yashodhanmohan/Invntr/releases/tag/v0.2.1), verifies its pinned SHA-256 checksum, caches it locally, initializes a zero-bloat lab if none is present, and serves MCP over stdio (`invntr mcp --max-inline-tools=20`).
+On first launch, `invntr-mcp` downloads the prebuilt `invntr` binary (`v0.2.3`) for macOS arm64 or Linux x86-64 from [GitHub Releases](https://github.com/yashodhanmohan/Invntr/releases/tag/v0.2.3), verifies its pinned SHA-256 checksum, caches it locally, initializes a zero-bloat lab if none is present, and serves MCP over stdio (`invntr mcp --max-inline-tools=20`).
 
 ## Links
 

@@ -49,7 +49,7 @@ It is reasonable to hope for big things again: new medicines, new materials, cle
 
 ## Quickstart (30 seconds — no Rust toolchain required)
 
-Prebuilt binaries for **macOS arm64** and **Linux x86-64** (`v0.2.2`):
+Prebuilt binaries for **macOS arm64** and **Linux x86-64** (`v0.2.3`):
 
 ```sh
 curl -fsSL https://invntr.dev/install.sh | sh
