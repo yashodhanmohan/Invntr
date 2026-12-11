@@ -374,12 +374,19 @@ pub fn run(lab: &Lab, recipe: &Value, files_dir: &Path, opt: &Options) -> Result
             bail!("step {}: every step needs its own \"id\"", k + 1);
         }
     }
-    let needed: Vec<String> = steps.iter().filter_map(|s| s["instrument"].as_str().or(s["sweep"]["instrument"].as_str())).map(String::from).fold(vec![], |mut v, n| {
+    // Every instrument a step names, under either key: a step carrying both "instrument" and
+    // "sweep" runs the sweep's, and the allowlist must see that name too.
+    let needed: Vec<String> = steps.iter().flat_map(|s| [s["instrument"].as_str(), s["sweep"]["instrument"].as_str()]).flatten().map(String::from).fold(vec![], |mut v, n| {
         if !v.contains(&n) {
             v.push(n);
         }
         v
     });
+    // The session's allowlist: a recipe runs whole or not at all, so a step outside it stops the
+    // recipe before its first step, not halfway through.
+    for name in &needed {
+        lab.may(name, "run in a recipe step")?;
+    }
     let mut admitted_now = vec![];
     if opt.admit {
         for name in &needed {

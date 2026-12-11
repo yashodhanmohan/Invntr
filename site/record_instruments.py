@@ -44,6 +44,49 @@ def dig(values, key):
             return None
     return v
 
+def same_json(a, b):
+    """Equal as the kernel compares JSON values (serde_json): 1, 1.0 and true are three different
+    things, where Python's == calls them equal."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, list):
+        return len(a) == len(b) and all(same_json(x, y) for x, y in zip(a, b))
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(same_json(v, b[k]) for k, v in a.items())
+    return a == b
+
+
+def reading_ok(got, e):
+    """Whether a reading meets an expectation: the kernel's rule (src/run.rs, check)."""
+    e = e or {}
+    if "equals" in e:
+        return same_json(got, e["equals"])
+    if isinstance(got, bool) or not isinstance(got, (int, float)):
+        return False
+    if isinstance(e.get("value"), (int, float)) and not isinstance(e.get("value"), bool):
+        tol = max(e.get("abs_tol") or 0.0, (e.get("rel_tol") or 0.0) * abs(e["value"]))
+        return abs(got - e["value"]) <= tol
+    return (e.get("min") is None or got >= e["min"]) and (e.get("max") is None or got <= e["max"])
+
+
+def verdict(case, rec):
+    """A known-answer case's verdict from its journalled run, in the words a volunteer's check sends
+    (src/registry.rs, case_outcome): "ok" when it gave its known answer, "wrong_answer" when the run
+    finished with readings outside the expected ones, "not_refused" when a refusal case was answered,
+    otherwise the run's own status. A refusal case passes only when the run failed with the
+    instrument's own error (error_source "instrument") containing the text: registry-core's
+    cases::grade_refusal. The kernel grades every case itself and admit_one compares the two."""
+    status = rec.get("status") or "not run"
+    want = case.get("expect_refusal")
+    if want is not None:
+        if status == "failed" and rec.get("error_source") == "instrument" and want in (rec.get("error") or ""):
+            return "ok"
+        return "not_refused" if status == "ok" else status
+    if status != "ok":
+        return status
+    return "ok" if all(reading_ok(dig(rec.get("values"), k), e) for k, e in (case.get("expect") or {}).items()) else "wrong_answer"
+
+
 def run(bench, env, *args, timeout=900):
     p = subprocess.run([bench, *args], capture_output=True, text=True, env=env, timeout=timeout)
     return p
@@ -65,22 +108,39 @@ def admit_one(bench, src, name):
             shutil.copytree(src / "_lib", inst / "_lib")
         env = {"INVNTR_LAB": str(tmp / "lab"), "BENCH_INSTRUMENTS": str(inst), "PATH": "/usr/bin:/bin:/opt/homebrew/bin"}
         try:
-            run(bench, env, "admit", name)
+            p = run(bench, env, "admit", name)
         except subprocess.TimeoutExpired:
             return name, {"error": "admission timed out"}, None
+        # The kernel's own grade of each case ("pass"), to hold verdict() to it.
+        try:
+            report = json.loads(p.stdout)[0]
+        except (ValueError, IndexError, KeyError, TypeError):
+            report = {}
+        graded = {c.get("run"): c.get("pass") for c in report.get("cases") or [] if isinstance(c, dict)}
         jp = tmp / "lab" / "journal.jsonl"
         recs = [json.loads(l) for l in jp.read_text().splitlines()] if jp.exists() else []
         m = json.loads((src / name / "instrument.json").read_text())
         cases = []
         sel = [r for r in recs if r.get("kind") == "selftest" and r.get("instrument") == name]
+        drift = []
         for k, c in enumerate(m.get("selftest") or []):
             r = sel[k] if k < len(sel) else {}
-            cases.append({"name": c.get("name"), "expect": c.get("expect"), "status": r.get("status"), "run": r.get("id"),
-                          "values": {kk: dig(r.get("values"), kk) for kk in (c.get("expect") or {})},
-                          "sandbox": r.get("sandbox"), "duration_s": r.get("duration_s"), "error": r.get("error")})
+            # status: the case's verdict (what the site shows); run_status: the run's own status.
+            v = verdict(c, r)
+            case = {"name": c.get("name"), "expect": c.get("expect"), "status": v, "run_status": r.get("status"), "run": r.get("id"),
+                    "values": {kk: dig(r.get("values"), kk) for kk in (c.get("expect") or {})},
+                    "sandbox": r.get("sandbox"), "duration_s": r.get("duration_s"), "error": r.get("error")}
+            if c.get("expect_refusal") is not None:
+                case["expect_refusal"] = c["expect_refusal"]
+            if r.get("id") in graded and graded[r.get("id")] is not None and graded[r.get("id")] != (v == "ok"):
+                drift.append(f"case {k + 1} ({c.get('name')}): the kernel graded it {'passed' if graded[r.get('id')] else 'failed'}, this recorder {v}")
+            cases.append(case)
         adm = {"instrument_hash": sel[0].get("instrument_hash") if sel else None, "version": m.get("version"), "cases": cases}
+        if drift:
+            # The recorder's rule and the kernel's differ: say so loudly rather than publish either.
+            adm["error"] = "grading differs from the kernel's (fix verdict() in site/record_instruments.py): " + "; ".join(drift)
         show = None
-        if name in SHOWCASE and sel and all(r.get("status") == "ok" for r in sel):
+        if name in SHOWCASE and cases and all(c["status"] == "ok" for c in cases):
             spec = SHOWCASE[name]
             inputs = spec.get("inputs")
             if "case" in spec:
@@ -135,6 +195,9 @@ def main():
                 shows[name] = show
             ok = sum(1 for c in adm.get("cases", []) if c["status"] == "ok")
             print(f"{name:16s} {ok}/{len(adm.get('cases', []))} cases ok {adm.get('error', '')}{'  + curve' if show and 'data' in show else ''}", flush=True)
+    drifted = sorted(n for n, adm in adms.items() if (adm.get("error") or "").startswith("grading differs"))
+    if drifted:
+        raise SystemExit(f"not written: the recorder's grading differs from the kernel's for {', '.join(drifted)} (see above)")
     (SITE / "data").mkdir(exist_ok=True)
     dpath.write_text(json.dumps(dict(sorted(adms.items())), indent=1) + "\n")
     spath.write_text(json.dumps(dict(sorted(shows.items())), indent=1) + "\n")

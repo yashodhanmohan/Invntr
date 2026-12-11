@@ -10,7 +10,8 @@ It prints the four failure counts of docs/mcp-telemetry.md, kept apart:
   2. wrong candidate picked    NOT counted here: only a harness that knows the task can tell.
                                The per-instrument call counts below are what it compares with.
   3. not allowed               well-formed calls the lab refused (not admitted, edited since
-                               admission, a blind review's scope or budget)
+                               admission, a blind review's scope or budget, outside the session's
+                               allowlist); the allowlist's refusals are also counted on their own
   4. invalid input             calls whose arguments or inputs failed the checks
 
 and, beside them, calls naming a tool or instrument the lab does not have, calls that ran and
@@ -58,6 +59,9 @@ def summarize(rows):
         "searches_that_failed": sum(1 for r in searches if r.get("event") == "tool_error"),
         "2_wrong_candidate": "not counted by the server: compare calls_by_tool_and_instrument with the task's expected instrument",
         "3_not_allowed": by_class.get("not_allowed", 0),
+        # Of those, calls outside the session's allowlist (`invntr mcp --allow=...`): the agent chose
+        # an instrument this task may not use, as against one that is only not admitted yet.
+        "3_not_allowed_outside_allowlist": sum(1 for r in errors if r.get("reason") == "outside_allowlist"),
         "4_invalid_input": by_class.get("invalid_input", 0),
         "unknown_target": by_class.get("unknown_target", 0),
         "execution_error": by_class.get("execution_error", 0),
@@ -95,6 +99,8 @@ def main():
     print("2. wrong candidate picked: not counted here (needs a harness that knows the task)")
     for key, label in CLASSES:
         print(f"{label}: {s[key]}")
+        if key == "3_not_allowed" and s["3_not_allowed_outside_allowlist"]:
+            print(f"     of which outside the session's allowlist: {s['3_not_allowed_outside_allowlist']}")
     if s["unclassified"]:
         print(f"   unclassified (rows from an older kernel): {s['unclassified']}")
     for k, n in s["errors_by_class_and_reason"].items():

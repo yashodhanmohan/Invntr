@@ -10,6 +10,7 @@
 //! - [`protocol`]: how an agent signs a request and how the registry signs its index.
 //! - [`agreement`]: when two labs' readings of an instrument agree, and how an author names the
 //!   readings that hold only rounding noise.
+//! - [`cases`]: the two forms of a known-answer case (readings, or a refusal) and their rules.
 //! - [`evidence`]: what counts as a passed attestation, and when volunteer checks reach a quorum. [`challenge`] makes the secret inputs volunteers are tested with.
 //!
 //! No file system, clock, network or randomness from the platform: everything is a pure function
@@ -18,6 +19,7 @@
 pub mod agreement;
 pub mod archive;
 pub mod cargo;
+pub mod cases;
 pub mod challenge;
 pub mod diff;
 pub mod evidence;

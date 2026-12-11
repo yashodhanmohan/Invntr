@@ -1019,6 +1019,7 @@ fn refuse(lab: &Lab, id: &str, name: &str, spec: &Value, status: &str, error: St
 /// Runs a calibration. `progress` prints lines to stderr (the CLI; never MCP).
 pub fn calibrate(lab: &Lab, spec: &Value, progress: bool) -> Result<Value> {
     let name = spec["instrument"].as_str().context("a calibration needs \"instrument\"")?.to_string();
+    lab.may(&name, "be calibrated")?;
     let inst = instrument::find(&lab.instruments, &name)?;
     let id = lab.next_id()?;
     let started = Instant::now();

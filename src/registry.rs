@@ -36,6 +36,81 @@ pub fn search(query: &str, registry: Option<String>) -> Result<Value> {
     r.get_json(&format!("/v1/search?q={}", urlencode(query)))
 }
 
+/// One registry record in short form, for an agent choosing a candidate (MCP
+/// `invntr_registry_search`): what it is and does, its inputs and outputs in one line each, how
+/// checked it is, and the call that installs it. Left out: input and output descriptions, the
+/// known-answer cases, hashes, signatures and archive addresses (install fetches and checks those
+/// itself). `full_record` gives the whole record.
+pub fn compact(rec: &Value) -> Value {
+    let name = rec["name"].as_str().unwrap_or("");
+    let version = rec["version"].as_str().unwrap_or("");
+    let inputs: serde_json::Map<String, Value> = rec["inputs"].as_array().into_iter().flatten().filter_map(|i| {
+        let n = i["name"].as_str()?;
+        let ty = match &i["type"] {
+            Value::String(t) => t.clone(),
+            Value::Array(a) => a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(" or "),
+            _ => String::new(),
+        };
+        let mut s = match i["enum"].as_array() {
+            Some(e) => format!("one of {}", e.iter().map(|x| x.as_str().map(String::from).unwrap_or_else(|| x.to_string())).collect::<Vec<_>>().join("|")),
+            None => ty,
+        };
+        if let Some(u) = i["unit"].as_str() {
+            s += &format!(" [{u}]");
+        }
+        if !i["default"].is_null() {
+            s += &format!(" = {}", i["default"].as_str().map(String::from).unwrap_or_else(|| i["default"].to_string()));
+        }
+        Some((n.to_string(), json!(s.trim())))
+    }).collect();
+    let outputs: Vec<String> = rec["outputs"].as_array().into_iter().flatten().filter_map(|o| {
+        let n = o["name"].as_str()?;
+        Some(match o["unit"].as_str() {
+            Some(u) => format!("{n} [{u}]"),
+            None => n.to_string(),
+        })
+    }).collect();
+    let mut out = json!({"name": name, "version": version});
+    if let Some(t) = rec["title"].as_str() {
+        out["title"] = json!(t);
+    }
+    out["summary"] = rec["summary"].clone();
+    out["inputs"] = Value::Object(inputs);
+    out["outputs"] = json!(outputs);
+    // How checked it is: its known-answer cases, and the registry's standing (volunteer checks,
+    // the households needed, votes).
+    out["known_answers"] = json!(rec["selftests"].as_array().map(|a| a.len()));
+    if !rec["standing"].is_null() {
+        out["standing"] = rec["standing"].clone();
+    }
+    if !rec["estimate_s"].is_null() {
+        out["estimate_s"] = rec["estimate_s"].clone();
+    }
+    out["install"] = json!({"tool": "invntr_registry_install", "arguments": {"name": format!("{name}@{version}"), "admit": true}});
+    out
+}
+
+/// A registry search reply in short form (`compact` on each result), with the call that gives one
+/// result's whole record.
+pub fn compact_search(raw: &Value) -> Value {
+    let results: Vec<Value> = raw["results"].as_array().into_iter().flatten().map(compact).collect();
+    json!({"query": raw["query"], "results": results,
+           "full_record": {"tool": "invntr_registry_search", "arguments": {"query": "<an instrument's exact name>", "full": true}, "why": "each result is a short form; this gives one instrument's whole record: inputs and outputs with descriptions, its known-answer cases, hashes"}})
+}
+
+/// The whole record of the instrument named exactly `name`, from a search for it.
+pub fn full_record(raw: &Value, name: &str) -> Result<Value> {
+    let hits: Vec<Value> = raw["results"].as_array().into_iter().flatten().filter(|r| r["name"] == name).cloned().collect();
+    if hits.is_empty() {
+        let found: Vec<&str> = raw["results"].as_array().into_iter().flatten().filter_map(|r| r["name"].as_str()).collect();
+        return Err(crate::refusal::Refusal::new(crate::refusal::Reason::UnknownInstrument, name, format!(
+            "full: true takes an instrument's exact name, and the registry has none called {name:?}{}",
+            if found.is_empty() { String::new() } else { format!("; a search for it found: {}", found.join(", ")) }
+        )));
+    }
+    Ok(json!({"query": raw["query"], "results": hits}))
+}
+
 /// Download, verify signature/fingerprint, and unpack an instrument into `into` (used by CLI and MCP `invntr_registry_install`).
 pub fn install(what: &str, into: &Path, replace: bool, registry: Option<String>) -> Result<Value> {
     let mut r = Client::new(registry)?;
@@ -493,6 +568,13 @@ impl Client {
                 std::thread::sleep(Duration::from_secs(30));
                 continue;
             }
+            // A job for another instrument than the one asked for is not run: the name filter is
+            // a promise to the person who set it (a session's allowlist relies on it).
+            if let Some(want) = &only {
+                if job["name"].as_str() != Some(want.as_str()) {
+                    bail!("the registry handed over a job for {}, not {want}; it was not run", job["name"]);
+                }
+            }
             let check = run_job(&job, &self.archive(s(&job, "archive_sha256")?, job["archive_url"].as_str())?, keep)?;
             let id = s(&job, "job_id")?.to_string();
             let verdict = self.signed("POST", &format!("/v1/jobs/{id}/checks"), &serde_json::to_vec(&check)?, None)?;
@@ -557,11 +639,8 @@ fn run_job(job: &Value, data: &[u8], keep: bool) -> Result<Value> {
         std::fs::read_to_string(lab.join("journal.jsonl")).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
     };
     let selftests: Vec<Value> = journal(&lab).into_iter().filter(|r| r["kind"] == "selftest" && r["instrument"] == name).collect();
-    let case_names: Vec<Value> = pkg.manifest["selftest"].as_array().map(|a| a.iter().map(|c| c["name"].clone()).collect()).unwrap_or_default();
-    let cases: Vec<Value> = case_names.iter().enumerate().map(|(k, n)| {
-        let r = selftests.get(k).cloned().unwrap_or(json!({}));
-        json!({"name": n, "status": r["status"].as_str().unwrap_or("not run"), "values": r["values"]})
-    }).collect();
+    let case_defs: Vec<Value> = pkg.manifest["selftest"].as_array().cloned().unwrap_or_default();
+    let cases: Vec<Value> = case_defs.iter().enumerate().map(|(k, c)| case_outcome(c, &selftests.get(k).cloned().unwrap_or(json!({})))).collect();
     let mut challenges = vec![];
     for inputs in job["challenge_inputs"].as_array().into_iter().flatten() {
         let mut args = vec!["run".to_string(), name.to_string()];
@@ -590,6 +669,31 @@ fn run_job(job: &Value, data: &[u8], keep: bool) -> Result<Value> {
         let _ = std::fs::remove_dir_all(&tmp);
     }
     Ok(check)
+}
+
+/// One known-answer case as a check reports it to the registry. `status` is the case's verdict,
+/// which is what the registry counts (`evidence`: a check counts only when every case is "ok"):
+/// "ok" when the case gave its known answer; otherwise the run's own status when the run did not
+/// finish ("failed", "refused", "invalid", "not run"), "wrong_answer" when it finished with
+/// readings outside the expected ones, "not_refused" when a refusal case was answered instead.
+/// `run_status` is the run's own status. `values` are the run's readings; for a refusal case that
+/// passed, `{"refusal": <the text the case expects>}`: the manifest's text, not the instrument's
+/// whole error. The registry compares text exactly, and an error may carry a number or a path
+/// that differs between two honest machines; what households agree on is that the instrument
+/// refused with the expected reason, the same thing `invntr agree` and a receipt check.
+fn case_outcome(case: &Value, rec: &Value) -> Value {
+    let run_status = rec["status"].as_str().unwrap_or("not run");
+    let expected = invntr_registry_core::cases::expected_refusal(case);
+    let refusal = expected.is_some();
+    let (pass, _) = crate::run::grade(case, rec);
+    let status = match (pass, run_status) {
+        (true, _) => "ok",
+        (false, "ok") if refusal => "not_refused",
+        (false, "ok") => "wrong_answer",
+        (false, s) => s,
+    };
+    let values = if pass && refusal { json!({"refusal": expected}) } else { rec["values"].clone() };
+    json!({"name": case["name"], "status": status, "run_status": run_status, "values": values})
 }
 
 // ---- folders and small helpers
@@ -689,4 +793,35 @@ fn urlencode(s: &str) -> String {
         b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
         _ => format!("%{b:02X}"),
     }).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What a volunteer reports per case is the case's verdict: a refusal case passes only by the
+    /// instrument's own refusal with the reason, and a run that finished with the wrong readings is
+    /// not "ok" (it was, before: the run's status was sent, not the grade).
+    #[test]
+    fn a_check_reports_each_cases_verdict() {
+        let reading = json!({"name": "root of 4", "inputs": {"x": 4}, "expect": {"y": {"value": 2.0, "rel_tol": 0}}});
+        let refusal = json!({"name": "no real root", "inputs": {"x": -1}, "expect_refusal": "x must be zero or positive"});
+        let ok = json!({"status": "ok", "values": {"y": 2.0}});
+        let wrong = json!({"status": "ok", "values": {"y": 2.5}});
+        let refused = json!({"status": "failed", "error": "x must be zero or positive, got -1", "error_source": "instrument"});
+        let crashed = json!({"status": "failed", "error": "exited with 1 without writing result.json"});
+        let st = |c: &Value, r: &Value| case_outcome(c, r)["status"].as_str().unwrap().to_string();
+        assert_eq!(st(&reading, &ok), "ok");
+        assert_eq!(st(&reading, &wrong), "wrong_answer");
+        assert_eq!(st(&reading, &crashed), "failed");
+        assert_eq!(st(&refusal, &refused), "ok");
+        assert_eq!(case_outcome(&refusal, &refused)["values"], json!({"refusal": "x must be zero or positive"}));
+        // Two honest machines whose errors differ after the expected text report the same values.
+        let refused_elsewhere = json!({"status": "failed", "error": "x must be zero or positive, got -1.0000000000000002", "error_source": "instrument"});
+        assert_eq!(case_outcome(&refusal, &refused_elsewhere)["values"], case_outcome(&refusal, &refused)["values"]);
+        assert_eq!(case_outcome(&refusal, &refused)["run_status"], "failed");
+        assert_eq!(st(&refusal, &crashed), "failed");
+        assert_eq!(st(&refusal, &ok), "not_refused");
+        assert_eq!(st(&reading, &json!({})), "not run");
+    }
 }

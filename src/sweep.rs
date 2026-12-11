@@ -251,6 +251,7 @@ fn refuse(lab: &Lab, id: &str, name: &str, spec: &Value, status: &str, error: St
 /// Runs the sweep. `progress` prints a line to stderr as members finish (the CLI; never MCP).
 pub fn sweep(lab: &Lab, spec: &Value, progress: bool) -> Result<Value> {
     let name = spec["instrument"].as_str().context("a sweep needs \"instrument\"")?;
+    lab.may(name, "be swept")?;
     let inst = instrument::find(&lab.instruments, name)?;
     let id = lab.next_id()?;
     let started = Instant::now();

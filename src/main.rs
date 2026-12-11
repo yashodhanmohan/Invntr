@@ -40,13 +40,15 @@
 //!   invntr units name <name>... | parse <unit> [<unit>] | check [<instrument>|--all]
 //!                                      the unit convention: what a name or unit means, what a manifest declares
 //!   invntr view                         write lab/view.html
-//!   invntr mcp [--review=SESSION] [--max-inline-tools=20]
-//!                                       serve MCP on stdio (a review's session: only a blind reviewer's tools, its budget enforced)
+//!   invntr mcp [--review=SESSION] [--max-inline-tools=20] [--allow=a,b] [--allow-file=PATH]
+//!                                       serve MCP on stdio (a review's session: only a blind reviewer's tools, its budget enforced;
+//!                                       an allowlist: only those instruments may run, be admitted or installed)
 //!
 //! The lab folder is $INVNTR_LAB (default ./lab); instruments are in $INVNTR_INSTRUMENTS
 //! (default ./instruments). Legacy $BENCH_LAB / $BENCH_INSTRUMENTS fallbacks still work.
 
 mod registry;
+mod allow;
 mod build;
 mod build_record;
 mod package;
@@ -95,7 +97,7 @@ fn real_main() -> Result<()> {
         return Ok(());
     }
     if matches!(args.first().map(String::as_str), None | Some("--help" | "-h" | "help")) {
-        println!("usage: invntr init [--dir=PATH] | list | schema <name> | registry join|search|install|submit|verify ... | build <name> | build-record <cargo folder> [--instruments=DIR] [--by=TEXT] | admit <name>|--all [--summary] | run <name> [k=v ...] | sweep <name> ... | calibrate SPEC.json ... | stale [run ...] | report <study> <folder> | publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]] | claim <study> ... | claims <study> | review <study> ... | import <files> [--note=..] | journal [n] | show <run> | replay <run>|--all | file <run> <name> [out] | export <folder> | runlog [file] | view | mcp\n  {}\n  {}\n  {}\n  {}", sweep::USAGE, calibrate::USAGE, claim::USAGE, review::USAGE);
+        println!("usage: invntr init [--dir=PATH] | list | schema <name> | registry join|search|install|submit|verify ... | build <name> | build-record <cargo folder> [--instruments=DIR] [--by=TEXT] | admit <name>|--all [--summary] | run <name> [k=v ...] | sweep <name> ... | calibrate SPEC.json ... | stale [run ...] | report <study> <folder> | publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]] | claim <study> ... | claims <study> | review <study> ... | import <files> [--note=..] | journal [n] | show <run> | replay <run>|--all | file <run> <name> [out] | export <folder> | runlog [file] | view | mcp [--max-inline-tools=N] [--allow=a,b] [--allow-file=PATH]\n  {}\n  {}\n  {}\n  {}", sweep::USAGE, calibrate::USAGE, claim::USAGE, review::USAGE);
         return Ok(());
     }
     // The registry needs no lab: answer it before one is opened (and created).
@@ -159,15 +161,29 @@ fn real_main() -> Result<()> {
     let inst = setting("INSTRUMENTS").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("instruments"));
     let root = std::path::absolute(root)?;
     let inst = std::path::absolute(inst)?;
-    let lab = lab::Lab::open(root, inst)?;
+    let mut lab = lab::Lab::open(root, inst)?;
     let cmd = args.first().map(String::as_str).unwrap_or("help");
     let print = |v: &Value| println!("{}", serde_json::to_string_pretty(v).unwrap());
     match cmd {
         "mcp" => {
-            let session = match args.iter().find_map(|a| a.strip_prefix("--review=")) {
+            let mut session = match args.iter().find_map(|a| a.strip_prefix("--review=")) {
                 Some(p) => Some(review::Session::load(std::path::Path::new(p))?),
                 None => None,
             };
+            // The session's allowlist (docs/allowlist.md): set here, never from inside the session.
+            // With a blind review as well, the reviewer may use only instruments on both lists.
+            lab.allow = allow::Allowlist::from_args(&args[1..])?;
+            // An option this server does not know stops it. One it ignored could be a limit the
+            // person meant to set (the released 0.2.3 ignores --allow and runs everything).
+            if let Some(bad) = args[1..].iter().find(|a| !["--review=", "--allow=", "--allow-file=", "--max-inline-tools="].iter().any(|p| a.starts_with(p))) {
+                bail!("invntr mcp: {bad:?} is not an option this server knows (--max-inline-tools=N, --allow=a,b, --allow-file=PATH, --review=FILE). The server does not start: an option it ignored could be a limit you meant to set");
+            }
+            if let (Some(a), Some(s)) = (&lab.allow, session.as_mut()) {
+                s.instruments.retain(|i| a.permits(i));
+                if s.instruments.is_empty() {
+                    bail!("--allow leaves the review no instrument: none of its instruments is on the allowlist");
+                }
+            }
             let max_inline = args
                 .iter()
                 .find_map(|a| a.strip_prefix("--max-inline-tools="))
@@ -426,7 +442,7 @@ fn real_main() -> Result<()> {
         }
         "units" => print(&units_cmd(&lab, &args[1..])?),
         "view" => println!("{}", view::write(&lab)?.display()),
-        _ => println!("usage: invntr list | registry join|search|install|submit|verify ... | build <name> | build-record <cargo folder> [--instruments=DIR] [--by=TEXT] | admit <name>|--all | run <name> [k=v ...] | sweep <name> ... | calibrate SPEC.json ... | stale [run ...] | report <study> <folder> | publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]] | claim <study> ... | claims <study> | review <study> ... | import <files> [--note=..] | journal [n] | show <run> | replay <run>|--all | file <run> <name> [out] | export <folder> | runlog [file] | view | mcp\n  {}\n  {}\n  {}\n  {}", sweep::USAGE, calibrate::USAGE, claim::USAGE, review::USAGE),
+        _ => println!("usage: invntr list | registry join|search|install|submit|verify ... | build <name> | build-record <cargo folder> [--instruments=DIR] [--by=TEXT] | admit <name>|--all | run <name> [k=v ...] | sweep <name> ... | calibrate SPEC.json ... | stale [run ...] | report <study> <folder> | publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]] | claim <study> ... | claims <study> | review <study> ... | import <files> [--note=..] | journal [n] | show <run> | replay <run>|--all | file <run> <name> [out] | export <folder> | runlog [file] | view | mcp [--max-inline-tools=N] [--allow=a,b] [--allow-file=PATH]\n  {}\n  {}\n  {}\n  {}", sweep::USAGE, calibrate::USAGE, claim::USAGE, review::USAGE),
     }
     Ok(())
 }
@@ -541,7 +557,11 @@ pub fn list(lab: &lab::Lab) -> Result<Value> {
         let hash = match i.hash() {
             Ok(h) => h,
             Err(e) => {
-                out.push(json!({"name": i.name, "tool": format!("run_{}", i.name), "admission": "unbuilt", "error": format!("{e:#}")}));
+                let mut v = json!({"name": i.name, "tool": format!("run_{}", i.name), "admission": "unbuilt", "error": format!("{e:#}")});
+                if let Some(a) = &lab.allow {
+                    v["callable"] = json!(a.permits(&i.name));
+                }
+                out.push(v);
                 continue;
             }
         };
@@ -551,6 +571,9 @@ pub fn list(lab: &lab::Lab) -> Result<Value> {
             None => "not admitted",
         };
         let mut v = json!({"name": i.name, "tool": format!("run_{}", i.name), "version": i.version(), "summary": i.summary(), "admission": admission, "instrument_hash": hash, "inputs": i.manifest["inputs"], "outputs": i.manifest["outputs"]});
+        if let Some(a) = &lab.allow {
+            v["callable"] = json!(a.permits(&i.name));
+        }
         if let Some((d, n)) = run::typical_duration(&journal, &i.name) {
             v["typical_s"] = json!(d);
             v["runs"] = json!(n);
@@ -558,7 +581,12 @@ pub fn list(lab: &lab::Lab) -> Result<Value> {
         out.push(v);
     }
     let broken: Vec<Value> = bad.iter().map(|b| json!({"folder": b.folder, "error": b.error})).collect();
-    Ok(json!({"instruments": out, "broken": broken, "folder": lab.instruments}))
+    let mut v = json!({"instruments": out, "broken": broken, "folder": lab.instruments});
+    // With a session allowlist: what it is, beside each instrument's "callable".
+    if let Some(a) = &lab.allow {
+        v["allowlist"] = json!(a.names());
+    }
+    Ok(v)
 }
 
 /// What `admit` did, in one record: how many instruments were admitted, how many known answers ran,

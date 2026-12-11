@@ -44,6 +44,8 @@ impl Default for Plan<'_> {
 
 /// Runs an instrument once and journals the result, whatever happens. Returns the record.
 pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<Value> {
+    // The session's allowlist, before anything is journalled: a refusal here leaves no record.
+    lab.may(&inst.name, if plan.kind == "selftest" { "be admitted" } else { "run" })?;
     let id = lab.next_id()?;
     let inst_hash = inst.hash()?;
     let mut rec = json!({
@@ -276,6 +278,9 @@ pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<
     };
     if let Some(e) = result["error"].as_str() {
         let hint = result["hint"].as_str().map(String::from);
+        // The instrument itself refused or reported the error (not a crash, a timeout or a missing
+        // result): what a refusal case (`expect_refusal`) needs to see.
+        rec["error_source"] = json!("instrument");
         return finish(lab, rec, "failed", Some(e.into()), hint);
     }
     let values = result["values"].clone();
@@ -707,12 +712,20 @@ fn file_ref(lab: &Lab, r: &str) -> Result<String> {
 /// Runs the manifest's selftest cases with the gate off, compares the readings against the
 /// expected values itself (an instrument never grades its own test), and admits or revokes.
 pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
+    // Admitting builds the program and runs it on every case: the allowlist governs it like a run.
+    lab.may(&inst.name, "be admitted (its selftest builds and runs it)")?;
     let cases = inst.manifest["selftest"].as_array().cloned().unwrap_or_default();
     if cases.is_empty() {
         bail!("{} has no selftest cases; an instrument without a known answer is never admitted", inst.name);
     }
-    if let Some(c) = cases.iter().find(|c| c["expect"].as_object().is_none_or(|e| e.is_empty())) {
-        bail!("{}: selftest case {} has no \"expect\"; a case that only checks the program exits is not a test", inst.name, c["name"]);
+    // Each case expects readings or a refusal, and at least one expects readings (registry-core's
+    // `cases`, the same rule the registry applies). A case with neither keeps the words it always had.
+    let plain = |c: &Value| c.as_object().is_none_or(|o| !o.keys().any(|k| k.starts_with("expect_")));
+    if let Some(c) = cases.iter().find(|c| plain(c) && !invntr_registry_core::cases::has_readings(c)) {
+        bail!("{}: selftest case {} has no \"expect\"; a case that only checks the program exits is not a test (give expected readings, or \"expect_refusal\" with the reason the instrument must give)", inst.name, c["name"]);
+    }
+    if let Err(e) = invntr_registry_core::cases::check(&cases, &|_, c| format!("selftest case {}", c["name"])) {
+        bail!("{}: {}{}", inst.name, e.error, e.hint.map(|h| format!("; {h}")).unwrap_or_default());
     }
     let build = if inst.is_source_package() && !inst.is_built() { Some(crate::build::build(inst)?) } else { None };
     let hash = inst.hash()?;
@@ -721,22 +734,12 @@ pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
     for case in &cases {
         let name = case["name"].as_str().unwrap_or("case");
         let rec = execute(lab, inst, &case["inputs"], Plan { kind: "selftest", gate: false, ..Default::default() })?;
-        let mut checks = vec![];
-        let mut pass = rec["status"] == "ok";
-        if let Some(exp) = case["expect"].as_object() {
-            for (key, e) in exp {
-                // "results.2.0.site_start" walks into objects and arrays.
-                let got = key.split('.').try_fold(&rec["values"], |v, part| match part.parse::<usize>() {
-                    Ok(i) if v.is_array() => v.get(i),
-                    _ => v.get(part),
-                }).cloned().unwrap_or(Value::Null);
-                let ok = check(&got, e);
-                pass &= ok;
-                checks.push(json!({"value": key, "got": got, "expect": e, "pass": ok}));
-            }
-        }
+        let (pass, checks) = grade(case, &rec);
         all &= pass;
         let mut rep = json!({"case": name, "run": rec["id"], "pass": pass, "checks": checks});
+        if let Some(r) = invntr_registry_core::cases::expected_refusal(case) {
+            rep["expect_refusal"] = json!(r);
+        }
         if rec["status"] != "ok" {
             rep["error"] = rec["error"].clone();
             rep["stderr_tail"] = rec["stderr_tail"].clone();
@@ -761,6 +764,29 @@ pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
 }
 
 /// Whether a reading meets an expectation: `equals`, `value` within `rel_tol`/`abs_tol`, or `min`/`max`.
+/// One known-answer case against the journal record of its run: `(pass, checks)`. A case with
+/// readings passes when the run is ok and every expected reading holds; a refusal case
+/// (`expect_refusal`) when the instrument itself refused with the expected reason.
+pub fn grade(case: &Value, rec: &Value) -> (bool, Vec<Value>) {
+    if let Some(r) = invntr_registry_core::cases::expected_refusal(case) {
+        let (pass, check) = invntr_registry_core::cases::grade_refusal(r, rec);
+        return (pass, vec![check]);
+    }
+    let mut checks = vec![];
+    let mut pass = rec["status"] == "ok";
+    for (key, e) in case["expect"].as_object().into_iter().flatten() {
+        // "results.2.0.site_start" walks into objects and arrays.
+        let got = key.split('.').try_fold(&rec["values"], |v, part| match part.parse::<usize>() {
+            Ok(i) if v.is_array() => v.get(i),
+            _ => v.get(part),
+        }).cloned().unwrap_or(Value::Null);
+        let ok = check(&got, e);
+        pass &= ok;
+        checks.push(json!({"value": key, "got": got, "expect": e, "pass": ok}));
+    }
+    (pass, checks)
+}
+
 pub fn check(got: &Value, e: &Value) -> bool {
     if let Some(want) = e.get("equals") {
         return got == want;

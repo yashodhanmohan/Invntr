@@ -355,6 +355,12 @@ fn trust(name: &str, hash: &str, journal: &[Value], installed: &HashMap<String, 
                     cases.push(json!({"name": cname, "found": false}));
                     continue;
                 };
+                // A refusal case: graded by the kernel's own rule (the instrument refused, with the reason).
+                if invntr_registry_core::cases::expected_refusal(case).is_some() {
+                    let (pass, checks) = crate::run::grade(case, rec);
+                    cases.push(json!({"name": cname, "found": true, "run": rec["id"], "pass": pass, "checks": checks, "worst_of_tolerance": null}));
+                    continue;
+                }
                 let mut checks = vec![];
                 let mut pass = rec["status"] == "ok";
                 let mut worst: Option<f64> = None;
@@ -1165,6 +1171,12 @@ fn replay_cited(lab: &Lab, listed: &[String], opt: &Options) -> Result<Value> {
         .flat_map(|r| r["members"].as_array().cloned().unwrap_or_default()).filter_map(|x| x.as_str().map(String::from)).collect();
     let ids: Vec<String> = listed.iter().filter(|id| by_id.get(id.as_str()).is_some_and(|r| r["status"] == "ok" && r["kind"] == "run"))
         .filter(|id| opt.replay == ReplayMode::All || !in_sweep.contains(*id)).cloned().collect();
+    // The session's allowlist: every instrument a replay would run, before the first replay.
+    for id in &ids {
+        if let Some(name) = by_id.get(id.as_str()).and_then(|r| r["instrument"].as_str()) {
+            lab.may(name, "be replayed for the page")?;
+        }
+    }
     let n = ids.len();
     let results: std::sync::Mutex<Vec<Option<Value>>> = std::sync::Mutex::new(vec![None; n]);
     let next = std::sync::atomic::AtomicUsize::new(0);
