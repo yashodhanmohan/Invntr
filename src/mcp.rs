@@ -95,7 +95,10 @@ pub fn respond_at(lab: &Lab, session: Option<&Session>, max_inline_tools: Option
     let reply = match method {
         "initialize" => {
             let mut r = json!({
-                "protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"),
+                // The version the client asks for when this server speaks it, else the newest it
+                // speaks. (The specification: a server that does not support the requested version
+                // MUST answer with another version it supports. It used to echo any string.)
+                "protocolVersion": msg["params"]["protocolVersion"].as_str().filter(|v| PROTOCOL_VERSIONS.contains(v)).unwrap_or(PROTOCOL_VERSIONS[0]),
                 "capabilities": {"tools": {"listChanged": true}},
                 "serverInfo": {"name": "invntr", "version": env!("CARGO_PKG_VERSION")},
                 "instructions": if session.is_some() { review::INSTRUCTIONS } else { INSTRUCTIONS },
@@ -167,6 +170,11 @@ fn send(out: &mut impl Write, v: &Value) -> Result<()> {
 /// change otherwise (runs, studies, re-admitting the same files). The first 16 hex digits of a
 /// SHA-256 over "name=hash:admitted|pending" for each instrument and "!folder" for each broken one,
 /// sorted. A client holding an older value knows its tool list may be behind and can list again.
+/// The MCP protocol versions this server speaks, newest first. It serves tools over stdio only
+/// (initialize, tools/list, tools/call, notifications/tools/list_changed), and that part is the
+/// same in these three. Newer versions are not listed until the server is checked against them.
+pub const PROTOCOL_VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
+
 pub fn catalogue_version(lab: &Lab) -> String {
     let (good, bad) = scan(&lab.instruments);
     let adm = lab.admissions().unwrap_or_default();
@@ -199,7 +207,10 @@ fn tools(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) 
     let inline = session.is_some() || max_inline_tools.is_none_or(|cap| listed.len() <= cap);
     if inline {
         for i in listed {
-            let admitted = adm.get(&i.name).and_then(|a| a["hash"].as_str()) == i.hash().ok().as_deref();
+            // Admitted only when there is an admission and it is for these exact files. (A missing
+            // admission and a hash that could not be computed must not compare equal: an unbuilt
+            // instrument with no admission was described as "Admitted.")
+            let admitted = matches!((adm.get(&i.name).and_then(|a| a["hash"].as_str()), i.hash().ok()), (Some(a), Some(h)) if a == h);
             let mut desc = format!("Instrument {} v{}. {}", i.name, i.version(), i.summary());
             if let Some(e) = i.manifest["estimate_s"].as_f64() {
                 desc += &format!(" Manifest estimate: ~{e} s.");
@@ -932,6 +943,44 @@ mod tests {
             "selftest": [{"name": "k", "inputs": {"x": 2}, "expect": {"y": {"value": 2 * k, "rel_tol": 0}}}]});
         std::fs::write(dir.join("instrument.json"), manifest.to_string()).unwrap();
         std::fs::write(dir.join("run.py"), format!("import json\nr = json.load(open('request.json'))['inputs']\njson.dump({{'values': {{'y': {k} * r['x']}}}}, open('result.json', 'w'))\n")).unwrap();
+    }
+
+    /// `initialize` answers with a version this server speaks: the client's own when it is one of
+    /// them, otherwise the newest. It used to echo whatever string the client sent.
+    #[test]
+    fn initialize_answers_with_a_protocol_version_it_speaks() {
+        let lab = temp_lab("protocol");
+        let asked = |v: Value| rpc(&lab, None, "initialize", json!({"protocolVersion": v, "capabilities": {}})).1["protocolVersion"].clone();
+        for v in PROTOCOL_VERSIONS {
+            assert_eq!(asked(json!(v)), v, "a version it speaks is answered with itself");
+        }
+        for v in [json!("1999-01-01"), json!("2025-11-25"), json!("2099-01-01"), json!(""), Value::Null, json!(7)] {
+            assert_eq!(asked(v.clone()), "2025-06-18", "asked for {v}");
+        }
+        let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// A tool's description says "Admitted." only when the lab holds an admission for these exact
+    /// files. An instrument whose program is not built (its hash cannot be computed) and that was
+    /// never admitted is not admitted.
+    #[test]
+    fn an_unbuilt_instrument_with_no_admission_is_not_described_as_admitted() {
+        let lab = temp_lab("unbuilt");
+        lin(&lab, "lin", 3);
+        let dir = lab.instruments.join("unbuilt");
+        std::fs::create_dir_all(&dir).unwrap();
+        let manifest = json!({"name": "unbuilt", "version": "1", "command": ["{dir}/bin/prog"], "hash_files": ["bin/prog"],
+            "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 1}}},
+            "selftest": [{"name": "k", "inputs": {"x": 2}, "expect": {"y": {"value": 2, "rel_tol": 0}}}]});
+        std::fs::write(dir.join("instrument.json"), manifest.to_string()).unwrap();
+        let inst = instrument::find(&lab.instruments, "unbuilt").unwrap();
+        assert!(inst.hash().is_err(), "the test needs an instrument whose hash cannot be computed");
+        rpc(&lab, None, "tools/call", json!({"name": "invntr_selftest", "arguments": {"instrument": "lin"}}));
+        let (_, list) = rpc(&lab, None, "tools/list", json!({}));
+        let desc = |n: &str| list["tools"].as_array().unwrap().iter().find(|t| t["name"] == n).and_then(|t| t["description"].as_str()).unwrap_or("").to_string();
+        assert!(desc("run_lin").contains(" Admitted."), "{}", desc("run_lin"));
+        assert!(desc("run_unbuilt").contains("NOT admitted") && !desc("run_unbuilt").contains(" Admitted."), "{}", desc("run_unbuilt"));
+        let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
     }
 
     #[test]
