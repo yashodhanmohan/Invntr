@@ -1,7 +1,7 @@
 {
  "name": "isotope_pattern",
- "version": "0.1.2",
- "summary": "Computes exact monoisotopic mass, average mass, RDBE, nitrogen rule, and theoretical isotopic envelope (M, M+1, M+2...) from a molecular formula, or enumerates CHNO candidate formulas for a target exact mass.",
+ "version": "0.2.0",
+ "summary": "From a molecular formula (19 elements: H, B, C, N, O, F, Na, Mg, Si, P, S, Cl, K, Ca, Fe, Zn, Se, Br, I; no brackets or charges): the monoisotopic mass (most abundant isotope of each element, NIST masses), the average mass, RDBE ($1 + \\sum n_i (v_i - 2)/2$), the nominal mass, and the isotope envelope by nominal mass offset from the lightest isotopologue, each peak with its probability, its abundance-weighted mean mass and its intensity relative to the most abundant peak of the whole envelope (all isotopes with a NIST representative abundance). Or, from a neutral mass up to 1500 Da, every $\\mathrm{C}_c\\mathrm{H}_h\\mathrm{N}_n\\mathrm{O}_o$ formula with $c \\ge 1$ and a whole RDBE of 0 or more within `tol_ppm`, closest first (the 20 closest listed).",
  "command": [
   "{dir}/bin/bench-isotope-pattern"
  ],
@@ -13,50 +13,336 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "formula": { "type": "string", "description": "Molecular formula, e.g. $\\mathrm{C_9H_8O_4}$ or $\\mathrm{C_6H_5Cl}$." },
-   "target_mass": { "type": "number", "unit": "Da", "description": "Optional neutral monoisotopic mass to enumerate CHNO formulas." },
-   "tol_ppm": { "type": "number", "unit": "1", "default": 10.0 },
-   "max_isotopes": { "type": "integer", "default": 5 }
+   "formula": {
+    "type": "string",
+    "description": "Molecular formula of the neutral molecule, e.g. $\\mathrm{C_9H_8O_4}$ or $\\mathrm{C_6H_5Cl}$ (give this OR target_mass)."
+   },
+   "target_mass": {
+    "type": "number",
+    "unit": "Da",
+    "description": "Neutral monoisotopic mass in Da, above 0 and at most 1500, to list CHNO formulas (give this OR formula).",
+    "minimum": 0,
+    "maximum": 1500
+   },
+   "tol_ppm": {
+    "type": "number",
+    "unit": "1",
+    "default": 10.0,
+    "description": "Target-mass search window in ppm of the target, above 0 and at most 1000.",
+    "minimum": 0,
+    "maximum": 1000
+   },
+   "max_isotopes": {
+    "type": "integer",
+    "default": 5,
+    "description": "The envelope lists offsets 0 to max_isotopes (0 to 200).",
+    "minimum": 0,
+    "maximum": 200
+   }
   }
  },
  "outputs": {
-  "exact_mass_Da": { "unit": "Da" },
-  "avg_mass_Da": { "unit": "Da" },
-  "rdbe": { "unit": "1" },
-  "m0_rel_pct": { "unit": "%" },
-  "m1_rel_pct": { "unit": "%" },
-  "m2_rel_pct": { "unit": "%" },
-  "isotopes": {}
+  "formula": {},
+  "exact_mass_Da": {
+   "unit": "Da"
+  },
+  "avg_mass_Da": {
+   "unit": "Da"
+  },
+  "rdbe": {
+   "unit": "1"
+  },
+  "nominal_mass": {
+   "unit": "Da"
+  },
+  "nitrogen_rule_even_nominal": {},
+  "monoisotopic_offset": {
+   "unit": "1"
+  },
+  "most_abundant_offset": {
+   "unit": "1"
+  },
+  "m0_rel_pct": {
+   "unit": "%"
+  },
+  "m1_rel_pct": {
+   "unit": "%"
+  },
+  "m2_rel_pct": {
+   "unit": "%"
+  },
+  "isotopes": {},
+  "target_mass_Da": {
+   "unit": "Da"
+  },
+  "candidate_count": {
+   "unit": "1"
+  },
+  "candidates_listed": {
+   "unit": "1"
+  },
+  "top_formula": {},
+  "candidates": {}
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
   {
-   "name": "aspirin $\\mathrm{C_9H_8O_4}$: 180.042259 Da, RDBE 6, M+1 ~9.88%",
-   "inputs": { "formula": "C9H8O4" },
+   "name": "aspirin $\\mathrm{C_9H_8O_4}$: 180.042259 Da, RDBE 6, M+1 $= 100\\,(9 \\cdot 0.0107/0.9893 + 8 \\cdot 0.000115/0.999885 + 4 \\cdot 0.00038/0.99757) = 9.9785363\\,\\%$ (NIST abundances; 0.1.2 expected 9.88 $\\pm$ 0.1 with no source)",
+   "inputs": {
+    "formula": "C9H8O4"
+   },
    "expect": {
-    "exact_mass_Da": { "value": 180.042259, "abs_tol": 1e-5 },
-    "rdbe": { "value": 6.0, "abs_tol": 1e-9 },
-    "m1_rel_pct": { "value": 9.88, "abs_tol": 0.1 }
+    "exact_mass_Da": {
+     "value": 180.042259,
+     "abs_tol": 1e-05
+    },
+    "rdbe": {
+     "value": 6.0,
+     "abs_tol": 1e-09
+    },
+    "m1_rel_pct": {
+     "value": 9.978536304406997,
+     "abs_tol": 1e-09
+    }
    }
   },
   {
-   "name": "chlorobenzene $\\mathrm{C_6H_5Cl}$: ${}^{37}\\mathrm{Cl}$ M+2 peak ~32.2%",
-   "inputs": { "formula": "C6H5Cl" },
+   "name": "chlorobenzene $\\mathrm{C_6H_5Cl}$: M+2 $= 32.174991\\,\\%$ (${}^{37}\\mathrm{Cl}$ plus ${}^{13}\\mathrm{C}_2$, ${}^{13}\\mathrm{C}^2\\mathrm{H}$ and ${}^2\\mathrm{H}_2$, exact expansion with NIST abundances; 0.1.2 expected 32.19 $\\pm$ 0.15)",
+   "inputs": {
+    "formula": "C6H5Cl"
+   },
    "expect": {
-    "exact_mass_Da": { "value": 112.007978, "abs_tol": 1e-5 },
-    "m2_rel_pct": { "value": 32.19, "abs_tol": 0.15 }
+    "exact_mass_Da": {
+     "value": 112.007978,
+     "abs_tol": 1e-05
+    },
+    "m2_rel_pct": {
+     "value": 32.17499118638363,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "HCl, every isotopologue by hand: M+2 is ${}^1\\mathrm{H}^{37}\\mathrm{Cl}$ alone, $0.2424/0.7576 = 31.995776\\,\\%$, mass $1.00782503223 + 36.965902602 = 37.97372763423$; M+1 is ${}^2\\mathrm{H}^{35}\\mathrm{Cl}$, mass 36.98295446012",
+   "inputs": {
+    "formula": "HCl",
+    "max_isotopes": 3
+   },
+   "expect": {
+    "exact_mass_Da": {
+     "value": 35.97667771423,
+     "abs_tol": 1e-10
+    },
+    "m2_rel_pct": {
+     "value": 31.995776135163673,
+     "abs_tol": 1e-09
+    },
+    "isotopes.2.mass_Da": {
+     "value": 37.97372763423,
+     "abs_tol": 1e-10
+    },
+    "isotopes.1.mass_Da": {
+     "value": 36.98295446012,
+     "abs_tol": 1e-10
+    }
+   }
+  },
+  {
+   "name": "$\\mathrm{Br_2}$: the most abundant peak is M+2 ($2ab$ with $a = 0.5069$, $b = 0.4931$), so M is $a/(2b) = 51.399310\\,\\%$ and M+4 $b/(2a) = 48.638785\\,\\%$ of it; M+2 mass $78.9183376 + 80.9162897 = 159.8346273$",
+   "inputs": {
+    "formula": "Br2"
+   },
+   "expect": {
+    "m0_rel_pct": {
+     "value": 51.399310484688705,
+     "abs_tol": 1e-09
+    },
+    "isotopes.4.rel_intensity_pct": {
+     "value": 48.63878477017163,
+     "abs_tol": 1e-09
+    },
+    "isotopes.2.mass_Da": {
+     "value": 159.8346273,
+     "abs_tol": 1e-09
+    },
+    "most_abundant_offset": {
+     "equals": 2
+    }
+   }
+  },
+  {
+   "name": "iron: the lightest isotope is not the monoisotopic one. ${}^{54}\\mathrm{Fe}$ (53.93960899, 5.845 %) is offset 0, ${}^{56}\\mathrm{Fe}$ (55.93493633, 91.754 %) is the monoisotopic mass at offset 2, and ${}^{58}\\mathrm{Fe}$ (0.282 %) is offset 4 (NIST); M+0 is $5.845/91.754 = 6.3702945\\,\\%$",
+   "inputs": {
+    "formula": "Fe"
+   },
+   "expect": {
+    "exact_mass_Da": {
+     "value": 55.93493633,
+     "abs_tol": 1e-10
+    },
+    "isotopes.0.mass_Da": {
+     "value": 53.93960899,
+     "abs_tol": 1e-10
+    },
+    "monoisotopic_offset": {
+     "equals": 2
+    },
+    "m0_rel_pct": {
+     "value": 6.370294483074307,
+     "abs_tol": 1e-09
+    },
+    "isotopes.4.probability": {
+     "value": 0.00282,
+     "abs_tol": 1e-15
+    }
+   }
+  },
+  {
+   "name": "selenium: average mass 78.971 (CIAAW 2013, as on the NIST page), monoisotopic ${}^{80}\\mathrm{Se}$ 79.9165218, lightest isotope ${}^{74}\\mathrm{Se}$ 73.922475934",
+   "inputs": {
+    "formula": "Se"
+   },
+   "expect": {
+    "avg_mass_Da": {
+     "value": 78.971,
+     "abs_tol": 1e-12
+    },
+    "exact_mass_Da": {
+     "value": 79.9165218,
+     "abs_tol": 1e-10
+    },
+    "isotopes.0.mass_Da": {
+     "value": 73.922475934,
+     "abs_tol": 1e-10
+    }
+   }
+  },
+  {
+   "name": "sodium acetate $\\mathrm{C_2H_3NaO_2}$: RDBE $= 1 + 2(4-2)/2 + 3(1-2)/2 + (1-2)/2 + 0 = 1$ (the C=O); nominal mass $24 + 3 + 23 + 32 = 82$",
+   "inputs": {
+    "formula": "C2H3NaO2"
+   },
+   "expect": {
+    "rdbe": {
+     "value": 1.0,
+     "abs_tol": 1e-12
+    },
+    "nominal_mass": {
+     "equals": 82
+    },
+    "nitrogen_rule_even_nominal": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "intensities are relative to the whole envelope's top, even when it lies past the peaks listed: $\\mathrm{C_{200}}$ has $P_k = \\binom{200}{k} p^k q^{200-k}$ ($p = 0.0107$), largest at $k = 2$; with only M and M+1 listed, M is $P_0/P_2 = 42.957143\\,\\%$ and M+1 $92.922557\\,\\%$",
+   "inputs": {
+    "formula": "C200",
+    "max_isotopes": 1
+   },
+   "expect": {
+    "m0_rel_pct": {
+     "value": 42.95714268784748,
+     "abs_tol": 1e-09
+    },
+    "m1_rel_pct": {
+     "value": 92.92255670877753,
+     "abs_tol": 1e-09
+    },
+    "most_abundant_offset": {
+     "equals": 2
+    }
+   }
+  },
+  {
+   "name": "target mass with 9 nitrogens: $\\mathrm{C_4H_3N_9}$ = 177.05114113656 Da at 0.5 ppm has exactly one CHNO formula, itself (brute force over all four counts)",
+   "inputs": {
+    "target_mass": 177.05114113656,
+    "tol_ppm": 0.5
+   },
+   "expect": {
+    "candidate_count": {
+     "equals": 1
+    },
+    "top_formula": {
+     "equals": "C4H3N9"
+    }
+   }
+  },
+  {
+   "name": "target mass with 44 carbons: $\\mathrm{C_{44}H_{90}}$ = 618.7042529007 Da at 0.2 ppm has exactly one CHNO formula, itself",
+   "inputs": {
+    "target_mass": 618.7042529007,
+    "tol_ppm": 0.2
+   },
+   "expect": {
+    "candidate_count": {
+     "equals": 1
+    },
+    "top_formula": {
+     "equals": "C44H90"
+    }
+   }
+  },
+  {
+   "name": "the count covers every formula, not only those listed: 400 Da at 20 ppm has 22 (brute force), the closest $\\mathrm{C_9H_4N_8O_{11}}$ (399.9999529796 Da, $-0.11755$ ppm); 20 are listed",
+   "inputs": {
+    "target_mass": 400.0,
+    "tol_ppm": 20.0
+   },
+   "expect": {
+    "candidate_count": {
+     "equals": 22
+    },
+    "candidates_listed": {
+     "equals": 20
+    },
+    "top_formula": {
+     "equals": "C9H4N8O11"
+    },
+    "candidates.0.ppm_error": {
+     "value": -0.117550925,
+     "abs_tol": 1e-06
+    }
    }
   }
  ],
  "present": {
   "title": "Isotope pattern & formula analysis",
   "key": [
-   { "key": "formula", "label": "Formula" },
-   { "key": "exact_mass_Da", "label": "Exact mass", "unit": "Da", "digits": 6 },
-   { "key": "rdbe", "label": "RDBE", "digits": 3 },
-   { "key": "m1_rel_pct", "label": "M+1", "unit": "%", "digits": 3 },
-   { "key": "m2_rel_pct", "label": "M+2", "unit": "%", "digits": 3 }
+   {
+    "key": "formula",
+    "label": "Formula"
+   },
+   {
+    "key": "exact_mass_Da",
+    "label": "Exact mass",
+    "unit": "Da",
+    "digits": 6
+   },
+   {
+    "key": "rdbe",
+    "label": "RDBE",
+    "digits": 3
+   },
+   {
+    "key": "m1_rel_pct",
+    "label": "M+1",
+    "unit": "%",
+    "digits": 3
+   },
+   {
+    "key": "m2_rel_pct",
+    "label": "M+2",
+    "unit": "%",
+    "digits": 3
+   }
   ],
-  "inputs": ["formula", "target_mass", "tol_ppm"]
+  "inputs": [
+   "formula",
+   "target_mass",
+   "tol_ppm"
+  ]
  }
 }

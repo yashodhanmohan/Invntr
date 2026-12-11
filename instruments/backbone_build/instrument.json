@@ -1,6 +1,6 @@
 {
  "name": "backbone_build",
- "version": "0.1.2",
+ "version": "0.2.0",
  "summary": "Builds a protein backbone (N, CA, C, O) from a sequence and $\\phi$, $\\psi$, $\\omega$ with ideal bond lengths and angles (internal coordinates, NeRF placement). Writes a PDB, measures every bond, angle and dihedral back from the atoms, and reports end-to-end distance, radius of gyration and, for a regular chain, the exact helix screw: rise, residues per turn, handedness. Presets: alpha helix, $3_{10}$ helix, beta strand, polyproline II, extended.",
  "command": [
   "{dir}/bin/bench-backbone-build"
@@ -213,7 +213,11 @@
    "description": "Closest atoms of residues two or more apart."
   },
   "max_dihedral_error_deg": {
-   "unit": "deg"
+   "unit": "deg",
+   "description": "Largest difference between a dihedral measured back and the one requested, over the dihedrals measured."
+  },
+  "dihedral_refusals": {
+   "description": "Dihedrals not measured because two of their bonds are within 1 degree of straight (collinear atoms), each with angle, residue and the reason; such an angle is null in built and geometry_ok is false. Empty for every input the schema allows: bond angles are held to 90 to 150 degrees."
   },
   "max_bond_error_A": {
    "unit": "Å"
@@ -240,7 +244,7 @@
    }
   },
   "built": {
-   "description": "phi_deg, psi_deg, omega_deg per residue, measured from the atoms (null where undefined).",
+   "description": "phi_deg, psi_deg, omega_deg per residue, measured from the atoms, in $(-180, 180]$: a planar trans angle is $+180$ whatever the sign of the rounding zero. null where the angle does not exist (phi of residue 1, psi and omega of the last) or was refused (see dihedral_refusals).",
    "units": {
     "*.*": "deg"
    }
@@ -488,6 +492,45 @@
     "rg_ca_A": {
      "value": 1.3856920180297791,
      "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "on the $\\pm 180^\\circ$ seam: a requested $\\phi = \\omega = 180^\\circ$ is measured back as $+180$, never $-180$, since dihedrals are reported in $(-180, 180]$ (the range this instrument states; the request is the answer). GGGG with $\\phi = 180$, $\\psi = -60$, $\\omega = 180$: 0.1.2 gave $\\omega_2 = -180$",
+   "inputs": {
+    "sequence": "GGGG",
+    "preset": "custom",
+    "phi_deg": 180,
+    "psi_deg": -60,
+    "omega_deg": 180
+   },
+   "expect": {
+    "built.omega_deg.0": {
+     "value": 180.0,
+     "abs_tol": 1e-09
+    },
+    "built.omega_deg.1": {
+     "value": 180.0,
+     "abs_tol": 1e-09
+    },
+    "built.omega_deg.2": {
+     "value": 180.0,
+     "abs_tol": 1e-09
+    },
+    "built.phi_deg.1": {
+     "value": 180.0,
+     "abs_tol": 1e-09
+    },
+    "built.phi_deg.3": {
+     "value": 180.0,
+     "abs_tol": 1e-09
+    },
+    "built.psi_deg.1": {
+     "value": -60.0,
+     "abs_tol": 1e-09
+    },
+    "geometry_ok": {
+     "equals": true
     }
    }
   }

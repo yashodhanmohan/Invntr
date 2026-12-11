@@ -1,7 +1,7 @@
 {
  "name": "ph_speciation",
- "version": "0.1.2",
- "summary": "Exact Henderson-Hasselbalch polyprotic acid-base microspecies solver: species fractions, net charge at pH, molar buffer capacity, and pH-dependent logD from intrinsic logP.",
+ "version": "0.2.0",
+ "summary": "Fractions of the macroscopic protonation states of a polyprotic acid or base at one pH, from its stepwise $\\mathrm{p}K_a$ values (Henderson-Hasselbalch, concentrations taken as activities): the fraction of each state, the net charge, the buffer capacity per mole of the compound ($\\ln 10$ times the variance of the number of protons lost; water's own $\\mathrm{H^+}$ and $\\mathrm{OH^-}$ not included), and logD from logP when only the uncharged state partitions. It does not resolve microspecies (tautomers, which site holds the proton), and a zwitterion counts as uncharged.",
  "command": [
   "{dir}/bin/bench-ph-speciation"
  ],
@@ -13,60 +13,248 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "pkas": { "type": "array", "description": "Acid dissociation constants $\\mathrm{p}K_{a1}, \\mathrm{p}K_{a2}, \\ldots$" },
-   "max_charge": { "type": "integer", "default": 0, "description": "Charge of the fully protonated species (0 for carboxylic acid, +1 for amine/amino acid)." },
-   "ph": { "type": "number", "unit": "1", "default": 7.4 },
-   "logp": { "type": "number", "unit": "1", "description": "Optional intrinsic neutral logP to compute logD(pH)." }
+   "pkas": {
+    "type": "array",
+    "description": "Stepwise macroscopic $\\mathrm{p}K_{a1} \\le \\mathrm{p}K_{a2} \\le \\ldots$ in that order: the first is for losing the first proton. A list out of order is refused."
+   },
+   "max_charge": {
+    "type": "integer",
+    "default": 0,
+    "description": "Charge of the fully protonated state (0 for a neutral acid such as acetic acid, +1 for an amine or an amino acid)."
+   },
+   "ph": {
+    "type": "number",
+    "unit": "1",
+    "default": 7.4
+   },
+   "logp": {
+    "type": "number",
+    "unit": "1",
+    "description": "Optional logP of the uncharged state; gives logD = logP + $\\log_{10}$(uncharged fraction). No logD when no state is uncharged."
+   }
   },
-  "required": ["pkas"]
+  "required": [
+   "pkas"
+  ]
  },
  "outputs": {
-  "ph": { "unit": "1" },
-  "net_charge": { "unit": "1" },
-  "dominant_charge": { "unit": "1" },
-  "neutral_fraction": { "unit": "1" },
-  "buffer_capacity": { "unit": "1" },
-  "logd": { "unit": "1" },
-  "species": {}
+  "ph": {
+   "unit": "1"
+  },
+  "net_charge": {
+   "unit": "1"
+  },
+  "dominant_charge": {
+   "unit": "1"
+  },
+  "neutral_fraction": {
+   "unit": "1"
+  },
+  "buffer_capacity": {
+   "unit": "1"
+  },
+  "logd": {
+   "unit": "1"
+  },
+  "species": {},
+  "warnings": {}
  },
  "replay_rel_tol": 1e-12,
  "selftest": [
   {
    "name": "acetic acid (pKa 4.76) at pH 4.76 $\\to$ charge -0.5, neutral 0.5, $\\beta = \\ln(10)/4 = 0.575646$",
    "inputs": {
-    "pkas": [4.76],
+    "pkas": [
+     4.76
+    ],
     "max_charge": 0,
     "ph": 4.76,
     "logp": 2.0
    },
    "expect": {
-    "net_charge": { "value": -0.5, "abs_tol": 1e-9 },
-    "neutral_fraction": { "value": 0.5, "abs_tol": 1e-9 },
-    "buffer_capacity": { "value": 0.57564627, "abs_tol": 1e-6 },
-    "logd": { "value": 1.69897, "abs_tol": 1e-4 }
+    "net_charge": {
+     "value": -0.5,
+     "abs_tol": 1e-09
+    },
+    "neutral_fraction": {
+     "value": 0.5,
+     "abs_tol": 1e-09
+    },
+    "buffer_capacity": {
+     "value": 0.57564627,
+     "abs_tol": 1e-06
+    },
+    "logd": {
+     "value": 1.69897,
+     "abs_tol": 0.0001
+    }
    }
   },
   {
    "name": "glycine (pKa 2.34, 9.60; max_charge +1) at pH 5.97 $\\to$ zwitterion net charge 0.0",
    "inputs": {
-    "pkas": [2.34, 9.60],
+    "pkas": [
+     2.34,
+     9.6
+    ],
     "max_charge": 1,
     "ph": 5.97
    },
    "expect": {
-    "net_charge": { "value": 0.0, "abs_tol": 1e-6 },
-    "dominant_charge": { "equals": 0 }
+    "net_charge": {
+     "value": 0.0,
+     "abs_tol": 1e-06
+    },
+    "dominant_charge": {
+     "equals": 0
+    }
+   }
+  },
+  {
+   "name": "diprotic $\\mathrm{p}K_a$ 4 and 6 at pH 5: weights $1 : 10 : 10^{10-10} = 1 : 10 : 1$, so fractions $1/12, 5/6, 1/12$, net charge $-1$, variance $1/6$, $\\beta = \\ln(10)/6 = 0.3837642$",
+   "inputs": {
+    "pkas": [
+     4.0,
+     6.0
+    ],
+    "max_charge": 0,
+    "ph": 5.0
+   },
+   "expect": {
+    "net_charge": {
+     "value": -1.0,
+     "abs_tol": 1e-12
+    },
+    "neutral_fraction": {
+     "value": 0.08333333333333333,
+     "abs_tol": 1e-12
+    },
+    "buffer_capacity": {
+     "value": 0.3837641821656743,
+     "abs_tol": 1e-12
+    },
+    "dominant_charge": {
+     "equals": -1
+    },
+    "species.1.fraction": {
+     "value": 0.8333333333333334,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "acid $\\mathrm{p}K_a$ 4 at pH 6: uncharged fraction $1/101$, so logD $= 2 - \\log_{10} 101 = -0.0043213738$",
+   "inputs": {
+    "pkas": [
+     4.0
+    ],
+    "max_charge": 0,
+    "ph": 6.0,
+    "logp": 2.0
+   },
+   "expect": {
+    "logd": {
+     "value": -0.004321373782642574,
+     "abs_tol": 1e-12
+    },
+    "neutral_fraction": {
+     "value": 0.009900990099009901,
+     "abs_tol": 1e-15
+    }
+   }
+  },
+  {
+   "name": "a very small uncharged fraction is not cut off: $\\mathrm{p}K_a$ 1, 2, 3 at pH 14 leave $1/(1 + 10^{13} + 10^{25} + 10^{36})$ uncharged, so logD $= 1 - 36.0000000000043 = -35.0000000000043$ (0.1.2 stopped at logP $- 30$)",
+   "inputs": {
+    "pkas": [
+     1.0,
+     2.0,
+     3.0
+    ],
+    "max_charge": 0,
+    "ph": 14.0,
+    "logp": 1.0
+   },
+   "expect": {
+    "logd": {
+     "value": -35.00000000000434,
+     "abs_tol": 1e-09
+    },
+    "net_charge": {
+     "value": -3.0,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "no uncharged state, no logD: one $\\mathrm{p}K_a$ (9) and max charge +2 give only the +2 and +1 states, so the uncharged fraction is 0 and logD has no value (0.1.2 gave logP $- 30$)",
+   "inputs": {
+    "pkas": [
+     9.0
+    ],
+    "max_charge": 2,
+    "ph": 7.0,
+    "logp": 1.5
+   },
+   "expect": {
+    "logd": {
+     "equals": null
+    },
+    "neutral_fraction": {
+     "value": 0.0,
+     "abs_tol": 0
+    }
+   }
+  },
+  {
+   "name": "amine $\\mathrm{p}K_a$ 10.6 (max charge +1) at pH 7.4: charge $1/(1 + 10^{-3.2}) = 0.99936944$",
+   "inputs": {
+    "pkas": [
+     10.6
+    ],
+    "max_charge": 1,
+    "ph": 7.4
+   },
+   "expect": {
+    "net_charge": {
+     "value": 0.9993694405116601,
+     "abs_tol": 1e-12
+    },
+    "dominant_charge": {
+     "equals": 1
+    }
    }
   }
  ],
  "present": {
   "title": "Acid-base pH speciation & logD",
   "key": [
-   { "key": "net_charge", "label": "Net charge", "digits": 4 },
-   { "key": "neutral_fraction", "label": "Neutral fraction", "digits": 4 },
-   { "key": "buffer_capacity", "label": "Buffer capacity", "digits": 4 },
-   { "key": "logd", "label": "logD(pH)", "digits": 3 }
+   {
+    "key": "net_charge",
+    "label": "Net charge",
+    "digits": 4
+   },
+   {
+    "key": "neutral_fraction",
+    "label": "Neutral fraction",
+    "digits": 4
+   },
+   {
+    "key": "buffer_capacity",
+    "label": "Buffer capacity",
+    "digits": 4
+   },
+   {
+    "key": "logd",
+    "label": "logD(pH)",
+    "digits": 3
+   }
   ],
-  "inputs": ["pkas", "max_charge", "ph", "logp"]
+  "inputs": [
+   "pkas",
+   "max_charge",
+   "ph",
+   "logp"
+  ]
  }
 }

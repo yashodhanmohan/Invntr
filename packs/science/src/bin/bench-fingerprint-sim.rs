@@ -29,10 +29,30 @@ fn main() {
     if mols_arr.len() < 2 {
         fail("provide at least 2 molecules to compare", None);
     }
-    let radius = req.inputs.get("radius").and_then(Value::as_u64).unwrap_or(2) as usize;
-    let n_bits = req.inputs.get("n_bits").and_then(Value::as_u64).unwrap_or(1024) as usize;
-    let cliff_sim = req.f64("cliff_sim_threshold").unwrap_or(0.5);
-    let cliff_delta = req.f64("cliff_delta_threshold").unwrap_or(1.0);
+    // A whole number from `lo` to `hi`, or the default when left out. 0.1.2 silently used the
+    // default for anything else (radius -1 became 2) and divided by zero for n_bits 0.
+    let whole = |key: &str, default: u64, lo: u64, hi: u64| -> usize {
+        match req.inputs.get(key) {
+            None | Some(Value::Null) => default as usize,
+            Some(v) => match v.as_u64() {
+                Some(x) if (lo..=hi).contains(&x) => x as usize,
+                _ => fail(&format!("'{key}' must be a whole number from {lo} to {hi}, got {v}"), None),
+            },
+        }
+    };
+    let radius = whole("radius", 2, 0, 10);
+    let n_bits = whole("n_bits", 1024, 1, 1 << 20);
+    let number = |key: &str, default: f64, lo: f64, hi: f64| -> f64 {
+        match req.inputs.get(key) {
+            None | Some(Value::Null) => default,
+            Some(v) => match v.as_f64() {
+                Some(x) if x.is_finite() && x >= lo && x <= hi => x,
+                _ => fail(&format!("'{key}' must be a number from {lo} to {hi}, got {v}"), None),
+            },
+        }
+    };
+    let cliff_sim = number("cliff_sim_threshold", 0.5, 0.0, 1.0);
+    let cliff_delta = number("cliff_delta_threshold", 1.0, 0.0, f64::MAX);
 
     let mut names = Vec::new();
     let mut fps = Vec::new();
@@ -42,8 +62,14 @@ fn main() {
         let smi = item.get("smiles").and_then(Value::as_str).unwrap_or_else(|| fail(&format!("molecule {idx} missing 'smiles'"), None));
         let g = MolGraph::parse_smiles(smi).unwrap_or_else(|e| fail(&format!("molecule '{name}' SMILES error: {e}"), None));
         fps.push(g.circular_fp(radius, n_bits));
+        // An activity is a number or left out; 0.1.2 ignored a string such as "5" without notice.
+        acts.push(match item.get("activity") {
+            None | Some(Value::Null) => None,
+            Some(v) => Some(v.as_f64().filter(|x| x.is_finite()).unwrap_or_else(|| {
+                fail(&format!("molecule '{name}' has activity {v}, not a number"), Some("give activity as a number, or leave it out"))
+            })),
+        });
         names.push(name);
-        acts.push(item.get("activity").and_then(Value::as_f64));
     }
 
     let n = fps.len();
@@ -65,7 +91,8 @@ fn main() {
                 (Some(a), Some(b)) => Some((a - b).abs()),
                 _ => None,
             };
-            let sali = delta.map(|d| d / (1.0 - tan).max(1e-6));
+            // SALI = |delta| / (1 - T); at T = 1 it has no value (0.1.2 divided by 1e-6 instead).
+            let sali = delta.and_then(|d| (tan < 1.0).then(|| d / (1.0 - tan)));
             let is_cliff = delta.map(|d| tan >= cliff_sim && d >= cliff_delta).unwrap_or(false);
             if is_cliff {
                 cliffs.push(json!({
@@ -92,6 +119,7 @@ fn main() {
     done(json!({
         "molecule_count": n,
         "pair_count": pair_count,
+        "pairs_listed": pairs.len(),
         "mean_tanimoto": if pair_count > 0 { sum_tan / pair_count as f64 } else { 0.0 },
         "max_tanimoto": max_tan,
         "min_tanimoto": min_tan,

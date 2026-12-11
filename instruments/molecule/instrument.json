@@ -1,7 +1,7 @@
 {
  "name": "molecule",
- "version": "0.1.2",
- "summary": "Molecules from SMILES, one per line with an optional name after a space: molecular formula, average mass (g/mol), monoisotopic mass (Da), Crippen $\\log P$, TPSA, Lipinski counts. Files: molecules.csv, library.sdf (2D coordinates). Chemistry core from PotionCraft.",
+ "version": "0.2.0",
+ "summary": "Molecules from SMILES, one per line with an optional name after a space: molecular formula (Hill order), average mass (CIAAW 2024 standard atomic weights), monoisotopic mass (electron mass taken off a cation), Wildman-Crippen $\\log P$, Ertl TPSA, Lipinski donors (H on N and O) and acceptors (N and O atoms) and rule-of-five violations. Refuses a line with an isotope label (no isotope mass table) or with a B, C, N, O or F atom holding more bonds than it can. TPSA is null when an N or O atom is of a type outside the contribution table; the exact mass is null for an element with no tabulated isotope mass. Files: molecules.csv, library.sdf (2D coordinates, not checked by a known answer). Chemistry core from PotionCraft.",
  "command": [
   "{dir}/bin/bench-molecule"
  ],
@@ -24,12 +24,48 @@
  },
  "outputs": {
   "count": {},
-  "formula": {},
+  "formula": {
+   "description": "Hill order: C, H, then alphabetical; charge as a suffix (H4N+)."
+  },
   "mw": {
-   "unit": "g/mol"
+   "unit": "g/mol",
+   "description": "Sum of CIAAW 2024 abridged standard atomic weights. For an element CIAAW gives no weight (Tc, Pm, Po onwards except Th, Pa, U) the mass number is used, with a warning."
   },
   "exact_mass": {
-   "unit": "Da"
+   "unit": "Da",
+   "description": "Monoisotopic mass: the most abundant isotope of each element, minus the electron mass per positive charge. null, with a warning, when an element has no tabulated isotope mass (22 elements with stable isotopes among them, e.g. Ce, Ta, U)."
+  },
+  "logp": {
+   "unit": "1",
+   "description": "Wildman-Crippen atom-contribution $\\log P$ (crippen.txt, RDKit's transcription of the 1999 table)."
+  },
+  "tpsa": {
+   "unit": "\u00c5\u00b2",
+   "description": "Ertl topological polar surface area from N and O; null, with a warning, when an N or O atom is of a type outside the contribution table (water, NH4+)."
+  },
+  "hbd": {
+   "unit": "1",
+   "description": "Lipinski donors: hydrogens on N and O (water counts 2)."
+  },
+  "hba": {
+   "unit": "1",
+   "description": "Lipinski acceptors: N and O atoms."
+  },
+  "rotatable_bonds": {
+   "unit": "1"
+  },
+  "heavy_atoms": {
+   "unit": "1"
+  },
+  "lipinski_violations": {
+   "unit": "1",
+   "description": "Rule-of-five breaches: mw > 500, logP > 5, hbd > 5, hba > 10."
+  },
+  "warnings": {
+   "description": "Why a reading is null or rests on a convention."
+  },
+  "name": {
+   "description": "The name after the SMILES, or mol<n>."
   },
   "molecules": {
    "note": "one entry per molecule when more than one"
@@ -39,7 +75,7 @@
  },
  "selftest": [
   {
-   "name": "aspirin: $\\mathrm{C_9H_8O_4}$, 180.159 g/mol, 180.042259 Da",
+   "name": "aspirin: $\\mathrm{C_9H_8O_4}$, 180.159 g/mol, 180.042259 Da; TPSA 63.6 (PubChem CID 2244, read 2026-12-11; this check was added after the instrument had printed 63.6)",
    "inputs": {
     "smiles": "CC(=O)Oc1ccccc1C(=O)O aspirin"
    },
@@ -54,6 +90,10 @@
     "exact_mass": {
      "value": 180.042259,
      "abs_tol": 1e-05
+    },
+    "tpsa": {
+     "value": 63.6,
+     "abs_tol": 0.05
     }
    }
   },
@@ -73,6 +113,110 @@
     "exact_mass": {
      "value": 194.080376,
      "abs_tol": 1e-05
+    }
+   }
+  },
+  {
+   "name": "ethanol by hand: $2(12.011)+6(1.0080)+15.999 = 46.069$ g/mol (CIAAW 2024); $24+6(1.00782503223)+15.99491461957 = 46.04186481295$ Da (NIST isotope masses); Wildman-Crippen $\\log P$ = C1 0.1441 + C3 $-0.2035$ + O2 $-0.2893$ + 5 H1 0.123 + H2 $-0.2677$ = $-0.0014$; TPSA 20.2 (PubChem CID 702); 1 donor, 1 acceptor",
+   "inputs": {
+    "smiles": "CCO ethanol"
+   },
+   "expect": {
+    "formula": {
+     "equals": "C2H6O"
+    },
+    "mw": {
+     "value": 46.069,
+     "abs_tol": 1e-09
+    },
+    "exact_mass": {
+     "value": 46.04186481295,
+     "abs_tol": 1e-08
+    },
+    "logp": {
+     "value": -0.0014,
+     "abs_tol": 1e-09
+    },
+    "tpsa": {
+     "value": 20.2,
+     "abs_tol": 0.05
+    },
+    "hbd": {
+     "equals": 1
+    },
+    "hba": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "$\\mathrm{C_{40}H_{82}}$ breaks two Lipinski rules: $40(12.011)+82(1.0080) = 563.096 > 500$ g/mol and $\\log P = 40(0.1441)+82(0.123) = 15.85 > 5$ (Crippen C1, H1); no N or O, so 0 donors, 0 acceptors, TPSA 0",
+   "inputs": {
+    "smiles": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC tetracontane"
+   },
+   "expect": {
+    "mw": {
+     "value": 563.096,
+     "abs_tol": 1e-09
+    },
+    "logp": {
+     "value": 15.85,
+     "abs_tol": 1e-09
+    },
+    "lipinski_violations": {
+     "equals": 2
+    },
+    "hbd": {
+     "equals": 0
+    },
+    "hba": {
+     "equals": 0
+    },
+    "tpsa": {
+     "value": 0.0,
+     "abs_tol": 0.0
+    }
+   }
+  },
+  {
+   "name": "three lines: $\\mathrm{NH_4^+}$ = 14.00307400443 + 4(1.00782503223) $-$ 0.000548579909 = 18.033825553441 Da (one electron off), 4 donors; NaCl = 22.990 + 35.45 = 58.44 g/mol and 22.9897692820 + 34.968852682 = 57.958621964 Da; water 18.015 g/mol, 2 donors, and its O (two H, no heavy neighbour) is outside the TPSA table, so TPSA is null (0.1.2 gave 31.5 from a rule of the code)",
+   "inputs": {
+    "smiles": "[NH4+] ammonium\n[Na+].[Cl-] salt\nO water"
+   },
+   "expect": {
+    "count": {
+     "equals": 3
+    },
+    "molecules.0.formula": {
+     "equals": "H4N+"
+    },
+    "molecules.0.exact_mass": {
+     "value": 18.033825553441,
+     "abs_tol": 1e-08
+    },
+    "molecules.0.hbd": {
+     "equals": 4
+    },
+    "molecules.1.formula": {
+     "equals": "ClNa"
+    },
+    "molecules.1.mw": {
+     "value": 58.44,
+     "abs_tol": 1e-09
+    },
+    "molecules.1.exact_mass": {
+     "value": 57.958621964,
+     "abs_tol": 1e-08
+    },
+    "molecules.2.mw": {
+     "value": 18.015,
+     "abs_tol": 1e-09
+    },
+    "molecules.2.hbd": {
+     "equals": 2
+    },
+    "molecules.2.tpsa": {
+     "equals": null
     }
    }
   }

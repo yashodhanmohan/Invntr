@@ -1,7 +1,7 @@
 {
  "name": "kinetics_fit",
- "version": "0.1.2",
- "summary": "Nonlinear Levenberg-Marquardt solver for enzyme kinetics (Michaelis-Menten $V_{max}$, $K_m$) and 4PL Hill dose-response curves ($\\mathrm{IC_{50}}$/$\\mathrm{EC_{50}}$, Hill slope), with Cheng-Prusoff $K_i$ conversion.",
+ "version": "0.2.0",
+ "summary": "Least-squares fit (Levenberg-Marquardt with exact derivatives) of a Michaelis-Menten curve ($V_{max}$, $K_m$) or a four-parameter logistic dose-response curve (top at zero dose, bottom, $\\mathrm{IC_{50}}$ or $\\mathrm{EC_{50}}$, Hill slope above 0), with the Cheng-Prusoff $K_i = \\mathrm{IC_{50}}/(1 + [S]/K_m)$ for a competitive inhibitor. Gives a result only when the fit meets its convergence test (residuals orthogonal to the curve's derivatives); flags $K_m$ or $\\mathrm{IC_{50}}$ outside the measured range. No parameter uncertainties.",
  "command": [
   "{dir}/bin/bench-kinetics-fit"
  ],
@@ -13,63 +13,420 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "model": { "type": "string", "enum": ["michaelis_menten", "hill_ic50"], "default": "michaelis_menten" },
-   "x": { "type": "array", "description": "Substrate or inhibitor concentrations." },
-   "y": { "type": "array", "description": "Observed velocities or responses." },
-   "substrate_conc": { "type": "number", "unit": "1" },
-   "km_substrate": { "type": "number", "unit": "1" }
+   "model": {
+    "type": "string",
+    "enum": [
+     "michaelis_menten",
+     "hill_ic50"
+    ],
+    "default": "michaelis_menten",
+    "description": "michaelis_menten (2 parameters, at least 3 points) or hill_ic50 (4 parameters, at least 5 points)."
+   },
+   "x": {
+    "type": "array",
+    "description": "Substrate or inhibitor concentrations, 0 or more (any one unit)."
+   },
+   "y": {
+    "type": "array",
+    "description": "Observed velocities or responses, same length as x, not all equal."
+   },
+   "substrate_conc": {
+    "type": "number",
+    "unit": "1",
+    "description": "hill_ic50 only, with km_substrate: substrate concentration [S] in the assay, 0 or more, same unit as km_substrate.",
+    "minimum": 0
+   },
+   "km_substrate": {
+    "type": "number",
+    "unit": "1",
+    "description": "hill_ic50 only, with substrate_conc: the substrate's $K_m$, above 0. Ki assumes competitive inhibition.",
+    "minimum": 0
+   }
   },
-  "required": ["x", "y"]
+  "required": [
+   "x",
+   "y"
+  ]
  },
  "outputs": {
-  "vmax": { "unit": "1" },
-  "km": { "unit": "1" },
-  "ic50": { "unit": "1" },
-  "hill_slope": { "unit": "1" },
-  "ki": { "unit": "1" },
-  "r2": { "unit": "1" },
-  "rmse": { "unit": "1" }
+  "vmax": {
+   "unit": "1"
+  },
+  "km": {
+   "unit": "1"
+  },
+  "top": {
+   "unit": "1"
+  },
+  "bottom": {
+   "unit": "1"
+  },
+  "ic50": {
+   "unit": "1"
+  },
+  "hill_slope": {
+   "unit": "1"
+  },
+  "ki": {
+   "unit": "1"
+  },
+  "r2": {
+   "unit": "1"
+  },
+  "rmse": {
+   "unit": "1"
+  },
+  "converged": {},
+  "iterations": {
+   "unit": "1"
+  },
+  "point_count": {
+   "unit": "1"
+  },
+  "warnings": {}
  },
- "replay_rel_tol": 1e-9,
+ "replay_rel_tol": 1e-09,
  "selftest": [
   {
    "name": "exact Michaelis-Menten ($V_{max} = 100$, $K_m = 5$) recovers both parameters with $R^2 = 1.0$",
    "inputs": {
     "model": "michaelis_menten",
-    "x": [1.0, 2.5, 5.0, 10.0, 20.0, 50.0],
-    "y": [16.666666667, 33.333333333, 50.0, 66.666666667, 80.0, 90.909090909]
+    "x": [
+     1.0,
+     2.5,
+     5.0,
+     10.0,
+     20.0,
+     50.0
+    ],
+    "y": [
+     16.666666667,
+     33.333333333,
+     50.0,
+     66.666666667,
+     80.0,
+     90.909090909
+    ]
    },
    "expect": {
-    "vmax": { "value": 100.0, "abs_tol": 1e-4 },
-    "km": { "value": 5.0, "abs_tol": 1e-4 },
-    "r2": { "value": 1.0, "abs_tol": 1e-6 }
+    "vmax": {
+     "value": 100.0,
+     "abs_tol": 0.0001
+    },
+    "km": {
+     "value": 5.0,
+     "abs_tol": 0.0001
+    },
+    "r2": {
+     "value": 1.0,
+     "abs_tol": 1e-06
+    }
    }
   },
   {
    "name": "4PL Hill $\\mathrm{IC_{50}} = 10$, Hill = 1 + Cheng-Prusoff ($[S] = K_m = 10$) $\\to K_i = 5.0$",
    "inputs": {
     "model": "hill_ic50",
-    "x": [0.1, 1.0, 5.0, 10.0, 20.0, 100.0, 1000.0],
-    "y": [99.009901, 90.909091, 66.666667, 50.0, 33.333333, 9.090909, 0.990099],
+    "x": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     20.0,
+     100.0,
+     1000.0
+    ],
+    "y": [
+     99.009901,
+     90.909091,
+     66.666667,
+     50.0,
+     33.333333,
+     9.090909,
+     0.990099
+    ],
     "substrate_conc": 10.0,
     "km_substrate": 10.0
    },
    "expect": {
-    "ic50": { "value": 10.0, "abs_tol": 1e-3 },
-    "hill_slope": { "value": 1.0, "abs_tol": 1e-3 },
-    "ki": { "value": 5.0, "abs_tol": 1e-3 }
+    "ic50": {
+     "value": 10.0,
+     "abs_tol": 0.001
+    },
+    "hill_slope": {
+     "value": 1.0,
+     "abs_tol": 0.001
+    },
+    "ki": {
+     "value": 5.0,
+     "abs_tol": 0.001
+    }
+   }
+  },
+  {
+   "name": "NIST StRD Misra1d (certified): $y = b_1 b_2 x/(1 + b_2 x)$ is Michaelis-Menten with $V_{max} = b_1 = 437.36970754$, $K_m = 1/b_2 = 3308.2650159$; RMSE $= \\sqrt{0.056419295283/14} = 0.0634818845$",
+   "inputs": {
+    "model": "michaelis_menten",
+    "x": [
+     77.6,
+     114.9,
+     141.1,
+     190.8,
+     239.9,
+     289.0,
+     332.8,
+     378.4,
+     434.8,
+     477.3,
+     536.8,
+     593.1,
+     689.1,
+     760.0
+    ],
+    "y": [
+     10.07,
+     14.73,
+     17.94,
+     23.93,
+     29.61,
+     35.18,
+     40.02,
+     44.82,
+     50.76,
+     55.05,
+     61.01,
+     66.4,
+     75.47,
+     81.78
+    ]
+   },
+   "expect": {
+    "vmax": {
+     "value": 437.36970754,
+     "rel_tol": 1e-08
+    },
+    "km": {
+     "value": 3308.2650159368727,
+     "rel_tol": 1e-08
+    },
+    "rmse": {
+     "value": 0.06348188452678,
+     "rel_tol": 1e-08
+    }
+   }
+  },
+  {
+   "name": "Michaelis-Menten with noise of known optimum: $V_{max} = 10$, $K_m = 2$ at $x = 1, 2, 4, 8, 16$ plus residuals orthogonal to both derivative columns (so these values are the least-squares minimum; Hessian positive definite). $R^2 = 0.9957848457735$, RMSE $= 0.1300396699014$",
+   "inputs": {
+    "model": "michaelis_menten",
+    "x": [
+     1.0,
+     2.0,
+     4.0,
+     8.0,
+     16.0
+    ],
+    "y": [
+     3.4461383246473822,
+     4.811690251101114,
+     6.822230686974871,
+     7.897054762456297,
+     8.928488949459924
+    ]
+   },
+   "expect": {
+    "vmax": {
+     "value": 10.0,
+     "abs_tol": 1e-09
+    },
+    "km": {
+     "value": 2.0,
+     "abs_tol": 1e-09
+    },
+    "r2": {
+     "value": 0.9957848457734504,
+     "abs_tol": 1e-12
+    },
+    "rmse": {
+     "value": 0.13003966990140736,
+     "abs_tol": 1e-12
+    }
+   }
+  },
+  {
+   "name": "exact 4PL with a lower plateau: top 90, bottom 10, $\\mathrm{IC_{50}} = 3$, Hill 2; with $[S] = 30$, $K_m = 10$: $K_i = 3/(1 + 3) = 0.75$",
+   "inputs": {
+    "model": "hill_ic50",
+    "x": [
+     0.3,
+     1.0,
+     2.0,
+     3.0,
+     5.0,
+     10.0,
+     30.0
+    ],
+    "y": [
+     89.20792079207921,
+     82.0,
+     65.38461538461539,
+     50.0,
+     31.176470588235293,
+     16.605504587155963,
+     10.792079207920793
+    ],
+    "substrate_conc": 30.0,
+    "km_substrate": 10.0
+   },
+   "expect": {
+    "top": {
+     "value": 90.0,
+     "abs_tol": 1e-08
+    },
+    "bottom": {
+     "value": 10.0,
+     "abs_tol": 1e-08
+    },
+    "ic50": {
+     "value": 3.0,
+     "abs_tol": 1e-09
+    },
+    "hill_slope": {
+     "value": 2.0,
+     "abs_tol": 1e-09
+    },
+    "ki": {
+     "value": 0.75,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "a rising (agonist) curve: response 5 at zero dose, 100 at high dose, $\\mathrm{EC_{50}} = 4$, Hill 1.5, exact data. Reported as top 5 (the response at zero dose), bottom 100, slope $+1.5$",
+   "inputs": {
+    "model": "hill_ic50",
+    "x": [
+     0.5,
+     1.0,
+     2.0,
+     4.0,
+     8.0,
+     16.0,
+     32.0
+    ],
+    "y": [
+     9.02075267085539,
+     15.555555555555555,
+     29.814368121555436,
+     52.5,
+     75.18563187844457,
+     89.44444444444444,
+     95.97924732914461
+    ]
+   },
+   "expect": {
+    "top": {
+     "value": 5.0,
+     "abs_tol": 1e-08
+    },
+    "bottom": {
+     "value": 100.0,
+     "abs_tol": 1e-08
+    },
+    "ic50": {
+     "value": 4.0,
+     "abs_tol": 1e-09
+    },
+    "hill_slope": {
+     "value": 1.5,
+     "abs_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "4PL with noise of known optimum: top 100, bottom 0, $\\mathrm{IC_{50}} = 2$, Hill 1 at 7 doses plus residuals orthogonal to all four derivative columns (Hessian positive definite). $R^2 = 0.99902834349083$, RMSE $= 0.93174917254132$",
+   "inputs": {
+    "model": "hill_ic50",
+    "x": [
+     0.125,
+     0.5,
+     1.0,
+     2.0,
+     4.0,
+     8.0,
+     32.0
+    ],
+    "y": [
+     94.62085311354423,
+     78.51853220096118,
+     67.50940127439627,
+     51.048452512155656,
+     32.01958652471818,
+     20.282321013712288,
+     6.000853360512209
+    ]
+   },
+   "expect": {
+    "top": {
+     "value": 100.0,
+     "abs_tol": 1e-07
+    },
+    "bottom": {
+     "value": 0.0,
+     "abs_tol": 1e-07
+    },
+    "ic50": {
+     "value": 2.0,
+     "abs_tol": 1e-09
+    },
+    "hill_slope": {
+     "value": 1.0,
+     "abs_tol": 1e-09
+    },
+    "r2": {
+     "value": 0.9990283434908339,
+     "abs_tol": 1e-12
+    },
+    "rmse": {
+     "value": 0.9317491725413165,
+     "abs_tol": 1e-11
+    }
    }
   }
  ],
  "present": {
   "title": "Enzyme kinetics & $\\mathrm{IC_{50}}$ curve fit",
   "key": [
-   { "key": "vmax", "label": "Vmax", "digits": 4 },
-   { "key": "km", "label": "Km", "digits": 4 },
-   { "key": "ic50", "label": "IC50", "digits": 4 },
-   { "key": "ki", "label": "Ki (Cheng-Prusoff)", "digits": 4 },
-   { "key": "r2", "label": "R²", "digits": 5 }
+   {
+    "key": "vmax",
+    "label": "Vmax",
+    "digits": 4
+   },
+   {
+    "key": "km",
+    "label": "Km",
+    "digits": 4
+   },
+   {
+    "key": "ic50",
+    "label": "IC50",
+    "digits": 4
+   },
+   {
+    "key": "ki",
+    "label": "Ki (Cheng-Prusoff)",
+    "digits": 4
+   },
+   {
+    "key": "r2",
+    "label": "R²",
+    "digits": 5
+   }
   ],
-  "inputs": ["model", "substrate_conc", "km_substrate"]
+  "inputs": [
+   "model",
+   "substrate_conc",
+   "km_substrate"
+  ]
  }
 }

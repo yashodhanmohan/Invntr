@@ -67,6 +67,15 @@ pub fn crippen(m: &Molecule) -> (f64, f64) {
 
 /// Topological polar surface area in Å², from nitrogen and oxygen atoms.
 pub fn tpsa(m: &Molecule) -> f64 {
+    tpsa_detail(m).0
+}
+
+/// TPSA and the number of N and O atoms whose type is not in the contribution table: their
+/// share is estimated from the degree and hydrogen count (30.5 − 8.2·degree + 1.5·H for N,
+/// 28.5 − 8.6·degree + 1.5·H for O, not below 0), a rule of this code, not of the published
+/// table. Water and NH₄⁺ are two such atoms.
+pub fn tpsa_detail(m: &Molecule) -> (f64, usize) {
+    let mut estimated = 0usize;
     let g = MatchGraph::new(m);
     let adj = m.adjacency();
     let mut total = 0.0;
@@ -82,13 +91,16 @@ pub fn tpsa(m: &Molecule) -> f64 {
         let degree = heavy.len() as u32;
         let charge = node.charge;
         let in3 = adj.get(&atom).into_iter().flatten().any(|(bid, _)| smallest_ring(m, &adj, *bid).is_some_and(|r| r.len() == 3));
-        total += if node.element == Element::N {
-            tpsa_n(degree, h, charge, single, double, triple, arom, in3).unwrap_or_else(|| (30.5 - f64::from(degree) * 8.2 + f64::from(h) * 1.5).max(0.0))
-        } else {
-            tpsa_o(degree, h, charge, single, double, arom, in3).unwrap_or_else(|| (28.5 - f64::from(degree) * 8.6 + f64::from(h) * 1.5).max(0.0))
+        let tabled = if node.element == Element::N { tpsa_n(degree, h, charge, single, double, triple, arom, in3) } else { tpsa_o(degree, h, charge, single, double, arom, in3) };
+        total += match tabled {
+            Some(v) => v,
+            None => {
+                estimated += 1;
+                if node.element == Element::N { (30.5 - f64::from(degree) * 8.2 + f64::from(h) * 1.5).max(0.0) } else { (28.5 - f64::from(degree) * 8.6 + f64::from(h) * 1.5).max(0.0) }
+            }
         };
     }
-    total
+    (total, estimated)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -200,6 +212,9 @@ pub struct Descriptors {
     pub mr: f64,
     /// Topological polar surface area, Å².
     pub tpsa: f64,
+    /// N and O atoms whose TPSA share was estimated, not taken from the table ([`tpsa_detail`]);
+    /// when not 0, `tpsa` is not Ertl's value.
+    pub tpsa_estimated_atoms: usize,
     /// Hydrogens on N and O (Lipinski).
     pub hbd: usize,
     /// N and O atoms (Lipinski).
@@ -219,7 +234,7 @@ pub struct Descriptors {
 
 pub fn describe(m: &Molecule) -> Descriptors {
     let (logp, mr) = crippen(m);
-    let tpsa = tpsa(m);
+    let (tpsa, tpsa_estimated_atoms) = tpsa_detail(m);
     let g = MatchGraph::new(m);
     let arom = perceive_aromaticity(m);
     let mut hbd = 0;
@@ -254,6 +269,7 @@ pub fn describe(m: &Molecule) -> Descriptors {
         logp,
         mr,
         tpsa,
+        tpsa_estimated_atoms,
         hbd,
         hba,
         rotatable_bonds: rotatable,

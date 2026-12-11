@@ -1,7 +1,7 @@
 {
  "name": "potion",
- "version": "0.1.1",
- "summary": "PotionCraft's chemistry engine: draw structures and reactions from SMILES, formula and masses, reaction tables (mmol, equivalents, limiting reagent, yield), MOL/SD/SVG/PNG export, 1D NMR processing. Runs a batch of engine commands on one document (new, smiles, or a staged file); commands=\"<filter>\" lists them with parameters. Save under out/.",
+ "version": "0.2.0",
+ "summary": "PotionCraft's chemistry engine: structures and reactions from SMILES; formula and masses (CIAAW 2024 weights; isotope labels are not used: a labelled atom is weighed as its element, with a warning and no exact mass); reaction tables (mmol, mg, mL from density or molarity, equivalents, limiting reagent, theoretical mass, yield; printed to 4 significant figures, yield to 0.1 %) and atom balance; MOL, SD, RXN, SVG and CSV export; 1D NMR processing (Fourier transform, phase, peaks, integrals, multiplets, referencing). Runs a batch of engine commands on one document (new, smiles, or a staged file); commands=\"<filter>\" lists them with parameters. Save under out/. Known answers check the formula and masses, the reaction table, the atom balance and NMR processing of the built-in synthetic spectrum; exported files, drawings, editing commands and spectra read from files are not checked by a known answer (see NOTES.md).",
  "command": [
   "{dir}/bin/bench-potion"
  ],
@@ -91,6 +91,293 @@
     "results.3.rows.2.yield": {
      "value": 76.7,
      "abs_tol": 0.1
+    }
+   }
+  },
+  {
+   "name": "formula and masses by hand: ethanol $2(12.011)+6(1.0080)+15.999 = 46.069$ g/mol (CIAAW 2024), $24+6(1.00782503223)+15.99491461957 = 46.041865$ Da (NIST isotope masses), TPSA 20.2 (PubChem CID 702), 1 donor; $\\mathrm{NH_4^+}$ $14.007+4(1.0080) = 18.039$ g/mol and $14.00307400443+4(1.00782503223)-0.000548579909 = 18.033826$ Da, its N (no heavy neighbour) outside the TPSA table. The engine prints 3 and 4 decimals, so the tolerance is half the last printed digit",
+   "inputs": {
+    "smiles": "CCO.[NH4+]",
+    "steps": [
+     {
+      "id": "mol.info"
+     },
+     {
+      "id": "mol.properties"
+     }
+    ]
+   },
+   "expect": {
+    "results.0.fragments.0.formula": {
+     "equals": "C2H6O"
+    },
+    "results.0.fragments.0.weight": {
+     "value": 46.069,
+     "abs_tol": 0.0005
+    },
+    "results.0.fragments.0.exactMass": {
+     "value": 46.041865,
+     "abs_tol": 5e-05
+    },
+    "results.0.fragments.1.formula": {
+     "equals": "H4N+"
+    },
+    "results.0.fragments.1.weight": {
+     "value": 18.039,
+     "abs_tol": 0.0005
+    },
+    "results.0.fragments.1.exactMass": {
+     "value": 18.033826,
+     "abs_tol": 5e-05
+    },
+    "results.1.fragments.0.tpsa": {
+     "value": 20.2,
+     "abs_tol": 0.05
+    },
+    "results.1.fragments.0.tpsaEstimatedAtoms": {
+     "equals": 0
+    },
+    "results.1.fragments.0.hbd": {
+     "equals": 1
+    },
+    "results.1.fragments.1.tpsaEstimatedAtoms": {
+     "equals": 1
+    }
+   }
+  },
+  {
+   "name": "limiting reagent follows the coefficients: $2\\,\\mathrm{H_2} + \\mathrm{O_2} \\to 2\\,\\mathrm{H_2O}$ with 10 mmol $\\mathrm{H_2}$ and 6 mmol $\\mathrm{O_2}$: $10/2 = 5 < 6/1$, so $\\mathrm{H_2}$ limits; water $5 \\times 2 = 10$ mmol, $10 \\times 18.015 = 180.15$ mg (printed to 4 figures); $\\mathrm{O_2}$ is $6/10 = 0.6$ equiv. The atom balance is off before the coefficients ($\\mathrm{H_2} + \\mathrm{O_2} \\to \\mathrm{H_2O}$ leaves one O) and balances with them",
+   "inputs": {
+    "steps": [
+     {
+      "id": "draw.reactionSmiles",
+      "params": {
+       "text": "[H][H].O=O>>O"
+      }
+     },
+     {
+      "id": "reaction.info"
+     },
+     {
+      "id": "reaction.setAmount",
+      "params": {
+       "row": 0,
+       "mmol": 10,
+       "coefficient": 2,
+       "reference": true
+      }
+     },
+     {
+      "id": "reaction.setAmount",
+      "params": {
+       "row": 1,
+       "mmol": 6
+      }
+     },
+     {
+      "id": "reaction.setAmount",
+      "params": {
+       "row": 2,
+       "coefficient": 2
+      }
+     },
+     {
+      "id": "reaction.table"
+     },
+     {
+      "id": "reaction.info"
+     }
+    ]
+   },
+   "expect": {
+    "results.1.balanced": {
+     "equals": false
+    },
+    "results.6.balanced": {
+     "equals": true
+    },
+    "results.5.limiting": {
+     "equals": 0
+    },
+    "results.5.rows.0.mw": {
+     "value": 2.016,
+     "abs_tol": 1e-09
+    },
+    "results.5.rows.1.mw": {
+     "value": 31.998,
+     "abs_tol": 1e-09
+    },
+    "results.5.rows.1.equiv": {
+     "value": 0.6,
+     "abs_tol": 1e-09
+    },
+    "results.5.rows.2.mmol": {
+     "value": 10.0,
+     "abs_tol": 1e-09
+    },
+    "results.5.rows.2.theoreticalMg": {
+     "value": 180.15,
+     "abs_tol": 0.05
+    }
+   }
+  },
+  {
+   "name": "equivalents, molarity and yield by hand: benzoic acid 500 mg / 122.123 g/mol = 4.0942 mmol; ethanol 3 equiv = 12.283 mmol = 565.85 mg; $\\mathrm{H_2SO_4}$ 0.1 mL of 18 M = 1.8 mmol = 0.43964 equiv = 176.53 mg; ethyl benzoate $4.0942 \\times 150.177 = 614.86$ mg theoretical, 500 mg obtained = 81.3 % (CIAAW 2024 weights; the table prints 4 figures)",
+   "inputs": {
+    "steps": [
+     {
+      "id": "draw.reactionSmiles",
+      "params": {
+       "text": "OC(=O)c1ccccc1.OCC>OS(=O)(=O)O>CCOC(=O)c1ccccc1"
+      }
+     },
+     {
+      "id": "reaction.setAmount",
+      "params": {
+       "row": 0,
+       "massMg": 500,
+       "reference": true
+      }
+     },
+     {
+      "id": "reaction.setAmount",
+      "params": {
+       "row": 1,
+       "equiv": 3
+      }
+     },
+     {
+      "id": "reaction.setAmount",
+      "params": {
+       "row": 2,
+       "volumeMl": 0.1,
+       "molarity": 18
+      }
+     },
+     {
+      "id": "reaction.setAmount",
+      "params": {
+       "row": 3,
+       "obtainedMg": 500
+      }
+     },
+     {
+      "id": "reaction.table"
+     }
+    ]
+   },
+   "expect": {
+    "results.5.rows.0.mmol": {
+     "value": 4.0942,
+     "abs_tol": 0.0005
+    },
+    "results.5.rows.1.mmol": {
+     "value": 12.283,
+     "abs_tol": 0.005
+    },
+    "results.5.rows.1.mg": {
+     "value": 565.85,
+     "abs_tol": 0.05
+    },
+    "results.5.rows.2.mmol": {
+     "value": 1.8,
+     "abs_tol": 1e-09
+    },
+    "results.5.rows.2.equiv": {
+     "value": 0.43964,
+     "abs_tol": 5e-05
+    },
+    "results.5.rows.2.mg": {
+     "value": 176.53,
+     "abs_tol": 0.05
+    },
+    "results.5.rows.3.theoreticalMg": {
+     "value": 614.86,
+     "abs_tol": 0.05
+    },
+    "results.5.rows.3.yield": {
+     "value": 81.3,
+     "abs_tol": 1e-09
+    },
+    "results.5.limiting": {
+     "equals": 0
+    }
+   }
+  },
+  {
+   "name": "NMR processing of the built-in synthetic ethanol FID, whose design is CH2 quartet 3.69 ppm, OH singlet 2.61, CH3 triplet 1.22, J = 7 Hz, 2:1:3 protons at 400.13 MHz: the outer quartet line sits at $3.69 + 1.5 \\times 7/400.13 = 3.71624$ ppm; integrals 2 : 1 : 3; after referencing 1.22 to 1.25 every shift moves +0.03 (outer line 3.74624). The spectrum is made by the same engine (see NOTES)",
+   "inputs": {
+    "steps": [
+     {
+      "id": "nmr.sample"
+     },
+     {
+      "id": "nmr.autoIntegrate"
+     },
+     {
+      "id": "nmr.info"
+     },
+     {
+      "id": "nmr.reference",
+      "params": {
+       "observedPpm": 1.22,
+       "targetPpm": 1.25
+      }
+     },
+     {
+      "id": "nmr.info"
+     }
+    ]
+   },
+   "expect": {
+    "results.2.integrals.0.centre": {
+     "value": 3.69,
+     "abs_tol": 0.005
+    },
+    "results.2.integrals.0.multiplicity": {
+     "equals": "q"
+    },
+    "results.2.integrals.0.jHz": {
+     "value": 7.0,
+     "abs_tol": 0.05
+    },
+    "results.2.integrals.0.value": {
+     "value": 2.0,
+     "abs_tol": 0.03
+    },
+    "results.2.integrals.1.centre": {
+     "value": 2.61,
+     "abs_tol": 0.005
+    },
+    "results.2.integrals.1.multiplicity": {
+     "equals": "s"
+    },
+    "results.2.integrals.1.value": {
+     "value": 1.0,
+     "abs_tol": 0.03
+    },
+    "results.2.integrals.2.centre": {
+     "value": 1.22,
+     "abs_tol": 0.005
+    },
+    "results.2.integrals.2.multiplicity": {
+     "equals": "t"
+    },
+    "results.2.integrals.2.value": {
+     "value": 3.0,
+     "abs_tol": 0.03
+    },
+    "results.2.peaks.0.ppm": {
+     "value": 3.71624,
+     "abs_tol": 0.0002
+    },
+    "results.4.peaks.0.ppm": {
+     "value": 3.74624,
+     "abs_tol": 0.0002
+    },
+    "results.4.integrals.2.centre": {
+     "value": 1.25,
+     "abs_tol": 0.005
     }
    }
   }

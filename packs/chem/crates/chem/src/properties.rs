@@ -42,11 +42,13 @@ pub fn atom_valence(m: &Molecule, id: AtomId) -> AtomValence {
     AtomValence { hydrogens, over_valent }
 }
 
-/// Element counts (hydrogens included), with the net charge.
+/// Element counts (hydrogens included), with the net charge. `counts` holds every atom under its
+/// element, labelled or not; `labels` says how many of them carry an isotope label (mass number).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Composition {
     pub counts: BTreeMap<Element, u64>,
     pub charge: i64,
+    pub labels: BTreeMap<(Element, u16), u64>,
 }
 
 impl Composition {
@@ -55,6 +57,9 @@ impl Composition {
         for id in atoms {
             let Ok(a) = m.atom(*id) else { continue };
             *c.counts.entry(a.element).or_default() += 1;
+            if let Some(iso) = a.isotope {
+                *c.labels.entry((a.element, iso)).or_default() += 1;
+            }
             let h = atom_valence(m, *id).hydrogens;
             if h > 0 {
                 *c.counts.entry(Element::H).or_default() += u64::from(h);
@@ -70,7 +75,8 @@ impl Composition {
     }
 
     /// The Hill formula: C first, then H, then the rest alphabetically; without carbon, all
-    /// alphabetically. Charge as a suffix: `H4N+`, `C2H3O2-`, sulfate `O4S-2`.
+    /// alphabetically. Charge as a suffix: `H4N+`, `C2H3O2-`, sulfate `O4S-2`. Isotope labels are
+    /// not written (`[13CH4]` is `CH4`, as PubChem writes it); see [`Composition::label_text`].
     pub fn formula(&self) -> String {
         let mut out = String::new();
         let mut put = |el: Element, n: u64| {
@@ -104,20 +110,35 @@ impl Composition {
         out
     }
 
-    /// Average molecular weight, g/mol.
+    /// Average molecular weight, g/mol, from standard atomic weights. Isotope labels are not
+    /// used: a labelled atom counts at its element's weight (check [`Composition::labels`]).
     pub fn weight(&self) -> f64 {
         self.counts.iter().map(|(e, n)| e.weight() * *n as f64).sum()
     }
 
     /// Monoisotopic mass, Da (electron mass taken off for cations, added for anions); `None` when
-    /// an element has no tabulated isotope mass.
+    /// an element has no tabulated isotope mass, and `None` for a structure with an isotope label,
+    /// since this crate has no table of isotope masses to give the labelled atom its own.
     pub fn exact_mass(&self) -> Option<f64> {
         const ELECTRON: f64 = 0.000_548_579_909;
+        if !self.labels.is_empty() {
+            return None;
+        }
         let mut sum = 0.0;
         for (e, n) in &self.counts {
             sum += e.monoisotopic()? * *n as f64;
         }
         Some(sum - self.charge as f64 * ELECTRON)
+    }
+
+    /// The isotope labels, e.g. `13C x1, 2H x2`; empty when there are none.
+    pub fn label_text(&self) -> String {
+        self.labels.iter().map(|((e, a), n)| format!("{a}{} x{n}", e.symbol())).collect::<Vec<_>>().join(", ")
+    }
+
+    /// Elements with no standard atomic weight (CIAAW gives none): their weight is a mass number.
+    pub fn without_standard_weight(&self) -> Vec<String> {
+        self.counts.keys().filter(|e| !e.has_standard_weight()).map(|e| e.symbol().to_string()).collect()
     }
 }
 
