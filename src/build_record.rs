@@ -73,33 +73,67 @@ pub fn toolchain_fields(t: &Toolchain) -> Map<String, Value> {
     m
 }
 
-/// The cargo build unit that made exactly these bits: the `deps/<crate>-<hash>` file with this
-/// SHA-256, and the flags cargo itself recorded for that unit (`.fingerprint/*-<hash>/bin-<program>.json`).
-/// `None` when no artifact in the target folder has these bits. The flags are `None` when cargo's
-/// own record of them cannot be read (its layout is cargo's, not ours).
-pub fn cargo_unit(target_dir: &Path, program: &str, sha256: &str) -> Option<(String, Option<Vec<String>>)> {
+/// One cargo build unit that made a program of this name: its hash, the artifact it wrote, and
+/// the folder where cargo keeps its own record of the unit.
+pub struct Unit {
+    pub hash: String,
+    pub artifact: PathBuf,
+    pub record_dir: PathBuf,
+}
+
+/// Every release build unit in a target folder that made a binary called `program`. Cargo has
+/// had two layouts, and both are read:
+/// - up to cargo 1.99: the artifact is `release/deps/<crate>-<hash>` and cargo's record of the
+///   unit is in `release/.fingerprint/<package>-<hash>/`;
+/// - from cargo 1.100: each unit has its own folder, `release/build/<package>/<hash>/`, with the
+///   artifact in `out/<crate>` and cargo's record in `fingerprint/`.
+/// The layout is cargo's, not ours: where neither is found, the list is empty.
+pub fn cargo_units(target_dir: &Path, program: &str) -> Vec<Unit> {
     let release = target_dir.join("release");
-    let prefix = format!("{}-", program.replace('-', "_"));
-    let mut hash = None;
-    for e in fs::read_dir(release.join("deps")).ok()?.flatten() {
+    let krate = program.replace('-', "_");
+    let record = format!("bin-{program}.json");
+    let is_hash = |h: &str| h.len() == 16 && h.chars().all(|c| c.is_ascii_hexdigit());
+    let mut units = vec![];
+    let prefix = format!("{krate}-");
+    let records: Vec<PathBuf> = fs::read_dir(release.join(".fingerprint")).into_iter().flatten().flatten().map(|e| e.path()).collect();
+    for e in fs::read_dir(release.join("deps")).into_iter().flatten().flatten() {
         let name = e.file_name().to_string_lossy().to_string();
         let Some(h) = name.strip_prefix(&prefix) else { continue };
-        if h.len() != 16 || !h.chars().all(|c| c.is_ascii_hexdigit()) {
+        if !is_hash(h) {
             continue;
         }
-        if crate::lab::sha256_file(&e.path()).ok().as_deref() == Some(sha256) {
-            hash = Some(h.to_string());
-            break;
+        let suffix = format!("-{h}");
+        let record_dir = records
+            .iter()
+            .find(|d| d.file_name().is_some_and(|n| n.to_string_lossy().ends_with(&suffix)) && d.join(&record).is_file())
+            .cloned()
+            .unwrap_or_else(|| release.join(".fingerprint").join(format!("{program}{suffix}")));
+        units.push(Unit { hash: h.to_string(), artifact: e.path(), record_dir });
+    }
+    for package in fs::read_dir(release.join("build")).into_iter().flatten().flatten() {
+        for unit in fs::read_dir(package.path()).into_iter().flatten().flatten() {
+            let h = unit.file_name().to_string_lossy().to_string();
+            let artifact = unit.path().join("out").join(&krate);
+            if is_hash(&h) && artifact.is_file() {
+                units.push(Unit { hash: h, artifact, record_dir: unit.path().join("fingerprint") });
+            }
         }
     }
-    let hash = hash?;
-    let flags = fs::read_dir(release.join(".fingerprint")).ok().and_then(|rd| {
-        rd.flatten().filter(|e| e.file_name().to_string_lossy().ends_with(&format!("-{hash}"))).find_map(|e| {
-            let v: Value = serde_json::from_slice(&fs::read(e.path().join(format!("bin-{program}.json"))).ok()?).ok()?;
-            v["rustflags"].as_array().map(|a| a.iter().filter_map(|s| s.as_str().map(String::from)).collect())
-        })
-    });
-    Some((hash, flags))
+    units.sort_by(|a, b| a.artifact.cmp(&b.artifact));
+    units
+}
+
+/// The cargo build unit that made exactly these bits: the artifact with this SHA-256 among
+/// `cargo_units`, and the flags cargo itself recorded for that unit (`bin-<program>.json` in the
+/// unit's record folder). `None` when no artifact in the target folder has these bits. The flags
+/// are `None` when cargo's own record of them cannot be read.
+pub fn cargo_unit(target_dir: &Path, program: &str, sha256: &str) -> Option<(String, Option<Vec<String>>)> {
+    let unit = cargo_units(target_dir, program).into_iter().find(|u| crate::lab::sha256_file(&u.artifact).ok().as_deref() == Some(sha256))?;
+    let flags = fs::read(unit.record_dir.join(format!("bin-{program}.json")))
+        .ok()
+        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        .and_then(|v| v["rustflags"].as_array().map(|a| a.iter().filter_map(|s| s.as_str().map(String::from)).collect()));
+    Some((unit.hash, flags))
 }
 
 /// Every `libm` version a `Cargo.lock` pins, sorted.
@@ -427,6 +461,39 @@ mod tests {
         assert_eq!(m["target"], "aarch64-apple-darwin");
         assert_eq!(m["target_features"], json!(["aes", "neon"]));
         assert_eq!(m["cargo"], "cargo 1.98.1 (797e8a9bc 2026-08-05)");
+    }
+
+    #[test]
+    fn both_cargo_layouts_are_read() {
+        // Each layout laid out by hand, as cargo 1.99 and cargo 1.100 were seen to write them.
+        let base = std::env::temp_dir().join(format!("invntr-layout-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let flags = r#"{"rustc":1,"rustflags":["-C","llvm-args=-disable-fp-call-folding"]}"#;
+        let old = base.join("old");
+        fs::create_dir_all(old.join("release/deps")).unwrap();
+        fs::create_dir_all(old.join("release/.fingerprint/my-pack-00112233aabbccdd")).unwrap();
+        fs::write(old.join("release/deps/my_prog-00112233aabbccdd"), b"old bits").unwrap();
+        fs::write(old.join("release/deps/my_prog-00112233aabbccdd.d"), b"dep info, not a program").unwrap();
+        fs::write(old.join("release/.fingerprint/my-pack-00112233aabbccdd/bin-my-prog.json"), flags).unwrap();
+        let new = base.join("new");
+        fs::create_dir_all(new.join("release/build/my-pack/ffeeddccbbaa0099/out")).unwrap();
+        fs::create_dir_all(new.join("release/build/my-pack/ffeeddccbbaa0099/fingerprint")).unwrap();
+        fs::write(new.join("release/build/my-pack/ffeeddccbbaa0099/out/my_prog"), b"new bits").unwrap();
+        fs::write(new.join("release/build/my-pack/ffeeddccbbaa0099/fingerprint/bin-my-prog.json"), flags).unwrap();
+        let want = Some(vec!["-C".to_string(), "llvm-args=-disable-fp-call-folding".to_string()]);
+        let sha = |p: PathBuf| crate::lab::sha256_file(&p).unwrap();
+        let old_sha = sha(old.join("release/deps/my_prog-00112233aabbccdd"));
+        let new_sha = sha(new.join("release/build/my-pack/ffeeddccbbaa0099/out/my_prog"));
+        assert_eq!(cargo_unit(&old, "my-prog", &old_sha), Some(("00112233aabbccdd".to_string(), want.clone())));
+        assert_eq!(cargo_unit(&new, "my-prog", &new_sha), Some(("ffeeddccbbaa0099".to_string(), want)));
+        // Bits that no unit made are not attributed to one, in either layout.
+        assert_eq!(cargo_unit(&old, "my-prog", &new_sha), None);
+        assert_eq!(cargo_unit(&new, "my-prog", &old_sha), None);
+        assert_eq!((cargo_units(&old, "my-prog").len(), cargo_units(&new, "my-prog").len(), cargo_units(&new, "other").len()), (1, 1, 0));
+        // The unit is found without cargo's record; only the flags are then unknown.
+        fs::remove_file(new.join("release/build/my-pack/ffeeddccbbaa0099/fingerprint/bin-my-prog.json")).unwrap();
+        assert_eq!(cargo_unit(&new, "my-prog", &new_sha), Some(("ffeeddccbbaa0099".to_string(), None)));
+        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]

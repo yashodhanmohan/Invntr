@@ -406,9 +406,9 @@ pub fn record_folder(folder: &Path, instruments: &Path, built_by: &str) -> Resul
         programs.sort();
         for p in programs {
             let name = p.file_name().unwrap_or_default().to_string_lossy().to_string();
-            let prefix = format!("{}-", name.replace('-', "_"));
-            // Only programs this build could have made: an artifact of that name in a target folder.
-            let candidates: Vec<&PathBuf> = targets.iter().filter(|t| fs::read_dir(t.join("release").join("deps")).into_iter().flatten().flatten().any(|e| e.file_name().to_string_lossy().starts_with(&prefix))).collect();
+            // Only programs this build could have made: an artifact of that name in a target folder
+            // (in either of cargo's layouts).
+            let candidates: Vec<&PathBuf> = targets.iter().filter(|t| !crate::build_record::cargo_units(t, &name).is_empty()).collect();
             if candidates.is_empty() {
                 continue;
             }

@@ -1151,8 +1151,10 @@ fn main() {
     adm = inv("admit", "build_probe")
     adm_j = json.loads(adm.stdout) if adm.returncode == 0 else [{}]
     adm_j = adm_j[0] if isinstance(adm_j, list) else adm_j
-    ok(adm_j.get("admitted") is True and adm_j["build"]["programs"][0]["build_record"].get("compiler", "").startswith("rustc "),
-       "invntr admit builds a package from source and writes a build record for the program it made")
+    built_rec = ((adm_j.get("build") or {}).get("programs") or [{}])[0].get("build_record") or {}
+    ok(adm_j.get("admitted") is True and built_rec.get("compiler", "").startswith("rustc "),
+       "invntr admit builds a package from source and writes a build record for the program it made"
+       + ("" if built_rec.get("compiler") else f" (got: {json.dumps(adm_j)[:700]} {adm.stderr[-300:]})"))
     run_a = inv("run", "build_probe", "x=1")
     rid = json.loads(run_a.stdout)["run"]
     rec = json.loads(inv("show", rid).stdout)
