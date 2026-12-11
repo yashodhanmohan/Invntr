@@ -300,6 +300,8 @@ fn error_hint(msg: &str) -> (&'static str, Option<&'static str>) {
         ("search or install this instrument from the registry first (admit: true runs its known answers in the sandbox)", Some("invntr_registry_install"))
     } else if msg.contains("no tool called") {
         ("call tools/list to see available tools, or use invntr_run with an installed instrument name", Some("invntr_instruments"))
+    } else if msg.contains("invntr_run takes only") {
+        ("call invntr_run with {\"instrument\": name, \"inputs\": {...}}; invntr_instruments shows each instrument's inputs and version", Some("invntr_instruments"))
     } else if msg.contains("no run called") {
         ("call invntr_journal to see valid run ids in this lab", Some("invntr_journal"))
     } else {
@@ -330,6 +332,7 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
         "invntr_run" => {
             let inst_name = args["instrument"].as_str().context("pass \"instrument\"")?;
             let inst = instrument::find(&lab.instruments, inst_name)?;
+            stray_run_args(&inst, args)?;
             let inputs = args.get("inputs").cloned().unwrap_or_else(|| json!({}));
             let rec = run::execute(lab, &inst, &inputs, Plan::default())?;
             let images = images(lab, &rec);
@@ -454,6 +457,32 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
     }
 }
 
+/// `invntr_run` takes `instrument` and `inputs`, nothing else. A client moving from a remembered
+/// `run_<name>` schema to the meta-tool often sends the inputs beside `instrument`, or a `version`
+/// it remembers; ignoring them would run the instrument on its defaults, or on another version, and
+/// answer "ok". Refused before anything runs, saying where the inputs go and which version is here.
+fn stray_run_args(inst: &instrument::Instrument, args: &Value) -> Result<()> {
+    let stray: Vec<&str> = args.as_object().into_iter().flatten().map(|(k, _)| k.as_str()).filter(|k| *k != "instrument" && *k != "inputs").collect();
+    if stray.is_empty() {
+        return Ok(());
+    }
+    let mut msg = format!(
+        "invalid arguments: invntr_run takes only \"instrument\" and \"inputs\", and was also given {}; nothing ran. Put {}'s inputs inside \"inputs\": {{\"instrument\": \"{}\", \"inputs\": {{...}}}}",
+        stray.iter().map(|k| format!("\"{k}\"")).collect::<Vec<_>>().join(", "),
+        inst.name,
+        inst.name
+    );
+    if stray.contains(&"version") {
+        msg += &format!(
+            ". This lab has {} version {} and runs only that one; to use another version, install it with invntr_registry_install (\"{}@<version>\")",
+            inst.name,
+            inst.version(),
+            inst.name
+        );
+    }
+    anyhow::bail!("{msg}")
+}
+
 /// The part of a record worth reading: no hashes except where they identify outputs.
 pub fn summary(rec: &Value) -> Value {
     let mut s = json!({"id": rec["id"], "run": rec["id"], "kind": rec["kind"], "instrument": rec["instrument"], "status": rec["status"]});
@@ -530,6 +559,34 @@ mod tests {
         assert_eq!(rows[2]["instrument"], "ghost_solver");
         assert_eq!(rows[2]["category"], "uninstalled_instrument");
 
+        let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// A stale client that sends a run's inputs beside "instrument", or a version it remembers,
+    /// is refused before anything runs (nothing journalled), not run on defaults or another version.
+    #[test]
+    fn invntr_run_refuses_arguments_outside_inputs() {
+        let lab = temp_lab("stray-args");
+        let dir = lab.instruments.join("lin");
+        std::fs::create_dir_all(&dir).unwrap();
+        let manifest = json!({"name": "lin", "version": "2", "command": ["python3", "{dir}/run.py"],
+            "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 1}}},
+            "selftest": [{"name": "k", "inputs": {"x": 2}, "expect": {"y": {"value": 2, "rel_tol": 0}}}]});
+        std::fs::write(dir.join("instrument.json"), manifest.to_string()).unwrap();
+
+        let flat = call(&lab, &json!({"name": "invntr_run", "arguments": {"instrument": "lin", "x": 5}}), None);
+        assert_eq!(flat["isError"], true);
+        let body: Value = serde_json::from_str(flat["content"][0]["text"].as_str().unwrap()).unwrap();
+        let e = body["error"].as_str().unwrap();
+        assert!(e.contains("\"x\"") && e.contains("inside \"inputs\"") && e.contains("nothing ran"), "{e}");
+        assert_eq!(body["next_tool"], "invntr_instruments");
+
+        let ver = call(&lab, &json!({"name": "invntr_run", "arguments": {"instrument": "lin", "version": "1", "inputs": {"x": 5}}}), None);
+        let body: Value = serde_json::from_str(ver["content"][0]["text"].as_str().unwrap()).unwrap();
+        let e = body["error"].as_str().unwrap();
+        assert!(ver["isError"] == true && e.contains("lin version 2") && e.contains("invntr_registry_install"), "{e}");
+
+        assert!(lab.journal().unwrap().is_empty(), "a refused call must not reach the run");
         let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
     }
 }

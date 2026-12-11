@@ -11,7 +11,12 @@ One `bench mcp` process stays open for the whole test. The test proves:
   7. sweeps (grid, seeded random, dotted and wildcard paths, statistics, criterion, failed members
      counted), stale runs (changed instrument, fed by a stale run), and study reports;
   8. units of references (@run:key): checked, converted on request (as <unit>), refused before
-     the run on a mismatch, recorded per reference, shown in reports.
+     the run on a mismatch, recorded per reference, shown in reports;
+ 12-15. a stale client (issue #7): a second server with --max-inline-tools=20 and 20 admitted
+     instruments, and a client that lists its tools once and ignores tools/list_changed. A 21st
+     instrument is admitted; the cached run_<name> still runs, the new one runs through invntr_run;
+     revoked, unknown, un-admitted and wrong-input calls are refused with the next tool named and
+     nothing run; the lab's current version and schema decide every call, not the client's memory.
 
 Usage: python3 tests/e2e.py [path/to/bench]   (default: ../target/debug/bench)
 Skips channel2d (slow) unless BENCH_E2E_FLOW=1.
@@ -34,6 +39,7 @@ shutil.copytree(os.path.join(ROOT, "instruments"), inst, ignore=lambda d, names:
 proc = subprocess.Popen([BIN, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
                         env={**os.environ, "BENCH_LAB": lab, "BENCH_INSTRUMENTS": inst})
 notes, passed, next_id = [], [], [0]
+others = []  # further servers the test starts (the stale client's); killed with proc on a failure
 
 
 def rpc(method, params=None):
@@ -62,7 +68,8 @@ def call(tool, **args):
 def ok(cond, what):
     if not cond:
         print(f"FAIL: {what}")
-        proc.kill()
+        for p in [proc] + others:
+            p.kill()
         sys.exit(1)
     passed.append(what)
     print(f"  ok  {what}")
@@ -70,6 +77,46 @@ def ok(cond, what):
 
 def tools():
     return {t["name"] for t in rpc("tools/list")["tools"]}
+
+
+class Client:
+    """A scripted MCP client on its own server process. It records notifications and never acts on
+    them: it never lists its tools again unless the test asks, like a client that ignores
+    tools/list_changed."""
+
+    def __init__(self, args, env):
+        self.p = subprocess.Popen([BIN, "mcp"] + args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
+        others.append(self.p)
+        self.n, self.notes = 0, []
+        self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "stale-e2e", "version": "0"}})
+        self.p.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
+        self.p.stdin.flush()
+
+    def rpc(self, method, params=None):
+        self.n += 1
+        self.p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": self.n, "method": method, "params": params or {}}) + "\n")
+        self.p.stdin.flush()
+        while True:
+            line = self.p.stdout.readline()
+            assert line, "server closed stdout"
+            msg = json.loads(line)
+            if "id" not in msg:
+                self.notes.append(msg["method"])
+                continue
+            assert msg["id"] == self.n and "error" not in msg, msg
+            return msg["result"]
+
+    def call(self, tool, **args):
+        r = self.rpc("tools/call", {"name": tool, "arguments": args})
+        t = r["content"][0]["text"]
+        return (json.loads(t) if t.startswith(("{", "[")) else t), r["isError"]
+
+    def tools(self):
+        return [t["name"] for t in self.rpc("tools/list")["tools"]]
+
+    def close(self):
+        self.p.stdin.close()
+        self.p.wait(timeout=10)
 
 
 try:
@@ -859,8 +906,117 @@ print(json.dumps({"claims": [{"claim": c["id"], "verdict": "survived", "attacks"
                f"sandboxed run leaves outside path untouched and records sandbox={sbx_rec.get('sandbox')} in the journal")
         finally:
             os.remove(home_secret)
+
+    # 12. A stale client (issue #7): a second server with --max-inline-tools=20 and exactly 20
+    # admitted instruments. Its client lists the tools once, keeps that list, and ignores
+    # tools/list_changed. k<n> gives y = n x. Every run writes out/ran.txt holding the time in ns, so
+    # every run that really happens adds a new object to the lab's store: the "did it run" probe.
+    s_lab, s_inst = os.path.join(tmp, "stale", "lab"), os.path.join(tmp, "stale", "instruments")
+    s_env = {**os.environ, "INVNTR_LAB": s_lab, "INVNTR_INSTRUMENTS": s_inst}
+
+    def lin(name, k, inp="x", version="1"):
+        d = os.path.join(s_inst, name)
+        os.makedirs(d, exist_ok=True)
+        json.dump({"name": name, "version": version, "summary": f"y = {k} {inp}", "command": ["python3", "{dir}/run.py"],
+                   "inputs": {"type": "object", "properties": {inp: {"type": "number", "default": 1}}},
+                   "selftest": [{"name": f"y = {k} * 2", "inputs": {inp: 2}, "expect": {"y": {"value": 2 * k, "rel_tol": 0}}}]},
+                  open(os.path.join(d, "instrument.json"), "w"))
+        open(os.path.join(d, "run.py"), "w").write(
+            "import json, time\nr = json.load(open('request.json'))['inputs']\nopen('out/ran.txt', 'w').write(str(time.time_ns()))\n"
+            f"json.dump({{'values': {{'y': {k} * r['{inp}']}}}}, open('result.json', 'w'))\n")
+
+    def s_admit(which):
+        cli = subprocess.run([BIN, "admit", which, "--summary"], capture_output=True, text=True, env=s_env)
+        return json.loads(cli.stdout)["admitted"] if cli.returncode == 0 else -1
+
+    objects = lambda: len(os.listdir(os.path.join(s_lab, "objects")))
+    jlines = lambda: open(os.path.join(s_lab, "journal.jsonl")).read().splitlines()
+    ran = lambda recs: any(k in r for r in recs for k in ("values", "files", "log", "duration_s", "output_hash"))
+
+    for k in range(1, 21):
+        lin(f"k{k:02d}", k, inp="t" if k == 20 else "x")  # k20 takes t, so another instrument's inputs exist
+    ok(s_admit("--all") == 20, "stale client: 20 small instruments are admitted (invntr admit --all)")
+    sc = Client(["--max-inline-tools=20"], s_env)
+    cached = sc.tools()
+    ok(sorted(n for n in cached if n.startswith("run_")) == [f"run_k{k:02d}" for k in range(1, 21)]
+       and {"invntr_run", "invntr_registry_search", "invntr_instruments"} <= set(cached) and sc.notes == [],
+       "at 20 instruments and --max-inline-tools=20 the client caches all 20 run_<name> tools and the meta-tools; no notification yet")
+    lin("k21", 21)
+    ok(s_admit("k21") == 1, "a 21st instrument is added and admitted while the server runs")
+    o0 = objects()
+    r, err = sc.call("run_k05", x=3)
+    ok(not err and r["status"] == "ok" and r["values"]["y"] == 15 and "ran.txt" in r["files"] and objects() > o0,
+       "(a) a run_<name> from the cached list still dispatches above the cap: run_k05(x=3) = 15, its marker in the store")
+    ok("notifications/tools/list_changed" in sc.notes, "the server sent tools/list_changed; this client ignores it and never lists again")
+    listing, err = sc.call("invntr_instruments")
+    k21 = [i for i in listing["instruments"] if i["name"] == "k21"]
+    ok(not err and k21 and k21[0]["admission"] == "admitted", "the never-listed k21 is found, admitted, through invntr_instruments without re-listing")
+    r, err = sc.call("invntr_run", instrument="k21", inputs={"x": 3})
+    ok(not err and r["status"] == "ok" and r["values"]["y"] == 63 and "run_k21" not in cached, "(b) the never-listed k21 runs through invntr_run: k21(x=3) = 63")
+    fresh = Client(["--max-inline-tools=20"], s_env)
+    now = fresh.tools()
+    fresh.close()
+    ok(not any(n.startswith("run_") for n in now) and now == [n for n in cached if not n.startswith("run_")],
+       "(c) a fresh tools/list above the cap (21 > 20) has no run_<name> tool and the same meta-tools, invntr_run and invntr_registry_search among them")
+
+    # 13. Revoked: k07's file changes after the client cached its list.
+    r, err = sc.call("run_k07", x=1)
+    ok(not err and r["values"]["y"] == 7, "k07 runs before its file changes")
+    with open(os.path.join(s_inst, "k07", "run.py"), "a") as fh:
+        fh.write("\n# edited after the client cached its list\n")
+    o0, j0 = objects(), len(jlines())
+    a, err_a = sc.call("run_k07", x=1)
+    b, err_b = sc.call("invntr_run", instrument="k07", inputs={"x": 1})
+    ok(all(e and x["status"] == "refused" and "changed since" in x["error"] and "invntr_selftest" in x["hint"] for x, e in ((a, err_a), (b, err_b))),
+       "the edited k07 is refused through its cached run_k07 and through invntr_run, and the refusal says to run invntr_selftest")
+    ok(objects() == o0 and len(jlines()) == j0 + 2 and not ran(map(json.loads, jlines()[-2:])),
+       "and its program did not run: no new object in the store, two refused records, neither with values, files or a log")
+
+    # 14. Wrong and unknown tools through the meta-tool, on the client that never refreshed.
+    o0, j0, i0 = objects(), len(jlines()), len(os.listdir(os.path.join(s_lab, "ids")))
+    body, err = sc.call("invntr_run", instrument="k99", inputs={"x": 1})
+    ok(err and "no instrument called k99" in body["error"] and body.get("next_tool") == "invntr_registry_install"
+       and len(jlines()) == j0 and len(os.listdir(os.path.join(s_lab, "ids"))) == i0,
+       "invntr_run with a name the lab does not have: the error names it, next_tool is invntr_registry_install, nothing journalled")
+    lin("k22", 22)
+    body, err = sc.call("invntr_run", instrument="k22", inputs={"x": 1})
+    ok(err and body["status"] == "refused" and "not passed its selftest" in body["error"] and "invntr_selftest" in body["hint"],
+       "invntr_run with an instrument installed but never admitted is refused, naming invntr_selftest")
+    body, err = sc.call("invntr_run", instrument="k05", inputs={"t": 2})
+    ok(err and body["status"] == "invalid" and "unknown input 't'" in body["error"] and "allowed: x" in body["error"] and "invntr_instruments" in body["hint"],
+       "inputs that belong to another instrument (k20's t, sent to k05) are refused, naming the input, what is allowed and invntr_instruments")
+    body, err = sc.call("run_k05", inputs={"x": 2})
+    ok(err and body["status"] == "invalid" and "unknown input 'inputs'" in body["error"], "the meta-tool's shape sent to the cached run_k05 is refused, not run on defaults")
+    body, err = sc.call("invntr_run", instrument="k05", x=5)
+    ok(err and "inside \"inputs\"" in body["error"] and "nothing ran" in body["error"] and body.get("next_tool") == "invntr_instruments",
+       "a cached tool's shape sent to invntr_run (x beside instrument) is refused, saying where the inputs go, not run on the default x")
+    ok(objects() == o0 and len(jlines()) == j0 + 3 and not ran(map(json.loads, jlines()[-3:])),
+       "none of those five calls ran a program: no new object; the three that reached an instrument are records without outputs")
+
+    # 15. Decided at call time by the lab, not by the client's memory: k04 becomes version 2 with its
+    # input renamed (x to u) and is admitted again; the client still remembers version 1 and x.
+    lin("k04", 4, inp="u", version="2")
+    ok(s_admit("k04") == 1, "k04 is replaced by version 2 (input x renamed u) and admitted")
+    o0, j0 = objects(), len(jlines())
+    a, err_a = sc.call("run_k04", x=3)
+    b, err_b = sc.call("invntr_run", instrument="k04", inputs={"x": 3})
+    ok(all(e and x["status"] == "invalid" and "unknown input 'x'; allowed: u" in x["error"] for x, e in ((a, err_a), (b, err_b))),
+       "the remembered schema (x) is refused by the current one (u), through the cached run_k04 and through invntr_run")
+    c, err_c = sc.call("invntr_run", instrument="k04", version="1", inputs={"u": 3})
+    d, err_d = sc.call("run_k04", version="1", u=3)
+    ok(err_c and "k04 version 2" in c["error"] and "invntr_registry_install" in c["error"] and err_d and "unknown input 'version'" in d["error"],
+       "a remembered version (1) is refused: the error says the lab has version 2 and how to get another; run_k04 refuses it as an unknown input")
+    ok(objects() == o0 and len(jlines()) == j0 + 3 and not ran(map(json.loads, jlines()[-3:])), "none of the stale calls ran the program")
+    r, err = sc.call("invntr_run", instrument="k04", inputs={"u": 3})
+    rec, _ = sc.call("invntr_show", run=r["run"])
+    adm = json.load(open(os.path.join(s_lab, "admissions.json")))["k04"]
+    ok(not err and r["values"]["y"] == 12 and rec["version"] == "2" and rec["instrument_hash"] == adm["hash"],
+       "with the current schema it runs version 2, the exact files admitted (the run's instrument hash is the admission's)")
+    sc.close()
 finally:
     proc.stdin.close()
     proc.wait(timeout=10)
+    for p in others:
+        p.kill() if p.poll() is None else None
 
 print(f"PASS: {len(passed)} checks. Lab kept at {lab}")
