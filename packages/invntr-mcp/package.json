@@ -1,6 +1,6 @@
 {
   "name": "invntr-mcp",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "mcpName": "io.github.yashodhanmohan/invntr",
   "description": "Sandboxed, tamper-evident scientific & engineering verification lab over MCP (110 Rust tools, Seatbelt/Landlock, blind adversarial peer review).",
   "license": "MIT OR Apache-2.0",

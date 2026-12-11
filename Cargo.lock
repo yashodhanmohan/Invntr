@@ -496,7 +496,7 @@ checksum = "a257582fdcde896fd96463bf2d40eefea0580021c0712a0e2b028b60b47a837a"
 
 [[package]]
 name = "invntr"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "anyhow",
  "getrandom",
@@ -512,7 +512,7 @@ dependencies = [
 
 [[package]]
 name = "invntr-registry-core"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "ed25519-dalek",
  "miniz_oxide 0.8.9",
