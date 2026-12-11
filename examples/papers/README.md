@@ -39,4 +39,11 @@ forgets a finding will raise it again as if it were new.
 - `source`: where the findings were copied from, when the ledger was made from a report (Issues 01 to 03:
   the claim-by-claim table of the second model's report, copied without change; its SHA-256 is recorded).
 
-`site/check.py` fails if a paper page has neither a ledger nor the plain statement that none was kept.
+- `corrections` (Issues 01 to 03, whose reports are published): our own list, not copied, of every correction and guardrail in the
+  report (and each table row whose point no numbered item covers), each with `id` (the report's list and number, such as "Must fix 1"),
+  `item`, `status` and `what` (what changed). The status is one of "applied before 11 December 2026", "fixed on 11 December 2026",
+  "does not apply any more" (the passage is gone) or "still open". `corrections_note` says how the list was made. The page shows the
+  list at the end of its ledger section and counts it in one sentence.
+
+`site/check.py` fails if a paper page has neither a ledger nor the plain statement that none was kept, and if a ledger made from a
+published report has no `corrections` list or the page does not show every item of it.

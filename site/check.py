@@ -1,5 +1,6 @@
 """Check the built site: every instrument has a page, every internal link resolves, no private
-paths or e-mail addresses leak, every paper page has a findings ledger or says none was kept, every
+paths or e-mail addresses leak, every paper page has a findings ledger or says none was kept (and a ledger made from a published report lists
+that report's corrections with what the page did about each), every
 paper and claim check lists the instrument versions behind its receipts (with a notice where the
 repository has a newer one), the planted cases in test_pages.py pass, and a rebuild is byte-identical.
 
@@ -46,11 +47,25 @@ def ledger_problems(text, name, folder):
     for x in found:
         if not (str(x.get("verdict", "")).strip() and str(x.get("reason", "")).strip()):
             out.append(f"{name}: ledger finding {x.get('n')} has no verdict or no reason")
-    shown = section.count("<li><strong>")
+    findings_part, _, corr_part = section.partition('<h3 id="report-corrections">')
+    shown = findings_part.count("<li><strong>")
     if shown != len(found):
         out.append(f"{name}: the page shows {shown} findings, the ledger has {len(found)}")
     if f'href="{m.group(2)}"' not in section:
         out.append(f"{name}: the ledger section does not link {m.group(2)}")
+    # A ledger made from a published report must list the report's corrections and what the page did about each,
+    # show every one of them, and say how many were applied.
+    import papers
+    out += [f"{name}: {p}" for p in papers.corrections_problems(led)]
+    cs = led.get("corrections") or []
+    if cs:
+        listed = corr_part.count("<li data-correction=")
+        if listed != len(cs):
+            out.append(f"{name}: the page lists {listed} of the report's corrections, the ledger has {len(cs)}")
+        if f"of the {len(cs)} corrections and guardrails taken from it" not in findings_part:
+            out.append(f"{name}: the ledger section does not say how many of the report's corrections were applied")
+        if "This page was written or corrected after that report." in section:
+            out.append(f"{name}: still says only 'written or corrected after that report'")
     return out
 
 

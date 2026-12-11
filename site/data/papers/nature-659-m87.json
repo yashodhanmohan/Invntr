@@ -1116,7 +1116,7 @@
    "output_hash": "7412fb82c898db8df8091d700a608b674e642bae751b80ba43587587ac36f453",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "OLS slope \u22120.706 \u00b1 0.137 \u03bcas/yr (p = 0.0021), driven entirely by the two 2021 epochs across only 3 observing years (2017\u20132018 alone is +0.08 \u00b1 0.48).",
+   "takeaway": "OLS slope \u22120.706 \u00b1 0.137 \u03bcas/yr over only 3 observing years, driven by the two 2021 epochs. The second check's report finds +0.08 \u00b1 0.48 \u03bcas/yr without 2021 (no receipt).",
    "title": "Linear Trend Fit \u00b7 GenDIReCT Table 1 Diameters (2017\u20132021)",
    "values": {
     "condition": 2.0282746336428197,
@@ -1273,8 +1273,8 @@
    "output_hash": "230d57d624875cdabba28f9b5e64fe6edf97603f39aad777e7dc1fa06fc45dfb",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "47.84 \u00b1 2.11 \u03bcas on binned 2017 |V(\u03c1)| (ranges 41.9\u201349.5 \u03bcas across weighting and binning choices).",
-   "title": "Direct Blurred-Ring Bessel Fit \u00b7 2017 Raw EHT Visibilities",
+   "takeaway": "47.84 \u00b1 2.11 \u03bcas on one binning of the 2017 |V(\u03c1)|. The second check's report finds 41.9\u201349.5 \u03bcas across weighting and binning choices (no receipt).",
+   "title": "Blurred-Ring Bessel Fit \u00b7 2017 Binned EHT Visibilities",
    "values": {
     "condition": 1.8473355914566547,
     "converged": true,
@@ -1328,8 +1328,8 @@
    "output_hash": "2c41edd57002ecb0cd188440b19e5078e32e0d1613b3b1266a572b26a2272d12",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "43.45 \u00b1 1.86 \u03bcas directly from binned 2018 Stokes-I |V(\u03c1)| (42.7\u201346.5 \u03bcas across 10 binnings; Gaussian fits 4\u00d7 worse in RSS).",
-   "title": "Direct Blurred-Ring Bessel Fit \u00b7 2018 Raw EHT Visibilities",
+   "takeaway": "43.45 \u00b1 1.86 \u03bcas on one binning of the 2018 Stokes-I |V(\u03c1)|. The second check's report finds 42.7\u201346.5 \u03bcas across 10 binnings and a Gaussian fit 4\u00d7 worse in RSS (no receipt).",
+   "title": "Blurred-Ring Bessel Fit \u00b7 2018 Binned EHT Visibilities",
    "values": {
     "condition": 1.874455088330744,
     "converged": true,
@@ -1383,8 +1383,8 @@
    "output_hash": "691329a4ef9389b3ec88963700672545f3035634bf8ba369e2a5b30b1d5ae6a2",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "42.65 \u00b1 1.21 \u03bcas directly from binned 2021 Stokes-I |V(\u03c1)| (41.1\u201343.4 \u03bcas across 10 binnings; long baselines fall to 0.0384 Jy at 8.19 G\u03bb).",
-   "title": "Direct Blurred-Ring Bessel Fit \u00b7 2021 Raw EHT Visibilities",
+   "takeaway": "42.65 \u00b1 1.21 \u03bcas on one binning of the 2021 Stokes-I |V(\u03c1)|; the longest baselines fall to 0.0384 Jy at 8.19 G\u03bb in those bins. The second check's report finds 41.1\u201343.4 \u03bcas across 10 binnings (no receipt).",
+   "title": "Blurred-Ring Bessel Fit \u00b7 2021 Binned EHT Visibilities",
    "values": {
     "condition": 1.8547423654715758,
     "converged": true,
@@ -1549,7 +1549,7 @@
    "output_hash": "53439214608c294750cc6ecca22389162b2ee8a21d8f3f5849608c6af68b4d02",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "Max relative drift 1.26 \u00d7 10\u207b\u00b9\u00b3 % on 2017 invariants (recomputed independently from raw UVFITS by Claude Fable 5.2: \u2264 4.4 \u00d7 10\u207b\u00b9\u2076 in float64, 1.6 \u00d7 10\u207b\u2077 in float32).",
+   "takeaway": "Re-compares 20 closure invariants of the 2017 epoch before and after corruption, both computed outside Invntr and typed in: largest difference 1.26 \u00d7 10\u207b\u00b9\u00b3 %. It does not recompute them from the UVFITS. The second check's own computation on all three years gives \u2264 4.4 \u00d7 10\u207b\u00b9\u2076 in float64 and 1.6 \u00d7 10\u207b\u2077 in float32 (no receipt).",
    "title": "Closure Invariants Under 0.2\u00d7\u20135\u00d7 Gain & 0\u20132\u03c0 Phase Corruption (2017)",
    "values": {
     "all_within": true,
@@ -1862,7 +1862,7 @@
    "output_hash": "646c8f800703a060ea3cf0ab37ef91c8a9839e5b976bcbd55faf064025e45281",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "Raw |V| errors hit 852.9% and phases randomize to 1.81 rad white noise under the exact same station corruptions.",
+   "takeaway": "Re-compares raw |V| under the same 2017 corruption, typed in from values computed outside Invntr: errors up to 852.9%. The 1.81 rad phase noise is from the second check's report (no receipt).",
    "title": "Raw Visibility Amplitude Under Identical Gain Corruption (2017)",
    "values": {
     "all_within": false,
@@ -2608,7 +2608,7 @@
    "output_hash": "d328d70d732cf081aa0aab7739db784ab08a693ec588203bf37b6ceb338216dd",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "Confirmed independently on the unmodified RingFit class: slicing axis 0 (azimuth) instead of axis 1 (radius 2 r_pk) biases median-image widths \u22127.6% to \u221213.1% low on the shipped 225-\u03bcas ensembles (Table 1 averages 3 FOVs we cannot rerun; diameter/mass unaffected).",
+   "takeaway": "Compares ring widths from the RingFit class as shipped (axis-0 slice) with widths after the fix, both computed outside Invntr and typed in: \u221213.1%, \u22127.6% and \u221211.4% on the shipped 225-\u03bcas median images. The second check reproduced them by running the authors' class (no receipt). Table 1 averages 3 fields of view that cannot be rerun; diameter and mass are unaffected.",
    "title": "Code Bug Audit \u00b7 ringFitting.py Line 234 Axis-0 Slice (225-\u03bcas Samples)",
    "values": {
     "all_within": false,
@@ -2942,7 +2942,7 @@
    "output_hash": "b9e51302abb991e7c3632b7acd5595e4e9e3c6259752702f564e63834b6325ca",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "Table 1 Welch t = 4.694, p = 0.00861, \u0394\u03b7 = +41.0\u00b0 (note: 2017-04-06 diverges 60.8\u00b0 between Table 1 and Ext. Table 1; same test on xsringauss gives p = 0.095).",
+   "takeaway": "Table 1 Welch t = 4.694, p = 0.00861, \u0394\u03b7 = +41.0\u00b0. Note: 2017-04-06 differs by 60.8\u00b0 between Table 1 and Ext. Table 1; the second check's report gives p = 0.095 for the same test on xsringauss (no receipt).",
    "title": "Welch t-Test \u00b7 Anticlockwise Orientation Shift (2017 vs 2018/2021)",
    "values": {
     "alpha": 0.05,
@@ -3278,7 +3278,7 @@
    "output_hash": "6f5c00bc4ef4c277404b9c61c86c63b03dce241f466199f319d2a5825085ba0f",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "FFT m=1 gives A = 0.253 (unmodified RingFit gives 0.264) vs Table 1 all-FOV mean 0.20 \u00b1 0.01.",
+   "takeaway": "FFT m=1 of the 2017-04-11 azimuthal profile gives A = 0.253 vs Table 1's all-FOV mean 0.20 \u00b1 0.01. The second check's report gets 0.264 with the unmodified RingFit (no receipt).",
    "title": "Azimuthal m=1 Asymmetry FFT \u00b7 2017-04-11 (225-\u03bcas Median)",
    "values": {
     "detrend": "mean",
@@ -3483,7 +3483,7 @@
    "output_hash": "854238c3a7165fd8c25902d4da6d98d061c98f083e2d3bd5da4e0484764261cd",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "FFT m=1 gives A = 0.317 (unmodified RingFit gives 0.318) \u2014 matching Table 1's 0.31 \u00b1 0.01.",
+   "takeaway": "FFT m=1 of the 2018-04-21 azimuthal profile gives A = 0.317, matching Table 1's 0.31 \u00b1 0.01. The second check's report gets 0.318 with the unmodified RingFit (no receipt).",
    "title": "Azimuthal m=1 Asymmetry FFT \u00b7 2018-04-21 (225-\u03bcas Median)",
    "values": {
     "detrend": "mean",
@@ -3688,7 +3688,7 @@
    "output_hash": "47dcf1353f475d234dac7ce42a91c477ca7e05edf53e26e7d0d68993c9790073",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "FFT m=1 gives A = 0.292 (unmodified RingFit gives 0.305) vs Table 1 all-FOV mean 0.26 \u00b1 0.01.",
+   "takeaway": "FFT m=1 of the 2021-04-18 azimuthal profile gives A = 0.292 vs Table 1's all-FOV mean 0.26 \u00b1 0.01. The second check's report gets 0.305 with the unmodified RingFit (no receipt).",
    "title": "Azimuthal m=1 Asymmetry FFT \u00b7 2021-04-18 (225-\u03bcas Median)",
    "values": {
     "detrend": "mean",

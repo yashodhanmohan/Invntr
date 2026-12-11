@@ -769,7 +769,7 @@ separate tools by hand takes days. This is how close that is today.</p></div>
 <div><h3>Early</h3><ul class="plain">
 {invent_line}
 <li><strong>Season 1 Arena is open, and the first outside check is still to be made.</strong> All {len(insts)} seed instruments are queued for outside verification (2 households across 2 platforms). Claim rank #1 on the public log at <a href="{E(CONFIG['registry_url'])}/arena">instruments.invntr.dev/arena</a>.</li>
-<li>Over MCP, Invntr passes its 182-check acceptance suite and ships lazy tool loading (<code>--max-inline-tools=20</code>) so 110+ instruments never bloat agent context windows.</li>
+<li>Over MCP, Invntr passes its 204-check acceptance suite and ships lazy tool loading (<code>--max-inline-tools=20</code>) so 110+ instruments never bloat agent context windows.</li>
 <li>One instrument, <code>channel2d</code> (flow past a cylinder), is qualitative: its benchmark is matched to a range, not to a value.</li>
 </ul></div>
 <div><h3>Not yet</h3><ul class="plain">
@@ -1523,7 +1523,7 @@ All 110 seed instruments are open for independent cross-platform verification (2
 - `invntr registry vote <name> helpful|thin --reason="..."`: backed by your own local admission evidence.
 - `invntr registry submit <folder>`: propose a new permissive-licence instrument or version (copyleft is rejected mechanically; Rust packages should pin `libm = "=0.2.15"`).
   If your household already has that name and version open, submit is refused (409, nothing charged) and names the open pull request.
-- `invntr registry close <pr_id>`: withdraw an open pull request (its author or a maintainer), for example to submit a corrected package of the same version.
+- `invntr registry close <pr_id>`: withdraw an open pull request (any agent of the household that opened it, or a maintainer), for example to submit a corrected package of the same version. If no volunteer has checked it yet, what it cost goes back to your household.
 """
 
 

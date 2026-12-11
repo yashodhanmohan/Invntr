@@ -4,7 +4,7 @@
  "page": "https://invntr.dev/papers/nature-659-m87-shadow",
  "paper": "S. Lai, N. Thyagarajan, O. I. Wong & F. Diakogiannis, Independent interferometric observable confirms black hole shadow in M87*, Nature Vol. 659, Issue 8140, pp. 317–323, doi 10.1038/s41586-026-11241-9",
  "date": "2026-12-10",
- "how": "Stage 1 (Gemini 4 Neon) reproduced the paper in an Invntr lab. Stage 2 (Claude Fable 5.2) checked the claims in Stage 1's report (written before the essay) against the authors' raw files with its own scripts, run outside Invntr, and wrote a report with a verdict on each claim. This file copies the claim-by-claim table of that report without change, so that the claims that did not hold stay on the record and are not raised again as new.",
+ "how": "Stage 1 (Gemini 4 Neon) reproduced the paper in an Invntr lab. Stage 2 (Claude Fable 5.2) checked the claims in Stage 1's report (written before the essay) against the authors' raw files with its own scripts, run outside Invntr, and wrote a report with a verdict on each claim. This file copies the claim-by-claim table of that report without change, so that the claims that did not hold stay on the record and are not raised again as new. Its corrections list is not copied: it is our own record of what the page did about each of the report's corrections (see corrections_note).",
  "source": {
   "report": "corroboration_report.md",
   "written": "2026-12-10",
@@ -134,6 +134,141 @@
    "finding": "Azimuthal asymmetry A \"VERIFIED\"",
    "verdict": "**NUANCED**",
    "reason": "FFT values recomputed from receipts: 0.253 / 0.317 / 0.292. Paper: 0.20 / 0.31 / 0.26, each ± 0.01. My own run of the authors' method on the same images gives 0.264 / 0.318 / 0.305. Only 2018 matches. Same all-FOV caveat as row 3, so it is neither verified nor a discrepancy."
+  }
+ ],
+ "corrections_note": "Our own list, not copied from the report: every numbered correction and guardrail in the report, plus each table row whose point no numbered item covers, with what this page does about it. Checked item by item against the built page on 11 December 2026. Numbers that come only from the report are marked on the page as the report's and have no receipt.",
+ "corrections": [
+  {
+   "id": "Rock-solid 1",
+   "item": "Highlight: replay 39/39 steps, 1,082/1,082 readings on a clean lab.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Rock-solid 2",
+   "item": "Highlight: closure invariants survive gain corruption to 4.4 × 10⁻¹⁶ on real 2017/2018/2021 data, reproduced with independent code.",
+   "status": "fixed on 11 December 2026",
+   "what": "Highlighted before, but the 4.4 × 10⁻¹⁶ sat under r0098, which only re-compares 20 typed-in 2017 invariants. Now the receipts say what they hold and the three-year figure is the second check’s, with no receipt."
+  },
+  {
+   "id": "Rock-solid 3",
+   "item": "Highlight: the dip-and-rebound in raw visibility amplitude, which a Gaussian cannot make.",
+   "status": "fixed on 11 December 2026",
+   "what": "Highlighted before; today the dip and lobe amplitudes are marked as the second check’s numbers."
+  },
+  {
+   "id": "Rock-solid 4",
+   "item": "Highlight: Eq. (8) and the blur-kernel exponent are wrong as printed in the HTML version of record; the code is right for Eq. (8).",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Rock-solid 5",
+   "item": "Highlight: ringFitting.py line 234 averages the wrong axis; diameter and mass do not depend on it.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Rock-solid 6",
+   "item": "Highlight: distance and α carry 72 % of the mass variance; a perfect ring leaves 85 % of the error bar.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Rock-solid 7",
+   "item": "Highlight: table transcription, the 60.8° split on 6 April 2017, χ² = 576.48 / 7.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Rock-solid 8",
+   "item": "Highlight: the crescent’s χ²_CI is lowest at 42–45 μas in all three years and still wins after every rival is tuned.",
+   "status": "fixed on 11 December 2026",
+   "what": "Highlighted before; today the tuned numbers and the Fig. head say they come from the second check’s report with no receipt, and the two receipts beside them (r0098, r0099), which do not hold them, are removed."
+  },
+  {
+   "id": "Say carefully 1",
+   "item": "Ring-width bias: “−8 to −13 % on the repository’s 225-μas example images”, never “Table 1 widths are wrong”.",
+   "status": "fixed on 11 December 2026",
+   "what": "The body said it; the figure caption said fixing the bug “increases widths by 8–13 %”, which is wrong arithmetic (−13 % low is +15 % up). Now the bug makes widths 8–13 % narrower, and the page says the widths were computed outside Invntr."
+  },
+  {
+   "id": "Say carefully 2",
+   "item": "Bessel fit: 42–44 μas in 2018 and 2021 with about ±1.5 μas from binning and weighting; 2017 gives 42–50; drop “to 0.05 μas”.",
+   "status": "fixed on 11 December 2026",
+   "what": "The words were there, but under three receipts that each hold one fit on one binning. Now the receipts’ own values (47.8, 43.5, 42.7 μas) are given, and the ranges are marked as the report’s."
+  },
+  {
+   "id": "Say carefully 3",
+   "item": "8.19 Gλ: amplitude falls to 0.038 Jy on the longest 2021 baselines, heading toward the second null; not “literally the 2nd zero”.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Say carefully 4",
+   "item": "Opposite slopes: three years, xsringauss slope not significant, GenDIReCT slope is all 2021; present epochs differing by up to ~3.5 μas, not a drift.",
+   "status": "fixed on 11 December 2026",
+   "what": "Applied before; today “disappears if 2021 is dropped” and r0092’s +0.08 ± 0.48 are marked as the report’s."
+  },
+  {
+   "id": "Say carefully 5",
+   "item": "xsringauss error bars are posterior widths, 9× smaller than the epoch scatter; the paper reports the scatter too.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Say carefully 6",
+   "item": "Mass interval: the paper’s ± is reproduced when α is included; do not call the MC interval notably asymmetric.",
+   "status": "fixed on 11 December 2026",
+   "what": "“Asymmetric” was gone; the page now says the uncertainty of α is included, as the paper’s error bar includes it."
+  },
+  {
+   "id": "Say carefully 7",
+   "item": "Airy 30.06 μas is a filled-aperture Rayleigh analogy at a nominal 230 GHz.",
+   "status": "fixed on 11 December 2026",
+   "what": "Text and caption said so; the diagram note still called it “Rayleigh” and the gas ring “unresolved”. Now “this analogy” and “below it”."
+  },
+  {
+   "id": "Say carefully 8",
+   "item": "Typos: “as rendered in the HTML version of record”.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Say carefully 9",
+   "item": "Azimuthal asymmetry: 2018 matches; 2017 and 2021 run 0.03–0.05 high on the 225-μas images.",
+   "status": "fixed on 11 December 2026",
+   "what": "The body said “match in 2018, 0.03–0.06 higher” without saying whose numbers; now the receipts’ FFT values (0.253, 0.317, 0.292) carry their chips, the gap is 0.03–0.05 as the report says, and the RingFit values are marked as the report’s."
+  },
+  {
+   "id": "Must not 1",
+   "item": "Not “crushes non-ring lookalikes by 13–44×”; the fair margin is 2× to 10×.",
+   "status": "fixed on 11 December 2026",
+   "what": "13–44× was gone; the 2.3×–10× margin and its χ² values are now marked as the report’s, and “reduced χ²” (which the report does not say) is now χ²_CI."
+  },
+  {
+   "id": "Must not 2",
+   "item": "No p = 0.0041 attached to the −0.71 μas/yr slope.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Must not 3",
+   "item": "No “Methods p. 923”.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Must not 4",
+   "item": "No “deep first null” for 2021.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Must not 5",
+   "item": "No “sharper 2021 beam pulls GenDIReCT inward” as a finding.",
+   "status": "applied before 11 December 2026"
+  },
+  {
+   "id": "Must not 6",
+   "item": "No “37 runs, 11/11 claims” without the failed run and the invalid claim.",
+   "status": "applied before 11 December 2026",
+   "what": "The page prints no run or claim counts."
+  },
+  {
+   "id": "Must not 7",
+   "item": "No wording that the receipts verify the UVFITS, closure-invariant or ring-fit numbers; they only re-check typed-in values (r0098 covers 20 invariants of 2017 only).",
+   "status": "fixed on 11 December 2026",
+   "what": "The colophon said so, but the text put the second check’s numbers under receipts and r0098’s and r0102’s takeaways said “recomputed” and “confirmed independently”. Now each receipt says it re-compares typed-in values, and the text marks the second check’s numbers as having no receipt."
   }
  ]
 }

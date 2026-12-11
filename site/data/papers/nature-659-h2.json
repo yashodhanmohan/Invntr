@@ -437,7 +437,7 @@
    "kind": "run",
    "output_hash": "7e0b721ef139edf40fd7c31fb143db234d1535de06dbd44dbfa40aaba46b39b2",
    "sandbox": "macos-seatbelt",
-   "takeaway": "Deposited fig1_nn1.csv peaks near ~0.6 nm (0.575 obs / 0.625 rand; parabolic modes 0.589 & 0.602 nm) vs paper text 'approx. 0.8 nm' (~+33% disagreement). Independent \u03b7-free Poisson check: NN5/NN1 = 7^(1/3) = 1.913 (CSV: 1.92\u20131.96 vs text: 1.50).",
+   "takeaway": "The paper's text gives NN1 \u2248 0.8 nm and NN5 \u2248 1.2 nm; the deposited CSV's highest bins are 0.575 nm and 1.125 nm (+39% and +7%), and its bulk file gives 1.443 at.% D against the text's 1.3. The CSV's NN5/NN1 ratio, 1.125/0.575 = 1.96, matches a random 3D distribution (7^(1/3) = 1.913); the text's 1.2/0.8 = 1.50 does not. The second check's report fits smooth peaks at 0.589 and 0.602 nm (no receipt).",
    "title": "Fig. 1 Text vs Deposited CSV Audit",
    "values": {
     "all_within": false,
@@ -522,7 +522,7 @@
    "kind": "run",
    "output_hash": "c4d2c515d8c8290c95d4ae660e9a41e38a48266bd03c34f1645643c79ef7b436",
    "sandbox": "macos-seatbelt",
-   "takeaway": "Observed vs randomized \u03c7\u00b2 = 718.82 (df = 34), but Cohen's w = 0.0375 (mean shift \u22121.8 pm) confirms near-randomness.",
+   "takeaway": "Observed vs randomized \u03c7\u00b2 = 718.82 (df = 34) rejects exact randomness, but Cohen's w = 0.0375 (mean shift \u22121.8 pm) is consistent with near-randomness.",
    "title": "Fig. 1c NN1 Spatial Randomness (N = 510,961)",
    "values": {
     "alpha": 0.05,
@@ -765,7 +765,7 @@
    "kind": "run",
    "output_hash": "fb8ddf99da5ba3a797456d68ca12a43dc62b303e88557d05c99603b614e42309",
    "sandbox": "macos-seatbelt",
-   "takeaway": "3D Poisson mode formula r = (2\u03c0n)^(-1/3) is exact, yielding 0.634 nm at assumed \u03b7 = 0.50 \u2014 but depends on assumed detection efficiency/volume; the \u03b7-free NN5/NN1 ratio test (1.92\u20131.96 vs 1.913) is the sharper check.",
+   "takeaway": "The 3D Poisson mode formula r = (2\u03c0n)^(-1/3) gives 0.634 nm, but only for an assumed detection efficiency \u03b7 = 0.50, so it cannot confirm the CSV. The NN5/NN1 ratio, which needs no efficiency, is the cleaner test.",
    "title": "First-Principles 3D Poisson NN1 Model",
    "values": {
     "U": 0.06015893811162272,
@@ -865,7 +865,7 @@
    "kind": "run",
    "output_hash": "18e70ffc7651bf358bf5c7f55be2f17ab024547b935bb1f92f26b68d440643aa",
    "sandbox": "macos-seatbelt",
-   "takeaway": "Welch t = 9.39 (df = 25.9), p = 4.02e-10, Cohen's d = 2.69 (+0.131 at.% D inside L1\u2082).",
+   "takeaway": "Welch t = 9.39 (df = 25.9), p = 4.02e-10, +0.131 at.% D inside L1\u2082. Cohen's d = 2.69 here uses the average of the two variances; the second check's report gives 2.17 with the pooled SD (no receipt).",
    "title": "Fig. 3c Z-Profile: L1\u2082 vs FCC Matrix",
    "values": {
     "alpha": 0.05,
@@ -957,8 +957,8 @@
    "kind": "run",
    "output_hash": "f9bd8b590daa3f1e77994e4d820810409131876ed7fe68b5b7186daeceb377a1",
    "sandbox": "macos-seatbelt",
-   "takeaway": "L1\u2082 (z \u2265 8.0 nm: 144/107,855) vs Matrix (z \u2264 3.5 nm: 1/33,399): 44.6\u00d7 point estimate, Fisher exact p = 7.9e-16 (Yates p = 1.45e-10), exact 95% CI [7.9, 1,773].",
-   "title": "Fig. 3c Pooled Ion Counts: 44.6\u00d7 L1\u2082 Enrichment",
+   "takeaway": "L1\u2082 (z \u2265 8.0 nm: 144/107,855) vs matrix (z \u2264 3.5 nm: 1/33,399): 44.6\u00d7 point estimate, Yates \u03c7\u00b2 = 41.1, p = 1.45e-10. With a single matrix ion the ratio is only bounded below: the second check's report gives exact Fisher p = 7.9e-16 and 95% interval [7.9, 1,773] (no receipt).",
+   "title": "Fig. 3c Pooled Ion Counts: L1\u2082 vs Matrix (best estimate 45\u00d7)",
    "values": {
     "alpha": 0.05,
     "alternative": "greater",
@@ -1041,7 +1041,7 @@
    "kind": "run",
    "output_hash": "4ed00f83814a2930e5746a0008fcb150026365d53b378f50ce9eae29501c857b",
    "sandbox": "macos-seatbelt",
-   "takeaway": "In Fig. 3c, 1 Da H shows no step across the interface (Welch t = \u22120.372, p = 0.715). Note: in other tips (ED4, Inconel), 1 Da H varies (0.60\u00d7 to 1.64\u00d7), so the broader point is that D does not track H.",
+   "takeaway": "In Fig. 3c, 1 Da H shows no step across the interface (Welch t = \u22120.372, p = 0.715). This profile only: the second check's report finds 1 Da H depleted in L1\u2082 in the replicate tip (0.60\u00d7) and enriched in Inconel L1\u2082 (1.3\u20131.6\u00d7) (no receipt). The point that holds is that D does not follow H.",
    "title": "Fig. 3c Negative Control: Ambient H (1 Da)",
    "values": {
     "alpha": 0.05,
@@ -1182,7 +1182,7 @@
    "kind": "run",
    "output_hash": "d6b04edc707c665a6a3a72a97378e775bab5e3e6aa6b11b277189ae3a277a2a6",
    "sandbox": "macos-seatbelt",
-   "takeaway": "Unweighted tanh fit places D midpoint at 7.76 \u00b1 0.42 nm vs Ni 5.55 \u00b1 0.06 nm, but raw bins already hold 16 D ions across 4.0\u20137.5 nm. A Poisson-likelihood fit gives 6.42 nm (CI [5.15, 7.65]), indicating a ~1\u20132 nm lag (10 ions vs ~20 expected in 5.5\u20137.5 nm).",
+   "takeaway": "Unweighted tanh fit places the D midpoint at 7.76 \u00b1 0.42 nm, but its width (w = 0.38 \u00b1 0.60 nm) is undetermined and its baseline sits far above the matrix, so 7.76 nm is not where D starts to rise. The second check's report counts 16 D ions across 4.0\u20137.5 nm and gets 6.42 nm (95% CI 5.15\u20137.65) from a Poisson-likelihood fit: a lag of roughly 1\u20132 nm (no receipt).",
    "title": "Fig. 3c Sigmoidal Fit: Deuterium Step Lag",
    "values": {
     "condition": 1.4375364085434248,
@@ -1325,8 +1325,8 @@
    "kind": "run",
    "output_hash": "536786dd94cd43f20598842d6a5311879f0614867f5e9a3d73df8156606f7508",
    "sandbox": "macos-seatbelt",
-   "takeaway": "Gaussian 1 \u00b1 1 approximation breaks down on a single matrix ion (mc_agrees = false); exact Fisher 95% CI on the 44.6\u00d7 ratio is [7.9, 1,773] (at least ~8\u00d7).",
-   "title": "Fig. 3c Enrichment Ratio Uncertainty Budget",
+   "takeaway": "Not cited on this page. This run models the single matrix ion as a Gaussian 1 \u00b1 1, which gives a meaningless interval (Monte Carlo [\u2212400, +461]); its own check says mc_agrees = false. The second check's report gives the exact interval [7.9, 1,773] (no receipt).",
+   "title": "Fig. 3c Enrichment Ratio Uncertainty (Gaussian model fails, not used)",
    "values": {
     "U": 87.7031061429866,
     "contributions": {
@@ -1422,7 +1422,7 @@
    "kind": "run",
    "output_hash": "2b7240ace4b388ddb4ba1e52f0cb7e6f617e77e7a00805c2726c0c13cde66fc9",
    "sandbox": "macos-seatbelt",
-   "takeaway": "Al proxigram core (d \u2265 +0.5 nm: 76/82,843) vs matrix (d < \u22121.0 nm: 162/1,307,972) gives 7.41\u00d7 (p = 2.59e-63); plain inside/outside (all bins) gives 5.34\u00d7.",
+   "takeaway": "Al proxigram core (d \u2265 +0.5 nm: 76/82,843) vs matrix (d < \u22121.0 nm: 162/1,307,972), with the 1.5 nm between left out: 7.41\u00d7 (p = 2.59e-63). Plain inside/outside bins give 5.34\u00d7 in the second check's report (no receipt).",
    "title": "Fig. 4j Inconel 718: 7.41\u00d7 L1\u2082 vs Matrix",
    "values": {
     "alpha": 0.05,
@@ -1497,7 +1497,7 @@
    "kind": "run",
    "output_hash": "658dc2f73f614bcfc415ce4d99c383308f121e6c89759403a14af4baed2f048d",
    "sandbox": "macos-seatbelt",
-   "takeaway": "Nb proxigram core (d \u2265 +0.5 nm: 45/102,060) vs matrix (d < \u22121.0 nm: 198/1,375,138) gives 3.06\u00d7 (p = 2.38e-12; plain inside/outside gives 2.79\u00d7) \u2014 intermediate retention, not empty.",
+   "takeaway": "Nb proxigram core (d \u2265 +0.5 nm: 45/102,060) vs matrix (d < \u22121.0 nm: 198/1,375,138): 3.06\u00d7 (p = 2.38e-12) \u2014 intermediate retention, not empty. Plain inside/outside bins give 2.79\u00d7 in the second check's report (no receipt).",
    "title": "Fig. 4k Inconel 718: 3.06\u00d7 D0\u2082\u2082 vs Matrix",
    "values": {
     "alpha": 0.05,
@@ -1722,7 +1722,7 @@
    "kind": "run",
    "output_hash": "4d2af1ca66a84aa9368e72393f40d30d0301793e09ae392002c38ee8a5ee0f90",
    "sandbox": "macos-seatbelt",
-   "takeaway": "Confirms 3-tier hierarchy (L1\u2082 > D0\u2082\u2082 > Matrix) across both tips: \u03c7\u00b2 = 63.03, p = 1.98e-15.",
+   "takeaway": "Second tip: D0\u2082\u2082 core 62/266,927 vs matrix 321/4,010,129, \u03c7\u00b2 = 63.08, p = 1.98e-15. L1\u2082 > D0\u2082\u2082 > matrix holds in both tips.",
    "title": "ED Fig. 9 Replicate: 2.90\u00d7 D0\u2082\u2082 over Matrix",
    "values": {
     "alpha": 0.05,
@@ -1797,7 +1797,7 @@
    "kind": "run",
    "output_hash": "567ece5d6f292da05f5e77e676fcb4cfa3cc0cc312b11621eb7352e7b761c88d",
    "sandbox": "macos-seatbelt",
-   "takeaway": "Fig. 4e cylinder line-scan (L1\u2082 7/4,027 vs Matrix 3/15,091, \u03c7\u00b2 = 11.62, p = 6.54e-4). Direct L1\u2082 vs D0\u2082\u2082 line-scan counts (7/4,027 vs 1/3,815) give Fisher p = 0.07 \u2014 showing why 3D proxigrams carry the statistical power.",
+   "takeaway": "Fig. 4e cylinder line-scan, L1\u2082 7/4,027 vs matrix 3/15,091: \u03c7\u00b2 = 11.62, p = 6.54e-4 (too few counts for \u03c7\u00b2 to be exact). This run does not test L1\u2082 against D0\u2082\u2082 (7/4,027 vs 1/3,815); the second check's report gives Fisher p = 0.07 for that (no receipt).",
    "title": "Fig. 4e 1D Cylinder Line-Scan (Low-Count Check)",
    "values": {
     "alpha": 0.05,
@@ -2038,7 +2038,7 @@
    "kind": "run",
    "output_hash": "7ad71185a1078bb4a28ddfad6f9d25502c8371a3f34a31eea6a549e2a9acc276",
    "sandbox": "macos-seatbelt",
-   "takeaway": "10% valley separation requires R = 2,703 \u2014 100\u00d7 sharper than the .RRNG bins, making uncharged controls essential.",
+   "takeaway": "Separating D\u207a from H\u2082\u207a to a 10% valley requires R = 2,703 (1,301 at FWHM), so at R = 1,000 the two stay a single peak. The authors state this overlap themselves.",
    "title": "Mass Resolution Needed for D\u207a vs H\u2082\u207a (10% Valley)",
    "values": {
     "charge": 0,
@@ -2145,7 +2145,7 @@
    "kind": "run",
    "output_hash": "6c55514a373d0f29c923d50fe22430b758a953c64e43bc3578f5c8718cbfe643",
    "sandbox": "macos-seatbelt",
-   "takeaway": "Electrolytic charging for 90 s at 298.15 K establishes surface deuterium penetration into the near-surface zone.",
+   "takeaway": "A constant-surface diffusion model of 90 s charging at 298.15 K (Q = 45 kJ/mol) gives a characteristic depth of 1.5 \u00b5m.",
    "title": "Room-Temp Charging Penetration Check (298.15 K, 90 s)",
    "values": {
     "all_ok": true,
@@ -2213,7 +2213,7 @@
    "kind": "run",
    "output_hash": "acf6939617ccb97c9739c4843309d34e40987ea32db073b5d496abbbc421eb87",
    "sandbox": "macos-seatbelt",
-   "takeaway": "At 298 K with Q = 45 kJ/mol in a 100 nm perfect-sink slab, 99% of D escapes in 0.710 s (a cylinder empties in 0.29 s).",
+   "takeaway": "At 298 K with Q = 45 kJ/mol, 99% of the D leaves a 100 nm perfect-sink slab in 0.710 s. A model, not a measurement; the second check's report finds a cylinder empties in 0.29 s (no receipt).",
    "title": "Room-Temp Outgassing Check (Q = 45 kJ/mol, 100 nm Slab)",
    "values": {
     "all_ok": true,
@@ -2353,8 +2353,8 @@
    "kind": "run",
    "output_hash": "6b5248acbcb700ad06ea31d5380c529bc9f59acdb4b1800148f7aa272ed4af31",
    "sandbox": "macos-seatbelt",
-   "takeaway": "1.6 V cathodic charging exceeds water's reversible E\u2070 = 1.229 V by +0.371 V, driving high surface D fugacity.",
-   "title": "Electrochemical D\u2082O Charging Thermodynamics",
+   "takeaway": "Light water's reversible splitting voltage is 1.229 V at 25 \u00b0C. The paper's 1.6 V is a two-electrode cell voltage and D\u2082O needs slightly more than H\u2082O, so the gap alone says little about surface deuterium uptake.",
+   "title": "Reversible Water-Splitting Voltage (H\u2082O, 25 \u00b0C)",
    "values": {
     "charge_Ah": 2.4999999999999998e-05,
     "charge_C": 0.09,
@@ -2586,8 +2586,8 @@
    "kind": "run",
    "output_hash": "a3cce647f444f4c95cb6421569774a5c0b3e31ee2294fd4b3c41f3c693fee9b3",
    "sandbox": "macos-seatbelt",
-   "takeaway": "Computed crystal density is 8.155 g/cm\u00b3 (\u22125.0% below the 8.58 g/cm\u00b3 assumed in Methods PAS depth formula).",
-   "title": "Crystal Lattice Density of (CoCrNi)\u2089\u2084Al\u2083Ti\u2083",
+   "takeaway": "A computed Cu K\u03b11 powder pattern for L1\u2082 at a = 3.57 \u00c5. It holds no density; the density run is r0151. Not cited on this page.",
+   "title": "XRD Powder Pattern \u00b7 L1\u2082 Ni\u2083(Al,Ti) at a = 3.57 \u00c5",
    "values": {
     "a_star_inv_angstrom": 0.2801120448179272,
     "all_ok": true,
@@ -2934,7 +2934,7 @@
    "kind": "sweep",
    "output_hash": "c5e32287e263f036203239d566c1a6d5a0b5b499a6d1d06ce1a9f13f9439ac12",
    "sandbox": "kernel",
-   "takeaway": "Only 6/12 parameter points (Q \u2265 54 kJ/mol) retain \u226510% D in a 100 nm needle at 298 K \u2014 sluggish MPEA diffusion is load-bearing.",
+   "takeaway": "In a 100 nm slab model at 298 K, only 6 of 12 parameter points (Q \u2265 54 kJ/mol, at both 3 s and 10 s) keep \u2265 10% of the D. A toy model: one diffusion constant and a perfect-sink surface.",
    "title": "Diffusion Barrier Sweep (Q = 42\u201362 kJ/mol \u00d7 3 s / 10 s)",
    "values": {
     "collected": "[5 items]",
@@ -3448,7 +3448,7 @@
    "kind": "run",
    "output_hash": "56b7ca8bd8ccaa773c779545e138948ce339a21e839352698dcf855c1a660558",
    "sandbox": "macos-seatbelt",
-   "takeaway": "Strictly inside deep cores (d \u2265 +1.5 nm), L1\u2082 (22/22,990) retains 2.40\u00d7 more D than D0\u2082\u2082 (13/32,578); exact Fisher p = 0.015.",
+   "takeaway": "Deep cores (d \u2265 +1.5 nm): L1\u2082 22/22,990 vs D0\u2082\u2082 13/32,578, 2.40\u00d7, Yates \u03c7\u00b2 p = 0.016. The second check's report gives exact Fisher p = 0.015 (no receipt).",
    "title": "Deep-Core L1\u2082 vs Deep-Core D0\u2082\u2082 (d \u2265 1.5 nm)",
    "values": {
     "alpha": 0.05,
@@ -3523,7 +3523,7 @@
    "kind": "run",
    "output_hash": "0226b149dbd403508c78855ef30aad43b918fcf4f72773a1fef42f6f49b18c0a",
    "sandbox": "macos-seatbelt",
-   "takeaway": "Strictly inside deep D0\u2082\u2082 core (d \u2265 +1.5 nm: 13/32,578 vs Matrix 198/1,375,138), retention is 2.77\u00d7 (Fisher p = 0.0014; Yates p = 4.87e-4). Estimated ~8% L1\u2082 Al bleed accounts for ~1/5 of the excess (residual 13 vs 5.6 expected, p = 0.005).",
+   "takeaway": "Deep D0\u2082\u2082 core (d \u2265 +1.5 nm: 13/32,578) vs matrix 198/1,375,138: 2.77\u00d7, Yates \u03c7\u00b2 p = 4.87e-4, too optimistic for 13 counts. The second check's report gives exact Fisher p = 0.0014, and finds that ~8% L1\u2082 bleed explains about a fifth of the excess (13 vs 5.6 expected, p = 0.005; no receipt).",
    "title": "Deep-Core D0\u2082\u2082 vs Matrix (d \u2265 1.5 nm)",
    "values": {
     "alpha": 0.05,
