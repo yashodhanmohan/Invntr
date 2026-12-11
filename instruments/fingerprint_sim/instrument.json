@@ -1,7 +1,7 @@
 {
  "name": "fingerprint_sim",
- "version": "0.1.1",
- "summary": "Computes circular Morgan-like topological fingerprints from SMILES, pairwise Tanimoto and Dice similarity matrices, SALI scores, and activity-cliff detection.",
+ "version": "0.1.2",
+ "summary": "Computes circular Morgan-like topological fingerprints from SMILES, pairwise Tanimoto and Dice similarity matrices, SALI scores, and activity-cliff detection. From 0.1.2 it reads SMILES with the same stricter parser as `smiles_graph` 0.2.0: aromatic selenium is selenium (0.1.1 read it as sulfur), and isotope labels, unsupported bracket text and aromatic rings with no valid alternating-bond form are refused instead of being read wrongly. Fingerprints of every other molecule are unchanged.",
  "command": [
   "{dir}/bin/bench-fingerprint-sim"
  ],

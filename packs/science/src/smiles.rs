@@ -132,56 +132,77 @@ impl MolGraph {
             return Err(format!("unclosed '(' in SMILES '{smiles}'"));
         }
 
-        let mut adj = vec![Vec::new(); atoms.len()];
-        for bd in &bonds {
-            adj[bd.a].push((bd.b, bd.order));
-            adj[bd.b].push((bd.a, bd.order));
+        let build_adj = |bonds: &[MolBond]| {
+            let mut adj = vec![Vec::new(); atoms.len()];
+            for bd in bonds {
+                adj[bd.a].push((bd.b, bd.order));
+                adj[bd.b].push((bd.a, bd.order));
+            }
+            adj
+        };
+        let mut adj = build_adj(&bonds);
+        // A bond written without a symbol between two aromatic atoms is aromatic only inside a
+        // ring; between rings (biphenyl, c1ccccc1c1ccccc1) it is single (OpenSMILES).
+        let rb = MolGraph { atoms: atoms.clone(), bonds: bonds.clone(), adj: adj.clone() }.ring_bonds();
+        let mut changed = false;
+        for bd in bonds.iter_mut() {
+            if bd.order == 4 && !rb.contains(&(bd.a.min(bd.b), bd.a.max(bd.b))) {
+                bd.order = 1;
+                changed = true;
+            }
+        }
+        if changed {
+            adj = build_adj(&bonds);
         }
 
-        // Compute implicit hydrogens for non-bracket atoms
+        // Hydrogens. OpenSMILES v1.0 ("Organic Subset"): an organic-subset atom takes implicit
+        // hydrogens up to the next normal valence above the sum of its bond orders. An aromatic atom
+        // ("Kekule and Aromatic Representations") stands for its Kekule form, so its hydrogens are
+        // those of the Kekule structure: each aromatic bond counts 1, and an aromatic atom whose
+        // valence still has room takes exactly one double bond inside the aromatic system. A
+        // bracket atom has the hydrogens written in it. Thiophene's s has two aromatic bonds and
+        // valence 2: no room, no double bond, no hydrogen.
+        let mut needs_pi = vec![false; atoms.len()];
         for idx in 0..atoms.len() {
-            if let Some(eh) = atoms[idx].explicit_h {
-                atoms[idx].implicit_h = eh;
+            let sum: usize = adj[idx].iter().map(|&(_, o)| if o == 4 { 1 } else { o as usize }).sum();
+            let n_arom = adj[idx].iter().filter(|&&(_, o)| o == 4).count();
+            let a = atoms[idx].clone();
+            if a.aromatic && n_arom < 2 {
+                return Err(format!(
+                    "aromatic atom '{}' (atom {}) is not in an aromatic ring: write it in upper case (Kekule form) or close its ring",
+                    a.symbol.to_ascii_lowercase(), idx + 1
+                ));
+            }
+            let vals = valences(&a.symbol, a.charge);
+            if vals.is_empty() {
+                if a.explicit_h.is_none() || a.aromatic {
+                    return Err(format!("no normal valence known for '{}' with charge {}: write it as a bracket atom outside an aromatic ring", a.symbol, a.charge));
+                }
                 continue;
             }
-            let sym = atoms[idx].symbol.as_str();
-            let arom = atoms[idx].aromatic;
-            let mut bond_sum_x2: usize = 0;
-            let mut arom_bonds = 0usize;
-            for &(_, ord) in &adj[idx] {
-                if ord == 4 {
-                    bond_sum_x2 += 3;
-                    arom_bonds += 1;
-                } else {
-                    bond_sum_x2 += ord as usize * 2;
+            match a.explicit_h {
+                Some(eh) => {
+                    atoms[idx].implicit_h = eh;
+                    if a.aromatic {
+                        let used = sum + eh;
+                        let next = vals.iter().copied().find(|&v| v >= used);
+                        needs_pi[idx] = matches!(next, Some(v) if v > used);
+                    }
+                }
+                None => {
+                    let next = vals.iter().copied().find(|&v| v >= sum);
+                    let room = next.map(|v| v - sum).unwrap_or(0);
+                    if a.aromatic && room >= 1 {
+                        needs_pi[idx] = true;
+                        atoms[idx].implicit_h = room - 1;
+                    } else {
+                        atoms[idx].implicit_h = room;
+                    }
                 }
             }
-            // Standard organic subset valence
-            let bo = if arom {
-                // For aromatic C/N/O/S: e.g. benzene C has 2 aromatic bonds -> bond order 3 -> 1 H
-                let non_arom: usize = adj[idx].iter().filter(|&&(_, o)| o != 4).map(|&(_, o)| o as usize).sum();
-                if sym == "C" {
-                    (arom_bonds + non_arom + 1).min(4)
-                } else if sym == "N" {
-                    // pyridine N (2 arom bonds, 0 exocyclic) -> 0 H; pyrrole is bracketed [nH]
-                    if arom_bonds == 2 && non_arom == 0 { 3 } else { arom_bonds + non_arom }
-                } else {
-                    (bond_sum_x2 + 1) / 2
-                }
-            } else {
-                bond_sum_x2 / 2
-            };
-            let target_val = match sym {
-                "B" => 3,
-                "C" => 4,
-                "N" => if bo <= 3 { 3 } else { 5 },
-                "O" => 2,
-                "P" => if bo <= 3 { 3 } else { 5 },
-                "S" => if bo <= 2 { 2 } else if bo <= 4 { 4 } else { 6 },
-                "F" | "Cl" | "Br" | "I" => 1,
-                _ => bo,
-            };
-            atoms[idx].implicit_h = target_val.saturating_sub(bo);
+        }
+        if let Some(bad) = kekule_check(&atoms, &adj, &needs_pi) {
+            return Err(bad);
         }
 
         Ok(MolGraph { atoms, bonds, adj })
@@ -198,8 +219,22 @@ impl MolGraph {
         counts
     }
 
+    /// Net charge: the sum of the bracket-atom charges.
+    pub fn total_charge(&self) -> i32 {
+        self.atoms.iter().map(|a| a.charge).sum()
+    }
+
+    /// Hill formula, with the net charge after it as PubChem writes it (H4N+, C2H3O2-, Ca+2).
     pub fn formula(&self) -> String {
-        format_hill(&self.formula_counts())
+        let mut f = format_hill(&self.formula_counts());
+        let q = self.total_charge();
+        if q != 0 {
+            f.push(if q > 0 { '+' } else { '-' });
+            if q.abs() > 1 {
+                f.push_str(&q.abs().to_string());
+            }
+        }
+        f
     }
 
     pub fn masses(&self) -> Result<(f64, f64), String> {
@@ -304,49 +339,59 @@ impl MolGraph {
             .count()
     }
 
-    /// Ertl (2000) topological polar surface area (N and O contributions, Å²).
-    pub fn tpsa(&self) -> f64 {
+    /// Ertl, Rohde & Selzer (2000) topological polar surface area: the sum of the contributions of
+    /// the N and O atom types of their Table 1 (S and P are not counted, as in their standard TPSA).
+    /// Each value used here was checked against PubChem's TPSA for a molecule with that one polar
+    /// atom type (see the instrument's NOTES.md). Returns the atoms whose type is not implemented
+    /// (charged N, charged O other than O-, unusual valences) instead of a number.
+    pub fn tpsa_checked(&self) -> Result<f64, Vec<String>> {
         let mut area = 0.0;
+        let mut unsupported = Vec::new();
         for (idx, a) in self.atoms.iter().enumerate() {
-            let deg = self.adj[idx].len();
-            let h = a.implicit_h;
-            let has_double = self.adj[idx].iter().any(|&(_, o)| o == 2);
-            let has_triple = self.adj[idx].iter().any(|&(_, o)| o == 3);
-            match a.symbol.as_str() {
-                "O" => {
-                    if a.aromatic {
-                        area += 13.14;
-                    } else if has_double {
-                        area += 17.07;
-                    } else if h >= 1 {
-                        area += 20.23;
-                    } else if a.charge < 0 {
-                        area += 23.06;
-                    } else {
-                        area += 9.23;
-                    }
-                }
-                "N" => {
-                    if a.aromatic {
-                        area += if h >= 1 { 15.79 } else { 12.89 };
-                    } else if has_triple {
-                        area += 23.79;
-                    } else if has_double {
-                        area += if h >= 1 { 23.85 } else { 12.36 };
-                    } else if h >= 2 {
-                        area += 26.02;
-                    } else if h == 1 {
-                        area += 12.03;
-                    } else if deg >= 3 {
-                        area += 3.24;
-                    } else {
-                        area += 12.36;
-                    }
-                }
-                _ => {}
+            if a.symbol != "N" && a.symbol != "O" {
+                continue;
+            }
+            let heavy: Vec<(usize, u8)> = self.adj[idx].iter().copied().filter(|&(j, _)| self.atoms[j].symbol != "H").collect();
+            let h = a.implicit_h + self.adj[idx].len() - heavy.len();
+            let deg = heavy.len();
+            let count = |o: u8| heavy.iter().filter(|&&(_, x)| x == o).count();
+            let (s1, d2, t3, ar) = (count(1), count(2), count(3), count(4));
+            let in_ring3 = heavy.iter().any(|&(u, _)| heavy.iter().any(|&(v, _)| u < v && self.adj[u].iter().any(|&(w, _)| w == v)));
+            let c = match (a.symbol.as_str(), a.charge, a.aromatic) {
+                ("O", 0, true) if ar == 2 && h == 0 && deg == 2 => Some(13.14),
+                ("O", 0, false) if deg == 1 && d2 == 1 && h == 0 => Some(17.07),
+                ("O", 0, false) if deg == 1 && s1 == 1 && h == 1 => Some(20.23),
+                ("O", 0, false) if deg == 2 && s1 == 2 && h == 0 => Some(if in_ring3 { 12.53 } else { 9.23 }),
+                ("O", -1, false) if deg == 1 && s1 == 1 && h == 0 => Some(23.06),
+                ("N", 0, false) if deg == 3 && s1 == 3 && h == 0 => Some(if in_ring3 { 3.01 } else { 3.24 }),
+                ("N", 0, false) if deg == 3 && s1 == 1 && d2 == 2 && h == 0 => Some(11.68),
+                ("N", 0, false) if deg == 2 && s1 == 1 && d2 == 1 && h == 0 => Some(12.36),
+                ("N", 0, false) if deg == 2 && d2 == 1 && t3 == 1 && h == 0 => Some(13.60),
+                ("N", 0, false) if deg == 1 && t3 == 1 && h == 0 => Some(23.79),
+                ("N", 0, false) if deg == 2 && s1 == 2 && h == 1 => Some(if in_ring3 { 21.94 } else { 12.03 }),
+                ("N", 0, false) if deg == 1 && d2 == 1 && h == 1 => Some(23.85),
+                ("N", 0, false) if deg == 1 && s1 == 1 && h == 2 => Some(26.02),
+                ("N", 0, true) if ar == 2 && deg == 2 && h == 0 => Some(12.89),
+                ("N", 0, true) if ar == 2 && deg == 2 && h == 1 => Some(15.79),
+                ("N", 0, true) if ar == 3 && deg == 3 && h == 0 => Some(4.41),
+                ("N", 0, true) if ar == 2 && s1 == 1 && deg == 3 && h == 0 => Some(4.93),
+                ("N", 0, true) if ar == 2 && d2 == 1 && deg == 3 && h == 0 => Some(8.39),
+                _ => None,
+            };
+            match c {
+                Some(v) => area += v,
+                None => unsupported.push(format!(
+                    "atom {} ({}{}{}, {} heavy neighbours, {} H)",
+                    idx + 1,
+                    if a.aromatic { a.symbol.to_ascii_lowercase() } else { a.symbol.clone() },
+                    if a.charge > 0 { "+" } else if a.charge < 0 { "-" } else { "" },
+                    if a.charge.abs() > 1 { a.charge.abs().to_string() } else { String::new() },
+                    deg,
+                    h
+                )),
             }
         }
-        area
+        if unsupported.is_empty() { Ok(area) } else { Err(unsupported) }
     }
 
     /// Circular Morgan-like topological fingerprint (radius r, folded to n_bits).
@@ -382,6 +427,86 @@ impl MolGraph {
             inv = next_inv;
         }
         bits
+    }
+}
+
+/// Normal valences (OpenSMILES organic-subset table) for an element, shifted for a charge by the
+/// isoelectronic element (N+ like C, O+ like N, C- like N, N- like O ...). Empty when unknown.
+fn valences(sym: &str, charge: i32) -> Vec<usize> {
+    let group = |s: &str| -> Option<i32> {
+        Some(match s {
+            "B" => 3,
+            "C" | "Si" => 4,
+            "N" | "P" | "As" => 5,
+            "O" | "S" | "Se" | "Te" => 6,
+            "F" | "Cl" | "Br" | "I" => 7,
+            _ => return None,
+        })
+    };
+    let Some(g) = group(sym) else { return vec![] };
+    // Valence electrons after the charge; the valences are those of that column.
+    let e = g - charge;
+    let heavy = !matches!(sym, "B" | "C" | "N" | "O" | "F");
+    match e {
+        3 => vec![3],
+        4 => vec![4],
+        5 => if heavy || sym == "N" { vec![3, 5] } else { vec![3] },
+        6 => if heavy { vec![2, 4, 6] } else { vec![2] },
+        7 => vec![1],
+        2 => vec![2],
+        _ => vec![],
+    }
+}
+
+/// Every aromatic atom that needs a double bond must get exactly one, from a neighbour that also
+/// needs one, over an aromatic bond: a perfect matching (a Kekule structure). Returns why not.
+fn kekule_check(atoms: &[MolAtom], adj: &[Vec<(usize, u8)>], needs: &[bool]) -> Option<String> {
+    let nodes: Vec<usize> = (0..atoms.len()).filter(|&i| needs[i]).collect();
+    if nodes.is_empty() {
+        return None;
+    }
+    let mut mate: Vec<Option<usize>> = vec![None; atoms.len()];
+    let mut budget = 2_000_000usize;
+    fn search(nodes: &[usize], adj: &[Vec<(usize, u8)>], needs: &[bool], mate: &mut Vec<Option<usize>>, budget: &mut usize) -> Option<bool> {
+        if *budget == 0 {
+            return None;
+        }
+        *budget -= 1;
+        // The unmatched atom with the fewest free partners goes first.
+        let mut best: Option<(usize, usize)> = None;
+        for &u in nodes {
+            if mate[u].is_some() {
+                continue;
+            }
+            let k = adj[u].iter().filter(|&&(v, o)| o == 4 && needs[v] && mate[v].is_none()).count();
+            if best.is_none_or(|(_, bk)| k < bk) {
+                best = Some((u, k));
+            }
+        }
+        let Some((u, k)) = best else { return Some(true) };
+        if k == 0 {
+            return Some(false);
+        }
+        let cands: Vec<usize> = adj[u].iter().filter(|&&(v, o)| o == 4 && needs[v] && mate[v].is_none()).map(|&(v, _)| v).collect();
+        for v in cands {
+            mate[u] = Some(v);
+            mate[v] = Some(u);
+            match search(nodes, adj, needs, mate, budget) {
+                Some(true) => return Some(true),
+                None => return None,
+                Some(false) => {}
+            }
+            mate[u] = None;
+            mate[v] = None;
+        }
+        Some(false)
+    }
+    match search(&nodes, adj, needs, &mut mate, &mut budget) {
+        Some(true) => None,
+        Some(false) => Some(
+            "the aromatic rings have no Kekule structure (no way to place alternating double bonds): a pyrrole-type nitrogen must be written [nH] (or n with a substituent), and every lowercase atom must be in an aromatic ring; or write the molecule in Kekule form with = bonds".into(),
+        ),
+        None => Some("the aromatic system is too large to check for a Kekule structure: write it in Kekule form with = bonds".into()),
     }
 }
 
@@ -448,24 +573,48 @@ fn parse_organic_atom(s: &str) -> Result<(MolAtom, usize), String> {
 fn parse_bracket_atom(inner: &str) -> Result<MolAtom, String> {
     let b = inner.as_bytes();
     let mut i = 0;
-    // Skip optional isotope digits
-    while i < b.len() && b[i].is_ascii_digit() {
-        i += 1;
+    if i < b.len() && b[i].is_ascii_digit() {
+        return Err(format!(
+            "isotope label in '[{inner}]' is not supported: the masses would be those of the most abundant isotope; remove the label and add the mass shift yourself"
+        ));
+    }
+    if i < b.len() && b[i] == b'*' {
+        return Err(format!("wildcard atom '[{inner}]' is not supported: give a real element"));
     }
     if i >= b.len() || !b[i].is_ascii_alphabetic() {
         return Err(format!("invalid bracket atom '[{inner}]'"));
     }
     let arom = b[i].is_ascii_lowercase();
-    let mut sym = (b[i] as char).to_ascii_uppercase().to_string();
-    i += 1;
-    if !arom && i < b.len() && b[i].is_ascii_lowercase() {
-        sym.push(b[i] as char);
+    let sym = if arom {
+        // Aromatic bracket symbols (OpenSMILES): b c n o p s se as te.
+        let two = inner.get(i..i + 2).unwrap_or("");
+        if matches!(two, "se" | "as" | "te") {
+            i += 2;
+            let mut t = two[..1].to_ascii_uppercase();
+            t.push_str(&two[1..]);
+            t
+        } else if matches!(b[i], b'b' | b'c' | b'n' | b'o' | b'p' | b's') {
+            i += 1;
+            (b[i - 1] as char).to_ascii_uppercase().to_string()
+        } else {
+            return Err(format!("'[{inner}]': only b, c, n, o, p, s, se, as and te can be aromatic"));
+        }
+    } else {
+        let mut t = (b[i] as char).to_string();
         i += 1;
-    }
+        if i < b.len() && b[i].is_ascii_lowercase() {
+            let two = format!("{t}{}", b[i] as char);
+            if element(&two).is_some() {
+                t = two;
+                i += 1;
+            }
+        }
+        t
+    };
     if element(&sym).is_none() {
         return Err(format!("unknown element '{sym}' in bracket atom '[{inner}]'"));
     }
-    // Skip chirality @ / @@
+    // Chirality @ or @@ (does not change the graph).
     while i < b.len() && b[i] == b'@' {
         i += 1;
     }
@@ -477,11 +626,7 @@ fn parse_bracket_atom(inner: &str) -> Result<MolAtom, String> {
         while i < b.len() && b[i].is_ascii_digit() {
             i += 1;
         }
-        exp_h = if num_start == i {
-            1
-        } else {
-            std::str::from_utf8(&b[num_start..i]).unwrap().parse().unwrap_or(1)
-        };
+        exp_h = if num_start == i { 1 } else { std::str::from_utf8(&b[num_start..i]).unwrap().parse().unwrap_or(1) };
     }
     // Charge
     let mut charge = 0i32;
@@ -504,6 +649,19 @@ fn parse_bracket_atom(inner: &str) -> Result<MolAtom, String> {
         };
         charge = sign * mag;
     }
+    // Atom class :n (a label, no chemistry).
+    if i < b.len() && b[i] == b':' {
+        i += 1;
+        while i < b.len() && b[i].is_ascii_digit() {
+            i += 1;
+        }
+    }
+    if i < b.len() {
+        return Err(format!(
+            "'[{inner}]': cannot read '{}' (supported inside brackets: element, @ or @@, H count, charge, :class)",
+            &inner[i..]
+        ));
+    }
     Ok(MolAtom {
         symbol: sym,
         aromatic: arom,
@@ -511,4 +669,46 @@ fn parse_bracket_atom(inner: &str) -> Result<MolAtom, String> {
         explicit_h: Some(exp_h),
         implicit_h: exp_h,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MolGraph;
+
+    fn formula(s: &str) -> String {
+        MolGraph::parse_smiles(s).unwrap().formula()
+    }
+
+    #[test]
+    fn aromatic_hydrogens_follow_the_kekule_form() {
+        // Molecular formulas of named molecules (PubChem): no H on aromatic S, O or a pyridine N.
+        assert_eq!(formula("c1ccsc1"), "C4H4S"); // thiophene
+        assert_eq!(formula("o1cccc1"), "C4H4O"); // furan
+        assert_eq!(formula("[nH]1cccc1"), "C4H5N"); // pyrrole
+        assert_eq!(formula("c1ccncc1"), "C5H5N"); // pyridine
+        assert_eq!(formula("c1ccc2sccc2c1"), "C8H6S"); // benzothiophene
+        assert_eq!(formula("c1ccc2[nH]ccc2c1"), "C8H7N"); // indole
+        assert_eq!(formula("O=c1cccc[nH]1"), "C5H5NO"); // 2-pyridone
+        assert_eq!(formula("c1cc[nH+]cc1"), "C5H6N+"); // pyridinium
+        assert_eq!(formula("c1ccccc1c1ccccc1"), "C12H10"); // biphenyl
+        assert_eq!(formula("[se]1cccc1"), "C4H4Se"); // selenophene
+    }
+
+    #[test]
+    fn refuses_what_it_cannot_read() {
+        for bad in ["c1ccnc1", "[13CH4]", "[C@TH1](F)(Cl)Br", "*C", "[*]C", "c1cccc1C", "cC", "[xe]"] {
+            assert!(MolGraph::parse_smiles(bad).is_err(), "{bad} should be refused");
+        }
+    }
+
+    #[test]
+    fn biphenyl_link_is_a_rotatable_single_bond() {
+        assert_eq!(MolGraph::parse_smiles("c1ccccc1c1ccccc1").unwrap().rotatable_bonds(), 1);
+    }
+
+    #[test]
+    fn tpsa_refuses_charged_nitrogen() {
+        assert!(MolGraph::parse_smiles("C[N+](=O)[O-]").unwrap().tpsa_checked().is_err());
+        assert_eq!(MolGraph::parse_smiles("CC(=O)[O-]").unwrap().tpsa_checked().unwrap(), 17.07 + 23.06); // acetate, PubChem 40.1
+    }
 }

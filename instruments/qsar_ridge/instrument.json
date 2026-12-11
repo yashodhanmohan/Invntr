@@ -1,7 +1,7 @@
 {
  "name": "qsar_ridge",
- "version": "0.1.2",
- "summary": "Small-N standardized Ridge QSAR/ADMET regressor with exact Hat-matrix Leave-One-Out cross-validation ($R^2$, $Q^2_\\mathrm{LOO}$, $\\mathrm{RMSE}_\\mathrm{LOO}$) and leverage applicability-domain checks for candidate predictions.",
+ "version": "0.2.0",
+ "summary": "Small-N ridge regression for QSAR/ADMET: descriptors standardised and the intercept left unpenalised; $R^2$, and $Q^2_\\mathrm{LOO}$ and $\\mathrm{RMSE}_\\mathrm{LOO}$ by $n$ refits that standardise inside each fold; predictions with the ordinary least-squares leverage $h = x(X^\\top X)^{-1}x^\\top$ against $h^* = 3p'/n$. Refuses $\\alpha \\le 0$, constant $y$ and a penalised matrix with condition number above $10^{10}$.",
  "command": [
   "{dir}/bin/bench-qsar-ridge"
  ],
@@ -13,47 +13,389 @@
  "inputs": {
   "type": "object",
   "properties": {
-   "train_x": { "type": "array", "description": "2D array of training feature vectors." },
-   "train_y": { "type": "array", "description": "Training target values (e.g. pIC50)." },
-   "alpha": { "type": "number", "unit": "1", "default": 1.0 },
-   "predict_x": { "type": "array", "description": "Optional 2D array of candidate feature vectors to score." }
+   "train_x": {
+    "type": "array",
+    "description": "2D array of training feature vectors."
+   },
+   "train_y": {
+    "type": "array",
+    "description": "Training target values (e.g. pIC50)."
+   },
+   "alpha": {
+    "type": "number",
+    "unit": "1",
+    "default": 1.0,
+    "description": "Ridge penalty on the standardised coefficients, above 0."
+   },
+   "predict_x": {
+    "type": "array",
+    "description": "Optional 2D array of candidate feature vectors to score."
+   }
   },
-  "required": ["train_x", "train_y"]
+  "required": [
+   "train_x",
+   "train_y"
+  ]
  },
  "outputs": {
-  "n_train": { "unit": "1" },
-  "n_features": { "unit": "1" },
-  "r2_train": { "unit": "1" },
-  "q2_loo": { "unit": "1" },
-  "rmse_train": { "unit": "1" },
-  "rmse_loo": { "unit": "1" },
-  "first_prediction": { "unit": "1" }
+  "n_train": {
+   "unit": "1"
+  },
+  "n_features": {
+   "unit": "1"
+  },
+  "r2_train": {
+   "unit": "1"
+  },
+  "q2_loo": {
+   "unit": "1"
+  },
+  "rmse_train": {
+   "unit": "1"
+  },
+  "rmse_loo": {
+   "unit": "1"
+  },
+  "first_prediction": {
+   "unit": "1"
+  },
+  "leverage_threshold": {
+   "unit": "1"
+  },
+  "condition_number": {
+   "unit": "1"
+  }
  },
  "replay_rel_tol": 1e-10,
  "selftest": [
   {
    "name": "exact linear SAR $y = 2x_1 - 3x_2 + 5$ $\\to$ $R^2 = 1.0$, $Q^2_\\mathrm{LOO} = 1.0$, predicts [3,1] = 8.0",
    "inputs": {
-    "train_x": [[1.0, 0.0], [0.0, 1.0], [2.0, 1.0], [1.0, 2.0], [3.0, 2.0], [2.0, 0.0]],
-    "train_y": [7.0, 2.0, 6.0, 1.0, 5.0, 9.0],
-    "alpha": 1e-6,
-    "predict_x": [[3.0, 1.0]]
+    "train_x": [
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      2.0,
+      1.0
+     ],
+     [
+      1.0,
+      2.0
+     ],
+     [
+      3.0,
+      2.0
+     ],
+     [
+      2.0,
+      0.0
+     ]
+    ],
+    "train_y": [
+     7.0,
+     2.0,
+     6.0,
+     1.0,
+     5.0,
+     9.0
+    ],
+    "alpha": 1e-06,
+    "predict_x": [
+     [
+      3.0,
+      1.0
+     ]
+    ]
    },
    "expect": {
-    "r2_train": { "value": 1.0, "abs_tol": 1e-6 },
-    "q2_loo": { "value": 1.0, "abs_tol": 1e-6 },
-    "first_prediction": { "value": 8.0, "abs_tol": 1e-4 }
+    "r2_train": {
+     "value": 1.0,
+     "abs_tol": 1e-06
+    },
+    "q2_loo": {
+     "value": 1.0,
+     "abs_tol": 1e-06
+    },
+    "first_prediction": {
+     "value": 8.0,
+     "abs_tol": 0.0001
+    }
+   }
+  },
+  {
+   "name": "closed-form ridge, one descriptor, $\\alpha = 1$: slope $= (S_{xy}/S_{xx})\\,n/(n+\\alpha)$, so $R^2 = 0.955007$ and the prediction at $x = 18.75$ is 13.458306 (exact rational arithmetic, worked separately)",
+   "inputs": {
+    "train_x": [
+     [
+      0.0
+     ],
+     [
+      1.0
+     ],
+     [
+      2.0
+     ],
+     [
+      3.0
+     ],
+     [
+      4.0
+     ],
+     [
+      5.0
+     ],
+     [
+      6.0
+     ],
+     [
+      20.0
+     ]
+    ],
+    "train_y": [
+     1.0,
+     2.5,
+     2.0,
+     4.5,
+     4.0,
+     6.5,
+     6.0,
+     15.0
+    ],
+    "alpha": 1.0,
+    "predict_x": [
+     [
+      18.75
+     ],
+     [
+      30.0
+     ],
+     [
+      3.0
+     ]
+    ]
+   },
+   "expect": {
+    "r2_train": {
+     "value": 0.9550070348828554,
+     "rel_tol": 1e-09
+    },
+    "first_prediction": {
+     "value": 13.45830551846907,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "leave-one-out with standardisation inside each fold: $Q^2_\\mathrm{LOO} = 0.911059$, $\\mathrm{RMSE}_\\mathrm{LOO} = 1.227231$ (8 refits, exact rational arithmetic); standardising once on all rows would give 0.795136",
+   "inputs": {
+    "train_x": [
+     [
+      0.0
+     ],
+     [
+      1.0
+     ],
+     [
+      2.0
+     ],
+     [
+      3.0
+     ],
+     [
+      4.0
+     ],
+     [
+      5.0
+     ],
+     [
+      6.0
+     ],
+     [
+      20.0
+     ]
+    ],
+    "train_y": [
+     1.0,
+     2.5,
+     2.0,
+     4.5,
+     4.0,
+     6.5,
+     6.0,
+     15.0
+    ],
+    "alpha": 1.0,
+    "predict_x": [
+     [
+      18.75
+     ],
+     [
+      30.0
+     ],
+     [
+      3.0
+     ]
+    ]
+   },
+   "expect": {
+    "q2_loo": {
+     "value": 0.911058630950066,
+     "rel_tol": 1e-09
+    },
+    "rmse_loo": {
+     "value": 1.2272314415220973,
+     "rel_tol": 1e-09
+    }
+   }
+  },
+  {
+   "name": "applicability domain: least-squares leverage $h = 1/n + (x-\\bar x)^2/S_{xx} = 0.785937$ at $x = 18.75$, above $h^* = 3 \\cdot 2/8 = 0.75$ (out of domain; the ridge leverage 0.712499 would have passed it); $x = 3$ is in",
+   "inputs": {
+    "train_x": [
+     [
+      0.0
+     ],
+     [
+      1.0
+     ],
+     [
+      2.0
+     ],
+     [
+      3.0
+     ],
+     [
+      4.0
+     ],
+     [
+      5.0
+     ],
+     [
+      6.0
+     ],
+     [
+      20.0
+     ]
+    ],
+    "train_y": [
+     1.0,
+     2.5,
+     2.0,
+     4.5,
+     4.0,
+     6.5,
+     6.0,
+     15.0
+    ],
+    "alpha": 1.0,
+    "predict_x": [
+     [
+      18.75
+     ],
+     [
+      30.0
+     ],
+     [
+      3.0
+     ]
+    ]
+   },
+   "expect": {
+    "leverage_threshold": {
+     "value": 0.75,
+     "rel_tol": 1e-12
+    },
+    "predictions.0.leverage": {
+     "value": 0.7859368046283934,
+     "rel_tol": 1e-09
+    },
+    "predictions.0.in_domain": {
+     "equals": false
+    },
+    "predictions.2.in_domain": {
+     "equals": true
+    }
+   }
+  },
+  {
+   "name": "conditioning: two descriptors with correlation $r$ give a penalised matrix with condition number $(n(1+r)+\\alpha)/(n(1-r)+\\alpha) = 11.406190$ at $\\alpha = 1$",
+   "inputs": {
+    "train_x": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      2.0,
+      2.0
+     ],
+     [
+      3.0,
+      4.0
+     ],
+     [
+      4.0,
+      4.0
+     ],
+     [
+      5.0,
+      5.0
+     ]
+    ],
+    "train_y": [
+     0.0,
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0
+    ],
+    "alpha": 1.0
+   },
+   "expect": {
+    "condition_number": {
+     "value": 11.406189797983565,
+     "rel_tol": 1e-09
+    }
    }
   }
  ],
  "present": {
   "title": "Ridge QSAR / ADMET model",
   "key": [
-   { "key": "r2_train", "label": "R² (train)", "digits": 4 },
-   { "key": "q2_loo", "label": "Q² (LOO CV)", "digits": 4 },
-   { "key": "rmse_loo", "label": "RMSE (LOO)", "digits": 4 },
-   { "key": "first_prediction", "label": "Top prediction", "digits": 4 }
+   {
+    "key": "r2_train",
+    "label": "R² (train)",
+    "digits": 4
+   },
+   {
+    "key": "q2_loo",
+    "label": "Q² (LOO, per-fold scaling)",
+    "digits": 4
+   },
+   {
+    "key": "rmse_loo",
+    "label": "RMSE (LOO)",
+    "digits": 4
+   },
+   {
+    "key": "first_prediction",
+    "label": "Top prediction",
+    "digits": 4
+   }
   ],
-  "inputs": ["alpha"]
+  "inputs": [
+   "alpha"
+  ]
  }
 }

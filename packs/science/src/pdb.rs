@@ -8,6 +8,8 @@ pub struct Atom {
     pub res_name: String,
     pub chain: String,
     pub res_seq: i32,
+    /// PDB insertion code (column 27; mmCIF pdbx_PDB_ins_code), empty when none.
+    pub icode: String,
     pub coord: [f64; 3],
     pub occupancy: f64,
     pub b_factor: f64,
@@ -95,6 +97,7 @@ pub fn parse_pdb(text: &str) -> Result<Vec<Atom>, String> {
         let chain_raw = slice_trim(line, 21, 22);
         let chain = if chain_raw.is_empty() { "A".to_string() } else { chain_raw.to_string() };
         let res_seq: i32 = slice_trim(line, 22, 26).parse().unwrap_or(0);
+        let icode = slice_trim(line, 26, 27).to_string();
         let x: f64 = slice_trim(line, 30, 38).parse().map_err(|_| format!("invalid x coord in line: {line}"))?;
         let y: f64 = slice_trim(line, 38, 46).parse().map_err(|_| format!("invalid y coord in line: {line}"))?;
         let z: f64 = slice_trim(line, 46, 54).parse().map_err(|_| format!("invalid z coord in line: {line}"))?;
@@ -113,6 +116,7 @@ pub fn parse_pdb(text: &str) -> Result<Vec<Atom>, String> {
             res_name,
             chain,
             res_seq,
+            icode,
             coord: [x, y, z],
             occupancy,
             b_factor,
@@ -174,6 +178,7 @@ fn parse_mmcif(text: &str) -> Result<Vec<Atom>, String> {
                 .or_else(|| get("_atom_site.label_asym_id"))
                 .unwrap_or("A")
                 .to_string();
+            let icode = get("_atom_site.pdbx_PDB_ins_code").filter(|s| *s != "?" && *s != ".").unwrap_or("").to_string();
             let name = get("_atom_site.label_atom_id").unwrap_or("CA").trim_matches('"').to_string();
             let res_name = get("_atom_site.label_comp_id").unwrap_or("UNK").to_string();
             let element = get("_atom_site.type_symbol").unwrap_or("C").to_string();
@@ -184,6 +189,7 @@ fn parse_mmcif(text: &str) -> Result<Vec<Atom>, String> {
                 res_name,
                 chain,
                 res_seq,
+                icode,
                 coord: [x, y, z],
                 occupancy: occ,
                 b_factor: b,
