@@ -1327,6 +1327,9 @@ fn main() {
     init18 = ac.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "allow-e2e", "version": "0"}})
     ok("may run only these instruments: a1, a2" in init18.get("instructions", "") and init18.get("_meta", {}).get("invntr.dev/allowlist") == ["a1", "a2"],
        "initialize states the session's allowlist, in its instructions and in _meta")
+    asked = lambda v: ac.rpc("initialize", {"protocolVersion": v, "capabilities": {}, "clientInfo": {"name": "allow-e2e", "version": "0"}}).get("protocolVersion")
+    ok(init18.get("protocolVersion") == "2025-06-18" and asked("2024-11-05") == "2024-11-05" and asked("1999-01-01") == "2025-06-18" and asked("2099-01-01") == "2025-06-18",
+       "initialize answers with a protocol version the server speaks: the client's own if it is one, else the newest, never an echo of a version it does not know")
     lst18 = ac.rpc("tools/list")
     names18 = [t["name"] for t in lst18["tools"]]
     run_desc = next((t["description"] for t in lst18["tools"] if t["name"] == "invntr_run"), "")
