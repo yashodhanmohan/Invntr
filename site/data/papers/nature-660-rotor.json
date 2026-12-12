@@ -2,7 +2,7 @@
  "audited": "9 December 2026",
  "authors": "A. K. Singh, L. Martin, M. Sr\u0161en, F. S. Guttesen, \u2026, F. Pauly, M. Pittelkow, J.-T. L\u00fc, P. Hedeg\u00e5rd & O. Tal",
  "doi": "10.1038/s41586-026-11312-x",
- "essay_subtitle": "A steady DC current spins a single helical molecule one way between two gold tips \u2014 and at one sample just before breakdown, its current jumps to about 30 times the expected value. Here is how the physics works, and what surfaced when two independent AI models audited the raw Excel workbooks.",
+ "essay_subtitle": "A steady DC current spins a single helical molecule one way between two gold tips \u2014 and at one sample just before breakdown, its current jumps to about 30 times the expected value. Here is how the physics works, and what surfaced when two AI models checked the raw Excel workbooks.",
  "essay_title": "An Archimedean Screw Made of One Molecule",
  "issue": "ISSUE 02",
  "journal": "Nature",
@@ -105,7 +105,7 @@
    "version": "0.2.1"
   },
   "r0084": {
-   "duration_s": 0.028,
+   "duration_s": 0.027,
    "error": null,
    "files": {},
    "id": "r0084",
@@ -113,11 +113,12 @@
     "smiles": "CC(=O)Sc1ccc2cc3ccc(SC(C)=O)cc3cc2c1"
    },
    "instrument": "smiles_graph",
-   "instrument_hash": "facf6f5af0c456908a5222966db48113826aee744ae36f809f19cad44aa55381",
+   "instrument_hash": "a41eb076c5ed84e5131038f9d386d10645632d6d9d5e0d71263abdcb3b1d1b3e",
    "kind": "run",
-   "output_hash": "7a20caaa0011ee570fc76d2da8107b44fae9b784208e30cdf718f4a079ec4407",
+   "output_hash": "6c8883c2efd6a18dc6ec50659bf16378248daa5a6551ed9891bd156b962f8f5e",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "smiles_graph",
    "takeaway": "2,6-di(acetylthio)anthracene (C\u2081\u2088H\u2081\u2084O\u2082S\u2082, exact mass 326.043522 Da, 3 rings): achiral symmetry forces zero electron-wind torque.",
    "title": "Linear Anthracene Control Topology",
    "values": {
@@ -127,24 +128,30 @@
     "hba": 2,
     "hbd": 0,
     "heavy_atoms": 22,
+    "ion_charge": 0,
+    "lipinski_logp_checked": false,
     "lipinski_pass": true,
+    "lipinski_violations": 0,
     "mw_g_per_mol": 326.43256,
     "rdbe": 12.0,
     "rings": 3,
     "rotatable_bonds": 4,
     "smiles": "CC(=O)Sc1ccc2cc3ccc(SC(C)=O)cc3cc2c1",
     "tpsa_A2": 34.14,
-    "veber_pass": true
+    "veber_pass": true,
+    "warnings": [
+     "rule of five checked on MW, HBD and HBA only: give 'logp' to check the fourth criterion"
+    ]
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0085": {
-   "duration_s": 0.024,
+   "duration_s": 0.022,
    "error": null,
    "files": {
     "fit.csv": "0ec492232718fd19a48c185899930e54bf71ef52affa8764d7fcfe5be8fa3837",
-    "fit.png": "630db89ff7a3f062ddaf65991a564ea6527d73b8df51f451a959165ab590d330"
+    "fit.png": "914a09c4c6173a0bca348d57da6db9375d90ea4267310b9e70f688df19acdc29"
    },
    "id": "r0085",
    "inputs": {
@@ -166,15 +173,17 @@
      0.81,
      0.811
     ],
+    "skip_rows": 0,
     "x": "voltage_V",
     "y": "current_uA"
    },
    "instrument": "fit",
-   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
-   "output_hash": "61ae7a6fabeb9fab11bb4ef54cb92ee67d80fa659481ee304348beeb65b4cc5c",
+   "output_hash": "4052adaa08aa516eededf17753a16e59966fbb327da699e78caa0312e6eafdce",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "fit",
    "takeaway": "Cubic fit I = 0.1061 V + 2.115 V\u00b3 \u03bcA (V \u2264 0.66 V) predicts I(0.810 V) = 1.210 \u03bcA.",
    "title": "Fig. 1c Pre-Onset Off-Resonant Tunneling Fit",
    "values": {
@@ -209,10 +218,10 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.3.0"
+   "version": "0.3.1"
   },
   "r0086": {
-   "duration_s": 0.023,
+   "duration_s": 0.021,
    "error": null,
    "files": {},
    "id": "r0086",
@@ -266,11 +275,12 @@
     "tolerance_rel": 0.05
    },
    "instrument": "compare",
-   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "output_hash": "a02ebe4576bb142dbe6c39feff3e01e9895fd3533a1d640196308ff7cd5d19fe",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "compare",
    "takeaway": "Matches authors' extrapolated blue curve (1.240 \u03bcA) within \u22122.45% at 0.810 V.",
    "title": "Fig. 1c Cubic Fit vs Authors' Blue Curve",
    "values": {
@@ -322,10 +332,10 @@
     "worst": "V_0.2V I_cubic_uA"
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0087": {
-   "duration_s": 0.084,
+   "duration_s": 0.061,
    "error": null,
    "files": {
     "contributions.csv": "c1d5ffc50a7a7b1421fbd1191ca54938cafcb8cd387b8e5df1967898c96e20c8",
@@ -367,8 +377,9 @@
    "output_hash": "1e920c6d6aaf83a0831c0a2a726fbf7a54d4bb87d3cd6039b66bc54fd4af6d66",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty",
    "takeaway": "The single 0.810 V sample reaches 37.26 \u03bcA: 30.80\u00d7 our cubic fit (30.05\u00d7 the authors' blue curve, r0086). In the deposited sweep it is 8.95\u00d7 the 0.809 V point, on a monotonic runaway; 1 mV later, at 0.811 V, the current is 90.83 \u03bcA (1.45 G\u2080) and the junction breaks down.",
-   "title": "Fig. 1c Rotation-Enhanced Conductance Jump (0.810 V)",
+   "title": "Fig. 1c Single 0.810 V Sample vs Cubic Baseline",
    "values": {
     "U": 0.6522407381269756,
     "contributions": {
@@ -430,7 +441,7 @@
    "version": "0.1.2"
   },
   "r0088": {
-   "duration_s": 0.083,
+   "duration_s": 0.052,
    "error": null,
    "files": {
     "contributions.csv": "701540e102bacd65952e2a967f858599f57058db35b35d4f6cd4ae13df9a32b4",
@@ -466,7 +477,8 @@
    "output_hash": "c1d368ea82fd2b249d52b219a38630088d89622bbec6ae1c1ea95cac9e68c9a0",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "G = 0.5937 \u00b1 0.0059 G\u2080, safely below the 0.78 G\u2080 atomic-contact ceiling \u2014 1 mV before jumping to 1.45 G\u2080.",
+   "step": "uncertainty_2",
+   "takeaway": "G = 0.5937 \u00b1 0.0059 G\u2080, below the 0.78 G\u2080 cutoff of section 5, which atomic contacts can also fall below (0.724 and 0.745 G\u2080 there) \u2014 1 mV before jumping to 1.45 G\u2080.",
    "title": "Fig. 1c Intact Conductance at 0.810 V",
    "values": {
     "U": 0.011659192769012972,
@@ -523,7 +535,7 @@
    "version": "0.1.2"
   },
   "r0090": {
-   "duration_s": 0.024,
+   "duration_s": 0.031,
    "error": null,
    "files": {
     "cells.csv": "6e39505ea70d8111095eea1f5cc9014824ba7e4f52a083c634ce44a0ab845711",
@@ -535,6 +547,7 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "expected": [
@@ -546,15 +559,18 @@
      27,
      0
     ],
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "chi2_gof",
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "7f5e239cd2c6a8971aaa4dd3d7f6bbae8f39add428ec436acd79b1cd69916ae6",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test",
    "takeaway": "27/27 forward A\u2192B\u2192C\u2192A cycles at +420 mV (27 jumps in 10 s: a 2.70 Hz jump rate, 0.90 Hz rotation), \u03c7\u00b2 = 27.0, p = 2.03e-7.",
    "title": "Fig. 1d (+420 mV) Unidirectional Cycling",
    "values": {
@@ -593,10 +609,10 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0091": {
-   "duration_s": 0.022,
+   "duration_s": 0.023,
    "error": null,
    "files": {
     "cells.csv": "071ccecc57660974ad5590f54a803e31958114ee00b6d7770b2c7b7c08be397e",
@@ -608,6 +624,7 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "expected": [
@@ -619,15 +636,18 @@
      0,
      15
     ],
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "chi2_gof",
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "7b40a30fa3d700ec1b5ac371601193ef912291c8d8fbbeec0951aeb257be95c2",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_2",
    "takeaway": "15/15 reverse A\u2192C\u2192B\u2192A cycles, \u03c7\u00b2 = 15.0, p = 1.08e-4.",
    "title": "Fig. 1g (\u2212420 mV) Polarity-Reversed Cycling",
    "values": {
@@ -666,10 +686,10 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0092": {
-   "duration_s": 0.03,
+   "duration_s": 0.022,
    "error": null,
    "files": {
     "cells.csv": "612584218fed62185193f60ea1b5096135fd1eeb378c7958ee99e916c61422a1",
@@ -681,6 +701,7 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "expected": [
@@ -692,15 +713,18 @@
      122,
      0
     ],
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "chi2_gof",
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "d9f76ec0dc2abc4abcfc86b3622839e544a65e31efa0d1d753445782939debc6",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_3",
    "takeaway": "All 122 \u22653-state junctions cycle one-way: \u03c7\u00b2 = 122.0, p = 2.31e-28 (exact 95% lower bound \u2265 97.57%).",
    "title": "Ensemble 122/122 Directional Junctions",
    "values": {
@@ -739,10 +763,10 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0093": {
-   "duration_s": 0.022,
+   "duration_s": 0.025,
    "error": null,
    "files": {
     "cells.csv": "95498abc19ca5f7516dc469ea663310919a2d6002fbc7f6596c29675e2c75202",
@@ -754,9 +778,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "table": [
      [
       117,
@@ -771,11 +798,12 @@
     "yates": true
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "b994e93308256260423997a1cf25054a7d3ec71948317c520fc06831c9c64842",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_4",
    "takeaway": "Pooled \u00b1420 mV and \u00b1540 mV directional transitions [[117,3],[2,92]]: \u03c7\u00b2 = 190.4, p = 2.63e-43. For \u00b1420 mV alone (27/0 vs 0/15) the second check's report gives Fisher exact p = 1.0e-11 (no receipt).",
    "title": "Polarity Inversion Contingency Test (\u00b1420 / \u00b1540 mV)",
    "values": {
@@ -816,7 +844,7 @@
     "yates_applied": true
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0094": {
    "duration_s": 0.031,
@@ -831,9 +859,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "table": [
      [
       108,
@@ -848,11 +879,12 @@
     "yates": true
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "c6b05f45a6cb140a12df767779b844b6cc135788cf11e2329c4380213a392c7a",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_5",
    "takeaway": "This run tests a hand-typed table [[108,8],[12,296]] (p = 6.86e-73) that the second check could not reproduce from the deposited traces, so the page does not cite it. The second check's own count of resolved C visits, 27/0 at +660 mV and 3/96 at \u2212660 mV (Fisher p = 1.7e-24), has no receipt.",
    "title": "High-Bias Polarity Reversal (\u00b1660 mV): hand-typed table, not reproduced",
    "values": {
@@ -893,10 +925,10 @@
     "yates_applied": true
    },
    "verdict": "CAVEAT",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0098": {
-   "duration_s": 0.054,
+   "duration_s": 0.058,
    "error": null,
    "files": {
     "contributions.csv": "0b6725de62a09ef42771a7026f61860473dc04421da2615937947a012663f3ff",
@@ -931,6 +963,7 @@
    "output_hash": "01c3d3bfab1c2444cc011aa011b42b15770121cea72f27e307fe6349aa14d0c4",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_6",
    "takeaway": "(1.18 \u00b1 0.40) \u00d7 10\u00b9\u00b2 electrons (\u00b134% uncertainty) tunnel through the molecule for every single full 360\u00b0 turn (0.90 Hz; 2.70 Hz jump rate).",
    "title": "Electrons per Full 360\u00b0 Revolution (+420 mV)",
    "values": {
@@ -990,7 +1023,7 @@
    "version": "0.1.2"
   },
   "r0100": {
-   "duration_s": 0.047,
+   "duration_s": 0.057,
    "error": null,
    "files": {
     "contributions.csv": "d5f2cd3f35bd6519d724866c425903cca3f357195a1e6fcf21be5f8531659eb9",
@@ -1029,6 +1062,7 @@
    "output_hash": "7b4c86d324ee57ed3a5362ad8ae750a2c97a6bc005b9b930475d5c6befb7c42e",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_8",
    "takeaway": "Torque work divided by Joule heat is 5.56 \u00d7 10\u207b\u00b9\u00b3 (about half a trillionth) using Table S2's largest \u03b3 = 0.109, fitted for other junctions at an assumed 20 K. With no load all the torque work ends as friction, so this is not an engine efficiency. The second check's report gives 0.6\u20131.2 \u00d7 10\u207b\u00b9\u00b3 with the 4.2 K values (no receipt).",
    "title": "Torque Work per Unit Joule Heat (+420 mV)",
    "values": {
@@ -1092,7 +1126,7 @@
    "version": "0.1.2"
   },
   "r0101": {
-   "duration_s": 0.299,
+   "duration_s": 0.237,
    "error": null,
    "files": {
     "harmonics.csv": "1716593b8686ecfe750fa713866528fad2dae5b1b6cdbc2f234656bb08be5ea7",
@@ -1119,12 +1153,13 @@
     "window": "hann"
    },
    "instrument": "spectrum_fft",
-   "instrument_hash": "ee2a268d4642f8ef6e9b6e80b11f2c4aef92df69e3c36c59b81feda93de6c719",
+   "instrument_hash": "6ef6ba01c099fb09cc0c2aadd6da284b6ed170b25c8aa23b8dad35d64a9e581b",
    "kind": "run",
    "output_hash": "5ae72f451f241dc08e8104ad7e23b975fb4ff29d97aa4137799848b9357a28db",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "Broad Lorentzian spectrum peaking at 0.94 Hz (SNR +0.10 dB) confirms thermally assisted Brownian ratcheting, not coherent oscillation.",
+   "step": "spectrum_fft",
+   "takeaway": "No dominant line: the strongest peak, at 0.28 Hz, is only 1.46 dB above the next (0.94 Hz), and the five strongest (0.28 to 3.32 Hz) span 8.27 dB, at a signal-to-noise ratio of +0.10 dB. Random hopping, not a coherent oscillation. No Lorentzian is fitted here.",
    "title": "Spectral Signature of Stochastic Telegraph Switching (+420 mV)",
    "values": {
     "detrend": "mean",
@@ -1222,7 +1257,33 @@
     "peak2_frequency_Hz": 0.9412796843193066,
     "peak_count": 5,
     "peak_to_peak": 0.024139999999999995,
-    "peaks": "[5 items]",
+    "peaks": [
+     {
+      "amplitude": 0.004957725161060478,
+      "frequency_Hz": 0.2797265659121881,
+      "relative_dB": 0.0
+     },
+     {
+      "amplitude": 0.00419118302937264,
+      "frequency_Hz": 0.9412796843193066,
+      "relative_dB": -1.4589164080371582
+     },
+     {
+      "amplitude": 0.0038931152159784044,
+      "frequency_Hz": 1.6007006329749445,
+      "relative_dB": -2.099703811285285
+     },
+     {
+      "amplitude": 0.002371796449593636,
+      "frequency_Hz": 3.3218960440574223,
+      "relative_dB": -6.404100654247787
+     },
+     {
+      "amplitude": 0.0019141287220329985,
+      "frequency_Hz": 2.256697365834949,
+      "relative_dB": -8.266226146284469
+     }
+    ],
     "psd_integral": 6.600193156034572e-05,
     "psd_method": "periodogram",
     "psd_resolution_Hz": 0.1,
@@ -1249,7 +1310,7 @@
     "window": "hann"
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0103": {
    "duration_s": 0.031,
@@ -1274,19 +1335,20 @@
     "window": "hann"
    },
    "instrument": "spectrum_fft",
-   "instrument_hash": "ee2a268d4642f8ef6e9b6e80b11f2c4aef92df69e3c36c59b81feda93de6c719",
+   "instrument_hash": "6ef6ba01c099fb09cc0c2aadd6da284b6ed170b25c8aa23b8dad35d64a9e581b",
    "kind": "run",
    "output_hash": null,
    "sandbox": "macos-seatbelt",
    "status": "failed",
+   "step": null,
    "takeaway": "spectrum_fft rejected a +12.16 ms step glitch in MOESM5 Fig1f: raw XML cell A11491 reads t = 5.75616 s between A11490 (5.7435 s) and A11492 (5.7445 s), the only irregular timestamp across all six 20,000-sample traces.",
    "title": "MOESM5 Fig1f Raw Timestamp Corruption Caught!",
    "values": {},
    "verdict": "DISCREPANCY",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0104": {
-   "duration_s": 0.315,
+   "duration_s": 0.251,
    "error": null,
    "files": {
     "harmonics.csv": "dc75eddf22c5cfcd7ff05c5dbae3266627a5136a63760fbbaa29323b75c547db",
@@ -1313,12 +1375,13 @@
     "window": "hann"
    },
    "instrument": "spectrum_fft",
-   "instrument_hash": "ee2a268d4642f8ef6e9b6e80b11f2c4aef92df69e3c36c59b81feda93de6c719",
+   "instrument_hash": "6ef6ba01c099fb09cc0c2aadd6da284b6ed170b25c8aa23b8dad35d64a9e581b",
    "kind": "run",
    "output_hash": "913d0590c3c15add894d2e5bb8cdd3ba3ee552114de4fab61e46de243a01263b",
    "sandbox": "macos-seatbelt",
    "status": "ok",
-   "takeaway": "Broadband switching shifts to 37.3 Hz (SNR \u221216.6 dB) as hopping accelerates.",
+   "step": "spectrum_fft_3",
+   "takeaway": "No dominant line: the strongest peak is at 5.65 Hz, and the five strongest (5.65 to 37.3 Hz) lie within 2.40 dB of each other, at a signal-to-noise ratio of \u221216.6 dB: the peaks sit at higher frequencies than at +420 mV. No Lorentzian is fitted here.",
    "title": "Fig. 1f (+660 mV) Spectrum on Clean Uniform Segment",
    "values": {
     "detrend": "mean",
@@ -1416,7 +1479,33 @@
     "peak2_frequency_Hz": 16.8214297446983,
     "peak_count": 5,
     "peak_to_peak": 0.036629999999999996,
-    "peaks": "[5 items]",
+    "peaks": [
+     {
+      "amplitude": 0.0021713397332374504,
+      "frequency_Hz": 5.647711569965512,
+      "relative_dB": 0.0
+     },
+     {
+      "amplitude": 0.0018613451690307143,
+      "frequency_Hz": 16.8214297446983,
+      "relative_dB": -1.3380172625293776
+     },
+     {
+      "amplitude": 0.0016787507093306612,
+      "frequency_Hz": 37.32459499819009,
+      "relative_dB": -2.234831407775066
+     },
+     {
+      "amplitude": 0.0017625165439368253,
+      "frequency_Hz": 31.45661095670006,
+      "relative_dB": -1.8118915472767818
+     },
+     {
+      "amplitude": 0.0016470262031598223,
+      "frequency_Hz": 15.722927777716865,
+      "relative_dB": -2.4005454198202223
+     }
+    ],
     "psd_integral": 0.00013853751774543628,
     "psd_method": "periodogram",
     "psd_resolution_Hz": 0.1,
@@ -1443,10 +1532,10 @@
     "window": "hann"
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0115": {
-   "duration_s": 0.026,
+   "duration_s": 0.031,
    "error": null,
    "files": {},
    "id": "r0115",
@@ -1548,11 +1637,12 @@
     "tolerance_rel": 0.05
    },
    "instrument": "compare",
-   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "output_hash": "da28baf40d0890f8b637186f2fd89140bb22c6bdd58fe42dfbc1942d1096a68c",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "compare_2",
    "takeaway": "All 35 Arrhenius barrier & torque-coupling cells across Sets 1\u20135 reproduce within 4.52%.",
    "title": "Supplementary Table S2 Audit (35/35 Cells)",
    "values": {
@@ -1602,10 +1692,10 @@
     "worst": "set4 V_zero_V"
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0116": {
-   "duration_s": 0.084,
+   "duration_s": 0.055,
    "error": null,
    "files": {
     "contributions.csv": "2fe20bbb26b32ef437c75d49a4276da1759ba0fc03519fff00e6c8a4b714763d",
@@ -1638,6 +1728,7 @@
    "output_hash": "b337dce097208da1b673143ac81065bb3f1e572e300ab686c78e63979a242b8b",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_9",
    "takeaway": "Point estimate 7.87 \u00d7 10\u207b\u00b2\u2074 (paper: 1.0 \u00d7 10\u207b\u00b2\u00b3); MC 95% CI spans 2 decades [8.68e-25, 7.15e-23] (GUM linear fails: mc_agrees = false).",
    "title": "Backward-Hop Suppression p_L / p_R at +420 mV",
    "values": {
@@ -1691,7 +1782,7 @@
    "version": "0.1.2"
   },
   "r0117": {
-   "duration_s": 0.055,
+   "duration_s": 0.061,
    "error": null,
    "files": {
     "contributions.csv": "9b91f3decec76a41136dd322977e3684cc5bddc2bb897848ccefa706367984bb",
@@ -1734,6 +1825,7 @@
    "output_hash": "ec31194c34c79ceae870929e56764ccceffef59840ea8d5c96dc0b2edbdde113",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_10",
    "takeaway": "Accounting for the r = \u22120.999 slope\u2013intercept correlation gives V\u2080 = 1.050 \u00b1 0.025 V (1\u03c3), 4\u00d7 tighter than Table S2's 1.1 \u00b1 0.1 V.",
    "title": "Set-4 Zero-Barrier Voltage V\u2080 with Exact OLS Covariance",
    "values": {
@@ -1795,7 +1887,7 @@
    "version": "0.1.2"
   },
   "r0118": {
-   "duration_s": 0.029,
+   "duration_s": 0.026,
    "error": null,
    "files": {
     "arrhenius_plot.csv": "43a78162cc76eede242afd6f34dfc7ac29868be76adda75b8a071a3ea35a1070",
@@ -1830,6 +1922,7 @@
    "output_hash": "bb7890b508de364e3fd327a362b1b340d4e9c210ed2c1177b0579e4692dd4d58",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "arrhenius_fit",
    "takeaway": "Illustration only: this run is fed made-up rate constants at 15\u201342 K, not measurements. With them the hopping rate rises by Q\u2081\u2080 = 1.35 \u00d7 10\u2074 between 20 K and 30 K, which shows how strongly such a rate can depend on local heating.",
    "title": "Arrhenius Sensitivity Q\u2081\u2080 (illustration with made-up rates)",
    "values": {
@@ -1870,11 +1963,11 @@
    "version": "0.1.2"
   },
   "r0119": {
-   "duration_s": 0.028,
+   "duration_s": 0.031,
    "error": null,
    "files": {
     "fit.csv": "3f79c704a8c5242e1c0bf040854487a95fa6787f2043027e0b249672ba8221f2",
-    "fit.png": "396d9fe0d3fe073ad175d6ec1d4807d320095cca8389a0063e2f00e9722a613f"
+    "fit.png": "ab772de24f2b5ccc31bbd85248cc8494325a198da59b2b8ddce96a6d08ca518c"
    },
    "id": "r0119",
    "inputs": {
@@ -1887,15 +1980,17 @@
      "v3": 0.42,
      "v6": 0.02
     },
+    "skip_rows": 0,
     "x": "angle_deg",
     "y": "hh_energy_eV"
    },
    "instrument": "fit",
-   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
-   "output_hash": "ed055594c55bdeb6abade49fa58675ac62e663807b119d392a67d88dc9bec99a",
+   "output_hash": "719c043b0a712cfc1084b0a002fdcbf00d1b9e81058f5a2e1dd708b6f235108f",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "fit_7",
    "takeaway": "3-fold 120\u00b0 washboard peaks at 424.3 / 417.4 / 419.6 meV (HH) vs 3.98 meV (TT) \u2014 a 106.6\u00d7 anchor-geometry contrast.",
    "title": "DFT Rotational Barrier: Hollow\u2013Hollow vs Top\u2013Top",
    "values": {
@@ -1922,14 +2017,14 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.3.0"
+   "version": "0.3.1"
   },
   "r0120": {
-   "duration_s": 0.022,
+   "duration_s": 0.028,
    "error": null,
    "files": {
     "fit.csv": "27d8ae737c17aa5db26a45669c086ddb5c4e9aac9db34ee82c4fd7e069dc8dc7",
-    "fit.png": "c1ccd54e872da0a33056168dc62c2db76c435f1e27a191c3c8a8f037621aff5e"
+    "fit.png": "6bd1fa917a0e1d5500bc4b903b2c404a2dc5206f3c0601c3a78779f3749e96ef"
    },
    "id": "r0120",
    "inputs": {
@@ -1942,15 +2037,17 @@
      "dopt": 3.5,
      "imin": 0.5
     },
+    "skip_rows": 0,
     "x": "displacement_A",
     "y": "ionset_uA"
    },
    "instrument": "fit",
-   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
-   "output_hash": "996cf496bbd5aa4d64be1046895a1e86775d4240c8e21ed22df18622af99ee18",
+   "output_hash": "02bb5db58d2579dac7a6f601f903b68253e1f2076418e2f19f5402ca3268b663",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "fit_8",
    "takeaway": "Set 1 parabolic fit: minimum at 3.42 \u00c5 (raw minimum 3.6 \u00c5). This run is a fit only. The Symbol-font header in MOESM6, which font-blind parsers read as \u201cmA\u201d, was found by the second check's report, not by this run.",
    "title": "Fig. 2g Helicene Pitch Tuning (Set 1 Parabolic Fit)",
    "values": {
@@ -1977,10 +2074,10 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.3.0"
+   "version": "0.3.1"
   },
   "r0123": {
-   "duration_s": 0.026,
+   "duration_s": 0.031,
    "error": null,
    "files": {
     "anova_table.csv": "87634339867b3eebc96528258a2483c5fc6d1ba9c16edc1732137b1b3a0cd735",
@@ -1993,6 +2090,7 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "groups": [
@@ -2325,15 +2423,18 @@
      ]
     ],
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "anova",
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "0aaf3ed25158f3a225df9aae7ec976c67cf288f8e78aad7cd26323d0f12cc322",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_6",
    "takeaway": "One-way ANOVA across 321 junctions (144 + 107 + 70): F(2,318) = 456.82, p = 3.16e-94, \u03b7\u00b2 = 0.742.",
    "title": "Fig. 2h Ensemble Pitch Tuning ANOVA (321 Junctions)",
    "values": {
@@ -2431,7 +2532,7 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0126": {
    "duration_s": 0.031,
@@ -2446,9 +2547,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "welch_t",
     "x": [
      50.0,
@@ -2471,11 +2575,12 @@
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "a105d1bcf82e301b4738782288a23832b3e08aef137d6ff677168edc5140fb09",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_9",
    "takeaway": "Welch t = 15.48, p = 1.17e-21 separating molecular survival from atomic electromigration.",
    "title": "Fig. 3c Stability Ceiling: Molecular vs Atomic I_max",
    "values": {
@@ -2533,7 +2638,7 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0127": {
    "duration_s": 0.023,
@@ -2548,9 +2653,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "welch_t",
     "x": [
      0.78695,
@@ -2573,11 +2681,12 @@
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "bc3c982f4a0d679cb3c9f720320018229c3f74a29d0117d61b1eb3bd654b5fa3",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_10",
    "takeaway": "Welch t = 8.96, p = 8.96e-12 separating molecular conductance from metallic Au contacts.",
    "title": "Fig. 3d Stability Ceiling: Molecular vs Atomic G_max",
    "values": {
@@ -2635,10 +2744,10 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0128": {
-   "duration_s": 0.025,
+   "duration_s": 0.024,
    "error": null,
    "files": {},
    "id": "r0128",
@@ -2686,11 +2795,12 @@
     "tolerance_rel": 0.01
    },
    "instrument": "compare",
-   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "output_hash": "20a40bc5aaa704751b76f6c5d2862bfca6a65f2555546b2f070ee3b2c5b7d3ac",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "compare_3",
    "takeaway": "MOESM7 Fig3c logs 92+37 = 129 junctions while Fig3d logs 92+38 = 130 (unpaired C41 = 0.80663 G\u2080). The lowest atomic contact reads 45 \u03bcA and the lowest atomic G_max 0.72432 G\u2080, both below the 52 \u03bcA and 0.78 G\u2080 cutoffs. Read row by row (the second check's report), those are different contacts, and none is below both. In the deposited Fig3d values, 41 of 92 molecular junctions lie in [0.724, 0.780) G\u2080.",
    "title": "Fig. 3c/3d Sample-Count & Overlap Audit",
    "values": {
@@ -2743,10 +2853,10 @@
     "worst": "atom_min_I_uA value"
    },
    "verdict": "DISCREPANCY",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0129": {
-   "duration_s": 0.057,
+   "duration_s": 0.031,
    "error": null,
    "files": {
     "contributions.csv": "792b54038c11f876905caab70c33014e95ddcc312cac6ce3a2e4756aba86bbd5",
@@ -2777,6 +2887,7 @@
    "output_hash": "bcb233ed6ecbc612478164497e78d830b474aae994a1576d658fed5aebd9f1d5",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_11",
    "takeaway": "Right at raw PBE-DFT E_F = 0 eV, rotating the helicene boosts transmission by only 3.12 \u00b1 0.04\u00d7.",
    "title": "DFT Angular Transmission Contrast at E = E_F (0 eV)",
    "values": {
@@ -2830,7 +2941,7 @@
    "version": "0.1.2"
   },
   "r0130": {
-   "duration_s": 0.052,
+   "duration_s": 0.031,
    "error": null,
    "files": {
     "contributions.csv": "ba1d14e94b5883d0c9a7a9f2179cb087199fad2134354ce29bdccfd0e754ef05",
@@ -2861,6 +2972,7 @@
    "output_hash": "65d59492776a2d571b76d593cef82dceb59bcf5c3a00beb5f6dc1a0a53f32ebf",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_12",
    "takeaway": "Shifting E_F by \u22120.18 eV hits a sharp resonance giving 1,722 \u00b1 24\u00d7 angular contrast at that one 10-meV grid point. The second check's report finds 222\u00d7 and 1,393\u00d7 at the neighbouring points, and that MOESM8's Angle (Radian) column is rounded to whole numbers (no receipt).",
    "title": "DFT Angular Transmission Contrast at E = \u22120.18 eV",
    "values": {
@@ -2912,7 +3024,7 @@
    "version": "0.1.2"
   },
   "r0131": {
-   "duration_s": 0.059,
+   "duration_s": 0.028,
    "error": null,
    "files": {
     "contributions.csv": "42c1845fd31d3c6cb62ac907744755b79641267dfdd01d34bca67782dcdc9817",
@@ -2943,6 +3055,7 @@
    "output_hash": "ee15a373942edc76719c7698ea4a193a752064d64301b0818e3bc3cd83681f04",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_13",
    "takeaway": "Model yields 16.81 \u00b1 0.24\u00d7 conductance enhancement at 1.0 V (50% crossover at 0.697 V).",
    "title": "4-Level Langevin Model Enhancement (Fig. 4f, 1.0 V)",
    "values": {
@@ -2994,7 +3107,7 @@
    "version": "0.1.2"
   },
   "r0132": {
-   "duration_s": 0.03,
+   "duration_s": 0.024,
    "error": null,
    "files": {
     "atoms.csv": "7b7131e94d0879c943dcd47dc54b37951dd050af675796f9d047488939fb3ee7",
@@ -3058,6 +3171,7 @@
    "output_hash": "5585c6ac6b108d255d6e4d85f693bcc62f8b6aeb6057bcf4ff7f9c85f5838e05",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "huckel_mo",
    "takeaway": "16-\u03c0 system gives HOMO\u2013LUMO gap 0.773 \u03b2 (2.09 eV at \u03b2 = \u22122.7 eV).",
    "title": "H\u00fcckel \u03c0-MO Gap of Achiral Anthracene Control",
    "values": {
@@ -3446,11 +3560,12 @@
  "replay": {
   "claims_holding": 10,
   "instruments_count": 10,
-  "invntr_version": "0.2.1",
-  "readings_agreed": 1461,
+  "invntr_version": "0.2.3",
+  "readings_agreed": 1464,
   "recipe_file": "nature-660-rotor.json",
+  "replayed": "2026-12-12",
   "sandbox": "macos-seatbelt",
-  "selftests_passed": 80,
+  "selftests_passed": 109,
   "steps_replayed": 53
  },
  "series": {

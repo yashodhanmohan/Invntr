@@ -1,0 +1,13 @@
+{
+ "format": "invntr-repro-gate-1",
+ "what": "The two-architecture job of the Reproducibility workflow: the same four instruments built and admitted on Linux x86-64 and macOS arm64, then the two labs compared with invntr agree and by output hash (docs/reproducibility-gate.md).",
+ "run_url": "https://github.com/yashodhanmohan/Invntr/actions/runs/48870005380",
+ "commit": "de2360276e36a990d20cbe200cba3e3da122eafd",
+ "branch": "main",
+ "date": "2026-12-11",
+ "runs": 30,
+ "identical": 30,
+ "instruments": 4,
+ "line": "two-machine agreement passed: 30 runs of 4 instruments, identical bit for bit",
+ "how": "copied from the run's log: gh run view 48870005380 --log | grep 'two-machine agreement'"
+}

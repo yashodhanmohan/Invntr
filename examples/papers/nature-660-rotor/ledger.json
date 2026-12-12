@@ -207,8 +207,8 @@
   {
    "id": "Should fix 16",
    "item": "The same errors outside the body: index card, Fig. 2g text, Fig. 3d text, receipts r0100, r0103, r0120, and the recipe’s plot title.",
-   "status": "still open",
-   "what": "Page parts fixed: the index card and r0103 before today; the Fig. 3d description, r0100 and r0120 today. Still open: the recipe’s Fig. 2g plot title says “(uA, corrected from MOESM6 mA typo)”. Recipes are outside this change; it needs the recipe re-export."
+   "status": "fixed on 12 December 2026",
+   "what": "On 12 December 2026 the recipe was exported again (moving it to newer instrument versions) and the Fig. 2g plot step was run again with the title “Fig 2g: Pitch-Tuned Onset Current (uA; the header's m is a Symbol-font mu)”; its readings are unchanged. Until then this item was still open, and read: “Page parts fixed: the index card and r0103 before today; the Fig. 3d description, r0100 and r0120 today. Still open: the recipe’s Fig. 2g plot title says “(uA, corrected from MOESM6 mA typo)”. Recipes are outside this change; it needs the recipe re-export.”"
   },
   {
    "id": "Should fix 17",
@@ -232,6 +232,17 @@
    "item": "p = 6.86 × 10⁻⁷³ comes from a hand-typed table [[108,8],[12,296]] the reviewer could not reproduce.",
    "status": "fixed on 11 December 2026",
    "what": "That table is run r0094. It is no longer cited; its title and takeaway say it was not reproduced, and the page gives the second check’s own count as the report’s."
+  }
+ ],
+ "later_findings_note": "Our own findings, made after the second check. They are not from the report and have no row in its table above. Each says when it was found, by what, and what it changes.",
+ "later_findings": [
+  {
+   "n": "L1",
+   "date": "2026-12-12",
+   "by": "a read of the published page against its own receipts (an AI agent this project ran as a blind reader, then Claude Opus 5.5)",
+   "finding": "Section 2 said the power spectrum is “a broad stochastic Lorentzian whose corner frequency marches upward from 0.94 Hz (+420 mV) [r0101] to 37.3 Hz (+660 mV) [r0104]”.",
+   "verdict": "Not what the receipts show. Corrected on the page.",
+   "reason": "r0101's strongest peak is at 0.28 Hz, only 1.46 dB above its second (0.94 Hz), and its five strongest peaks (0.28 to 3.32 Hz) span 8.27 dB, at a signal-to-noise ratio of +0.10 dB. r0104's strongest peak is at 5.65 Hz; 37.3 Hz is its fourth strongest (−2.23 dB), and its five strongest (5.65 to 37.3 Hz) lie within 2.40 dB, at a signal-to-noise ratio of −16.6 dB. Neither run fits a Lorentzian, so no receipt gives a corner frequency. The page now says the spectra have no dominant line and that the peaks sit higher at +660 mV, and the two receipts now show their full peak lists (from rerunning the two recipe steps with spectrum_fft 0.1.3 from the registry, which gives the receipts' readings to the last digit)."
   }
  ]
 }

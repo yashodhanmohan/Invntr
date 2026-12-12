@@ -2,7 +2,7 @@
  "audited": "9 December 2026",
  "authors": "C. Huang, S. Liu, W. Lv, C. Chen, \u2026, J. Cairney, X. Pang, R. Shi & E. Y.-S. Chen",
  "doi": "10.1038/s41586-026-11238-4",
- "essay_subtitle": "A Nature team quenched and cryo-milled metal needles at \u2212190 \u00b0C to map dissolved deuterium atoms inside intact crystal lattices. Here is how the physics works \u2014 and what surfaced when two independent AI models audited the authors\u2019 raw data.",
+ "essay_subtitle": "A Nature team quenched and cryo-milled metal needles at \u2212190 \u00b0C to map dissolved deuterium atoms inside intact crystal lattices. Here is how the physics works \u2014 and what surfaced when two AI models checked the authors\u2019 raw data.",
  "essay_title": "Catching Hydrogen Inside Solid Metal",
  "journal": "Nature",
  "paper_title": "Towards observing interstitial hydrogen in solution in metal lattices",
@@ -128,7 +128,7 @@
    "version": "0.2.1"
   },
   "r0114": {
-   "duration_s": 0.026,
+   "duration_s": 0.839,
    "files": {
     "contributions.csv": "658b2e5b09079a064b8a60643f03341fb9bf3d5be989dee1f88ff77a664e5ebd",
     "mc_histogram.csv": "a154663eead73ffe0a69f9cded8b40a20ec2bf934a04f5a6b11537f740dec417"
@@ -161,6 +161,7 @@
    "kind": "run",
    "output_hash": "acb7cf99fa63b7461f2bdd08ce2a89995c31453b6093f93f8742f5da4d1f1584",
    "sandbox": "macos-seatbelt",
+   "step": "uncertainty",
    "takeaway": "1.3 at.% D in equiatomic CoCrNiFeMn converts to 472.81 \u00b1 18.42 wt. ppm (paper: 473 wt. ppm).",
    "title": "Fig. 1 Unit Conversion (1.3 at.% \u2192 wt. ppm)",
    "values": {
@@ -218,7 +219,7 @@
    "version": "0.1.2"
   },
   "r0115": {
-   "duration_s": 0.023,
+   "duration_s": 0.134,
    "files": {
     "contributions.csv": "4b0b80aade09aed3df031363800913e676c524286459cf01ccaf690d21f44096",
     "mc_histogram.csv": "8c0741d32522011a0796c4eab9e6a2756d9c2f855ab717de871434add5512f32"
@@ -251,6 +252,7 @@
    "kind": "run",
    "output_hash": "d09e80e1c952e10b23ac4bd3c538d83b543ea3b7aadf0e1eb93c90f88f390bd8",
    "sandbox": "macos-seatbelt",
+   "step": "uncertainty_2",
    "takeaway": "Deposited Top Level ROI CSV contains 1.4433 at.% D (525.02 wt. ppm), +11.0% above paper's 1.3 at.%.",
    "title": "Fig. 1 Raw CSV Bulk D (Uncorrected)",
    "values": {
@@ -308,7 +310,7 @@
    "version": "0.1.2"
   },
   "r0116": {
-   "duration_s": 0.026,
+   "duration_s": 0.618,
    "files": {
     "contributions.csv": "9778cd65b6ecef343b401868c214a779bad3a7ea1704bb2e64fef85c50dc0844",
     "mc_histogram.csv": "82be0685727b9b76bc2450b61f6e72f8192bee2cdc99c40092e8d0ed238f6ae2"
@@ -341,6 +343,7 @@
    "kind": "run",
    "output_hash": "d12a56c22c0aae659d4010fa99d992ff3738933d045fe5f1d5299728d382ff0b",
    "sandbox": "macos-seatbelt",
+   "step": "uncertainty_3",
    "takeaway": "Background-corrected CSV reports 1.6104 at.% D (588.62 wt. ppm), +24.4% above paper's 1.3 at.%.",
    "title": "Fig. 1 Raw CSV Bulk D (Background-Corrected)",
    "values": {
@@ -398,7 +401,7 @@
    "version": "0.1.2"
   },
   "r0117": {
-   "duration_s": 0.026,
+   "duration_s": 0.097,
    "files": {},
    "id": "r0117",
    "inputs": {
@@ -433,10 +436,11 @@
     "tolerance_rel": 0.05
    },
    "instrument": "compare",
-   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "output_hash": "7e0b721ef139edf40fd7c31fb143db234d1535de06dbd44dbfa40aaba46b39b2",
    "sandbox": "macos-seatbelt",
+   "step": "compare",
    "takeaway": "The paper's text gives NN1 \u2248 0.8 nm and NN5 \u2248 1.2 nm; the deposited CSV's highest bins are 0.575 nm and 1.125 nm (+39% and +7%), and its bulk file gives 1.443 at.% D against the text's 1.3. The CSV's NN5/NN1 ratio, 1.125/0.575 = 1.96, matches a random 3D distribution (7^(1/3) = 1.913); the text's 1.2/0.8 = 1.50 does not. The second check's report fits smooth peaks at 0.589 and 0.602 nm (no receipt).",
    "title": "Fig. 1 Text vs Deposited CSV Audit",
    "values": {
@@ -479,10 +483,10 @@
     "worst": "fig1_nn1_mode_nm value"
    },
    "verdict": "DISCREPANCY",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0118": {
-   "duration_s": 0.024,
+   "duration_s": 0.056,
    "files": {
     "cells.csv": "1d0bbca7a3eb15cf8e1b3e40e6e10b8a8ffa7cca304e688ff1cda3c1c2a25cbe",
     "null_distribution.csv": "1312e8c552de6addf02322a128fda4f91862e718b406c0dacf2597bc08f258db",
@@ -493,6 +497,7 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "expected": [
@@ -514,14 +519,17 @@
      12,
      13
     ],
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "chi2_gof",
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
-   "output_hash": "c4d2c515d8c8290c95d4ae660e9a41e38a48266bd03c34f1645643c79ef7b436",
+   "output_hash": "91e06a1a4ea0731cdb3a9457d542bad7c2796cd026482633d7d4958bd4bc8db9",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test",
    "takeaway": "Observed vs randomized \u03c7\u00b2 = 718.82 (df = 34) rejects exact randomness, but Cohen's w = 0.0375 (mean shift \u22121.8 pm) is consistent with near-randomness.",
    "title": "Fig. 1c NN1 Spatial Randomness (N = 510,961)",
    "values": {
@@ -559,14 +567,14 @@
     "test": "chi2_gof",
     "warnings": [
      "expected sums to 510969, observed to 510961: expected was rescaled to the observed total",
-     "1 of 35 expected counts are below 5: the chi-square approximation is rough there"
+     "1 of 35 expected counts are below 5: the chi-square approximation is rough there (use fisher_exact for 2x2 tables)"
     ]
    },
    "verdict": "CAVEAT",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0119": {
-   "duration_s": 0.024,
+   "duration_s": 0.107,
    "files": {
     "cells.csv": "539c78b45dc5bff255dce1f63ae2c6410169bb8746ab753ac87d283a53230dc2",
     "null_distribution.csv": "d23a318f89040b99078a03bb1a37fa80df47da8304e0636c0d9e15152627b9b5",
@@ -577,6 +585,7 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "expected": [
@@ -598,14 +607,17 @@
      63,
      38
     ],
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "chi2_gof",
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "b2da2e3c04a0abd88c5bb768eb0f7864145ff39460b97c661f624a6133b81367",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_2",
    "takeaway": "Mode at 1.125/1.175 nm; \u03c7\u00b2 = 6672.5, Cohen's w = 0.1143 shows subtle mesoscale non-uniformity.",
    "title": "Fig. 1d NN5 Spatial Randomness (N = 510,921)",
    "values": {
@@ -646,10 +658,10 @@
     ]
    },
    "verdict": "CAVEAT",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0120": {
-   "duration_s": 0.026,
+   "duration_s": 0.648,
    "files": {
     "cells.csv": "72b309ccb4342103611f4cd6f0d275b723e6e687856c13a3622420a342867708",
     "null_distribution.csv": "388e1fc44c13ea488504cf380b035417e30ae0b2a488be4f5ec3ce0be638dc45",
@@ -660,6 +672,7 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "expected": [
@@ -681,14 +694,17 @@
      45,
      15
     ],
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "chi2_gof",
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "8a681301241ffc618b411d29502dc03174d13912e0fdc3252dabe4cc60b49cb3",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_3",
    "takeaway": "Peak at 0.425 nm matches paper's ~0.4 nm; Cohen's w = 0.0442.",
    "title": "ED Fig. 1 Replicate NN1 (R18_60355)",
    "values": {
@@ -729,10 +745,10 @@
     ]
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0121": {
-   "duration_s": 0.051,
+   "duration_s": 0.212,
    "files": {
     "contributions.csv": "defc384afd4a1c9e2e037f0d26cb2240336d63ad39d1595450d49c296493c4ca",
     "mc_histogram.csv": "054d97daa00d296acc764b5c30623e2e4a57014c010e04c41a3d35ad0b4d27c3"
@@ -765,6 +781,7 @@
    "kind": "run",
    "output_hash": "fb8ddf99da5ba3a797456d68ca12a43dc62b303e88557d05c99603b614e42309",
    "sandbox": "macos-seatbelt",
+   "step": "uncertainty_4",
    "takeaway": "The 3D Poisson mode formula r = (2\u03c0n)^(-1/3) gives 0.634 nm, but only for an assumed detection efficiency \u03b7 = 0.50, so it cannot confirm the CSV. The NN5/NN1 ratio, which needs no efficiency, is the cleaner test.",
    "title": "First-Principles 3D Poisson NN1 Model",
    "values": {
@@ -824,7 +841,7 @@
    "version": "0.1.2"
   },
   "r0122": {
-   "duration_s": 0.026,
+   "duration_s": 0.747,
    "files": {
     "groups.csv": "8633771da343dc85222a81b4328325d6081aa51dd1f07af651800866822efc60",
     "null_distribution.csv": "bbd4df0f33d92025055e7f1c5661f427d830dca2d451664648977172f65be3c6",
@@ -835,9 +852,12 @@
     "alpha": 0.05,
     "alternative": "greater",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "welch_t",
     "x": [
      0.099651221,
@@ -861,10 +881,11 @@
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "18e70ffc7651bf358bf5c7f55be2f17ab024547b935bb1f92f26b68d440643aa",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_4",
    "takeaway": "Welch t = 9.39 (df = 25.9), p = 4.02e-10, +0.131 at.% D inside L1\u2082. Cohen's d = 2.69 here uses the average of the two variances; the second check's report gives 2.17 with the pooled SD (no receipt).",
    "title": "Fig. 3c Z-Profile: L1\u2082 vs FCC Matrix",
    "values": {
@@ -922,10 +943,10 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0123": {
-   "duration_s": 0.026,
+   "duration_s": 0.03,
    "files": {
     "cells.csv": "1fca8e562cfe03029bd706697894574ae43f480539f66dbb88e29ff0bc3ad89b",
     "null_distribution.csv": "7f55dfd6aa0d6a0ae4f6174507b0e2fe17f1d7913853a7516e82f1578ad9b851",
@@ -936,9 +957,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "table": [
      [
       144,
@@ -953,10 +977,11 @@
     "yates": true
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "f9bd8b590daa3f1e77994e4d820810409131876ed7fe68b5b7186daeceb377a1",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_5",
    "takeaway": "L1\u2082 (z \u2265 8.0 nm: 144/107,855) vs matrix (z \u2264 3.5 nm: 1/33,399): 44.6\u00d7 point estimate, Yates \u03c7\u00b2 = 41.1, p = 1.45e-10. With a single matrix ion the ratio is only bounded below: the second check's report gives exact Fisher p = 7.9e-16 and 95% interval [7.9, 1,773] (no receipt).",
    "title": "Fig. 3c Pooled Ion Counts: L1\u2082 vs Matrix (best estimate 45\u00d7)",
    "values": {
@@ -997,10 +1022,10 @@
     "yates_applied": true
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0124": {
-   "duration_s": 0.026,
+   "duration_s": 0.056,
    "files": {
     "groups.csv": "2bb7de6364da705ce1898e1bde4672e2d700ebbc2bd1db5f748a3c3bde2b51ab",
     "null_distribution.csv": "d8b0d2edd0f7516cf816f076133e7757e969d01d83946153690d580d421f3423",
@@ -1011,9 +1036,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "welch_t",
     "x": [
      0.024912805,
@@ -1037,10 +1065,11 @@
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "4ed00f83814a2930e5746a0008fcb150026365d53b378f50ce9eae29501c857b",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_6",
    "takeaway": "In Fig. 3c, 1 Da H shows no step across the interface (Welch t = \u22120.372, p = 0.715). This profile only: the second check's report finds 1 Da H depleted in L1\u2082 in the replicate tip (0.60\u00d7) and enriched in Inconel L1\u2082 (1.3\u20131.6\u00d7) (no receipt). The point that holds is that D does not follow H.",
    "title": "Fig. 3c Negative Control: Ambient H (1 Da)",
    "values": {
@@ -1098,13 +1127,13 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0125": {
-   "duration_s": 0.026,
+   "duration_s": 0.724,
    "files": {
     "fit.csv": "8f423832e69b2abfeb766e55c2b9e58d4a5611fbbffe403fbfcfedde269f8db0",
-    "fit.png": "d35d262fe5bf4cd60e354e0a6bae4e543dd66b3a08562bb7e77d7016fa5221c4"
+    "fit.png": "f7a30b5de96831b570813b9ac2c1fec460e1b9c5446015a3abeb711105406564"
    },
    "id": "r0125",
    "inputs": {
@@ -1118,14 +1147,16 @@
      "w": 1.5,
      "z0": 5.5
     },
+    "skip_rows": 0,
     "x": "z_nm",
     "y": "Ni_pct"
    },
    "instrument": "fit",
-   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
-   "output_hash": "f0a3c525fa7f81e2134b6c4779a85ad848487c6088b8c181c0bf28156bd50ac4",
+   "output_hash": "2aeecbbae2f04f7b0938a7f0b1a530b9b2099ed6993e0eca33e62b0f64b188e3",
    "sandbox": "macos-seatbelt",
+   "step": "fit",
    "takeaway": "Levenberg\u2013Marquardt tanh fit locates the FCC/L1\u2082 Ni step at z\u2080 = 5.55 \u00b1 0.06 nm (w = 1.72 nm).",
    "title": "Fig. 3c Sigmoidal Fit: Ni Chemical Boundary",
    "values": {
@@ -1154,13 +1185,13 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.3.0"
+   "version": "0.3.1"
   },
   "r0126": {
-   "duration_s": 0.025,
+   "duration_s": 1.716,
    "files": {
     "fit.csv": "401f7fac6ba1e5551f052598bc43c85aedede6df21b7621df4b392ccc2688900",
-    "fit.png": "80505a273f91e4a65c2a88d34c5cabb3697f49539f01c01272117d572682e2c9"
+    "fit.png": "c5a04556cb2abcd5d804a4161dcaa4db00353cf5bfd0e8ec51ccc3a33017be3b"
    },
    "id": "r0126",
    "inputs": {
@@ -1174,14 +1205,16 @@
      "w": 1.5,
      "z0": 7.0
     },
+    "skip_rows": 0,
     "x": "z_nm",
     "y": "D_pct"
    },
    "instrument": "fit",
-   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
-   "output_hash": "d6b04edc707c665a6a3a72a97378e775bab5e3e6aa6b11b277189ae3a277a2a6",
+   "output_hash": "8b82752ac663eb4206224a00f9e5c6a824410fabada6a5385d640d512a717f4d",
    "sandbox": "macos-seatbelt",
+   "step": "fit_2",
    "takeaway": "Unweighted tanh fit places the D midpoint at 7.76 \u00b1 0.42 nm, but its width (w = 0.38 \u00b1 0.60 nm) is undetermined and its baseline sits far above the matrix, so 7.76 nm is not where D starts to rise. The second check's report counts 16 D ions across 4.0\u20137.5 nm and gets 6.42 nm (95% CI 5.15\u20137.65) from a Poisson-likelihood fit: a lag of roughly 1\u20132 nm (no receipt).",
    "title": "Fig. 3c Sigmoidal Fit: Deuterium Step Lag",
    "values": {
@@ -1210,10 +1243,10 @@
     "warnings": []
    },
    "verdict": "CAVEAT",
-   "version": "0.3.0"
+   "version": "0.3.1"
   },
   "r0127": {
-   "duration_s": 0.024,
+   "duration_s": 1.247,
    "files": {
     "cells.csv": "5cc0794da4386023fe9e5ddd056ecea5731282c9b8988dce25f3350adcef31cd",
     "null_distribution.csv": "da55c3dc8f119d300bd87449dd09d3c635355905d9e52d1855e41c0281d8fb78",
@@ -1224,9 +1257,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "table": [
      [
       175,
@@ -1241,10 +1277,11 @@
     "yates": true
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "1c918865f72b993554ddd68036e845ab126d187b6d2b4cf03d6489926726bb4a",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_7",
    "takeaway": "Second (CoCrNi)\u2089\u2084Al\u2083Ti\u2083 tip (R18_63174): 175/494,375 vs 79/973,503 ions, \u03c7\u00b2 = 139.49, p = 3.43e-32.",
    "title": "ED Fig. 4 Replicate: 4.36\u00d7 L1\u2082 Enrichment",
    "values": {
@@ -1285,10 +1322,10 @@
     "yates_applied": true
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0128": {
-   "duration_s": 0.026,
+   "duration_s": 0.113,
    "files": {
     "contributions.csv": "e439186ff06db88e58cf8107071563e3054f93b129c430735191798582cf47c1",
     "mc_histogram.csv": "82aac5f42f609c9e99aa5a09c0b59d7d0c22995da46b6cd09975220019472c9d"
@@ -1325,6 +1362,7 @@
    "kind": "run",
    "output_hash": "536786dd94cd43f20598842d6a5311879f0614867f5e9a3d73df8156606f7508",
    "sandbox": "macos-seatbelt",
+   "step": "uncertainty_5",
    "takeaway": "Not cited on this page. This run models the single matrix ion as a Gaussian 1 \u00b1 1, which gives a meaningless interval (Monte Carlo [\u2212400, +461]); its own check says mc_agrees = false. The second check's report gives the exact interval [7.9, 1,773] (no receipt).",
    "title": "Fig. 3c Enrichment Ratio Uncertainty (Gaussian model fails, not used)",
    "values": {
@@ -1390,7 +1428,7 @@
    "version": "0.1.2"
   },
   "r0129": {
-   "duration_s": 0.024,
+   "duration_s": 0.133,
    "files": {
     "cells.csv": "1d56b1aab78ae03d0fc70d1912b2f6382ff785269d563d88430f28862458bde1",
     "null_distribution.csv": "b73e08a8dbc96d1ac073d8a8049944e7c0709254d8c70d55680cb5566172b6c3",
@@ -1401,9 +1439,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "table": [
      [
       76,
@@ -1418,10 +1459,11 @@
     "yates": true
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "2b7240ace4b388ddb4ba1e52f0cb7e6f617e77e7a00805c2726c0c13cde66fc9",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_8",
    "takeaway": "Al proxigram core (d \u2265 +0.5 nm: 76/82,843) vs matrix (d < \u22121.0 nm: 162/1,307,972), with the 1.5 nm between left out: 7.41\u00d7 (p = 2.59e-63). Plain inside/outside bins give 5.34\u00d7 in the second check's report (no receipt).",
    "title": "Fig. 4j Inconel 718: 7.41\u00d7 L1\u2082 vs Matrix",
    "values": {
@@ -1462,10 +1504,10 @@
     "yates_applied": true
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0130": {
-   "duration_s": 0.025,
+   "duration_s": 0.128,
    "files": {
     "cells.csv": "7c7ac96549a146c2bf75451525dbbd980272dbb6b578120efe6c2d6f380f9e95",
     "null_distribution.csv": "1d659b42a3b37a8cdfc815a0b457b3114a27eb0f5c81d8e1a30d8d8a2b7beaa8",
@@ -1476,9 +1518,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "table": [
      [
       45,
@@ -1493,10 +1538,11 @@
     "yates": true
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "658dc2f73f614bcfc415ce4d99c383308f121e6c89759403a14af4baed2f048d",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_9",
    "takeaway": "Nb proxigram core (d \u2265 +0.5 nm: 45/102,060) vs matrix (d < \u22121.0 nm: 198/1,375,138): 3.06\u00d7 (p = 2.38e-12) \u2014 intermediate retention, not empty. Plain inside/outside bins give 2.79\u00d7 in the second check's report (no receipt).",
    "title": "Fig. 4k Inconel 718: 3.06\u00d7 D0\u2082\u2082 vs Matrix",
    "values": {
@@ -1537,10 +1583,10 @@
     "yates_applied": true
    },
    "verdict": "CAVEAT",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0131": {
-   "duration_s": 0.025,
+   "duration_s": 0.108,
    "files": {
     "cells.csv": "eb51ee08e2f4eb1db96198a1d329793fd7373091a061ca7e9ff84929a1d9e435",
     "null_distribution.csv": "a2059bb6c7f820032a000710a0d25de038d28745aa3702b4a652cfe1d8f6f0fb",
@@ -1551,9 +1597,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "table": [
      [
       76,
@@ -1568,10 +1617,11 @@
     "yates": true
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "b64b7b139c9af07aaa5bed785d6c5538403d15fa4983b2cc46049d682334d70a",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_10",
    "takeaway": "76/82,843 vs 45/102,060: \u03c7\u00b2 = 15.15, p = 9.91e-5; L1\u2082 holds 2.08\u00d7 more D than D0\u2082\u2082.",
    "title": "Fig. 4 Direct L1\u2082 vs D0\u2082\u2082 Preference",
    "values": {
@@ -1612,10 +1662,10 @@
     "yates_applied": true
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0132": {
-   "duration_s": 0.026,
+   "duration_s": 0.082,
    "files": {
     "cells.csv": "61dd55b67b3fd6f93e4fb635d36d25e7d4dd962bce983bdc80fad4167aef288a",
     "null_distribution.csv": "feef5f0e79281c3580895f1ef14f26ce5425affa5016ab94e288312adce09d71",
@@ -1626,9 +1676,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "table": [
      [
       110,
@@ -1643,10 +1696,11 @@
     "yates": true
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "d4fc221285f8f44c6456843785ad9ed3b2eb569cf6da36aa52f2cf1019229b18",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_11",
    "takeaway": "Second Inconel 718 tip (R18_64128): \u03c7\u00b2 = 44.45, p = 2.61e-11.",
    "title": "ED Fig. 9 Replicate: 2.79\u00d7 L1\u2082 over D0\u2082\u2082",
    "values": {
@@ -1687,10 +1741,10 @@
     "yates_applied": true
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0133": {
-   "duration_s": 0.026,
+   "duration_s": 0.322,
    "files": {
     "cells.csv": "c97028b4527a21cb008dfe046f90d3d0337eb2875ee577882f3d705ead049303",
     "null_distribution.csv": "ef58cd9e4a861dcfd24ec38d64b8fc877eac7a971af1eeefba0e888bcac697f5",
@@ -1701,9 +1755,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "table": [
      [
       62,
@@ -1718,10 +1775,11 @@
     "yates": true
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "4d2af1ca66a84aa9368e72393f40d30d0301793e09ae392002c38ee8a5ee0f90",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_12",
    "takeaway": "Second tip: D0\u2082\u2082 core 62/266,927 vs matrix 321/4,010,129, \u03c7\u00b2 = 63.08, p = 1.98e-15. L1\u2082 > D0\u2082\u2082 > matrix holds in both tips.",
    "title": "ED Fig. 9 Replicate: 2.90\u00d7 D0\u2082\u2082 over Matrix",
    "values": {
@@ -1762,10 +1820,10 @@
     "yates_applied": true
    },
    "verdict": "CAVEAT",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0134": {
-   "duration_s": 0.023,
+   "duration_s": 0.084,
    "files": {
     "cells.csv": "b0a3d755596893ff6f500f86730038d5457c7834267386d2a0b22e64e4baee8c",
     "null_distribution.csv": "020a6a3452817b004daadfd2e53dc0b96f95a630add2474f00cda11b1009e13b",
@@ -1776,9 +1834,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "table": [
      [
       7,
@@ -1793,10 +1854,11 @@
     "yates": true
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
-   "output_hash": "567ece5d6f292da05f5e77e676fcb4cfa3cc0cc312b11621eb7352e7b761c88d",
+   "output_hash": "81e963352cb03e80268e83e730b10f42701c035b463dfd9df363b7aad63f639e",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_13",
    "takeaway": "Fig. 4e cylinder line-scan, L1\u2082 7/4,027 vs matrix 3/15,091: \u03c7\u00b2 = 11.62, p = 6.54e-4 (too few counts for \u03c7\u00b2 to be exact). This run does not test L1\u2082 against D0\u2082\u2082 (7/4,027 vs 1/3,815); the second check's report gives Fisher p = 0.07 for that (no receipt).",
    "title": "Fig. 4e 1D Cylinder Line-Scan (Low-Count Check)",
    "values": {
@@ -1834,15 +1896,15 @@
     "summary": "chi2 = 11.6160 (df 1), p = 6.5388e-4: H0 rejected at alpha = 0.05",
     "test": "chi2_independence",
     "warnings": [
-     "1 of 4 expected counts are below 5: the chi-square approximation is rough there"
+     "1 of 4 expected counts are below 5: the chi-square approximation is rough there (use fisher_exact for 2x2 tables)"
     ],
     "yates_applied": true
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0135": {
-   "duration_s": 0.025,
+   "duration_s": 0.085,
    "files": {
     "contributions.csv": "32d0f6962ffc17922ccbe607899fa4184bf30d733aab8ff7b1e7b8814fd8fc88",
     "mc_histogram.csv": "7396789f3a779b21c5dd961e3858644954d23b52cf36fe586cc806742aa11314"
@@ -1879,6 +1941,7 @@
    "kind": "run",
    "output_hash": "5ccd6599754eef6ff0ca8f6aa4a45a19fa32f503bcf3eb7f9f9af5bdd98845d2",
    "sandbox": "macos-seatbelt",
+   "step": "uncertainty_6",
    "takeaway": "Ratio = 2.08\u00d7 with 100k-sample Monte Carlo 95% CI [1.45, 3.10].",
    "title": "Fig. 4 L1\u2082/D0\u2082\u2082 Ratio 95% MC Interval",
    "values": {
@@ -1944,7 +2007,7 @@
    "version": "0.1.2"
   },
   "r0136": {
-   "duration_s": 0.026,
+   "duration_s": 0.103,
    "files": {
     "doublet.csv": "b2995b229ada5b2c9a2d11eb749bfb39cbf752e916198e9bc1d2cd42ece39aa2"
    },
@@ -1968,6 +2031,7 @@
    "kind": "run",
    "output_hash": "e07fb5bb14980553d2a538e90587746f905a31f0aebb6df989f17b04eff87c63",
    "sandbox": "macos-seatbelt",
+   "step": "resolving_power",
    "takeaway": "Splitting D\u207a (2.013553 Da) from H\u2082\u207a (2.015102 Da, \u0394m = 1.548 mDa) requires R = 1,301 (FWHM). The authors explicitly note this overlap as a systematic uncertainty; their .RRNG integration windows span 0.074\u20130.248 Da and enclose both ions.",
    "title": "Mass Resolution Needed for D\u207a vs H\u2082\u207a (FWHM)",
    "values": {
@@ -2013,7 +2077,7 @@
    "version": "0.1.2"
   },
   "r0137": {
-   "duration_s": 0.026,
+   "duration_s": 0.082,
    "files": {
     "doublet.csv": "6583705c7ef8639fa0f9db750d8d6d894b7a9bd6974ea6eb25ac2e7c961f58ea"
    },
@@ -2038,6 +2102,7 @@
    "kind": "run",
    "output_hash": "7ad71185a1078bb4a28ddfad6f9d25502c8371a3f34a31eea6a549e2a9acc276",
    "sandbox": "macos-seatbelt",
+   "step": "resolving_power_2",
    "takeaway": "Separating D\u207a from H\u2082\u207a to a 10% valley requires R = 2,703 (1,301 at FWHM), so at R = 1,000 the two stay a single peak. The authors state this overlap themselves.",
    "title": "Mass Resolution Needed for D\u207a vs H\u2082\u207a (10% Valley)",
    "values": {
@@ -2083,7 +2148,7 @@
    "version": "0.1.2"
   },
   "r0139": {
-   "duration_s": 0.026,
+   "duration_s": 0.541,
    "files": {},
    "id": "r0139",
    "inputs": {
@@ -2092,10 +2157,11 @@
     "tol_ppm": 10.0
    },
    "instrument": "isotope_pattern",
-   "instrument_hash": "8e17dd3a9ef354b6baceba65cbd508c921b8e9ab68fc490d61e5691fb2e3eab0",
+   "instrument_hash": "416ec39a4101838e4e2a8b7700e3e13f3933689b722bba9ef542e83af0180a1e",
    "kind": "run",
-   "output_hash": "ec66921d2846801483b667f4036fef0420e554dd07489cc4fcc86f70d102ce06",
+   "output_hash": "8651e92ad2acd948c192b903b40e5cb24329f3061e4b1da6663a468ba0f3153d",
    "sandbox": "macos-seatbelt",
+   "step": "isotope_pattern",
    "takeaway": "Monoisotopic mass 2.015650 Da (natural HD m1 = 0.023%), confirming \u0394m(H\u2082\u207a \u2212 D\u207a) = 1.549 mDa.",
    "title": "Exact Neutral Mass of \u00b9H\u2082",
    "values": {
@@ -2106,14 +2172,17 @@
     "m0_rel_pct": 100.0,
     "m1_rel_pct": 0.023002645304209986,
     "m2_rel_pct": 1.3228042274782342e-06,
+    "monoisotopic_offset": 0,
+    "most_abundant_offset": 0,
     "nitrogen_rule_even_nominal": true,
+    "nominal_mass": 2,
     "rdbe": 0.0
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0140": {
-   "duration_s": 0.026,
+   "duration_s": 0.088,
    "files": {
     "profile.csv": "42a8f4917e092a95ceae419a1c3edd711667e541d7f82207a4121fd0ede4e49f"
    },
@@ -2145,6 +2214,7 @@
    "kind": "run",
    "output_hash": "6c55514a373d0f29c923d50fe22430b758a953c64e43bc3578f5c8718cbfe643",
    "sandbox": "macos-seatbelt",
+   "step": "diffusion_solid",
    "takeaway": "A constant-surface diffusion model of 90 s charging at 298.15 K (Q = 45 kJ/mol) gives a characteristic depth of 1.5 \u00b5m.",
    "title": "Room-Temp Charging Penetration Check (298.15 K, 90 s)",
    "values": {
@@ -2181,7 +2251,7 @@
    "version": "0.1.2"
   },
   "r0141": {
-   "duration_s": 0.021,
+   "duration_s": 0.057,
    "files": {
     "profile.csv": "1b846a19507c3fbfa714253a914ad149f10ebc06370a9697660e9f834d6cb760"
    },
@@ -2213,6 +2283,7 @@
    "kind": "run",
    "output_hash": "acf6939617ccb97c9739c4843309d34e40987ea32db073b5d496abbbc421eb87",
    "sandbox": "macos-seatbelt",
+   "step": "diffusion_solid_2",
    "takeaway": "At 298 K with Q = 45 kJ/mol, 99% of the D leaves a 100 nm perfect-sink slab in 0.710 s. A model, not a measurement; the second check's report finds a cylinder empties in 0.29 s (no receipt).",
    "title": "Room-Temp Outgassing Check (Q = 45 kJ/mol, 100 nm Slab)",
    "values": {
@@ -2255,7 +2326,7 @@
    "version": "0.1.2"
   },
   "r0144": {
-   "duration_s": 0.026,
+   "duration_s": 0.732,
    "files": {
     "profile.csv": "115e341d0259457e991d63939112457687e63751cf0abd835eb2f2d30a664b8a"
    },
@@ -2287,6 +2358,7 @@
    "kind": "run",
    "output_hash": "1c52419ef14f43e8b7c348fdca5884af39a4410a66499c86258a8eb238744d4d",
    "sandbox": "macos-seatbelt",
+   "step": "diffusion_solid_5",
    "takeaway": "At \u2212190 \u00b0C (83.15 K), classical Fickian diffusion length 2\u221a(Dt) = 6.10 \u00d7 10\u207b\u00b9\u2076 m (0.61 fm) in 1 hour \u2014 deuterium is effectively frozen.",
    "title": "Cryo-PFIB Diffusion Freeze Check (83.15 K, 1 h)",
    "values": {
@@ -2323,7 +2395,7 @@
    "version": "0.1.2"
   },
   "r0149": {
-   "duration_s": 0.025,
+   "duration_s": 0.326,
    "files": {
     "nernst_curve.csv": "678ec3391be9203681dfc80d5bfe103ad42d068d1c927402ccce49e5ce47c9b4",
     "ph_curve.csv": "05445ea61ee83d969791c793f4f9d53ec964fc7506280c30e6cc5c40d06b37c0"
@@ -2353,6 +2425,7 @@
    "kind": "run",
    "output_hash": "6b5248acbcb700ad06ea31d5380c529bc9f59acdb4b1800148f7aa272ed4af31",
    "sandbox": "macos-seatbelt",
+   "step": "nernst_cell",
    "takeaway": "Light water's reversible splitting voltage is 1.229 V at 25 \u00b0C. The paper's 1.6 V is a two-electrode cell voltage and D\u2082O needs slightly more than H\u2082O, so the gap alone says little about surface deuterium uptake.",
    "title": "Reversible Water-Splitting Voltage (H\u2082O, 25 \u00b0C)",
    "values": {
@@ -2393,7 +2466,7 @@
    "version": "0.1.2"
   },
   "r0151": {
-   "duration_s": 0.026,
+   "duration_s": 0.075,
    "files": {
     "powder_pattern.csv": "7c4b5ea60caf72f5d95f19f1b3168ee35fc6a22aab77a0540d82373582c6f26a",
     "reflections.csv": "97ed2ba9371d56e52253aa882c0131241b80639961ff8ba0807c1d116390a716"
@@ -2421,6 +2494,7 @@
    "kind": "run",
    "output_hash": "e842e40ff108bdddd635e7a84741ca7adeb49f47eb9b99d66233d00c47d4f6bb",
    "sandbox": "macos-seatbelt",
+   "step": "crystal_lattice_2",
    "takeaway": "Assuming a = 3.56 \u00c5 (M = 55.394 g/mol), computed crystal density is 8.155 g/cm\u00b3 (\u22125.0% vs 8.58 g/cm\u00b3 in Methods PAS formula; 8.58 requires a = 3.500 \u00c5).",
    "title": "Crystal Lattice Density of (CoCrNi)\u2089\u2084Al\u2083Ti\u2083 (a = 3.56 \u00c5)",
    "values": {
@@ -2530,7 +2604,7 @@
    "version": "0.1.2"
   },
   "r0155": {
-   "duration_s": 0.026,
+   "duration_s": 0.083,
    "files": {},
    "id": "r0155",
    "inputs": {
@@ -2586,6 +2660,7 @@
    "kind": "run",
    "output_hash": "a3cce647f444f4c95cb6421569774a5c0b3e31ee2294fd4b3c41f3c693fee9b3",
    "sandbox": "macos-seatbelt",
+   "step": "xrd_powder",
    "takeaway": "A computed Cu K\u03b11 powder pattern for L1\u2082 at a = 3.57 \u00c5. It holds no density; the density run is r0151. Not cited on this page.",
    "title": "XRD Powder Pattern \u00b7 L1\u2082 Ni\u2083(Al,Ti) at a = 3.57 \u00c5",
    "values": {
@@ -2867,9 +2942,9 @@
    "version": "0.1.0"
   },
   "r0160": {
-   "duration_s": 0.386,
+   "duration_s": 1.747,
    "files": {
-    "table.csv": "56b7d707e4eab9c94c0269ddec392ac4d20bbd78761c8e9d0d66bb6f6c1a3b0d"
+    "table.csv": "cfe439308dbef103765e87e937dea36b384af819bc2d9ca15a1a52543d6365a2"
    },
    "id": "r0160",
    "inputs": {
@@ -2932,8 +3007,9 @@
    "instrument": "sweep",
    "instrument_hash": null,
    "kind": "sweep",
-   "output_hash": "c5e32287e263f036203239d566c1a6d5a0b5b499a6d1d06ce1a9f13f9439ac12",
+   "output_hash": "9e74dd4591e3435872fb5853b427defb94628cd8c0c64128078fbe0100f5948e",
    "sandbox": "kernel",
+   "step": "sweep_diffusion_solid",
    "takeaway": "In a 100 nm slab model at 298 K, only 6 of 12 parameter points (Q \u2265 54 kJ/mol, at both 3 s and 10 s) keep \u2265 10% of the D. A toy model: one diffusion constant and a perfect-sink surface.",
    "title": "Diffusion Barrier Sweep (Q = 42\u201362 kJ/mol \u00d7 3 s / 10 s)",
    "values": {
@@ -3192,12 +3268,12 @@
     "warnings": []
    },
    "verdict": "CAVEAT",
-   "version": "0.2.1"
+   "version": "0.2.3"
   },
   "r0173": {
-   "duration_s": 0.283,
+   "duration_s": 2.968,
    "files": {
-    "table.csv": "d2d615c218afa9a23cd691ad79461f872563e86c5a3f21d16d71ce159324225f"
+    "table.csv": "b1d3e588eeefe844d3d4cbf6407bae166e1fbf6b43573e2541aa9aae62f1d3ef"
    },
    "id": "r0173",
    "inputs": {
@@ -3249,8 +3325,9 @@
    "instrument": "sweep",
    "instrument_hash": null,
    "kind": "sweep",
-   "output_hash": "5034899fee55520622991749aa22d9e095ec8d184f70fbaf865e5c68aed0bf6c",
+   "output_hash": "cf8a76e967e880db0557556a1f919b9919704fc251aca9e4821cc88cb27ee4cf",
    "sandbox": "kernel",
+   "step": "sweep_resolving_power",
    "takeaway": "Even at R = 1,000, D\u207a and H\u2082\u207a remain a single merged peak (two_maxima = false).",
    "title": "Resolving Power Sweep (R = 20\u20131000)",
    "values": {
@@ -3413,10 +3490,10 @@
     "warnings": []
    },
    "verdict": "CAVEAT",
-   "version": "0.2.1"
+   "version": "0.2.3"
   },
   "r0183": {
-   "duration_s": 0.028,
+   "duration_s": 0.756,
    "files": {
     "cells.csv": "ebc1405fb31ddf17b21379bfcf10ea90db3999aad04288b29fc3f7651a8b0b44",
     "null_distribution.csv": "21584e826a7910842693e7f709765da71e13d037f142aa84ad82141fbcf60636",
@@ -3427,9 +3504,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "table": [
      [
       22,
@@ -3444,10 +3524,11 @@
     "yates": true
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "56b7ca8bd8ccaa773c779545e138948ce339a21e839352698dcf855c1a660558",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_14",
    "takeaway": "Deep cores (d \u2265 +1.5 nm): L1\u2082 22/22,990 vs D0\u2082\u2082 13/32,578, 2.40\u00d7, Yates \u03c7\u00b2 p = 0.016. The second check's report gives exact Fisher p = 0.015 (no receipt).",
    "title": "Deep-Core L1\u2082 vs Deep-Core D0\u2082\u2082 (d \u2265 1.5 nm)",
    "values": {
@@ -3488,10 +3569,10 @@
     "yates_applied": true
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0184": {
-   "duration_s": 0.026,
+   "duration_s": 0.48,
    "files": {
     "cells.csv": "3331e42901e5b29bceb18ee828deb6d8099a2e23e59e381bb0adcee92fddf9d4",
     "null_distribution.csv": "137162cae04ad82f83828eb8bad868f249c1b0a4d464fe2d50c782a7ee23f48b",
@@ -3502,9 +3583,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "table": [
      [
       13,
@@ -3519,10 +3603,11 @@
     "yates": true
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
-   "output_hash": "0226b149dbd403508c78855ef30aad43b918fcf4f72773a1fef42f6f49b18c0a",
+   "output_hash": "b779359e24f75529a496faf7da889e86186586a9fa8e174c5af8881f604792a0",
    "sandbox": "macos-seatbelt",
+   "step": "hypothesis_test_15",
    "takeaway": "Deep D0\u2082\u2082 core (d \u2265 +1.5 nm: 13/32,578) vs matrix 198/1,375,138: 2.77\u00d7, Yates \u03c7\u00b2 p = 4.87e-4, too optimistic for 13 counts. The second check's report gives exact Fisher p = 0.0014, and finds that ~8% L1\u2082 bleed explains about a fifth of the excess (13 vs 5.6 expected, p = 0.005; no receipt).",
    "title": "Deep-Core D0\u2082\u2082 vs Matrix (d \u2265 1.5 nm)",
    "values": {
@@ -3560,21 +3645,23 @@
     "summary": "chi2 = 12.1648 (df 1), p = 4.8701e-4: H0 rejected at alpha = 0.05",
     "test": "chi2_independence",
     "warnings": [
-     "1 of 4 expected counts are below 5: the chi-square approximation is rough there"
+     "1 of 4 expected counts are below 5: the chi-square approximation is rough there (use fisher_exact for 2x2 tables)"
     ],
     "yates_applied": true
    },
    "verdict": "CAVEAT",
-   "version": "0.1.2"
+   "version": "0.2.0"
   }
  },
  "replay": {
   "claims_holding": 13,
   "instruments_count": 12,
-  "invntr_version": "0.2.1",
+  "invntr_version": "0.2.3",
+  "readings_agreed": 1177,
   "recipe_file": "nature-659-h2.json",
+  "replayed": "2026-12-12",
   "sandbox": "macos-seatbelt",
-  "selftests_passed": 108,
+  "selftests_passed": 135,
   "steps_replayed": 50
  },
  "series": {

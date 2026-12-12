@@ -2,21 +2,21 @@
   "format": "invntr-recipe-1",
   "instruments": {
     "arrhenius_fit": "0.1.2",
-    "compare": "0.1.2",
+    "compare": "0.1.3",
     "crystal_lattice": "0.1.2",
     "diffusion_solid": "0.1.2",
-    "fit": "0.3.0",
-    "hypothesis_test": "0.1.2",
-    "isotope_pattern": "0.1.2",
+    "fit": "0.3.1",
+    "hypothesis_test": "0.2.0",
+    "isotope_pattern": "0.2.0",
     "nernst_cell": "0.1.2",
-    "plot": "0.2.1",
+    "plot": "0.2.3",
     "resolving_power": "0.1.2",
     "uncertainty": "0.1.2",
     "xrd_powder": "0.1.0"
   },
   "made": {
-    "date": "2026-12-09",
-    "kernel": "0.2.1",
+    "date": "2026-12-11",
+    "kernel": "0.2.3",
     "platform": "macos-aarch64"
   },
   "name": "nature-2026-interstitial-hydrogen",
@@ -787,6 +787,7 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "expected": [
@@ -864,6 +865,8 @@
           12,
           13
         ],
+        "p0": 0.5,
+        "skip_rows": 0,
         "test": "chi2_gof",
         "yates": false
       },
@@ -939,6 +942,7 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "expected": [
@@ -1018,6 +1022,8 @@
           63,
           38
         ],
+        "p0": 0.5,
+        "skip_rows": 0,
         "test": "chi2_gof",
         "yates": false
       },
@@ -1093,6 +1099,7 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "expected": [
@@ -1148,6 +1155,8 @@
           45,
           15
         ],
+        "p0": 0.5,
+        "skip_rows": 0,
         "test": "chi2_gof",
         "yates": false
       },
@@ -1424,9 +1433,12 @@
         "alpha": 0.05,
         "alternative": "greater",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "test": "welch_t",
         "x": [
           0.099651221,
@@ -1571,9 +1583,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "table": [
           [
             144,
@@ -1666,9 +1681,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "test": "welch_t",
         "x": [
           0.024912805,
@@ -1820,6 +1838,7 @@
           "w": 1.5,
           "z0": 5.5
         },
+        "skip_rows": 0,
         "x": "z_nm",
         "y": "Ni_pct"
       },
@@ -1908,6 +1927,7 @@
           "w": 1.5,
           "z0": 7.0
         },
+        "skip_rows": 0,
         "x": "z_nm",
         "y": "D_pct"
       },
@@ -1989,9 +2009,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "table": [
           [
             175,
@@ -2313,9 +2336,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "table": [
           [
             76,
@@ -2408,9 +2434,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "table": [
           [
             45,
@@ -2503,9 +2532,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "table": [
           [
             76,
@@ -2598,9 +2630,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "table": [
           [
             110,
@@ -2693,9 +2728,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "table": [
           [
             62,
@@ -2788,9 +2826,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "table": [
           [
             7,
@@ -3509,8 +3550,20 @@
           "rel_tol": 1e-9,
           "value": 1.3228042274782342e-6
         },
+        "monoisotopic_offset": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "most_abundant_offset": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
         "nitrogen_rule_even_nominal": {
           "equals": true
+        },
+        "nominal_mass": {
+          "rel_tol": 1e-9,
+          "value": 2
         },
         "rdbe": {
           "rel_tol": 1e-9,
@@ -5191,6 +5244,7 @@
       "inputs": {
         "csv": "@files_5/fig1_nn1_clean.csv",
         "logy": false,
+        "skip_rows": 0,
         "title": "Fig. 1c: D-D First Nearest Neighbor (NN1) Observed vs Randomized",
         "x": "d_pair_nm",
         "xlabel": "d-pair (nm)",
@@ -5230,6 +5284,7 @@
       "inputs": {
         "csv": "@files_5/fig3_zprofile_clean.csv",
         "logy": false,
+        "skip_rows": 0,
         "title": "Fig. 3c: 1D Z-Profile across FCC Matrix to L12 Precipitate (D vs Background H)",
         "x": "z_nm",
         "xlabel": "Distance Z (nm)",
@@ -5269,6 +5324,7 @@
       "inputs": {
         "csv": "@files_5/fig4_prox_al_clean.csv",
         "logy": false,
+        "skip_rows": 0,
         "title": "Fig. 4j: Inconel 718 Al-Isosurface (L12) Proxigram (D vs H)",
         "x": "d_nm",
         "xlabel": "Distance from 4 at.% Al isosurface (nm)",
@@ -5860,9 +5916,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "table": [
           [
             22,
@@ -5955,9 +6014,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "table": [
           [
             13,

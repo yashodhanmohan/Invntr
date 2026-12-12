@@ -23,6 +23,10 @@ REPO = SITE.parent
 FORMAT = "invntr-receipt-versions-1"
 CLONE = "https://github.com/yashodhanmohan/invntr"
 
+# Above every block of replay commands. Not a comment inside the block: an interactive zsh (the Mac's default shell) does
+# not read `#` as a comment, so a pasted "... | sh   # needs Rust (rustup) ..." fails before anything runs.
+RUST_NOTE = "<figcaption>The installs need Rust (rustup): each instrument is built from source on your machine.</figcaption>"
+
 # dist path -> report, filled while pages are built; build.py writes each as JSON beside its page
 PUBLISHED = {}
 
@@ -97,7 +101,7 @@ def assess(recipe_path, page, current, date, receipts=None):
         "built": date.isoformat(),
         "meaning": ("recipe_version is the version each instrument had when the recipe behind this page's receipts was made "
                     "(the recipe's pins); repository_version is the version in the repository when the site was built. A newer "
-                    "version means the recipe has not been run with it, not that the page's numbers are wrong."),
+                    "version means the receipts were not made with it, not that the page's numbers are wrong."),
         "receipts_current": not stale,
         "instruments": rows,
         "replay": replay_command(rel, rows),
@@ -108,16 +112,21 @@ def replay_command(recipe_rel, rows):
     """Install the pinned versions, except that an instrument with a newer version here is installed unpinned
     (the newest the registry has), then run the recipe; the lab reports every step that agrees or differs."""
     pins = " ".join(r["name"] if r["status"] == "newer" else f"{r['name']}@{r['recipe_version']}" for r in rows)
-    return (f"curl -fsSL https://invntr.dev/install.sh | sh   # needs Rust (rustup) to build the instruments\n"
+    return (f"curl -fsSL https://invntr.dev/install.sh | sh\n"
+            f"export PATH=\"$HOME/.local/bin:$PATH\"\n"
             f"git clone --depth 1 {CLONE}\n"
             f"mkdir lab && cd lab && invntr init\n"
             f"for i in {pins}; do invntr registry install $i; done\n"
             f"invntr recipe run \"$PWD/../invntr/{recipe_rel}\" --admit")
 
 
-def notice(rep, href, mark=None):
+def notice(rep, href, mark=None, notes=None):
     """The block a page shows. `mark` may wrap values for a page's own number checker:
-    {"used": f(name, text), "current": f(name, text), "date": f(text)}; each returns HTML."""
+    {"used": f(name, text), "current": f(name, text), "date": f(text)}; each returns HTML.
+    `notes`: {name: (version, HTML)} for a newer version that has been run on the recipe and recorded elsewhere on the
+    page (a ledger's later finding); shown on that instrument's line only while the repository has that very version."""
+    notes = {n: h for n, (v, h) in (notes or {}).items()
+             if any(r["name"] == n and r["status"] == "newer" and r["repository_version"] == v for r in rep["instruments"])}
     mk = mark or {}
     used = mk.get("used") or (lambda n, t: E(t))
     cur = mk.get("current") or (lambda n, t: E(t))
@@ -134,25 +143,26 @@ def notice(rep, href, mark=None):
         if s == "missing":
             items.append(f"<li><code>{E(n)}</code>: the recipe used {used(n, r['recipe_version'])}; the repository no longer has this instrument.</li>")
         elif s == "newer":
-            items.append(f"<li><code>{E(n)}</code>: the recipe used {used(n, r['recipe_version'])}; the repository now has {cur(n, r['repository_version'])}.</li>")
+            note = f" {notes[n]}" if n in notes else ""
+            items.append(f"<li><code>{E(n)}</code>: the recipe used {used(n, r['recipe_version'])}; the repository now has {cur(n, r['repository_version'])}.{note}</li>")
         else:
             items.append(f"<li><code>{E(n)}</code>: the recipe used {used(n, r['recipe_version'])}; the repository has {cur(n, r['repository_version'])}, which is not newer.</li>")
     return f"""<div class="paper-note-strip" id="receipt-versions" data-versions="newer">
-      <p><strong>Instruments changed since these receipts were made.</strong> The recipe behind this page’s receipts was made with the instrument versions below, and the repository has changed them since. The recipe has not been run again with the new versions. That does not mean the numbers on this page are wrong; it means they are not yet checked with those versions. Checked when this site was built, on {day}.</p>
+      <p><strong>Newer instrument versions in the repository.</strong> The receipts on this page were made with the instrument versions below, and the repository now has newer ones. The receipts do not show those versions{" (a line below says where one of them was tried)" if notes else ""}. That does not mean the numbers on this page are wrong; it means the receipts are not evidence for the newer versions. Checked when this site was built, on {day}.</p>
       <ul class="essay-list">{''.join(items)}</ul>
       <p>To run the recipe again with the newest versions the registry has, and see which readings still agree, run the commands below. A version that is in the repository but not yet released is not on the registry until it is. The list as data: {link}.</p>
-      <figure class="code"><pre><code><!--email_off-->{E(rep['replay'])}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
+      <figure class="code" data-copy="shell">{RUST_NOTE}<pre><code><!--email_off-->{E(rep['replay'])}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
     </div>"""
 
 
-def for_page(recipe_path, page, json_dist_path, receipts=None, mark=None, current=None, date=None):
+def for_page(recipe_path, page, json_dist_path, receipts=None, mark=None, current=None, date=None, notes=None):
     """Assess one page against the repository, remember its JSON for build.py, return (report, notice HTML).
     `json_dist_path` is relative to site/dist; the notice links it relative to the page."""
     rep = assess(recipe_path, page, current if current is not None else current_versions(), date or build_date(), receipts)
     PUBLISHED[json_dist_path] = rep
     page_dir = page.rsplit("/", 1)[0] if "/" in page else ""
     href = json_dist_path[len(page_dir) + 1:] if page_dir and json_dist_path.startswith(page_dir + "/") else json_dist_path
-    return rep, notice(rep, href, mark)
+    return rep, notice(rep, href, mark, notes)
 
 
 def dump(rep):

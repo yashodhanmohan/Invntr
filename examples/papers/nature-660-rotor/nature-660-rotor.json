@@ -3,18 +3,18 @@
   "instruments": {
     "allan_deviation": "0.1.2",
     "arrhenius_fit": "0.1.2",
-    "compare": "0.1.2",
-    "fit": "0.3.0",
+    "compare": "0.1.3",
+    "fit": "0.3.1",
     "huckel_mo": "0.1.2",
-    "hypothesis_test": "0.1.2",
-    "plot": "0.2.1",
-    "smiles_graph": "0.1.2",
-    "spectrum_fft": "0.1.2",
+    "hypothesis_test": "0.2.0",
+    "plot": "0.2.3",
+    "smiles_graph": "0.2.0",
+    "spectrum_fft": "0.1.3",
     "uncertainty": "0.1.2"
   },
   "made": {
-    "date": "2026-12-09",
-    "kernel": "0.2.1",
+    "date": "2026-12-11",
+    "kernel": "0.2.3",
     "platform": "macos-aarch64"
   },
   "name": "nature-660-molecular-machine",
@@ -50,8 +50,19 @@
           "rel_tol": 1e-9,
           "value": 22
         },
+        "ion_charge": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "lipinski_logp_checked": {
+          "equals": false
+        },
         "lipinski_pass": {
           "equals": true
+        },
+        "lipinski_violations": {
+          "rel_tol": 1e-9,
+          "value": 0
         },
         "mw_g_per_mol": {
           "rel_tol": 1e-9,
@@ -154,6 +165,7 @@
           0.81,
           0.811
         ],
+        "skip_rows": 0,
         "x": "voltage_V",
         "y": "current_uA"
       },
@@ -858,6 +870,7 @@
         "csv": "@files_2/fig1c_iv_raw.csv",
         "logy": true,
         "overlay_csv": "@files_2/fig1c_iv_blue_fit.csv",
+        "skip_rows": 0,
         "title": "Fig 1c: Helicene I-V vs Cubic Off-Resonant Tunneling Fit",
         "x": "voltage_V",
         "xlabel": "Voltage (V)",
@@ -890,6 +903,7 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "expected": [
@@ -901,6 +915,8 @@
           27,
           0
         ],
+        "p0": 0.5,
+        "skip_rows": 0,
         "test": "chi2_gof",
         "yates": false
       },
@@ -976,6 +992,7 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "expected": [
@@ -987,6 +1004,8 @@
           0,
           15
         ],
+        "p0": 0.5,
+        "skip_rows": 0,
         "test": "chi2_gof",
         "yates": false
       },
@@ -1062,6 +1081,7 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "expected": [
@@ -1073,6 +1093,8 @@
           122,
           0
         ],
+        "p0": 0.5,
+        "skip_rows": 0,
         "test": "chi2_gof",
         "yates": false
       },
@@ -1148,9 +1170,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "table": [
           [
             117,
@@ -1243,9 +1268,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "table": [
           [
             108,
@@ -9855,6 +9883,7 @@
           "a": -20.0,
           "b": 45.0
         },
+        "skip_rows": 0,
         "x": "voltage_V",
         "y": "ln_rate_Hz"
       },
@@ -9925,6 +9954,7 @@
           "a": -20.0,
           "b": 45.0
         },
+        "skip_rows": 0,
         "x": "voltage_V",
         "y": "ln_rate_Hz"
       },
@@ -9995,6 +10025,7 @@
           "a": -20.0,
           "b": 45.0
         },
+        "skip_rows": 0,
         "x": "voltage_V",
         "y": "ln_rate_Hz"
       },
@@ -10065,6 +10096,7 @@
           "a": -20.0,
           "b": 45.0
         },
+        "skip_rows": 0,
         "x": "voltage_V",
         "y": "ln_rate_Hz"
       },
@@ -10135,6 +10167,7 @@
           "a": -20.0,
           "b": 45.0
         },
+        "skip_rows": 0,
         "x": "voltage_V",
         "y": "ln_rate_Hz"
       },
@@ -11178,6 +11211,7 @@
           "v3": 0.42,
           "v6": 0.02
         },
+        "skip_rows": 0,
         "x": "angle_deg",
         "y": "hh_energy_eV"
       },
@@ -11257,6 +11291,7 @@
           "dopt": 3.5,
           "imin": 0.5
         },
+        "skip_rows": 0,
         "x": "displacement_A",
         "y": "ionset_uA"
       },
@@ -11336,6 +11371,7 @@
           "dopt": 3.5,
           "imin": 0.5
         },
+        "skip_rows": 0,
         "x": "displacement_A",
         "y": "ionset_uA"
       },
@@ -11415,6 +11451,7 @@
           "dopt": 3.5,
           "imin": 0.5
         },
+        "skip_rows": 0,
         "x": "displacement_A",
         "y": "ionset_uA"
       },
@@ -11488,6 +11525,7 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "groups": [
@@ -11820,6 +11858,8 @@
           ]
         ],
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "test": "anova",
         "yates": false
       },
@@ -11923,9 +11963,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "test": "welch_t",
         "x": [
           1.69565,
@@ -12288,9 +12331,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "test": "welch_t",
         "x": [
           0.91304,
@@ -12579,9 +12625,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "test": "welch_t",
         "x": [
           50.0,
@@ -12822,9 +12871,12 @@
         "alpha": 0.05,
         "alternative": "two_sided",
         "confidence": 0.95,
+        "continuity": true,
         "ddof": 0,
         "distribution": "t",
         "mu0": 0.0,
+        "p0": 0.5,
+        "skip_rows": 0,
         "test": "welch_t",
         "x": [
           0.78695,
@@ -14065,7 +14117,8 @@
         "csv": "@files_2/fig2g_ionset_vs_disp.csv",
         "group": "set_id",
         "logy": false,
-        "title": "Fig 2g: Pitch-Tuned Onset Current (uA, corrected from MOESM6 mA typo)",
+        "skip_rows": 0,
+        "title": "Fig 2g: Pitch-Tuned Onset Current (uA; the header's m is a Symbol-font mu)",
         "x": "displacement_A",
         "xlabel": "Interelectrode displacement (A)",
         "y": "ionset_uA",
@@ -14096,6 +14149,7 @@
       "inputs": {
         "csv": "@files_2/fig4f_model_iv.csv",
         "logy": false,
+        "skip_rows": 0,
         "title": "Fig 4f: Tilted-Washboard Crossover (Stochastic vs Continuous Rotation)",
         "x": "voltage_V",
         "xlabel": "Voltage (V)",
