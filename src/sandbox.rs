@@ -408,7 +408,15 @@ pub fn prepare(cmd: &[String], lab_root: &Path, instruments_dir: &Path, inst_dir
         .env("XDG_CACHE_HOME", &xdg_cache)
         .env("XDG_CONFIG_HOME", &xdg_config)
         .env("MPLCONFIGDIR", &mpl_dir)
-        .env("PYTHONDONTWRITEBYTECODE", "1");
+        .env("PYTHONDONTWRITEBYTECODE", "1")
+        // Issue #42: with this set, Python looks for every module's cached bytecode, the
+        // instrument's own included, under that folder instead of beside the source, so bytecode
+        // kept there would run in place of the instrument's files while their fingerprint stays
+        // the same. Removed for every run, whatever sandbox it runs in (the environment is set
+        // here, after the sandbox is chosen). The kernel passes the rest of the caller's
+        // environment through (docs/run-records.md). Builds start from an empty environment
+        // (src/build.rs), so this never reaches one.
+        .env_remove("PYTHONPYCACHEPREFIX");
 
     Ok(Prepared { command, mode })
 }
@@ -430,5 +438,22 @@ mod tests {
         assert!(p.contains("(deny file-write*)"));
         assert!(p.contains("(deny file-read-data"));
         assert!(p.contains(".ssh"));
+    }
+
+    /// Issue #42: whatever the caller's environment holds, an instrument is started without
+    /// `PYTHONPYCACHEPREFIX` (it would let bytecode kept outside the folder run in place of the
+    /// instrument's own modules), and still with `PYTHONDONTWRITEBYTECODE`.
+    #[test]
+    fn python_s_bytecode_cache_is_never_pointed_elsewhere() {
+        let base = std::env::temp_dir().join(format!("invntr-sandbox-pycache-{}", std::process::id()));
+        let (lab, inst, scratch) = (base.join("lab"), base.join("instruments"), base.join("lab/scratch/r0001"));
+        for d in [&lab, &inst, &scratch] {
+            fs::create_dir_all(d).unwrap();
+        }
+        let p = prepare(&["python3".into(), "run.py".into()], &lab, &inst, &inst.join("x"), &scratch).unwrap();
+        let env: std::collections::HashMap<String, Option<String>> = p.command.get_envs().map(|(k, v)| (k.to_string_lossy().to_string(), v.map(|v| v.to_string_lossy().to_string()))).collect();
+        assert_eq!(env.get("PYTHONPYCACHEPREFIX"), Some(&None), "removed from the program's environment: {env:?}");
+        assert_eq!(env.get("PYTHONDONTWRITEBYTECODE"), Some(&Some("1".to_string())));
+        let _ = fs::remove_dir_all(&base);
     }
 }

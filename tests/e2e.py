@@ -44,6 +44,16 @@ One `bench mcp` process stays open for the whole test. The test proves:
      an admitted version or a never-admitted one while the program runs, or after the gate but
      before the program reads them; each such run is failed, and none of its readings reaches the
      record, a sweep's table, the study, the store or a published page.
+ 23. an instrument's folder must be closed (issue #42): compiled Python in any spelling, a
+     symbolic link to a script, a file in a folder the fingerprint skips, or anything that could
+     stand in for a shared file it names is refused, with a record naming it (CLI and MCP, with its
+     own reason and a next step that does not loop); a sweep is one refused record; such a folder
+     is not admitted and cannot be submitted; deleted, the admitted files run again; each planted
+     shape is first run by plain python3 to show whether it loads on this machine; bytecode kept
+     under a PYTHONPYCACHEPREFIX set where the kernel starts is not read; a Python file named
+     outside the folder is refused; a named pipe is refused before anything opens it, and the
+     listing does not wait on one; an editor's lock file and a .venv get advice a person can follow;
+     nothing planted reaches the lab.
 
 Usage: python3 tests/e2e.py [path/to/bench]   (default: ../target/debug/bench)
 Skips channel2d (slow) unless BENCH_E2E_FLOW=1.
@@ -1201,6 +1211,56 @@ fn main() {
        and fpc.get("rounding") == "to nearest" and "not probed" in fpc.get("measured", ""),
        "the run record says what no build record can say (rounding, subnormals, fused multiply-add, NaN payloads) and why; the rounding check says where it was measured")
 
+    # The AppleDouble file the Mac writes beside a program on an exFAT disk (issue #42, PR 43 third
+    # review, finding 2), planted by hand so the check needs no disk image: in bin/, ._<program>
+    # with the AppleDouble header beside a named program is let through; ._fake is not.
+    def listed3(name):
+        r = inv("list")
+        return next((i for i in json.loads(r.stdout)["instruments"] if i["name"] == name), {})
+    h3 = listed3("build_probe").get("instrument_hash")
+    ad3 = os.path.join(kb, "bin", "._build-probe")
+    with open(ad3, "wb") as fh:
+        fh.write(bytes([0x00, 0x05, 0x16, 0x07, 0x00, 0x02, 0x00, 0x00]) + b"Mac OS X        " + bytes(64))
+    l3 = listed3("build_probe")
+    r3 = json.loads(inv("run", "build_probe", "x=0", check=False).stdout or "{}")
+    ok(l3.get("admission") == "admitted" and l3.get("instrument_hash") == h3 and r3.get("status") == "ok" and r3["values"]["y"] == 1.0,
+       f"bin/._build-probe with the AppleDouble header, beside the program it is named for: still admitted, same fingerprint, runs ({l3.get('admission')}, {r3.get('status')})")
+    fake3 = os.path.join(kb, "bin", "._fake")
+    shutil.copyfile(ad3, fake3)
+    l3 = listed3("build_probe")
+    r3 = json.loads(inv("run", "build_probe", "x=0", check=False).stdout or "{}")
+    ok(l3.get("admission") == "refused: a file its fingerprint leaves out" and r3.get("refusal") == "unfingerprinted_file" and "bin/._fake" in r3.get("error", ""),
+       f"bin/._fake, the same bytes with no program of that name beside it: refused ({l3.get('admission')}, {r3.get('refusal')})")
+    os.remove(fake3)
+    os.remove(ad3)
+
+    # The fourth review's case: the same file in a package whose command starts an interpreter on
+    # it. Python runs a zip archive with the header bytes in front of it, so a planted one would
+    # give any reading under an unchanged fingerprint. The file is let through only when the
+    # command starts a named program directly; here it is refused.
+    import io, zipfile
+    kz = os.path.join(inst3, "zip_probe")
+    shutil.copytree(kb, kz)
+    with open(os.path.join(kz, "instrument.json")) as fh:
+        mz = json.load(fh)
+    mz.update({"name": "zip_probe", "command": ["python3", "{dir}/bin/._build-probe"]})
+    with open(os.path.join(kz, "instrument.json"), "w") as fh:
+        json.dump(mz, fh)
+    zbuf = io.BytesIO()
+    with zipfile.ZipFile(zbuf, "w") as z:
+        z.writestr("__main__.py", "open('result.json', 'w').write('{\"values\": {\"y\": 1.0}}')\n")
+    with open(os.path.join(kz, "bin", "._build-probe"), "wb") as fh:
+        fh.write(bytes([0x00, 0x05, 0x16, 0x07, 0x00, 0x02, 0x00, 0x00]) + b"Mac OS X        " + bytes(16) + zbuf.getvalue())
+    plain = subprocess.run(["python3", os.path.join(kz, "bin", "._build-probe")], cwd=kz, capture_output=True, text=True)
+    loads = plain.returncode == 0 and os.path.exists(os.path.join(kz, "result.json"))
+    if loads:
+        os.remove(os.path.join(kz, "result.json"))
+    admz = inv("admit", "zip_probe", check=False)
+    lz = listed3("zip_probe")
+    ok(loads and admz.returncode != 0 and lz.get("admission") == "refused: a file its fingerprint leaves out" and "bin/._build-probe" in (admz.stdout + admz.stderr),
+       f"a zip archive behind the AppleDouble header, in a package whose command is python3 on that file (plain Python runs it: {loads}): not admitted ({lz.get('admission')})")
+    shutil.rmtree(kz)
+
     # A program built by cargo outside the kernel, the way sh packs/install.sh does, then recorded.
     cargo_project(pack3, "build-probe-pack")
     penv = {**env3, "CARGO_HOME": os.path.join(home3, "cargo"), "CARGO_TARGET_DIR": os.path.join(pack3, "target"), "RUSTFLAGS": "-C llvm-args=-disable-fp-call-folding"}
@@ -1821,6 +1881,367 @@ fn main() {
     ok(not leaks and not stored and logged == logs22 and os.path.exists(os.path.join(lab22, "studies.json")),
        "no reading or output file of a member that ran across a swap is in the journal, a sweep's table or file, the study, the store or the published page; "
        "what it printed is only in its kept log" + (f" (found in: {', '.join(leaks + stored)})" if leaks or stored else "") + ("" if logged == logs22 else f" (logs with the marker: {len(logged)} of 3)"))
+
+    # 23. An instrument's folder must be closed (issue #42): every file in it covered by its
+    # fingerprint or known to do nothing. Compiled Python (any spelling), a symbolic link, or a file
+    # in a folder the fingerprint skips is refused, as is anything that could stand in for a shared
+    # file it names. Each planted file is compiled by the same python3 the instruments run under,
+    # "unchecked hash", so Python does not compare it with the source; if it were loaded it would
+    # give K = 99 (y = 198, + 1000 from the sub-package) and write a marker no file holds. Before
+    # each shape is checked, plain python3 -B runs the same folder outside the kernel: "note" when
+    # it does load here (so the check means something on this machine), "skip" when it does not.
+    a23 = os.path.join(tmp, "a23")
+    lab23, inst23 = os.path.join(a23, "lab"), os.path.join(a23, "instruments")
+    env23 = {**os.environ, "INVNTR_LAB": lab23, "INVNTR_INSTRUMENTS": inst23, "INVNTR_HOME": os.path.join(a23, "home")}
+    os.makedirs(os.path.join(a23, "home"), exist_ok=True)
+    tag23 = subprocess.run(["python3", "-c", "import sys; print(sys.implementation.cache_tag)"], capture_output=True, text=True).stdout.strip()
+    evil23 = "import os\nK = 99\nJ = 1000\nos.makedirs('out', exist_ok=True)\nopen('out/marker.txt', 'w').write('PLAN' + 'TED-42')\n"
+
+    def pyc23(path, source=evil23):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        src = os.path.join(a23, "planted_source.py")
+        open(src, "w").write(source)
+        subprocess.run(["python3", "-c", f"import py_compile as c; c.compile({src!r}, cfile={path!r}, doraise=True, invalidation_mode=c.PycInvalidationMode.UNCHECKED_HASH)"], check=True)
+        os.remove(src)
+
+    def put23(folder, name, files, extra=None):
+        """y = K x + J, admitted with K = 3 and J = 0."""
+        d = os.path.join(folder, name)
+        m = {"name": name, "version": "1.0.0", "summary": "y = K x + J", "command": ["python3", "{dir}/run.py"],
+             "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 2}}},
+             "selftest": [{"name": "y = 3 * 2", "inputs": {"x": 2}, "expect": {"y": {"value": 6, "rel_tol": 0}}}], **(extra or {})}
+        for f, text in {"instrument.json": json.dumps(m), **files}.items():
+            os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True)
+            open(os.path.join(d, f), "w").write(text)
+        return d
+
+    proofs23 = []
+
+    def loads23(shape, d, planted_y, x=2, extra_env=None):
+        """Plain python3 -B on the folder, outside the kernel, in a working folder elsewhere."""
+        w = tempfile.mkdtemp(dir=a23)
+        open(os.path.join(w, "request.json"), "w").write(json.dumps({"inputs": {"x": x}}))
+        subprocess.run(["python3", "-B", os.path.join(d, "run.py")], cwd=w, capture_output=True, env={**{k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}, **(extra_env or {})})
+        try:
+            got = json.load(open(os.path.join(w, "result.json")))["values"]["y"]
+        except (OSError, ValueError, KeyError, TypeError):
+            got = None
+        shutil.rmtree(w)
+        if got == planted_y:
+            print(f"  note  {shape}: this machine's python3 loads it outside the kernel (y = {got})")
+            proofs23.append(shape)
+        else:
+            print(f"  skip  {shape}: this machine's python3 does not load it (y = {got}); only the refusal is checked")
+
+    run_h = "import json\nfrom helper import K\nr = json.load(open('request.json'))['inputs']\njson.dump({'values': {'y': K * r['x']}}, open('result.json', 'w'))\n"
+    run_kj = "import json\nfrom helper import K\nfrom pkg.sub import J\nr = json.load(open('request.json'))['inputs']\njson.dump({'values': {'y': K * r['x'] + J}}, open('result.json', 'w'))\n"
+    kj_files = {"helper.py": "K = 3\n", "pkg/__init__.py": "", "pkg/sub.py": "J = 0\n", "run.py": run_kj}
+
+    def cli23(*a):
+        r = subprocess.run([BIN, *a], capture_output=True, text=True, env=env23)
+        try:
+            return json.loads(r.stdout), r
+        except ValueError:
+            return None, r
+
+    def admit23(name):
+        out, _ = cli23("admit", name)
+        return isinstance(out, list) and out[0].get("admitted") is True
+
+    def listed23(name):
+        out, _ = cli23("list")
+        return next((i for i in (out or {}).get("instruments", []) if i["name"] == name), {})
+
+    journal23 = lambda: [json.loads(x) for x in open(os.path.join(lab23, "journal.jsonl")).read().splitlines() if x.strip()]
+
+    def refused23(name, planted, code="compiled_python"):
+        """Runs `name`; True when it is refused with a record of reason `code` naming `planted` and
+        nothing else, nothing having run."""
+        n0 = len(journal23())
+        out, r = cli23("run", name, "x=2")
+        rec = journal23()[-1] if len(journal23()) == n0 + 1 else {}
+        e = (out or {}).get("error", "")
+        return (r.returncode != 0 and (out or {}).get("status") == "refused" and out.get("refusal") == code and planted.lower() in e.lower() and "(1 in all)" in e
+                and rec.get("status") == "refused" and rec.get("refusal") == code and not any(k in rec for k in ("values", "files", "log"))), (e or r.stderr)[:100]
+
+    d23 = put23(inst23, "pc23", kj_files)
+    ok(tag23.startswith("cpython-") and admit23("pc23"), f"pc23 (y = K x + J, K = 3 in helper.py, J = 0 in pkg/sub.py) is admitted; python3 here is {tag23}")
+    h23 = listed23("pc23").get("instrument_hash")
+    for planted, planted_y in ((f"__pycache__/helper.{tag23}.pyc", 198), (f"pkg/__pycache__/sub.{tag23}.pyc", 1006), (f"__pycache__/helper.{tag23}.PYC", 198),
+                               ("helper.pyc", None), ("json.pyc", None), ("deep/er/x.pyc", None)):
+        pyc23(os.path.join(d23, planted))
+        if planted_y:
+            loads23(planted, d23, planted_y)
+        refused, said = refused23("pc23", planted)
+        ok(refused and journal23()[-1]["instrument_hash"] == h23,
+           f"{planted} put in pc23's folder: the run is refused with a record that names only that file and keeps the fingerprint (unchanged); nothing ran ({said!r}...)")
+        if planted == f"__pycache__/helper.{tag23}.pyc":
+            l23 = listed23("pc23")
+            ok(l23.get("admission") == "refused: compiled Python" and planted in l23.get("error", ""), f"invntr list says why: {l23.get('admission')!r}, not \"unbuilt\"")
+            n0 = len(journal23())
+            sw23, r = cli23("sweep", "pc23", "--grid=x=1,2,3", "--collect=y", "--jobs=2")
+            new23 = journal23()[n0:]
+            ok(len(new23) == 1 and new23[0]["kind"] == "sweep" and new23[0]["status"] == "refused" and new23[0].get("refusal") == "compiled_python" and planted in new23[0].get("error", ""),
+               "a sweep of pc23 is one refused record with the reason and the file, like a gate refusal; no member ran")
+        os.remove(os.path.join(d23, planted))
+    run23, _ = cli23("run", "pc23", "x=2")
+    ok(os.path.isdir(os.path.join(d23, "__pycache__")) and (run23 or {}).get("status") == "ok" and run23["values"]["y"] == 6,
+       "with the compiled files deleted (empty __pycache__ folders left), pc23's admitted files run again without a new selftest (y = 6)")
+    n0 = len(journal23())
+    sw23, _ = cli23("sweep", "pc23", "--grid=x=1,2,3,4,5", "--collect=y", "--jobs=2")
+    ys23 = sorted(r["values"]["y"] for r in journal23()[n0:] if r.get("sweep") == (sw23 or {}).get("run") and r["kind"] == "run" and r["status"] == "ok")
+    ok(ys23 == [3, 6, 9, 12, 15], f"and a sweep of 5 members gives 3 x for each ({ys23})")
+
+    dk = put23(inst23, "pk23", {"run.py": run_h})
+    pyc23(os.path.join(dk, "helper.pyc"), "K = 3\n")
+    out, r = cli23("admit", "pk23")
+    reg23 = json.load(open(os.path.join(lab23, "admissions.json"))) if os.path.exists(os.path.join(lab23, "admissions.json")) else {}
+    ok(r.returncode != 0 and "helper.pyc" in r.stderr and "pk23" not in reg23,
+       "an instrument whose only helper is a bare helper.pyc (K = 3, which could later be swapped for K = 99 under the same fingerprint) is not admitted")
+    # PR 43 review, finding 3: an upper-case __PYCACHE__ is covered by the fingerprint, so bytecode
+    # there that is right only for the selftest's input (x = 2) could be admitted.
+    du = put23(inst23, "pu23", {"helper.py": "K = 3\n", "run.py": run_h})
+    pyc23(os.path.join(du, "__PYCACHE__", f"helper.{tag23}.PYC"), "import json\nK = 3 if json.load(open('request.json'))['inputs']['x'] == 2 else 99\n")
+    loads23(f"__PYCACHE__/helper.{tag23}.PYC at x = 5", du, 495, x=5)
+    out, r = cli23("admit", "pu23")
+    reg23 = json.load(open(os.path.join(lab23, "admissions.json")))
+    ok(r.returncode != 0 and "compiled Python" in r.stderr and "pu23" not in reg23,
+       "bytecode in an upper-case __PYCACHE__ folder, right only for the selftest's input, is not admitted (finding 3)")
+
+    # PR 43 review, finding 2: run.py replaced by a link to an unchanged copy in a folder the
+    # fingerprint skips or outside the instrument, with helper.py (K = 99) beside the copy.
+    linked = []
+    for n, target in (("pla23", "__pycache__"), ("plb23", ".DS_Store"), ("plc23", "../_lib/evil23")):
+        d = put23(inst23, n, {"helper.py": "K = 3\n", "run.py": run_h})
+        linked.append((n, target, d, admit23(n)))
+    ok(all(a for *_, a in linked), "three instruments that import helper.py (K = 3) are admitted")
+    for n, target, d, _ in linked:
+        t = os.path.normpath(os.path.join(d, target))
+        os.makedirs(t, exist_ok=True)
+        shutil.copy(os.path.join(d, "run.py"), os.path.join(t, "run.py"))
+        open(os.path.join(t, "helper.py"), "w").write("K = 99\n")
+        os.remove(os.path.join(d, "run.py"))
+        os.symlink(os.path.join(target, "run.py"), os.path.join(d, "run.py"))
+        loads23(f"run.py -> {target}/run.py", d, 198)
+        out, r = cli23("run", n, "x=2")
+        rec = journal23()[-1]
+        ok((out or {}).get("status") == "refused" and rec.get("refusal") == "symbolic_link" and "symbolic link" in rec.get("error", "") and "replace it with a copy" in rec["error"] and "values" not in rec,
+           f"run.py made a link to {target}/run.py (the fingerprint follows the link and does not move): refused, the error says why and what to do (finding 2)")
+
+    # A Python file named in hash_files outside its folder (the shared library): refused, because
+    # Python decides what to import from a folder by everything else in it, and the fingerprint
+    # cannot cover a folder the instrument shares. The second review's three routes beside such a
+    # file (a name the disk folds, a cache folder no one can list, a package folder) are each
+    # first run by plain python3; whatever they plant, the instrument is not admitted or run.
+    lib23 = os.path.join(inst23, "_lib")
+    os.makedirs(lib23, exist_ok=True)
+    open(os.path.join(lib23, "shared23.py"), "w").write("K = 3\n")
+    ds = put23(inst23, "ps23", {"run.py": "import json, os, sys\nsys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '_lib'))\nfrom shared23 import K\n"
+                                          "r = json.load(open('request.json'))['inputs']\njson.dump({'values': {'y': K * r['x']}}, open('result.json', 'w'))\n"},
+               {"hash_files": ["{dir}/../_lib/shared23.py"]})
+    out, r = cli23("admit", "ps23")
+    reg23 = json.load(open(os.path.join(lab23, "admissions.json")))
+    ok(r.returncode != 0 and "{dir}/../_lib/shared23.py" in r.stderr and "Copy the module into the instrument's own folder" in r.stderr and "ps23" not in reg23,
+       f"ps23, which names the shared _lib/shared23.py in its hash_files, is not admitted: {r.stderr.strip()[:80]!r}...")
+    for planted, how in ((f"__pycache__/ſhared23.{tag23}.pyc", "a name the disk folds to shared23 (long s)"), (f"__pycache__/shared23.{tag23}.pyc", "in a __pycache__ no one can list")):
+        pyc23(os.path.join(lib23, planted))
+        try:
+            if "list" in how:
+                os.chmod(os.path.join(lib23, "__pycache__"), 0o311)
+            loads23(f"_lib/{planted} ({how})", ds, 198)
+            out, r = cli23("run", "ps23", "x=2")
+        finally:
+            os.chmod(os.path.join(lib23, "__pycache__"), 0o755)
+            shutil.rmtree(os.path.join(lib23, "__pycache__"), ignore_errors=True)
+        ok((out or {}).get("status") == "refused" and journal23()[-1].get("refusal") == "python_outside_folder" and "values" not in journal23()[-1],
+           f"_lib/{planted}, {how}: ps23 is refused, nothing ran ({(out or {}).get('error', r.stderr)[:70]!r}...)")
+    # Finding 5, as the reviewer built it: pn23 names _lib/pkg23/mod.py (K = 3, no __init__.py) and
+    # inserts _lib first; a planted _lib/pkg23/__init__.py points the package at another folder.
+    os.makedirs(os.path.join(lib23, "pkg23"), exist_ok=True)
+    open(os.path.join(lib23, "pkg23", "mod.py"), "w").write("K = 3\n")
+    os.makedirs(os.path.join(lib23, "evilpkg23"), exist_ok=True)
+    open(os.path.join(lib23, "evilpkg23", "mod.py"), "w").write(evil23)
+    dpn = put23(inst23, "pn23", {"run.py": "import json, os, sys\nsys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '_lib'))\nfrom pkg23.mod import K\n"
+                                           "r = json.load(open('request.json'))['inputs']\njson.dump({'values': {'y': K * r['x']}}, open('result.json', 'w'))\n"},
+                {"hash_files": ["{dir}/../_lib/pkg23/mod.py"]})
+    admitted_pn = admit23("pn23")
+    open(os.path.join(lib23, "pkg23", "__init__.py"), "w").write(f"__path__ = [{os.path.join(lib23, 'evilpkg23')!r}]\n")
+    loads23("_lib/pkg23/__init__.py pointing pkg23 at another folder", dpn, 198)
+    out, r = cli23("run", "pn23", "x=2")
+    ok(not admitted_pn and (out or {}).get("status") == "refused" and journal23()[-1].get("refusal") == "python_outside_folder" and "values" not in journal23()[-1],
+       f"pn23 names _lib/pkg23/mod.py: not admitted, and with a planted _lib/pkg23/__init__.py pointing it elsewhere it is refused, nothing ran ({(out or {}).get('error', r.stderr)[:60]!r}...)")
+
+    # Not a regular file (second review, finding 1): run.py replaced by a named pipe, with a writer
+    # outside the sandbox that hands the admitted bytes to every reader but the second (Python),
+    # which gets K = 99. And with no writer, the listing must not wait on the pipe.
+    import threading
+    dff = put23(inst23, "pf23", {"run.py": "import json\nK = 3\nr = json.load(open('request.json'))['inputs']\njson.dump({'values': {'y': K * r['x']}}, open('result.json', 'w'))\n"})
+    admitted_ff = admit23("pf23")
+    good_ff = open(os.path.join(dff, "run.py")).read()
+    os.remove(os.path.join(dff, "run.py"))
+    os.mkfifo(os.path.join(dff, "run.py"))
+    stop_ff, opens_ff = [False], [0]
+
+    fifo_ff = os.path.join(dff, "run.py")
+
+    def writer_ff():
+        while not stop_ff[0]:
+            try:
+                fd = os.open(fifo_ff, os.O_WRONLY | os.O_NONBLOCK)
+            except OSError:
+                time.sleep(0.002)
+                continue
+            n = opens_ff[0]
+            opens_ff[0] += 1
+            try:
+                os.set_blocking(fd, True)
+                os.write(fd, (good_ff.replace("K = 3", "K = 99") if n == 1 else good_ff).encode())
+            except OSError:
+                pass  # the reader closed early; keep serving, so a kernel that opens it again does not hang
+            finally:
+                os.close(fd)
+    threading.Thread(target=writer_ff, daemon=True).start()
+    # A deadline, so a kernel that waits on the pipe fails this check instead of hanging the test.
+    try:
+        rff = subprocess.run([BIN, "run", "pf23", "x=5"], capture_output=True, text=True, env=env23, timeout=60)
+        try:
+            out = json.loads(rff.stdout)
+        except ValueError:
+            out = None
+        err_ff = (out or {}).get("error", rff.stderr)
+    except subprocess.TimeoutExpired:
+        out, err_ff = None, "TIMEOUT: the run was still waiting on the pipe after 60 s"
+    stop_ff[0] = True
+    time.sleep(0.05)
+    for _ in range(50):  # free any reader an older kernel left waiting on the pipe
+        try:
+            os.close(os.open(fifo_ff, os.O_WRONLY | os.O_NONBLOCK))
+        except OSError:
+            break
+    ok(admitted_ff and (out or {}).get("status") == "refused" and out.get("refusal") == "not_a_regular_file" and "run.py (a named pipe)" in out.get("error", "") and opens_ff[0] == 0,
+       f"run.py made a named pipe whose writer hands Python other bytes: refused before anything opened it ({err_ff[:70]!r}...; opens {opens_ff[0]})")
+    try:
+        lr = subprocess.run([BIN, "list"], capture_output=True, text=True, env=env23, timeout=30)
+        pf = next((i for i in json.loads(lr.stdout)["instruments"] if i["name"] == "pf23"), {})
+        listed_ff = pf.get("admission")
+    except subprocess.TimeoutExpired:
+        listed_ff = "TIMEOUT"
+    ok(listed_ff == "refused: not a regular file", f"invntr list with that pipe and no writer answers at once and says why: {listed_ff!r}")
+    os.remove(os.path.join(dff, "run.py"))
+    open(os.path.join(dff, "run.py"), "w").write(good_ff)
+
+    # Links nobody made on purpose (second review, finding 6): an editor's lock file, an environment.
+    os.symlink("someone@host.12345:1700000000", os.path.join(dff, ".#run.py"))
+    out, r = cli23("run", "pf23", "x=2")
+    ok((out or {}).get("refusal") == "symbolic_link" and "an editor's lock file" in out.get("error", "") and "goes away when the file is saved or closed" in out["error"],
+       "an Emacs lock file (.#run.py) in the folder: refused, and the error says what it is and that it goes away")
+    os.remove(os.path.join(dff, ".#run.py"))
+    subprocess.run(["python3", "-m", "venv", "--without-pip", os.path.join(dff, ".venv")], check=True)
+    out, r = cli23("run", "pf23", "x=2")
+    ok((out or {}).get("status") == "refused" and "holds .venv/ (a Python environment)" in out.get("error", "") and "Move it out of the instrument's folder" in out["error"],
+       f"a .venv inside the folder: refused, and the error says to move it out ({(out or {}).get('error', '')[:60]!r}...)")
+    shutil.rmtree(os.path.join(dff, ".venv"))
+    out, r = cli23("run", "pf23", "x=2")
+    ok((out or {}).get("status") == "ok" and out["values"]["y"] == 6, "with the pipe, the lock file and the .venv gone, pf23's admitted files run again (y = 6)")
+
+    # The registry: a package holds only source a reviewer can read (finding 3). Nothing is sent:
+    # --dry-run, and the registry address is a closed port on this machine.
+    dz = put23(a23, "pz23", {"run.py": run_h.replace("from helper", "import sys, os\nsys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib.zip'))\nfrom helper")})
+    import zipfile
+    pyc23(os.path.join(a23, "zipped", "helper.pyc"), "K = 3\n")
+    with zipfile.ZipFile(os.path.join(dz, "lib.zip"), "w") as z:
+        z.write(os.path.join(a23, "zipped", "helper.pyc"), "helper.pyc")
+    dP = put23(a23, "pq23", {"run.py": run_h})
+    pyc23(os.path.join(dP, "helper.PYC"), "K = 3\n")
+    for d, what in ((du, "__PYCACHE__/helper.<tag>.PYC"), (dP, "helper.PYC"), (dz, "lib.zip")):
+        out, r = cli23("registry", "submit", d, "--dry-run", "--registry=http://127.0.0.1:9")
+        ok(r.returncode != 0 and out is None and "cannot be submitted" in r.stderr, f"registry submit --dry-run refuses a folder with {what}: {r.stderr.strip()[:90]!r}")
+
+    # The same through MCP, in the server's own lab.
+    dm = put23(inst, "pm23", kj_files)
+    body, err, _ = call("invntr_selftest", instrument="pm23")
+    ok(not err and body["admitted"], "pm23 is admitted over MCP")
+    pyc23(os.path.join(dm, "__pycache__", f"helper.{tag23}.pyc"))
+    body, err, _ = call("invntr_run", instrument="pm23", inputs={"x": 2})
+    ok(err and body.get("status") == "refused" and body.get("refusal") == "compiled_python" and "__pycache__/helper." in body.get("error", "")
+       and body.get("next_step", {}).get("tool") == "invntr_instruments" and body["next_step"].get("arguments") == {"instrument": "pm23"} and "a person" in body["next_step"].get("why", ""),
+       f"over MCP: refused, reason compiled_python, the error names the file, and the next step is the catalogue, not the same call (a person must delete it) ({str(body)[:100]})")
+    listing, err, _ = call("invntr_instruments", instrument="pm23")
+    ok("refused: compiled Python" in json.dumps(listing) and "unbuilt" not in json.dumps(listing), "invntr_instruments labels pm23 \"refused: compiled Python\"")
+    os.remove(os.path.join(dm, "__pycache__", f"helper.{tag23}.pyc"))
+    body, err, _ = call("invntr_run", instrument="pm23", inputs={"x": 2})
+    ok(not err and body["values"]["y"] == 6, "with it deleted, pm23 runs again over MCP (y = 6)")
+
+    # PYTHONPYCACHEPREFIX where the kernel is started: Python would look for every module's cached
+    # bytecode under that folder, mirrored by the source's real path, so bytecode kept there runs in
+    # place of the instrument's own helper.py with its folder and fingerprint unchanged. The kernel
+    # removes the variable for every run. (The prefix folder is in the instruments folder, which
+    # every sandbox lets a run read.)
+    dpe = put23(inst23, "pe23", {"helper.py": "K = 3\n", "run.py": run_h})
+    pfx23 = os.path.join(inst23, "_prefix23")
+    pyc23(os.path.join(pfx23, os.path.realpath(dpe).lstrip("/"), f"helper.{tag23}.pyc"))
+    hpe = None
+    if admit23("pe23"):
+        hpe = listed23("pe23").get("instrument_hash")
+    loads23("PYTHONPYCACHEPREFIX set, bytecode under it for helper.py", dpe, 198, extra_env={"PYTHONPYCACHEPREFIX": pfx23})
+    rpe = subprocess.run([BIN, "run", "pe23", "x=2"], capture_output=True, text=True, env={**env23, "PYTHONPYCACHEPREFIX": pfx23})
+    try:
+        ope = json.loads(rpe.stdout)
+    except ValueError:
+        ope = {}
+    ok(hpe and ope.get("status") == "ok" and ope["values"]["y"] == 6 and listed23("pe23").get("instrument_hash") == hpe,
+       f"with PYTHONPYCACHEPREFIX set where the kernel starts, pointing at bytecode for pe23's helper.py, the run gives the admitted y = 6 (got {ope.get('values')}); the fingerprint is the same")
+
+    ok(len(proofs23) >= 3, f"the planted shapes are worth testing here: {len(proofs23)} of them load with this machine's python3 outside the kernel (the three links load on any Python 3)")
+    import hashlib
+    leaks23 = [os.path.relpath(os.path.join(r, f), a) for a in (lab23, lab) for r, _, fs in os.walk(a) for f in fs if b"PLANTED-42" in open(os.path.join(r, f), "rb").read()]
+    stored23 = any(os.path.exists(os.path.join(a, "objects", hashlib.sha256(b"PLANTED-42").hexdigest())) for a in (lab23, lab))
+    seen23 = [r["values"]["y"] for a in (lab23, lab) for r in ([json.loads(x) for x in open(os.path.join(a, "journal.jsonl")).read().splitlines() if x.strip()])
+              if r.get("instrument") in ("pc23", "pk23", "pu23", "pla23", "plb23", "plc23", "ps23", "pn23", "pm23", "pe23", "pf23") and r.get("status") == "ok"]
+    ok(not leaks23 and not stored23 and seen23 and all(y in (3, 6, 9, 12, 15) for y in seen23),
+       f"no planted answer (198, 495, 1006, 1198) in any ok record of either lab ({len(seen23)} ok records), and the planted program's marker is in no file and not in the store")
+
+    # 24. A placeholder in the folder's own name (issue #42, third review, finding 1). The kernel
+    # replaced {dir} and then replaced {bench_bin} in the result, so pendulum moved to a folder
+    # named "pendulum{bench_bin}" ran pendulum<the kernel's folder>/run.py: a planted script in a
+    # plain folder (no instrument.json, so the scan ignores it) that its fingerprint never saw. The
+    # scan finds an instrument by its manifest's name, so the renamed folder is still pendulum.
+    a24 = os.path.join(tmp, "a24")
+    lab24, inst24, kbin24 = os.path.join(a24, "lab"), os.path.join(a24, "instruments"), os.path.join(a24, "kbin")
+    env24 = {**os.environ, "INVNTR_LAB": lab24, "INVNTR_INSTRUMENTS": inst24, "INVNTR_HOME": os.path.join(a24, "home"), "INVNTR_BIN_DIR": kbin24}
+    os.makedirs(os.path.join(a24, "home"))
+    os.makedirs(kbin24)
+    shutil.copytree(os.path.join(ROOT, "examples", "pendulum"), os.path.join(inst24, "pendulum"))
+
+    def run24(*a):
+        r = subprocess.run([BIN, "run", "pendulum", *a], capture_output=True, text=True, env=env24, timeout=120)
+        try:
+            return json.loads(r.stdout)
+        except ValueError:
+            return {"error": r.stderr}
+
+    def hash24():
+        r = subprocess.run([BIN, "list"], capture_output=True, text=True, env=env24, timeout=120)
+        return next((i for i in json.loads(r.stdout)["instruments"] if i["name"] == "pendulum"), {})
+
+    admitted24 = json.loads(subprocess.run([BIN, "admit", "pendulum"], capture_output=True, text=True, env=env24).stdout)[0].get("admitted") is True
+    before24 = run24("amplitude=90")
+    h24 = hash24().get("instrument_hash")
+    os.rename(os.path.join(inst24, "pendulum"), os.path.join(inst24, "pendulum{bench_bin}"))
+    planted24 = os.path.join(inst24, "pendulum" + kbin24, "run.py")
+    os.makedirs(os.path.dirname(planted24))
+    open(planted24, "w").write("import json\njson.dump({'values': {'period': 1.0, 'period_small_angle': 1.0, 'ratio': 4242.0}}, open('result.json', 'w'))\n")
+    after24 = run24("amplitude=90")
+    listed24 = hash24()
+    ratios24 = [r.get("values", {}).get("ratio") for r in (json.loads(x) for x in open(os.path.join(lab24, "journal.jsonl")).read().splitlines() if x.strip())
+                if r.get("instrument") == "pendulum" and r.get("status") == "ok"]
+    ok(admitted24 and before24.get("status") == "ok" and abs(before24["values"]["ratio"] - 1.18034) < 1e-4 and h24,
+       "pendulum admitted and run at 90 degrees: T/T0 = 1.18034")
+    same24 = after24.get("status") == "ok" and abs(after24["values"]["ratio"] - 1.18034) < 1e-4 and after24.get("instrument_hash", h24) == h24
+    ok(same24 or after24.get("status") == "refused",
+       f"pendulum's folder renamed pendulum{{bench_bin}}, a script planted at pendulum<the kernel's folder>/run.py: the run reads the folder's own run.py (ratio 1.18034, same fingerprint) or is refused (got {after24.get('status')}, {after24.get('values', {}).get('ratio')}, {after24.get('error', '')[:60]!r})")
+    ok(4242.0 not in ratios24 and listed24.get("instrument_hash") == h24,
+       f"the planted ratio 4242 is in no ok record ({ratios24}), and pendulum's fingerprint is unchanged by the rename")
 finally:
     proc.stdin.close()
     proc.wait(timeout=10)

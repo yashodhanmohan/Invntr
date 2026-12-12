@@ -279,7 +279,7 @@ fn packs_for(folder: &Path, given: Option<String>) -> PathBuf {
 /// its own) is first exported to a self-contained source package; anything else is used as is.
 /// Returns the folder, what the export did, and the temporary folder to keep alive.
 fn source_folder(folder: &Path, packs: Option<String>, export_to: Option<String>) -> Result<(PathBuf, Option<Value>, Option<PathBuf>)> {
-    let m: Value = std::fs::read(folder.join("instrument.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(json!({}));
+    let m: Value = crate::lab::read_regular(&folder.join("instrument.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(json!({}));
     let compiled = m["command"][0].as_str().and_then(invntr_registry_core::cargo::built_program).is_some();
     if !compiled || folder.join("Cargo.toml").is_file() {
         return Ok((folder.to_path_buf(), None, None));
@@ -492,7 +492,7 @@ impl Client {
         let (ver, sha, ihash, sig) = (s(&rec, "version")?, s(&rec, "archive_sha256")?, s(&rec, "instrument_hash")?, s(&rec, "index_signature")?);
         protocol::verify(&key, &protocol::index_message(name, ver, sha, ihash), sig).context("the registry's signature on this version does not check out; refusing to install it")?;
         let data = self.archive(sha, rec["archive_url"].as_str())?;
-        let pkg = check_package(&data, name, sha, ihash, &shared_lib(into)?)?;
+        let pkg = check_package(&data, name, sha, ihash, &shared_lib(into)?).map_err(|e| anyhow::anyhow!("{name} {ver} cannot be installed: {e:#}"))?;
         write_folder(&dest, &pkg.files)?;
         Ok(json!({"installed": name, "version": ver, "folder": dest, "instrument_hash": ihash, "safety_flags": manifest::safety_flags(&pkg.files),
                    "next": format!("invntr admit {name}   (runs its known answers in your sandbox; nothing has run yet)")}))
@@ -500,7 +500,21 @@ impl Client {
 
     fn submit(&mut self, folder: &Path, base: Option<String>, description: Option<String>, dry_run: bool) -> Result<Value> {
         let name = folder.file_name().and_then(|n| n.to_str()).context("the folder needs a name: it is the instrument's name")?.to_string();
+        // Issue #42: a package holds only source a reviewer can read, from a closed folder. The
+        // registry refuses compiled Python and zip archives; this lab refuses a folder that is not
+        // closed. Say so here, before anything is sent.
+        if let Ok(inst) = crate::instrument::Instrument::load(folder) {
+            let found = inst.closure()?;
+            if !found.is_empty() {
+                bail!("{}", crate::instrument::unclosed_message_for(&inst.name, &found, "be submitted"));
+            }
+        }
         let files = read_folder(folder)?;
+        for (rel, body) in &files {
+            if let Some(kind) = manifest::executable_kind(rel, body).filter(|k| k.contains("compiled Python") || k.contains("zip")) {
+                bail!("{name} cannot be submitted: {rel} is {kind}, and a package holds only source a reviewer can read. Delete it, or ship what it was made from (the source; for a data table, a CSV file)");
+            }
+        }
         let m = manifest::check(&name, &files).map_err(|e| anyhow::anyhow!("{e}"))?;
         let ihash = fingerprint::instrument_hash(&files, &m, &shared_lib(folder.parent().unwrap_or(Path::new(".")))?).map_err(|e| anyhow::anyhow!("{e}"))?;
         let data = archive::write(&name, &files);
@@ -726,8 +740,11 @@ fn read_folder(dir: &Path) -> Result<Files> {
             }
             if ft.is_dir() {
                 walk(base, &p, out)?;
+            } else if ft.is_file() {
+                // Read only as a regular file, without waiting on a pipe (issue #42).
+                out.insert(rel, crate::lab::read_regular(&p)?);
             } else {
-                out.insert(rel, std::fs::read(&p)?);
+                bail!("{} is {}: a package holds only regular files and folders, so it cannot be submitted", p.display(), crate::lab::kind_of(&ft));
             }
         }
         Ok(())
@@ -745,7 +762,7 @@ fn shared_lib(instruments: &Path) -> Result<Files> {
         for e in rd.flatten() {
             let p = e.path();
             if p.is_file() && p.extension().is_some_and(|x| x == "py") {
-                out.insert(e.file_name().to_string_lossy().to_string(), std::fs::read(&p)?);
+                out.insert(e.file_name().to_string_lossy().to_string(), crate::lab::read_regular(&p)?);
             }
         }
     }

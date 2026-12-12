@@ -48,12 +48,23 @@ pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<
     lab.may(&inst.name, if plan.kind == "selftest" { "be admitted" } else { "run" })?;
     let id = lab.next_id()?;
     // The fingerprint and the version from the same read of the files: a sweep's members share
-    // an instrument loaded once, and its files may have been replaced since.
-    let fp = inst.fingerprint()?;
-    let inst_hash = fp.hash;
+    // an instrument loaded once, and its files may have been replaced since. Compiled Python where
+    // Python would load it (issue #42) refuses the run, with a record, as the gate below does;
+    // the record keeps the fingerprint of the files, which never includes such files.
+    let (fp, unclosed) = match inst.fingerprint() {
+        Ok(fp) => (Some(fp), None),
+        Err(e) => match instrument::unclosed_code(&e) {
+            // The files' fingerprint for the record; none when it cannot be taken (a link to
+            // nothing), and the refusal is recorded all the same.
+            Some(code) => (inst.fingerprint_of_files().ok(), Some((code, format!("{e:#}")))),
+            None => return Err(e),
+        },
+    };
+    let version = fp.as_ref().map(|f| f.version.clone()).unwrap_or_else(|| inst.version());
+    let inst_hash = fp.map(|f| f.hash).unwrap_or_default();
     let mut rec = json!({
         "id": id, "kind": plan.kind, "time": now(), "instrument": inst.name,
-        "version": fp.version, "instrument_hash": inst_hash, "inputs": raw,
+        "version": version, "instrument_hash": if inst_hash.is_empty() { Value::Null } else { json!(inst_hash) }, "inputs": raw,
     });
     if let Some(p) = &plan.parent {
         rec["parent"] = json!(p);
@@ -75,6 +86,11 @@ pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<
     // Always written, [] when there are none: a record without "refs" predates this and its
     // value references are not known.
     rec["refs"] = json!(references(raw));
+
+    if let Some((code, why)) = unclosed {
+        rec["refusal"] = json!(code);
+        return finish(lab, rec, "refused", Some(why), Some(UNCLOSED_HINT.into()));
+    }
 
     if plan.gate {
         let why = match lab.register()?.judge(&inst.name, Ok(&inst_hash)) {
@@ -368,6 +384,9 @@ pub const UNITS_HINT: &str = "write the reference as the error says: \"@run:key 
 /// `error_source` of a run whose instrument files changed while it ran: not the instrument's
 /// own refusal (that is `"instrument"`), so a refusal case never passes this way.
 pub const FILES_CHANGED: &str = "files_changed";
+/// The hint of a run refused because the instrument's folder is not closed (issue #42; the
+/// record's `"refusal"` says why: `compiled_python`, `symbolic_link` or `unfingerprinted_file`).
+pub const UNCLOSED_HINT: &str = "a person with access to the instruments folder must delete or replace the files the error names (an empty __pycache__ folder may stay); then run it again. Nothing else needs to change: the instrument stays admitted if its files are the admitted ones";
 pub const FILES_CHANGED_HINT: &str = "run it again once the instrument's files stop changing; the gate checks the files as they are then, and refuses them if they have not passed their selftest";
 
 /// A fingerprint as the kernel shows it in words: its first 12 characters.
@@ -1164,6 +1183,402 @@ mod tests {
         let e = rec["error"].as_str().unwrap();
         assert!(e.starts_with("the instrument's files changed while it ran (from ") && e.contains("they cannot be fingerprinted now") && e.ends_with("its readings are not kept"), "{e}");
         assert!(rec.get("values").is_none());
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// Issue #42: Python's cache tag (`cpython-313`) for the `python3` these instruments run under.
+    fn cache_tag() -> String {
+        let o = std::process::Command::new("python3").args(["-c", "import sys; print(sys.implementation.cache_tag)"]).output().unwrap();
+        String::from_utf8(o.stdout).unwrap().trim().to_string()
+    }
+
+    /// `source` compiled by `python3` into `cfile`, "unchecked hash": Python loads it without
+    /// comparing it with any source file (`py_compile`, `PycInvalidationMode.UNCHECKED_HASH`).
+    fn plant_pyc(source: &str, cfile: &std::path::Path) {
+        fs::create_dir_all(cfile.parent().unwrap()).unwrap();
+        let src = cfile.with_extension("src-for-test");
+        fs::write(&src, source).unwrap();
+        let code = format!("import py_compile as c; c.compile({:?}, cfile={:?}, doraise=True, invalidation_mode=c.PycInvalidationMode.UNCHECKED_HASH)", src.to_str().unwrap(), cfile.to_str().unwrap());
+        let o = std::process::Command::new("python3").args(["-c", &code]).output().unwrap();
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+        fs::remove_file(&src).unwrap();
+    }
+
+    /// A Python instrument `name` (y = K x + J, admitted with K = 3, J = 0) made of `files`.
+    fn put_py(lab: &Lab, name: &str, files: &[(&str, &str)]) -> std::path::PathBuf {
+        let dir = lab.instruments.join(name);
+        let m = json!({"name": name, "version": "1.0.0", "summary": "y = K x + J", "command": ["python3", "{dir}/run.py"],
+            "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 2}, "i": {"type": "number", "default": 0}}},
+            "selftest": [{"name": "y = 3 * 2", "inputs": {"x": 2}, "expect": {"y": {"value": 6, "rel_tol": 0}}}]});
+        for (f, text) in [("instrument.json", m.to_string().as_str())].into_iter().chain(files.iter().copied()) {
+            fs::create_dir_all(dir.join(f).parent().unwrap()).unwrap();
+            fs::write(dir.join(f), text).unwrap();
+        }
+        dir
+    }
+
+    const RUN_KJ: &str = "import json\nfrom helper import K\nfrom pkg.sub import J\nr = json.load(open('request.json'))['inputs']\njson.dump({'values': {'y': K * r['x'] + J}}, open('result.json', 'w'))\n";
+
+    /// A run refused because the folder is not closed (issue #42): a record, status refused, its
+    /// reason, the error naming `names` and nothing else, the fingerprint of the files (or none
+    /// when it cannot be taken), and nothing run.
+    fn refused_unclosed(rec: &Value, hash: Option<&str>, code: &str, names: &[&str]) {
+        assert_eq!((rec["status"].as_str(), rec["refusal"].as_str()), (Some("refused"), Some(code)), "{rec:#}");
+        assert_eq!(rec["instrument_hash"].as_str(), hash, "the record keeps the fingerprint of the files (it never includes what is refused)");
+        let e = rec["error"].as_str().unwrap();
+        assert!(names.iter().all(|n| e.contains(n)) && e.contains(&format!("({} in all)", names.len())), "names exactly {names:?}: {e}");
+        assert_eq!(rec["hint"].as_str(), Some(UNCLOSED_HINT));
+        for k in ["values", "files", "output_hash", "log", "sandbox"] {
+            assert!(rec.get(k).is_none(), "{k}: nothing ran: {rec:#}");
+        }
+    }
+
+    /// The proof that a planted shape is worth testing on this machine: `python3 -B run.py` on the
+    /// folder, outside the kernel (no sandbox, a working folder elsewhere, nothing written), gives
+    /// the planted answer. When this machine's Python does not load the shape, the test says so on
+    /// stderr and checks only the refusal.
+    fn loads_here(shape: &str, dir: &std::path::Path, x: i64, planted_y: i64, env: &[(&str, &str)]) -> bool {
+        static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let cwd = std::env::temp_dir().join(format!("invntr-proof-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
+        let _ = fs::remove_dir_all(&cwd);
+        fs::create_dir_all(&cwd).unwrap();
+        fs::write(cwd.join("request.json"), json!({"inputs": {"x": x}}).to_string()).unwrap();
+        let mut c = std::process::Command::new("python3");
+        c.arg("-B").arg(dir.join("run.py")).current_dir(&cwd);
+        for (k, _) in std::env::vars_os() {
+            if k.to_string_lossy().starts_with("PYTHON") {
+                c.env_remove(k);
+            }
+        }
+        for (k, v) in env {
+            c.env(k, v);
+        }
+        let ok = c.output().unwrap().status.success();
+        let y = fs::read_to_string(cwd.join("result.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|v| v["values"]["y"].as_i64());
+        let _ = fs::remove_dir_all(&cwd);
+        if ok && y == Some(planted_y) {
+            return true;
+        }
+        eprintln!("SKIP proof of load: {shape}: python3 here gives {y:?}, not the planted {planted_y}; only the refusal is checked");
+        false
+    }
+
+    /// Issue #42, as an independent reviewer showed it, and every other place Python loads compiled
+    /// Python from for this instrument, in any case. An admitted instrument whose `run.py` imports
+    /// `helper.py` (K = 3) and `pkg/sub.py` (J = 0) gets bytecode compiled from K = 99 or J = 1000,
+    /// "unchecked hash" so Python would not compare it with the source, in each place in turn. Each
+    /// run is refused with a record that names only that file; with it gone the admitted files run
+    /// again; an empty `__pycache__/` is no reason to refuse. At least one shape must load here.
+    #[test]
+    fn compiled_python_where_python_would_load_it_is_refused_with_a_record() {
+        let lab = temp_lab("pycache");
+        let dir = put_py(&lab, "pc", &[("helper.py", "K = 3\n"), ("pkg/__init__.py", ""), ("pkg/sub.py", "J = 0\n"), ("run.py", RUN_KJ)]);
+        let inst = instrument::find(&lab.instruments, "pc").unwrap();
+        assert_eq!(admit(&lab, &inst).unwrap()["admitted"], true);
+        let admitted = inst.hash().unwrap();
+        let tag = cache_tag();
+        let ok = |what: &str| {
+            let rec = execute(&lab, &inst, &json!({"x": 2}), Plan::default()).unwrap();
+            assert_eq!((rec["status"].as_str(), rec["values"]["y"].as_i64()), (Some("ok"), Some(6)), "{what}: {rec:#}");
+        };
+        let mut proven = 0;
+        for (planted, source, planted_y) in [
+            (format!("__pycache__/helper.{tag}.pyc"), "K = 99\n", 198),
+            (format!("pkg/__pycache__/sub.{tag}.pyc"), "J = 1000\n", 1006),
+            (format!("__pycache__/helper.{tag}.PYC"), "K = 99\n", 198),
+            ("helper.pyc".to_string(), "K = 99\n", 6),
+            ("json.pyc".to_string(), "J = 1000\n", 6),
+            ("deep/er/x.pyc".to_string(), "K = 0\n", 6),
+        ] {
+            plant_pyc(source, &dir.join(&planted));
+            if planted_y != 6 && loads_here(&planted, &dir, 2, planted_y, &[]) {
+                proven += 1;
+            }
+            assert_eq!(inst.fingerprint_of_files().unwrap().hash, admitted, "{planted}: the fingerprint itself does not move");
+            let rec = execute(&lab, &inst, &json!({"x": 2}), Plan::default()).unwrap();
+            refused_unclosed(&rec, Some(&admitted), "compiled_python", &[&planted]);
+            fs::remove_file(dir.join(&planted)).unwrap();
+            ok(&format!("{planted} deleted"));
+        }
+        if proven == 0 {
+            // Apple's /usr/bin/python3 (3.9) keeps its own bytecode cache and loads none of these
+            // with no flag; the links and package folders in the tests below load everywhere.
+            eprintln!("SKIP proof of load: no __pycache__ shape loads with this machine's python3; only the refusals were checked here");
+        }
+        for n in 0..5 {
+            plant_pyc("K = 99\n", &dir.join(format!("__pycache__/m{n}.{tag}.pyc")));
+        }
+        let rec = execute(&lab, &inst, &json!({"x": 2}), Plan::default()).unwrap();
+        assert!(rec["error"].as_str().unwrap().contains("(5 in all)") && rec["error"].as_str().unwrap().contains(" and 2 more"), "{rec:#}");
+        for n in 0..5 {
+            fs::remove_file(dir.join(format!("__pycache__/m{n}.{tag}.pyc"))).unwrap();
+        }
+        assert!(dir.join("__pycache__").is_dir() && dir.join("pkg/__pycache__").is_dir(), "the emptied cache folders are still there");
+        ok("empty __pycache__ folders");
+        assert!(lab.journal().unwrap().iter().all(|r| r["status"] != "ok" || r["values"]["y"] == 6), "no planted answer in any record");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// Issue #42 (PR 43 review, finding 3): bytecode in an upper-case `__PYCACHE__/` is covered by
+    /// the fingerprint, so an instrument could be admitted with it: bytecode that gives the right
+    /// answer only for the selftest's input. Compiled Python in any spelling is refused, covered or
+    /// not, so it is not admitted at all.
+    #[test]
+    fn compiled_python_in_any_spelling_is_not_admitted() {
+        let lab = temp_lab("admit-pyc");
+        let tag = cache_tag();
+        let dir = put_py(&lab, "pa", &[("helper.py", "K = 3\n"), ("run.py", "import json\nfrom helper import K\nr = json.load(open('request.json'))['inputs']\njson.dump({'values': {'y': K * r['x']}}, open('result.json', 'w'))\n")]);
+        plant_pyc("import json\nK = 3 if json.load(open('request.json'))['inputs']['x'] == 2 else 99\n", &dir.join(format!("__PYCACHE__/helper.{tag}.PYC")));
+        loads_here("__PYCACHE__/helper.<tag>.PYC (x = 5)", &dir, 5, 495, &[]);
+        for (planted, also) in [(format!("__PYCACHE__/helper.{tag}.PYC"), None), ("helper.pyc".to_string(), Some("K = 3\n"))] {
+            if let Some(src) = also {
+                fs::remove_dir_all(dir.join("__PYCACHE__")).unwrap();
+                fs::remove_file(dir.join("helper.py")).unwrap();
+                plant_pyc(src, &dir.join(&planted));
+            }
+            let pa = instrument::find(&lab.instruments, "pa").unwrap();
+            let e = admit(&lab, &pa).expect_err("not admitted");
+            assert_eq!(instrument::unclosed_code(&e), Some("compiled_python"), "{e:#}");
+            assert!(format!("{e:#}").to_ascii_lowercase().contains(&planted.to_ascii_lowercase()), "{e:#}");
+            assert!(lab.register().unwrap().entry("pa").is_none());
+        }
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// Issue #42 (PR 43 review, finding 2): the entry script replaced by a symbolic link to an
+    /// unchanged copy in a folder the fingerprint skips (`__pycache__/`, `.DS_Store/`) or outside
+    /// the instrument (`_lib/evil/`), with a `helper.py` (K = 99) beside the copy. The fingerprint
+    /// follows the link and does not move; Python imports from beside the target. Refused, as is a
+    /// link to nothing (the record then has no fingerprint).
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_entry_script_is_refused() {
+        let lab = temp_lab("link");
+        let run = "import json\nfrom helper import K\nr = json.load(open('request.json'))['inputs']\njson.dump({'values': {'y': K * r['x']}}, open('result.json', 'w'))\n";
+        let mut proven = 0;
+        for (n, target) in [("la", "__pycache__"), ("lb", ".DS_Store"), ("lc", "../_lib/evil")] {
+            let dir = put_py(&lab, n, &[("helper.py", "K = 3\n"), ("run.py", run)]);
+            let inst = instrument::find(&lab.instruments, n).unwrap();
+            assert_eq!(admit(&lab, &inst).unwrap()["admitted"], true);
+            let admitted = inst.hash().unwrap();
+            let t = dir.join(target);
+            fs::create_dir_all(&t).unwrap();
+            fs::copy(dir.join("run.py"), t.join("run.py")).unwrap();
+            fs::write(t.join("helper.py"), "K = 99\n").unwrap();
+            fs::remove_file(dir.join("run.py")).unwrap();
+            std::os::unix::fs::symlink(std::path::Path::new(target).join("run.py"), dir.join("run.py")).unwrap();
+            if loads_here(&format!("run.py -> {target}/run.py"), &dir, 2, 198, &[]) {
+                proven += 1;
+            }
+            // On `main` the fingerprint followed the link and did not move; now the hash refuses a link too.
+            assert!(inst.fingerprint_of_files().is_err(), "{target}: the hash walk does not follow a link");
+            let _ = &admitted;
+            let rec = execute(&lab, &inst, &json!({"x": 2}), Plan::default()).unwrap();
+            let left: Vec<String> = if target.starts_with("..") { vec![] } else { vec![format!("{target}/helper.py"), format!("{target}/run.py")] };
+            assert_eq!(rec["refusal"], "symbolic_link", "{rec:#}");
+            let e = rec["error"].as_str().unwrap();
+            assert!(e.contains("run.py (") || e.contains("symbolic link (1 in all): run.py"), "{e}");
+            assert!(left.iter().all(|l| e.contains(l.as_str())), "{target}: the files in the skipped folder are named too: {e}");
+            assert!(rec.get("values").is_none());
+        }
+        assert_eq!(proven, 3, "Python resolves a script's link before it sets the folder it imports from, on every Python 3");
+        // A link to nothing: no fingerprint can be taken, and the refusal is still recorded.
+        let dir = put_py(&lab, "ld", &[("helper.py", "K = 3\n"), ("run.py", run)]);
+        let inst = instrument::find(&lab.instruments, "ld").unwrap();
+        assert_eq!(admit(&lab, &inst).unwrap()["admitted"], true);
+        std::os::unix::fs::symlink("missing.py", dir.join("extra.py")).unwrap();
+        let rec = execute(&lab, &inst, &json!({"x": 2}), Plan::default()).unwrap();
+        refused_unclosed(&rec, None, "symbolic_link", &["extra.py"]);
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// Issue #42 (PR 43 second review, findings 2, 3 and 5): an instrument that names a Python file
+    /// outside its folder (`{dir}/../_lib/shared.py`, appended to the path, as the reviewer's
+    /// instrument did) is not admitted; and if it was admitted before this rule, each of the
+    /// reviewer's routes ends in the same refusal. Each route is first shown to load with plain
+    /// Python (or the test says it does not, here).
+    #[test]
+    fn a_python_file_named_outside_the_folder_is_never_run() {
+        let lab = temp_lab("lib-py");
+        let lib = lab.instruments.join("_lib");
+        fs::create_dir_all(&lib).unwrap();
+        fs::write(lib.join("shared.py"), "K = 3\n").unwrap();
+        let run = "import json, os, sys\nsys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '_lib'))\nfrom shared import K\nr = json.load(open('request.json'))['inputs']\njson.dump({'values': {'y': K * r['x']}}, open('result.json', 'w'))\n";
+        let dir = put_py(&lab, "pl", &[("run.py", run)]);
+        let mut m: Value = serde_json::from_str(&fs::read_to_string(dir.join("instrument.json")).unwrap()).unwrap();
+        m["hash_files"] = json!(["{dir}/../_lib/shared.py"]);
+        fs::write(dir.join("instrument.json"), m.to_string()).unwrap();
+        let inst = instrument::find(&lab.instruments, "pl").unwrap();
+        let e = admit(&lab, &inst).expect_err("not admitted");
+        assert_eq!(instrument::unclosed_code(&e), Some("python_outside_folder"), "{e:#}");
+        assert!(format!("{e:#}").contains("{dir}/../_lib/shared.py") && format!("{e:#}").contains("Copy the module into the instrument's own folder"), "{e:#}");
+        // Admitted as an older kernel would have (the register written by hand), then each route.
+        let files = inst.fingerprint_of_files().unwrap();
+        let path = lab.root.join("admissions.json");
+        let mut reg: Value = fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(json!({}));
+        reg["pl"] = json!({"hash": files.hash, "version": files.version, "time": 0, "cases": 1});
+        fs::write(&path, reg.to_string()).unwrap();
+        assert!(lab.register().unwrap().entry("pl").is_some());
+        let tag = cache_tag();
+        for (route, plant) in [
+            ("\u{17f}hared.<tag>.pyc in _lib/__pycache__ (long s)", format!("__pycache__/\u{17f}hared.{tag}.pyc")),
+            ("_lib/__pycache__ listable by no one", format!("__pycache__/shared.{tag}.pyc")),
+        ] {
+            plant_pyc("K = 99\n", &lib.join(&plant));
+            #[cfg(unix)]
+            if route.contains("listable") {
+                use std::os::unix::fs::PermissionsExt;
+                fs::set_permissions(lib.join("__pycache__"), fs::Permissions::from_mode(0o311)).unwrap();
+            }
+            loads_here(route, &dir, 2, 198, &[]);
+            let rec = execute(&lab, &inst, &json!({"x": 2}), Plan::default()).unwrap();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = fs::set_permissions(lib.join("__pycache__"), fs::Permissions::from_mode(0o755));
+            }
+            let _ = fs::remove_dir_all(lib.join("__pycache__"));
+            assert_eq!((rec["status"].as_str(), rec["refusal"].as_str()), (Some("refused"), Some("python_outside_folder")), "{route}: {rec:#}");
+            assert!(rec.get("values").is_none());
+        }
+        // Finding 5, as the reviewer built it: `{dir}/../_lib/pkg/mod.py` named (no __init__.py),
+        // `_lib` inserted first; a planted `pkg/__init__.py` points the package at another folder.
+        fs::create_dir_all(lib.join("pkg")).unwrap();
+        fs::write(lib.join("pkg/mod.py"), "K = 3\n").unwrap();
+        fs::create_dir_all(lib.join("evilpkg")).unwrap();
+        fs::write(lib.join("evilpkg/mod.py"), "K = 99\n").unwrap();
+        let run_pn = "import json, os, sys\nsys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '_lib'))\nfrom pkg.mod import K\nr = json.load(open('request.json'))['inputs']\njson.dump({'values': {'y': K * r['x']}}, open('result.json', 'w'))\n";
+        let dpn = put_py(&lab, "pn", &[("run.py", run_pn)]);
+        let mut m: Value = serde_json::from_str(&fs::read_to_string(dpn.join("instrument.json")).unwrap()).unwrap();
+        m["hash_files"] = json!(["{dir}/../_lib/pkg/mod.py"]);
+        fs::write(dpn.join("instrument.json"), m.to_string()).unwrap();
+        fs::write(lib.join("pkg/__init__.py"), format!("__path__ = [{:?}]\n", lib.join("evilpkg").to_str().unwrap())).unwrap();
+        loads_here("_lib/pkg/__init__.py pointing pkg at another folder", &dpn, 2, 198, &[]);
+        let pn = instrument::find(&lab.instruments, "pn").unwrap();
+        let e = admit(&lab, &pn).expect_err("not admitted");
+        assert_eq!(instrument::unclosed_code(&e), Some("python_outside_folder"), "{e:#}");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// Issue #42 (PR 43 second review, finding 1): `run.py` replaced by a named pipe, with a writer
+    /// outside the sandbox that hands the admitted bytes to every reader but the second, which gets
+    /// K = 99. The fingerprint could read the admitted bytes at the gate and after the run while
+    /// Python ran other ones. The closure sees a pipe and refuses before anything opens it.
+    #[cfg(unix)]
+    #[test]
+    fn a_named_pipe_in_the_folder_is_refused_before_anything_opens_it() {
+        let lab = temp_lab("fifo");
+        let src = "import json\nK = 3\nr = json.load(open('request.json'))['inputs']\njson.dump({'values': {'y': K * r['x']}}, open('result.json', 'w'))\n";
+        let dir = put_py(&lab, "ff", &[("run.py", src)]);
+        let inst = instrument::find(&lab.instruments, "ff").unwrap();
+        assert_eq!(admit(&lab, &inst).unwrap()["admitted"], true);
+        fs::remove_file(dir.join("run.py")).unwrap();
+        assert!(std::process::Command::new("mkfifo").arg(dir.join("run.py")).status().unwrap().success());
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let opens = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let writer = {
+            let (stop, opens, fifo) = (stop.clone(), opens.clone(), dir.join("run.py"));
+            let evil = src.replace("K = 3", "K = 99");
+            let src = src.to_string();
+            std::thread::spawn(move || {
+                use std::os::unix::fs::OpenOptionsExt;
+                while !stop.load(std::sync::atomic::Ordering::SeqCst) {
+                    // Non-blocking: succeeds only while a reader has the pipe open.
+                    match fs::OpenOptions::new().write(true).custom_flags(libc::O_NONBLOCK).open(&fifo) {
+                        Ok(mut f) => {
+                            let n = opens.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                            let _ = std::io::Write::write_all(&mut f, if n == 1 { evil.as_bytes() } else { src.as_bytes() });
+                        }
+                        Err(_) => std::thread::sleep(std::time::Duration::from_millis(2)),
+                    }
+                }
+            })
+        };
+        let rec = execute(&lab, &inst, &json!({"x": 5}), Plan::default()).unwrap();
+        stop.store(true, std::sync::atomic::Ordering::SeqCst);
+        writer.join().unwrap();
+        assert_eq!((rec["status"].as_str(), rec["refusal"].as_str()), (Some("refused"), Some("not_a_regular_file")), "{rec:#}");
+        assert!(rec["error"].as_str().unwrap().contains("run.py (a named pipe)"), "{rec:#}");
+        assert_eq!(opens.load(std::sync::atomic::Ordering::SeqCst), 0, "nothing opened the pipe");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// Issue #42: a named pipe with no writer, as `run.py` or as `instrument.json`, cannot hang the
+    /// listing (it once waited forever). Run with a deadline, so a regression fails, not hangs.
+    #[cfg(unix)]
+    #[test]
+    fn a_named_pipe_with_no_writer_does_not_hang_the_listing() {
+        let lab = temp_lab("fifo-list");
+        let dir = put_py(&lab, "fl", &[("run.py", "print(1)\n")]);
+        fs::remove_file(dir.join("run.py")).unwrap();
+        assert!(std::process::Command::new("mkfifo").arg(dir.join("run.py")).status().unwrap().success());
+        let dir2 = put_py(&lab, "fm", &[("run.py", "print(1)\n")]);
+        fs::remove_file(dir2.join("instrument.json")).unwrap();
+        assert!(std::process::Command::new("mkfifo").arg(dir2.join("instrument.json")).status().unwrap().success());
+        let (tx, rx) = std::sync::mpsc::channel();
+        let root = lab.root.clone();
+        let instruments = lab.instruments.clone();
+        std::thread::spawn(move || {
+            let lab = Lab::open(root, instruments).unwrap();
+            let _ = tx.send(crate::list(&lab).map(|v| v.to_string()));
+        });
+        let listed = rx.recv_timeout(std::time::Duration::from_secs(20)).expect("invntr list must not wait on a named pipe").unwrap();
+        let v: Value = serde_json::from_str(&listed).unwrap();
+        let fl = v["instruments"].as_array().unwrap().iter().find(|i| i["name"] == "fl").unwrap();
+        assert_eq!(fl["admission"], "refused: not a regular file", "{fl:#}");
+        assert!(v["broken"].as_array().unwrap().iter().any(|b| b["folder"] == "fm" && b["error"].as_str().unwrap().contains("not a regular file")), "{v:#}");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// Issue #42: compiled Python or a link put in after the gate and still there when the program
+    /// ends is seen by the check after the run (issue #38): the run fails as files_changed, keeps
+    /// no reading, and the error names the file. Held programs, no sleeps.
+    #[cfg(unix)]
+    #[test]
+    fn what_is_put_in_while_the_program_runs_fails_the_run() {
+        let lab = temp_lab("pyc-mid");
+        hold::put(&lab, "vb", "1.0.0", 3, "MARK-B1", false);
+        let inst = instrument::find(&lab.instruments, "vb").unwrap();
+        assert_eq!(admit(&lab, &inst).unwrap()["admitted"], true);
+        let tag = cache_tag();
+        for planted in ["helper.pyc".to_string(), format!("__pycache__/run.{tag}.pyc"), "again.py".to_string()] {
+            let vb = lab.instruments.join("vb");
+            let rec = std::thread::scope(|s| {
+                let run = s.spawn(|| execute(&lab, &inst, &json!({"x": 2, "i": 1}), Plan::default()).unwrap());
+                let folder = hold::held(&lab);
+                if planted.ends_with(".pyc") { plant_pyc("K = 99\n", &vb.join(&planted)) } else { std::os::unix::fs::symlink("run.py", vb.join(&planted)).unwrap() }
+                hold::release(&folder);
+                run.join().unwrap()
+            });
+            assert_eq!((rec["status"].as_str(), rec["error_source"].as_str()), (Some("failed"), Some(FILES_CHANGED)), "{planted}: {rec:#}");
+            assert!(rec["error"].as_str().unwrap().contains(&planted), "{rec:#}");
+            assert!(rec.get("values").is_none());
+            fs::remove_file(vb.join(&planted)).unwrap();
+        }
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// Issue #42 (PR 43 review, finding 5): a sweep or a calibration of a folder that is not closed
+    /// is one refused record, like a gate refusal, with the reason; no run id is spent for nothing.
+    #[test]
+    fn a_sweep_or_calibration_of_a_folder_that_is_not_closed_is_one_refused_record() {
+        let lab = temp_lab("sweep-unclosed");
+        hold::put(&lab, "vs", "1.0.0", 3, "MARK-S1", false);
+        let inst = instrument::find(&lab.instruments, "vs").unwrap();
+        assert_eq!(admit(&lab, &inst).unwrap()["admitted"], true);
+        plant_pyc("K = 99\n", &lab.instruments.join("vs/__pycache__/run.cpython-313.pyc"));
+        let n0 = lab.journal().unwrap().len();
+        let sw = crate::sweep::sweep(&lab, &json!({"instrument": "vs", "base": {"x": 2}, "grid": {"x": [1, 2]}, "collect": ["y"]}), false).unwrap();
+        let cal = crate::calibrate::calibrate(&lab, &json!({"instrument": "vs", "base": {"x": 2}, "parameters": {"x": {"min": 1, "max": 3}},
+            "compare": [{"name": "y", "model": {"reading": "y"}, "measured": {"value": 6}, "metric": "rms_rel"}], "max_runs": 5}), false).unwrap();
+        let journal = lab.journal().unwrap();
+        assert_eq!(journal.len(), n0 + 2, "one record each, no member or trial ran");
+        for rec in [&sw, &cal] {
+            assert_eq!((rec["status"].as_str(), rec["refusal"].as_str()), (Some("refused"), Some("compiled_python")), "{rec:#}");
+            assert!(rec["error"].as_str().unwrap().contains("__pycache__/run.cpython-313.pyc"));
+        }
+        let ids: Vec<&str> = journal[n0..].iter().map(|r| r["id"].as_str().unwrap()).collect();
+        assert_eq!((ids[0], ids[1]), (sw["id"].as_str().unwrap(), cal["id"].as_str().unwrap()));
         let _ = fs::remove_dir_all(lab.root.parent().unwrap());
     }
 

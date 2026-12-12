@@ -242,8 +242,17 @@ fn criteria(v: &Value) -> Result<Vec<(String, Option<f64>, Option<f64>)>> {
 
 /// A failed sweep that ran no member: journalled like any refused or invalid run.
 fn refuse(lab: &Lab, id: &str, name: &str, spec: &Value, status: &str, error: String, hint: &str) -> Result<Value> {
-    let rec = json!({"id": id, "kind": "sweep", "time": now(), "instrument": "sweep", "of": name, "version": env!("CARGO_PKG_VERSION"),
+    refuse_as(lab, id, name, spec, status, error, hint, None)
+}
+
+/// [`refuse`], with the record's `"refusal"` when the instrument's folder is not closed (issue #42).
+#[allow(clippy::too_many_arguments)]
+fn refuse_as(lab: &Lab, id: &str, name: &str, spec: &Value, status: &str, error: String, hint: &str, refusal: Option<&str>) -> Result<Value> {
+    let mut rec = json!({"id": id, "kind": "sweep", "time": now(), "instrument": "sweep", "of": name, "version": env!("CARGO_PKG_VERSION"),
         "inputs": spec, "status": status, "error": error, "hint": hint});
+    if let Some(r) = refusal {
+        rec["refusal"] = json!(r);
+    }
     lab.append(&rec)?;
     Ok(rec)
 }
@@ -258,7 +267,16 @@ pub fn sweep(lab: &Lab, spec: &Value, progress: bool) -> Result<Value> {
 
     // The gate, once: an un-admitted instrument is one refused sweep, not N refused runs.
     // The sweep's record keeps the fingerprint it was let through on, with that read's version.
-    let fp = inst.fingerprint()?;
+    // Not closed (issue #42): one refused sweep, recorded, as for the gate below.
+    let fp = match inst.fingerprint() {
+        Ok(fp) => fp,
+        Err(e) => match instrument::unclosed_code(&e) {
+            Some(code) => {
+                return refuse_as(lab, &id, name, spec, "refused", format!("{e:#}"), crate::run::UNCLOSED_HINT, Some(code));
+            }
+            None => return Err(e),
+        },
+    };
     let why = match lab.register()?.judge(&inst.name, Ok(&fp.hash)) {
         Admission::Admitted => None,
         Admission::NotAdmitted => Some("has not passed its selftest"),
@@ -584,7 +602,7 @@ fn run_members(lab: &Lab, inst: &Instrument, spec: &Value, id: &str, fp: &Finger
 /// and in table.csv).
 pub fn summary(rec: &Value) -> Value {
     let mut s = json!({"run": rec["id"], "kind": "sweep", "of": rec["of"], "status": rec["status"]});
-    for k in ["error", "hint", "duration_s"] {
+    for k in ["error", "hint", "duration_s", "refusal"] {
         if !rec[k].is_null() {
             s[k] = rec[k].clone();
         }

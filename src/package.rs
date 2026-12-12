@@ -44,7 +44,7 @@ struct Crate {
 
 /// Export the instrument in `inst_dir` to `out` (a new folder named after the instrument).
 pub fn export(inst_dir: &Path, packs: &Path, out: &Path) -> Result<Value> {
-    let m: Value = serde_json::from_slice(&fs::read(inst_dir.join("instrument.json")).context("no instrument.json")?)?;
+    let m: Value = serde_json::from_slice(&crate::lab::read_regular(&inst_dir.join("instrument.json")).context("no instrument.json")?)?;
     let name = m["name"].as_str().context("instrument.json has no name")?;
     let cmd0 = m["command"][0].as_str().unwrap_or("");
     let Some(program) = built_program(cmd0) else {

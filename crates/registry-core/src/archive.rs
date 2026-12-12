@@ -5,7 +5,7 @@
 //! Gzip and tar are read and written here directly (a few hundred lines), so the same code runs in
 //! a Cloudflare Worker, which has no file system for the usual crates to lean on.
 
-use crate::fingerprint::skipped;
+use crate::fingerprint::{compiled_python, skipped};
 use crate::{Files, Refusal, Result};
 
 pub const MAX_ARCHIVE_BYTES: usize = 50 * 1024 * 1024;
@@ -13,7 +13,9 @@ pub const MAX_UNPACKED_BYTES: usize = 200 * 1024 * 1024;
 pub const MAX_FILES: usize = 500;
 pub const MAX_FILE_BYTES: usize = 25 * 1024 * 1024;
 
-/// Unpack a package: `(instrument name, files)`. Cache files the fingerprint skips are dropped.
+/// Unpack a package: `(instrument name, files)`. Compiled Python in any spelling (`*.pyc`, `*.pyo`,
+/// anything under a `__pycache__` folder, whatever the case) is refused, not dropped (issue #42):
+/// a package holds only source a reviewer can read. `.DS_Store` files are dropped.
 pub fn read(data: &[u8]) -> Result<(String, Files)> {
     check_size(data)?;
     read_tar(&gunzip(data)?)
@@ -83,6 +85,10 @@ pub fn read_tar(tar: &[u8]) -> Result<(String, Files)> {
             return Err(Refusal::new(format!("{name} is {size} bytes; the limit per file is {MAX_FILE_BYTES}")));
         }
         let rel = parts[1..].join("/");
+        if compiled_python(&rel) {
+            return Err(Refusal::new(format!("{rel} is compiled Python; a package holds only source that a reviewer can read"))
+                .hint("delete compiled Python (*.pyc, __pycache__ folders) from the folder and package it again"));
+        }
         if skipped(&rel) {
             continue;
         }
@@ -303,10 +309,17 @@ mod tests {
         assert_eq!(back, f);
     }
 
+    /// Issue #42: compiled Python is refused wherever it sits and however it is spelled; `.DS_Store`
+    /// files are still dropped.
     #[test]
-    fn caches_are_dropped() {
-        let f = files(&[("run.py", "x"), ("__pycache__/run.cpython-313.pyc", "junk")]);
+    fn compiled_python_is_refused_and_finder_files_dropped() {
+        let f = files(&[("run.py", "x"), (".DS_Store", "finder"), ("pkg/.DS_Store", "finder")]);
         assert_eq!(read(&write("p", &f)).unwrap().1.keys().collect::<Vec<_>>(), vec!["run.py"]);
+        for bad in ["helper.pyc", "lib/deep/x.pyc", "pkg/__pycache__/m.cpython-312.pyc", "__pycache__/notes.txt", "helper.PYC", "__PYCACHE__/helper.cpython-313.PYC", "x.pyo", "a/x.pyc/b.txt"] {
+            let f = files(&[("run.py", "x"), (bad, "b")]);
+            let e = read(&write("p", &f)).unwrap_err();
+            assert!(e.error.contains(bad) && e.error.contains("compiled Python"), "{bad}: {}", e.error);
+        }
     }
 
     #[test]
