@@ -34,11 +34,48 @@ pub struct Plan<'a> {
     /// comparisons, budget, study).
     pub calibration: Option<String>,
     pub calibration_plan: Option<Value>,
+    /// For sweep members and calibration trials: the files the sweep or calibration started on.
+    /// A member whose files are other ones now is refused, even when those are admitted too.
+    pub pin: Option<&'a Pin>,
 }
 
 impl Default for Plan<'_> {
     fn default() -> Self {
-        Plan { kind: "run", gate: true, parent: None, pinned_files: None, sweep: None, sweep_plan: None, calibration: None, calibration_plan: None }
+        Plan { kind: "run", gate: true, parent: None, pinned_files: None, sweep: None, sweep_plan: None, calibration: None, calibration_plan: None, pin: None }
+    }
+}
+
+/// `"refusal"` of a sweep member or calibration trial refused because its instrument's files are
+/// not the ones the sweep or calibration started on (issue #11, rule 10: one version).
+pub const OTHER_VERSION: &str = "other_version";
+
+/// What a sweep or a calibration started on (issue #11, rule 10): the fingerprint and version it
+/// was let through the gate on, the same as its own record's `swept_instrument_hash` or
+/// `calibrated_instrument_hash`. Every member runs those files, or is refused.
+pub struct Pin {
+    /// `"sweep"` or `"calibration"`: the word the refusal uses.
+    pub of: &'static str,
+    pub hash: String,
+    pub version: String,
+}
+
+impl Pin {
+    /// What the sweep or calibration started on and what its files are now, in words:
+    /// `this sweep started on scale 1.0.0 (38544dbfe68f); its files are now 1.0.1 (e75c4fe110d7)`.
+    pub fn moved(&self, name: &str, version: &str, hash: &str) -> String {
+        format!("this {} started on {name} {} ({}); its files are now {version} ({})", self.of, self.version, short(&self.hash), short(hash))
+    }
+
+    /// The error of a member or trial refused because the files moved.
+    fn refusal(&self, name: &str, version: &str, hash: &str) -> String {
+        let rest = if self.of == "calibration" { "its finished trials are kept; run the calibration again to fit the new files" } else { "its finished members are kept; run the sweep again for the rest" };
+        format!("{}. A {} runs one version: {rest}", self.moved(name, version, hash), self.of)
+    }
+
+    /// What to do next: run the sweep or calibration again (never a selftest: the files may be
+    /// admitted, they are only not the ones this one started on).
+    pub fn hint(&self) -> String {
+        format!("run the {} again once the instrument's files stop changing: it starts on the files as they are then, if they are admitted", self.of)
     }
 }
 
@@ -93,6 +130,13 @@ pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<
     if let Some((code, why)) = unclosed {
         rec["refusal"] = json!(code);
         return finish(lab, rec, "refused", Some(why), Some(UNCLOSED_HINT.into()));
+    }
+
+    // One version per sweep or calibration (issue #11, rule 10), before the gate: files that
+    // are not the ones it started on are refused even when they are admitted.
+    if let Some(pin) = plan.pin.filter(|p| p.hash != inst_hash) {
+        rec["refusal"] = json!(OTHER_VERSION);
+        return finish(lab, rec, "refused", Some(pin.refusal(&inst.name, &version, &inst_hash)), Some(pin.hint()));
     }
 
     if plan.gate {
@@ -1156,6 +1200,40 @@ mod tests {
         let _ = fs::remove_dir_all(lab.root.parent().unwrap());
     }
 
+    /// Issue #11, rule 10: a sweep member or calibration trial runs the files its sweep or
+    /// calibration started on, or none. Files that moved on are refused before anything starts,
+    /// with both versions named, even when the new files are admitted; the same files run.
+    #[test]
+    fn a_pinned_run_refuses_files_other_than_the_ones_it_started_on() {
+        let lab = temp_lab("pin");
+        hold::put(&lab, "vp7", "1.0.0", 3, "MARK-P1", false);
+        assert_eq!(admit(&lab, &instrument::find(&lab.instruments, "vp7").unwrap()).unwrap()["admitted"], true);
+        let inst = instrument::find(&lab.instruments, "vp7").unwrap();
+        let h1 = inst.hash().unwrap();
+        let sweep = Pin { of: "sweep", hash: h1.clone(), version: "1.0.0".into() };
+        let calib = Pin { of: "calibration", hash: h1.clone(), version: "1.0.0".into() };
+        let same = execute(&lab, &inst, &json!({"x": 2}), Plan { pin: Some(&sweep), ..Default::default() }).unwrap();
+        assert_eq!((same["status"].as_str(), same["values"]["y"].as_i64()), (Some("ok"), Some(6)), "the files it started on run: {same:#}");
+        // A new version, admitted: the gate alone would let it through.
+        hold::put(&lab, "vp7", "1.0.1", 7, "MARK-P2", false);
+        assert_eq!(admit(&lab, &instrument::find(&lab.instruments, "vp7").unwrap()).unwrap()["admitted"], true);
+        let h2 = inst.hash().unwrap();
+        assert_ne!(h1, h2);
+        for (pin, rest) in [(&sweep, "A sweep runs one version: its finished members are kept; run the sweep again for the rest"),
+                            (&calib, "A calibration runs one version: its finished trials are kept; run the calibration again to fit the new files")] {
+            let rec = execute(&lab, &inst, &json!({"x": 2}), Plan { pin: Some(pin), ..Default::default() }).unwrap();
+            assert_eq!((rec["status"].as_str(), rec["refusal"].as_str()), (Some("refused"), Some(OTHER_VERSION)), "{rec:#}");
+            assert_eq!(rec["error"], format!("this {} started on vp7 1.0.0 ({}); its files are now 1.0.1 ({}). {rest}", pin.of, &h1[..12], &h2[..12]));
+            assert!(rec["hint"].as_str().unwrap().starts_with(&format!("run the {} again", pin.of)), "{rec:#}");
+            assert_eq!((rec["instrument_hash"].as_str(), rec["version"].as_str()), (Some(h2.as_str()), Some("1.0.1")), "the record names the files it refused");
+            assert!(rec.get("values").is_none() && rec.get("log").is_none(), "nothing ran: {rec:#}");
+        }
+        assert!(lab.journal().unwrap().iter().all(|r| r["kind"] == "selftest" || !r.to_string().contains("MARK-P2")), "1.0.1's program ran only for its selftest");
+        let free = execute(&lab, &inst, &json!({"x": 2}), Plan::default()).unwrap();
+        assert_eq!((free["status"].as_str(), free["values"]["y"].as_i64()), (Some("ok"), Some(14)), "without a pin the admitted 1.0.1 runs: {free:#}");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
     /// A selftest whose files change while one of its cases runs does not admit, does not say it
     /// did, and names the change; the register holds nothing for the instrument afterwards.
     #[test]
@@ -1675,22 +1753,67 @@ mod tests {
         let _ = fs::remove_dir_all(lab.root.parent().unwrap());
     }
 
+    /// Issue #11, rule 10, when nothing finished: the first trial or member itself runs across
+    /// the change to another admitted version, and every later one is refused. The calibration
+    /// and the sweep are failed, their error says the files changed, and their hint says to run
+    /// them again, not to look for an error in the instrument.
+    #[test]
+    fn a_calibration_or_sweep_with_no_trial_on_its_first_files_says_to_run_it_again() {
+        let lab = temp_lab("pinfail");
+        hold::put(&lab, "vf", "1.0.0", 3, "MARK-F1", false);
+        assert_eq!(admit(&lab, &instrument::find(&lab.instruments, "vf").unwrap()).unwrap()["admitted"], true);
+        let h1 = instrument::find(&lab.instruments, "vf").unwrap().hash().unwrap();
+        let cal = json!({"instrument": "vf", "base": {"x": 2, "i": 1}, "parameters": {"x": {"min": 1, "max": 3}},
+            "compare": [{"name": "y", "model": {"reading": "y"}, "measured": {"value": 6}, "metric": "rms_rel"}], "max_runs": 40, "jobs": 1});
+        let sweep = json!({"instrument": "vf", "base": {"x": 2}, "grid": {"i": [1, 0, 0]}, "collect": ["y"], "jobs": 1});
+        let across = |k: i64, what: &str| -> Value {
+            std::thread::scope(|s| {
+                let job = s.spawn(|| if what == "calibration" { crate::calibrate::calibrate(&lab, &cal, false).unwrap() } else { crate::sweep::sweep(&lab, &sweep, false).unwrap() });
+                let first = hold::held(&lab);
+                hold::put(&lab, "vf", &format!("1.0.{k}"), 3, &format!("MARK-F{}", k + 1), false);
+                assert_eq!(admit(&lab, &instrument::find(&lab.instruments, "vf").unwrap()).unwrap()["admitted"], true);
+                hold::release(&first);
+                job.join().unwrap()
+            })
+        };
+        let rec = across(1, "calibration");
+        let h2 = instrument::find(&lab.instruments, "vf").unwrap().hash().unwrap();
+        assert_eq!((rec["status"].as_str(), rec["calibrated_instrument_hash"].as_str()), (Some("failed"), Some(h1.as_str())), "{rec:#}");
+        let moved = format!("this calibration started on vf 1.0.0 ({}); its files are now 1.0.1 ({})", &h1[..12], &h2[..12]);
+        assert!(rec["error"].as_str().unwrap().contains(&format!("trials were refused because the instrument's files changed: {moved}")), "{rec:#}");
+        assert!(rec["hint"].as_str().unwrap().starts_with("run the calibration again"), "{rec:#}");
+        // The sweep starts on 1.0.1 and its first member runs across the change to 1.0.2.
+        let rec = across(2, "sweep");
+        let h3 = instrument::find(&lab.instruments, "vf").unwrap().hash().unwrap();
+        assert_eq!((rec["status"].as_str(), rec["swept_instrument_hash"].as_str(), rec["values"]["completed"].as_u64()), (Some("failed"), Some(h2.as_str()), Some(0)), "{rec:#}");
+        assert_eq!(rec["values"]["failed_by_status"], json!({"failed": 1, "refused": 2}), "{rec:#}");
+        let warning = format!("2 of 3 members were refused because the instrument's files changed during the sweep: this sweep started on vf 1.0.1 ({}); its files are now 1.0.2 ({}). A sweep runs one version: its 0 finished members are kept; run the sweep again for the rest", &h2[..12], &h3[..12]);
+        assert!(rec["values"]["warnings"].as_array().unwrap().iter().any(|w| w == &json!(warning)), "{rec:#}");
+        assert!(rec["hint"].as_str().unwrap().starts_with("run the sweep again"), "{rec:#}");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
     /// A calibration whose trial runs across a file change says so: a warning, and `ok` false.
-    /// Every trial holds (base input i = 1) and is released; the first is released after the files
-    /// become another admitted version, so the later trials run.
+    /// Comparison `b` holds (i = 1) at every point. Its base-point trial is released as it is, so
+    /// the base point is judged on 1.0.0; while its next trial holds, the files become another
+    /// admitted version. That trial is failed, and (issue #11, rule 10) every later trial is
+    /// refused, so the fit and its warnings are 1.0.0's, with one warning for each.
     #[test]
     fn a_calibration_with_a_run_across_a_file_change_warns_and_is_not_ok() {
         let lab = temp_lab("calibrate");
         hold::put(&lab, "vc", "1.0.0", 3, "MARK-C1", false);
         assert_eq!(admit(&lab, &instrument::find(&lab.instruments, "vc").unwrap()).unwrap()["admitted"], true);
-        let spec = json!({"instrument": "vc", "base": {"x": 2, "i": 1}, "parameters": {"x": {"min": 1, "max": 3}},
-            "compare": [{"name": "y", "model": {"reading": "y"}, "measured": {"value": 6}, "metric": "rms_rel"}], "max_runs": 40, "jobs": 1});
+        let h1 = instrument::find(&lab.instruments, "vc").unwrap().hash().unwrap();
+        let spec = json!({"instrument": "vc", "base": {"x": 2, "i": 0}, "parameters": {"x": {"min": 1, "max": 3}},
+            "compare": [{"name": "a", "model": {"reading": "y"}, "measured": {"value": 6}, "metric": "rms_rel"},
+                        {"name": "b", "inputs": {"i": 1}, "model": {"reading": "y"}, "measured": {"value": 6}, "metric": "rms_rel"}], "max_runs": 40, "jobs": 1});
         let rec = std::thread::scope(|s| {
             let cal = s.spawn(|| crate::calibrate::calibrate(&lab, &spec, false).unwrap());
-            let first = hold::held(&lab);
+            hold::release(&hold::held(&lab));
+            let second = hold::held(&lab);
             hold::put(&lab, "vc", "1.0.1", 3, "MARK-C2", false);
             assert_eq!(admit(&lab, &instrument::find(&lab.instruments, "vc").unwrap()).unwrap()["admitted"], true);
-            hold::release(&first);
+            hold::release(&second);
             while !cal.is_finished() {
                 if let Some(f) = hold::holding(&lab) {
                     hold::release(&f);
@@ -1699,9 +1822,16 @@ mod tests {
             }
             cal.join().unwrap()
         });
+        let h2 = instrument::find(&lab.instruments, "vc").unwrap().hash().unwrap();
+        assert_eq!((rec["status"].as_str(), rec["calibrated_instrument_hash"].as_str()), (Some("ok"), Some(h1.as_str())), "{rec:#}");
         let warnings = rec["values"]["warnings"].as_array().cloned().unwrap_or_default();
         assert!(warnings.iter().any(|w| w.as_str().is_some_and(|w| w.starts_with("1 of its runs failed because the instrument's files changed while they ran"))), "{rec:#}");
+        let moved = format!("this calibration started on vc 1.0.0 ({}); its files are now 1.0.1 ({}). A calibration runs one version", &h1[..12], &h2[..12]);
+        assert!(warnings.iter().any(|w| w.as_str().is_some_and(|w| w.contains("of its trials were refused because the instrument's files changed during the calibration") && w.contains(&moved))), "{rec:#}");
         assert_eq!(rec["values"]["ok"], false);
+        let trials: Vec<Value> = lab.journal().unwrap().into_iter().filter(|r| r["calibration"] == rec["id"]).collect();
+        assert!(trials.iter().all(|r| r["status"] != "ok" || r["instrument_hash"] == json!(h1)), "no trial ran on 1.0.1");
+        assert!(trials.iter().any(|r| r["refusal"] == OTHER_VERSION), "later trials were refused");
         let _ = fs::remove_dir_all(lab.root.parent().unwrap());
     }
 }

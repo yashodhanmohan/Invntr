@@ -665,6 +665,8 @@ struct Ctx<'a> {
     order: Mutex<Vec<String>>,
     trials: Mutex<Vec<Trial>>,
     progress: bool,
+    /// The files the calibration was let through on (issue #11, rule 10): every trial runs them.
+    pin: run::Pin,
 }
 
 impl Ctx<'_> {
@@ -742,7 +744,7 @@ impl Ctx<'_> {
                         break;
                     }
                     let (key, inp, plan) = &need[i];
-                    let p = Plan { calibration: Some(self.id.clone()), calibration_plan: Some(plan.clone()), ..Default::default() };
+                    let p = Plan { calibration: Some(self.id.clone()), calibration_plan: Some(plan.clone()), pin: Some(&self.pin), ..Default::default() };
                     let out = match run::execute(self.lab, &self.s.inst, inp, p) {
                         Ok(rec) => RunOut { id: rec["id"].as_str().unwrap_or("").to_string(), ok: rec["status"] == "ok", error: rec["error"].as_str().map(String::from), rec },
                         Err(e) => RunOut { id: String::new(), ok: false, error: Some(format!("{e:#}")), rec: Value::Null },
@@ -1056,7 +1058,8 @@ pub fn calibrate(lab: &Lab, spec: &Value, progress: bool) -> Result<Value> {
         Ok(s) => s,
         Err(e) => return refuse(lab, &id, &name, spec, "invalid", format!("{e:#}"), "fix the calibration's spec (invntr calibrate prints its usage; the spec is documented in src/calibrate.rs)"),
     };
-    let cx = Ctx { lab, s: &s, id: id.clone(), cache: Mutex::new(HashMap::new()), curves: Mutex::new(HashMap::new()), used: AtomicUsize::new(0), cap: AtomicUsize::new(s.max_runs), order: Mutex::new(vec![]), trials: Mutex::new(vec![]), progress };
+    let cx = Ctx { lab, s: &s, id: id.clone(), cache: Mutex::new(HashMap::new()), curves: Mutex::new(HashMap::new()), used: AtomicUsize::new(0), cap: AtomicUsize::new(s.max_runs), order: Mutex::new(vec![]), trials: Mutex::new(vec![]), progress,
+        pin: run::Pin { of: "calibration", hash: hash.clone(), version: version.clone() } };
     let np = s.params.len();
     let before: Vec<f64> = s.params.iter().map(|p| p.before).collect();
     let u_start: Vec<f64> = s.params.iter().map(|p| p.u(p.start).clamp(0.0, 1.0)).collect();
@@ -1132,12 +1135,21 @@ pub fn calibrate(lab: &Lab, spec: &Value, progress: bool) -> Result<Value> {
     if !j_best.is_finite() {
         // Every point failed.
         let trials = cx.trials.lock().unwrap().clone();
-        let first_err = cx.cache.lock().unwrap().values().find_map(|r| r.error.clone()).unwrap_or_default();
+        // Trials refused because the files changed (rule 10) say why the rest were not run.
+        let (other, first_err) = {
+            let cache = cx.cache.lock().unwrap();
+            let other = cache.values().filter(|r| r.rec["refusal"] == run::OTHER_VERSION).min_by(|a, b| a.id.cmp(&b.id)).and_then(|r| r.error.clone());
+            (other, cache.values().find_map(|r| r.error.clone()).unwrap_or_default())
+        };
+        let (error, hint) = match other {
+            Some(e) => (format!("no point could be judged ({} trials); trials were refused because the instrument's files changed: {e}", trials.len()), cx.pin.hint()),
+            None => (format!("no point could be judged ({} trials); first error: {first_err}", trials.len()),
+                     "run the base inputs with invntr run to see the instrument's error, and check each comparison's model and measured columns".to_string()),
+        };
         let members = cx.order.lock().unwrap().clone();
         let rec = json!({"id": id, "kind": "calibration", "time": now(), "instrument": "calibrate", "of": name, "version": env!("CARGO_PKG_VERSION"),
             "calibrated_version": version, "calibrated_instrument_hash": hash, "inputs": spec, "refs": run::references(spec), "members": members,
-            "status": "failed", "error": format!("no point could be judged ({} trials); first error: {first_err}", trials.len()),
-            "hint": "run the base inputs with invntr run to see the instrument's error, and check each comparison's model and measured columns",
+            "status": "failed", "error": error, "hint": hint,
             "duration_s": (started.elapsed().as_secs_f64() * 1000.0).round() / 1000.0});
         lab.append(&rec)?;
         return Ok(rec);
@@ -1436,6 +1448,14 @@ pub fn calibrate(lab: &Lab, spec: &Value, progress: bool) -> Result<Value> {
     if !moved.is_empty() {
         moved.sort();
         warnings.push(format!("{} of its runs failed because the instrument's files changed while they ran (first: {}); the search could not judge those points, so the fit may be off: run the calibration again once the files stop changing", moved.len(), moved[0]));
+    }
+    // Trials refused because the files are not the ones the calibration started on (rule 10).
+    let mut other: Vec<(String, String, String)> = cx.cache.lock().unwrap().values().filter(|r| r.rec["refusal"] == run::OTHER_VERSION)
+        .map(|r| (r.id.clone(), r.rec["version"].as_str().unwrap_or("?").to_string(), r.rec["instrument_hash"].as_str().unwrap_or("").to_string())).collect();
+    if !other.is_empty() {
+        other.sort();
+        let (first, v, h) = &other[0];
+        warnings.push(format!("{} of its trials {} refused because the instrument's files changed during the calibration (first: {first}): {}. A calibration runs one version: the fit uses only trials on the files it started on; run the calibration again to fit the new files", other.len(), if other.len() == 1 { "was" } else { "were" }, cx.pin.moved(&name, v, h)));
     }
     let improvement = if j_best > 0.0 { j_before / j_best } else { f64::INFINITY };
     let num = |x: f64| if x.is_finite() { json!(x) } else { Value::Null };

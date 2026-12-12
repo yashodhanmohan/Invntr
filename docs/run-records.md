@@ -76,11 +76,45 @@ What each part of the lab does with such a run:
 | Where | What happens |
 |---|---|
 | `invntr run`, `run_<name>`, `invntr_run` | The run is failed as above. Over MCP its error class is `execution_error`, its reason `files_changed`, and its next step is **the same call again**. The reply carries `error_source`, `instrument_hash` and `instrument_hash_after`. |
-| A sweep | The member is failed and counted under `failed_by_status`, with its error in the sweep's table and `errors`. It adds nothing to the statistics; `table.csv` gets a row for it with its status and error and no readings. The other members run as before. (Stopping the rest of a sweep when its files change is plan step 7, not this.) |
-| A calibration | The trial is failed, so the search cannot judge that point and moves away from it. The calibration adds a warning naming how many runs failed this way, and its `ok` is then `false`: run it again. |
+| A sweep | The member is failed and counted under `failed_by_status`, with its error in the sweep's table and `errors`. It adds nothing to the statistics; `table.csv` gets a row for it with its status and error and no readings. The members after it are refused: a sweep runs one version ([below](#one-version-per-sweep-and-calibration)). |
+| A calibration | The trial is failed, so the search cannot judge that point and moves away from it. The calibration adds a warning naming how many runs failed this way, and its `ok` is then `false`: run it again. The trials after it are refused: a calibration runs one version ([below](#one-version-per-sweep-and-calibration)). |
 | A selftest (`invntr admit`, `invntr_selftest`) | The case fails, so nothing is admitted, and any earlier admission of the instrument is removed (as for any failed selftest today). The selftest also fails when a case ran whole on other files, or when the files moved after the last case (these two are not tested: no test can make them happen on cue from outside). Its output then says `"admitted": false`, `"files_changed": true` and why; over MCP the reason is `files_changed` and the next step is the selftest again. `"admitted"` now says what the register holds: before, a selftest whose files moved after its last case said `true` and admitted nothing. |
 | A replay | The replay is failed, and its report says so, with `error_source`. Nothing is compared. |
 | A recipe step | The step is failed, with the error; the steps that need its readings are skipped, as for any failed step. |
+
+## One version per sweep and calibration
+
+A sweep or a calibration fingerprints its instrument once, at its gate, and keeps that fingerprint
+and version in its own record: `swept_instrument_hash` and `swept_version`, or
+`calibrated_instrument_hash` and `calibrated_version` (these fields were there before). Every
+member or trial is checked against that fingerprint before anything starts. A member whose files
+are other ones is refused, even when the new files are admitted (issue #11, rule 10 of
+[planned upgrades](designs/planned-upgrades.md)). From the acceptance test, section 21:
+
+```text
+"status": "refused", "refusal": "other_version", "version": "1.0.1", "instrument_hash": "e957783332af...",
+"error": "this sweep started on vs 1.0.0 (e56b9fb09bb8); its files are now 1.0.1 (e957783332af). A sweep runs one version: its finished members are kept; run the sweep again for the rest"
+```
+
+- **Before the gate.** For files edited and never admitted, this message now takes the place of
+  `vs changed since it passed its selftest`. Files put back byte for byte before a member starts
+  pass the check: they are the files the sweep started on.
+- **The sweep's record** adds a warning: `4 of 6 members were refused because the instrument's
+  files changed during the sweep: this sweep started on vs 1.0.0 (e56b9fb09bb8); its files are now
+  1.0.1 (e957783332af). A sweep runs one version: its 1 finished member is kept; run the sweep
+  again for the rest`. The finished members are the sweep's `completed`; a member that ran while
+  the files changed is failed (above), not finished.
+- **A calibration's trials** are refused the same way: `this calibration started on cv 1.0.0
+  (...); its files are now 1.0.1 (...). A calibration runs one version: its finished trials are
+  kept; run the calibration again to fit the new files`. The search cannot judge those points, so
+  it goes on, with refused trials, until its run budget or iteration limit ends; no program starts
+  for them. The fit uses only trials on the files it started on. The calibration adds a warning
+  with the number refused and the first one. When no point could be judged at all (the first trial
+  ran across the change), the calibration is failed, its error names this refusal, and its hint
+  says to run it again; before this, such a calibration went on with the new files. A sweep whose
+  members all failed or were refused this way gets the same hint.
+- **No waiting yet.** A switch that waits for a running sweep (plan step 9, leases) is not built.
+  Until then, this refusal is what a sweep or calibration does when its files change.
 
 ## A closed folder
 
@@ -410,7 +444,7 @@ shared snapshot does not.
 
 **Recommendation: not as the next step.** The gap it closes needs the files to be put back before
 the program ends, which a tool replacing files does not do by accident. The plan's own steps come
-first and cover the common cases: one version per sweep and calibration (plan step 7), and a
+first and cover the common cases: one version per sweep and calibration ([plan step 7](#one-version-per-sweep-and-calibration)), and a
 switch that waits for running work (plan step 9). If a private copy is wanted later, the staged
 mirror of plan step 8 (`.invntr-staged/`, outside `instruments/`, with the shelf's layout) is the
 natural place to build it: a read-only snapshot per fingerprint, made once and shared by every run
@@ -490,3 +524,19 @@ size, times and inode. Measured on a Mac (arm64), with `solid`:
   `instrument_hash`, and kept when the program is rebuilt. `tests/e2e.py` checks the same for
   `pendulum` in section 4 and, in section 17, that a built package's run record has the
   `source_hash` that `invntr admit` reports. The acceptance test now has 326 checks.
+- One version per sweep and calibration (issue #11, step 7). `cargo test`:
+  `run::tests::a_pinned_run_refuses_files_other_than_the_ones_it_started_on` checks the refusal,
+  its two wordings and that the files it started on still run;
+  `a_calibration_or_sweep_with_no_trial_on_its_first_files_says_to_run_it_again` the failed
+  calibration and sweep; `a_calibration_with_a_run_across_a_file_change_warns_and_is_not_ok` was
+  rewritten (it let later trials run on the new version) and now checks both warnings. `tests/e2e.py`, section 21: a sweep
+  whose files become 1.0.1 (admitted) and then 1.0.2 (never admitted) refuses the members after the
+  change with the one-version message, and its record counts them; section 22: the member after
+  one that ran across a change is refused; section 25: a calibration whose files become 1.0.1
+  (admitted) mid-trial refuses every later trial, runs none on 1.0.1, and keeps 1.0.0 in its
+  record. The acceptance test now has 333 checks (7 added; 5 in sections 21 and 22 rewritten,
+  because they expected the members after a change to run on the new version). The kernel at
+  `36b049b` fails 10: the 5 rewritten and 5 of the added (the other 2 only set up section 25).
+  Not tested: more than one
+  member at a time (`--jobs` above 1), files put back byte for byte mid-sweep, and how MCP words a
+  sweep whose members were refused this way.
