@@ -176,8 +176,18 @@ pub fn parse_version(v: &str) -> Option<(u64, u64, u64)> {
     it.next().is_none().then_some(out)
 }
 
-/// What kind of ready-made program a file is, from its first bytes or its name.
+/// What kind of ready-made program a file is, from its first bytes or its name. Compiled Python
+/// (any spelling) and zip archives (by name, or by the zip directory a reader finds at the end of
+/// the file, which is how Python's `zipimport` finds one) count too: a program can import code from
+/// either, and a reviewer cannot read it (issue #42).
 pub fn executable_kind(rel: &str, body: &[u8]) -> Option<&'static str> {
+    if crate::fingerprint::compiled_python(rel) {
+        return Some("compiled Python");
+    }
+    let zip_name = [".zip", ".pyz", ".whl", ".egg", ".jar"].iter().any(|e| rel.to_ascii_lowercase().ends_with(e));
+    if zip_name || body.starts_with(b"PK\x03\x04") || body[body.len().saturating_sub(65_557)..].windows(4).any(|w| w == b"PK\x05\x06") {
+        return Some("a zip archive (a program can import code from one)");
+    }
     let magic: &[(&[u8], &str)] = &[
         (b"\x7fELF", "a Linux program (ELF)"),
         (b"\xcf\xfa\xed\xfe", "a macOS program (Mach-O)"),
@@ -195,7 +205,7 @@ pub fn executable_kind(rel: &str, body: &[u8]) -> Option<&'static str> {
         }
     }
     let lower = rel.to_ascii_lowercase();
-    for ext in [".so", ".dylib", ".dll", ".exe", ".a", ".o", ".lib", ".wasm", ".jar", ".whl", ".egg"] {
+    for ext in [".so", ".dylib", ".dll", ".exe", ".a", ".o", ".lib", ".wasm", ".jar", ".whl", ".egg", ".zip", ".pyz", ".pyd"] {
         if lower.ends_with(ext) {
             return Some("a compiled file");
         }
@@ -370,6 +380,29 @@ mod tests {
         assert!(e.error.contains("compiled file"), "{e}");
         let e = check("pendulum", &pkg(good(), &[("bin/run", b"#!/bin/sh\n")])).unwrap_err();
         assert!(e.error.contains("ready-made program"), "{e}");
+    }
+
+    /// Issue #42: compiled Python in any spelling and zip archives (by name, or by contents even
+    /// with bytes in front, as `zipimport` reads them) cannot be in a package; a data file that
+    /// merely mentions "PK" can.
+    #[test]
+    fn compiled_python_and_zips_are_refused() {
+        let mut zip_with_prefix = b"#!/usr/bin/env python3\n".to_vec();
+        zip_with_prefix.extend(b"PK\x03\x04 local entry ... PK\x05\x06\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0");
+        let cases: Vec<(&str, &[u8], &str)> = vec![
+            ("__PYCACHE__/helper.cpython-313.PYC", b"\x00", "compiled Python"),
+            ("helper.PYC", b"\x00", "compiled Python"),
+            ("lib.zip", b"anything", "zip archive"),
+            ("lib.pyz", b"anything", "zip archive"),
+            ("helper.whl", b"anything", "zip archive"),
+            ("data/table.dat", b"PK\x03\x04rest", "zip archive"),
+            ("data/run.dat", &zip_with_prefix, "zip archive"),
+        ];
+        for (rel, body, says) in cases {
+            let e = check("pendulum", &pkg(good(), &[(rel, body)])).unwrap_err();
+            assert!(e.error.contains(says), "{rel}: {e}");
+        }
+        check("pendulum", &pkg(good(), &[("data/notes.txt", b"the PK sign and nothing else")])).unwrap();
     }
 
     #[test]

@@ -26,6 +26,30 @@ pub enum Reason {
     ReviewScope,
     /// A well-formed call to an instrument that is not on the session's allowlist (`allow.rs`).
     OutsideAllowlist,
+    /// The instrument's folder is not closed (issue #42; `Instrument::closure`): compiled Python
+    /// where Python would load it, a symbolic link, or another file the fingerprint leaves out.
+    /// Not admitted or run until a person deletes or replaces them.
+    CompiledPython,
+    SymbolicLink,
+    NotRegularFile,
+    UnreadableFolder,
+    PythonOutsideFolder,
+    UnfingerprintedFile,
+}
+
+impl Reason {
+    /// For a closed-folder refusal, its code: the record's `"refusal"` and the MCP reason.
+    pub fn unclosed_code(self) -> Option<&'static str> {
+        match self {
+            Reason::CompiledPython => Some("compiled_python"),
+            Reason::SymbolicLink => Some("symbolic_link"),
+            Reason::NotRegularFile => Some("not_a_regular_file"),
+            Reason::UnreadableFolder => Some("unreadable_folder"),
+            Reason::PythonOutsideFolder => Some("python_outside_folder"),
+            Reason::UnfingerprintedFile => Some("unfingerprinted_file"),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug)]

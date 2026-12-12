@@ -131,12 +131,7 @@ pub fn build(inst: &Instrument) -> Result<Value> {
                 bail!("the build finished but made no program called {p}; the package's Cargo.toml must have a [[bin]] named {p}");
             }
             let staged = bin.join(format!(".{p}.partial"));
-            fs::copy(&from, &staged)?;
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                fs::set_permissions(&staged, fs::Permissions::from_mode(0o755))?;
-            }
+            copy_bytes(&from, &staged)?;
             fs::rename(&staged, bin.join(p))?;
             let bin_path = bin.join(p);
             let os_math = os_math_symbols(&bin_path).unwrap_or_default();
@@ -175,6 +170,32 @@ pub fn build(inst: &Instrument) -> Result<Value> {
         let _ = fs::remove_dir_all(&work);
     }
     result
+}
+
+/// Copies a built program's bytes into a new file with mode 755, and nothing else: `fs::copy`
+/// also copies extended attributes. This does not keep a `._<program>` file from appearing
+/// beside the program on a disk without attributes, such as exFAT: the Mac puts
+/// `com.apple.provenance` on every new file whoever makes it. The closed-folder rule lets that
+/// one file through (`apple_double_beside_program` in `instrument.rs`).
+fn copy_bytes(from: &Path, to: &Path) -> Result<()> {
+    match fs::remove_file(to) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+        _ => {}
+    }
+    let mut src = fs::File::open(from)?;
+    let mut o = OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o755);
+    let mut dst = o.open(to)?;
+    std::io::copy(&mut src, &mut dst)?;
+    dst.sync_all()?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(to, fs::Permissions::from_mode(0o755))?;
+    }
+    Ok(())
 }
 
 fn invntr_home() -> Result<PathBuf> {
@@ -348,8 +369,11 @@ fn read_tree(dir: &Path) -> Result<Files> {
             }
             if ft.is_dir() {
                 walk(base, &p, out)?;
+            } else if !ft.is_file() {
+                bail!("{} is {}; a package built from source holds only regular files and folders", p.display(), crate::lab::kind_of(&ft));
             } else {
-                out.insert(rel, fs::read(&p)?);
+                // Without waiting on a pipe swapped in after the look above (issue #42).
+                out.insert(rel, crate::lab::read_regular(&p)?);
             }
         }
         Ok(())

@@ -557,7 +557,18 @@ pub fn list(lab: &lab::Lab) -> Result<Value> {
         let hash = match i.hash() {
             Ok(h) => h,
             Err(e) => {
-                let mut v = json!({"name": i.name, "tool": format!("run_{}", i.name), "admission": "unbuilt", "error": format!("{e:#}")});
+                // A folder that is not closed (issue #42) is not a build problem: the instrument is
+                // refused until a person deletes or replaces the files the error names.
+                let admission = match refusal::Refusal::of(&e).and_then(|r| r.reason.unclosed_code()) {
+                    Some("compiled_python") => "refused: compiled Python",
+                    Some("symbolic_link") => "refused: a symbolic link",
+                    Some("not_a_regular_file") => "refused: not a regular file",
+                    Some("unreadable_folder") => "refused: a folder it cannot list",
+                    Some("python_outside_folder") => "refused: Python named outside its folder",
+                    Some(_) => "refused: a file its fingerprint leaves out",
+                    None => "unbuilt",
+                };
+                let mut v = json!({"name": i.name, "tool": format!("run_{}", i.name), "admission": admission, "error": format!("{e:#}")});
                 if let Some(a) = &lab.allow {
                     v["callable"] = json!(a.permits(&i.name));
                 }

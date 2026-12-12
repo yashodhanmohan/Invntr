@@ -210,7 +210,9 @@ fn tools(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) 
         for i in listed {
             // Admitted only when there is an admission and it is for these exact files (an
             // unbuilt instrument with no admission was once described as "Admitted.").
-            let admitted = register.judge(&i.name, i.hash().as_deref().map_err(|e| format!("{e:#}"))) == Admission::Admitted;
+            let hash = i.hash();
+            let compiled = hash.as_ref().err().and_then(Refusal::of).is_some_and(|r| r.reason.unclosed_code().is_some());
+            let admitted = register.judge(&i.name, hash.as_deref().map_err(|e| format!("{e:#}"))) == Admission::Admitted;
             let mut desc = format!("Instrument {} v{}. {}", i.name, i.version(), i.summary());
             if let Some(e) = i.manifest["estimate_s"].as_f64() {
                 desc += &format!(" Manifest estimate: ~{e} s.");
@@ -218,7 +220,13 @@ fn tools(lab: &Lab, session: Option<&Session>, max_inline_tools: Option<usize>) 
             if let Some((d, n)) = typical_duration(&journal, &i.name) {
                 desc += &format!(" Typical: {d:.1} s over {n} runs.");
             }
-            desc += if admitted { " Admitted." } else { " NOT admitted: call invntr_selftest first." };
+            desc += if admitted {
+                " Admitted."
+            } else if compiled {
+                " REFUSED: its folder holds files its fingerprint cannot vouch for (compiled Python, a link, a pipe, or a file in a skipped folder); it cannot run until a person deletes or replaces them (invntr_instruments names them)."
+            } else {
+                " NOT admitted: call invntr_selftest first."
+            };
             tools.push(json!({"name": format!("run_{}", i.name), "description": desc, "inputSchema": i.mcp_schema()}));
         }
     }
@@ -465,7 +473,7 @@ impl Failure {
         match self.reason {
             "unknown_tool" => "unknown_tool",
             "unknown_instrument" => "uninstalled_instrument",
-            "not_admitted" | "revoked" => "unadmitted_instrument",
+            "not_admitted" | "revoked" | "compiled_python" | "symbolic_link" | "not_a_regular_file" | "unreadable_folder" | "python_outside_folder" | "unfingerprinted_file" => "unadmitted_instrument",
             "unit_mismatch" => "unit_mismatch",
             "review_scope" | "review_budget" => "budget_or_scope_refused",
             "outside_allowlist" => "outside_allowlist",
@@ -508,6 +516,9 @@ fn failure(lab: &Lab, session: Option<&Session>, tool: &str, args: &Value, body:
             Reason::StrayArguments => f("invalid_input", "stray_arguments", stray_step(args, inst, &list_one)),
             Reason::ReviewScope => f("not_allowed", "review_scope", step("invntr_instruments", json!({}),
                 "outside what this review may use: tools/list has the tools you have, invntr_instruments the instruments")),
+            Reason::CompiledPython | Reason::SymbolicLink | Reason::NotRegularFile | Reason::UnreadableFolder | Reason::PythonOutsideFolder | Reason::UnfingerprintedFile => {
+                unclosed_failure(r.reason.unclosed_code().unwrap_or("compiled_python"), &r.subject)
+            }
             Reason::OutsideAllowlist => f("not_allowed", "outside_allowlist", step("invntr_instruments", json!({}),
                 "this session may run only the instruments on its allowlist: invntr_instruments marks each one \"callable\" (true or false). The person or program that started the session sets the list; use a callable instrument, or say that the task needs another")),
         };
@@ -530,6 +541,9 @@ fn failure(lab: &Lab, session: Option<&Session>, tool: &str, args: &Value, body:
     match body["refusal"].as_str() {
         Some("review_budget") => return f("not_allowed", "review_budget", step(review::BUDGET_TOOL, json!({}), "past the review's budget; invntr_budget says what is left")),
         Some("review_scope") => return f("not_allowed", "review_scope", step("invntr_instruments", json!({}), "outside what this review may use; invntr_instruments lists the instruments it may use")),
+        Some(code @ ("compiled_python" | "symbolic_link" | "not_a_regular_file" | "unreadable_folder" | "python_outside_folder" | "unfingerprinted_file")) => {
+            return unclosed_failure(code, inst.or(body["of"].as_str()).unwrap_or(""))
+        }
         _ => {}
     }
     let run_id = body["run"].as_str().or(body["replay"].as_str());
@@ -571,6 +585,28 @@ fn failure(lab: &Lab, session: Option<&Session>, tool: &str, args: &Value, body:
             "the instrument's files changed during its selftest, so it was not admitted: run the selftest again once they stop changing")),
         _ if body["admitted"] == false => f("execution_error", "selftest_failed", list_one("the instrument failed its known answers and stays refused; the cases say which")),
         _ => f("execution_error", "other", list_one("the call did not succeed; the result says why")),
+    }
+}
+
+/// The instrument's folder is not closed (issue #42): compiled Python where Python would load it,
+/// a symbolic link, or another file its fingerprint leaves out. Nothing ran, and no tool can fix
+/// it: a person deletes or replaces the files. So the next step is not the same call (an agent
+/// following next steps would loop) but the catalogue entry, which shows the instrument as refused
+/// and why until the files are gone.
+fn unclosed_failure(code: &str, inst: &str) -> Failure {
+    let reason = match code {
+        "symbolic_link" => "symbolic_link",
+        "not_a_regular_file" => "not_a_regular_file",
+        "unreadable_folder" => "unreadable_folder",
+        "python_outside_folder" => "python_outside_folder",
+        "unfingerprinted_file" => "unfingerprinted_file",
+        _ => "compiled_python",
+    };
+    Failure {
+        class: "not_allowed",
+        reason,
+        step: step("invntr_instruments", json!({"instrument": inst}),
+            "nothing ran: the instrument's folder holds files its fingerprint cannot vouch for (the error names them). No tool can remove them; a person with access to the lab's instruments folder must delete or replace them. Until then invntr_instruments shows this instrument as refused and why; tell the person, or use another instrument"),
     }
 }
 
@@ -888,7 +924,8 @@ fn stray_run_args(inst: &instrument::Instrument, args: &Value) -> Result<()> {
 /// The part of a record worth reading: no hashes except where they identify outputs.
 pub fn summary(rec: &Value) -> Value {
     let mut s = json!({"id": rec["id"], "run": rec["id"], "kind": rec["kind"], "instrument": rec["instrument"], "status": rec["status"]});
-    for k in ["study", "inputs", "values", "duration_s", "error", "errors", "hint", "stderr_tail", "parent"] {
+    // "refusal": why a run was refused when it is not the gate's admission (compiled Python, issue #42).
+    for k in ["study", "inputs", "values", "duration_s", "error", "errors", "hint", "stderr_tail", "parent", "refusal"] {
         if !rec[k].is_null() {
             s[k] = rec[k].clone();
         }
@@ -1389,6 +1426,65 @@ mod tests {
         assert_eq!(b["next_step"]["arguments"], json!({"instrument": "vt"}));
         let row = rows(&lab).into_iter().last().unwrap();
         assert_eq!((row["error_class"].as_str(), row["reason"].as_str()), (Some("execution_error"), Some("files_changed")), "{row:#}");
+        let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// Issue #42 over MCP: compiled Python where Python would load it is its own refusal,
+    /// `not_allowed` / `compiled_python`, with the catalogue as the next step (an agent that follows
+    /// next steps must not loop on the same call) and the text that says a person must delete the
+    /// files; for a run (a refused record) and for a selftest (no record).
+    /// The catalogue and `invntr_instruments` say so too, not "unbuilt".
+    #[test]
+    fn compiled_python_is_its_own_refusal_over_mcp() {
+        let lab = temp_lab("compiled-python");
+        lin(&lab, "lp", 3);
+        rpc(&lab, None, "tools/call", json!({"name": "invntr_selftest", "arguments": {"instrument": "lp"}}));
+        std::fs::create_dir_all(lab.instruments.join("lp/__pycache__")).unwrap();
+        std::fs::write(lab.instruments.join("lp/__pycache__/helper.cpython-313.pyc"), "bytecode").unwrap();
+        let args = json!({"x": 2});
+        let sweep = json!({"instrument": "lp", "base": {"x": 2}, "grid": {"x": [1, 2]}, "collect": ["y"]});
+        let calibration = json!({"instrument": "lp", "base": {"x": 2}, "parameters": {"x": {"min": 1, "max": 3}},
+            "compare": [{"name": "y", "model": {"reading": "y"}, "measured": {"value": 6}, "metric": "rms_rel"}], "max_runs": 5});
+        for (tool, arguments) in [("run_lp", args.clone()), ("invntr_run", json!({"instrument": "lp", "inputs": args})), ("invntr_selftest", json!({"instrument": "lp"})),
+            ("invntr_sweep", sweep), ("invntr_calibrate", calibration)] {
+            let (_, reply) = rpc(&lab, None, "tools/call", json!({"name": tool, "arguments": arguments}));
+            assert_eq!(reply["isError"], true, "{tool}: {reply:#}");
+            assert_eq!(reply["_meta"][ERROR_CLASS_KEY], "not_allowed", "{tool}: {reply:#}");
+            let text = reply["content"][0]["text"].as_str().unwrap();
+            assert!(text.contains("__pycache__/helper.cpython-313.pyc") && text.contains("Delete them"), "{tool}: {text}");
+            let b: Value = serde_json::from_str(text).unwrap();
+            assert_eq!((b["next_step"]["tool"].as_str(), &b["next_step"]["arguments"]), (Some("invntr_instruments"), &json!({"instrument": "lp"})), "{tool}: the catalogue, not the same call (no loop): {text}");
+            assert!(b["next_step"]["why"].as_str().unwrap().contains("a person"), "{text}");
+            let row = rows(&lab).into_iter().last().unwrap();
+            assert_eq!((row["error_class"].as_str(), row["reason"].as_str()), (Some("not_allowed"), Some("compiled_python")), "{tool}: {row:#}");
+        }
+        // The other reasons reach MCP the same way (each code is spelled in several places).
+        lin(&lab, "lf", 3);
+        rpc(&lab, None, "tools/call", json!({"name": "invntr_selftest", "arguments": {"instrument": "lf"}}));
+        std::fs::remove_file(lab.instruments.join("lf/run.py")).unwrap();
+        assert!(std::process::Command::new("mkfifo").arg(lab.instruments.join("lf/run.py")).status().unwrap().success());
+        lin(&lab, "lo", 3);
+        let mut m: Value = serde_json::from_str(&std::fs::read_to_string(lab.instruments.join("lo/instrument.json")).unwrap()).unwrap();
+        m["hash_files"] = json!(["{dir}/../lf/instrument.json", "{dir}/../_shared.py"]);
+        std::fs::write(lab.instruments.join("_shared.py"), "K = 3\n").unwrap();
+        std::fs::write(lab.instruments.join("lo/instrument.json"), m.to_string()).unwrap();
+        for (name, code, label) in [("lf", "not_a_regular_file", "refused: not a regular file"), ("lo", "python_outside_folder", "refused: Python named outside its folder")] {
+            for (tool, arguments) in [("invntr_run", json!({"instrument": name, "inputs": {"x": 2}})), ("invntr_sweep", json!({"instrument": name, "base": {"x": 2}, "grid": {"x": [1, 2]}, "collect": ["y"]}))] {
+                let (_, reply) = rpc(&lab, None, "tools/call", json!({"name": tool, "arguments": arguments}));
+                assert_eq!(reply["_meta"][ERROR_CLASS_KEY], "not_allowed", "{name} {tool}: {reply:#}");
+                let row = rows(&lab).into_iter().last().unwrap();
+                assert_eq!(row["reason"].as_str(), Some(code), "{name} {tool}: {row:#}");
+            }
+            let (_, cat) = rpc(&lab, None, "tools/call", json!({"name": "invntr_instruments", "arguments": {"instrument": name}}));
+            assert!(cat["content"][0]["text"].as_str().unwrap().contains(label), "{name}: {cat:#}");
+        }
+        std::fs::remove_file(lab.instruments.join("lf/run.py")).unwrap();
+        let (_, list) = rpc(&lab, None, "tools/list", json!({}));
+        let desc = list["tools"].as_array().unwrap().iter().find(|t| t["name"] == "run_lp").and_then(|t| t["description"].as_str()).unwrap_or("").to_string();
+        assert!(desc.contains("REFUSED: its folder holds files") && !desc.contains("Admitted."), "{desc}");
+        let (_, cat) = rpc(&lab, None, "tools/call", json!({"name": "invntr_instruments", "arguments": {"instrument": "lp"}}));
+        let text = cat["content"][0]["text"].as_str().unwrap();
+        assert!(text.contains("refused: compiled Python") && !text.contains("unbuilt"), "{text}");
         let _ = std::fs::remove_dir_all(lab.root.parent().unwrap());
     }
 }

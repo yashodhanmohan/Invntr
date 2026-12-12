@@ -13,8 +13,58 @@ use crate::{sha256_hex, Files, Refusal, Result};
 use sha2::{Digest, Sha256};
 
 /// Files and folders the fingerprint ignores (caches an interpreter or the OS leaves behind).
+/// This rule is unchanged since the first registry prototype, so no fingerprint moves.
+///
+/// Python runs some of these in place of the source (issue #42), so the kernel does not let an
+/// instrument rely on it: an instrument folder holding any file the fingerprint leaves out (see
+/// [`in_fingerprint`]; the exceptions are in the kernel's `Instrument::closure`) is not admitted
+/// or run, and compiled Python in any spelling ([`compiled_python`]) is refused even when the
+/// fingerprint covers it.
 pub fn skipped(rel: &str) -> bool {
     rel.split('/').any(|p| p == "__pycache__" || p == ".DS_Store") || rel.ends_with(".pyc")
+}
+
+/// A folder or file name the kernel's walk of an instrument folder does not enter or hash
+/// (`walk` in the kernel's `src/lab.rs` prunes by name at every level, so a folder named `x.pyc/`
+/// is left out with everything in it).
+pub fn skipped_name(name: &str) -> bool {
+    name == "__pycache__" || name == ".DS_Store" || name.ends_with(".pyc")
+}
+
+/// Whether the file at `rel` (relative to an instrument folder) goes into the folder's fingerprint:
+/// no part of its path is [`skipped_name`], and, for a package built from source, it is not build
+/// output (`bin/`, `target/`; the programs the package names are hashed apart). The one answer to
+/// "is this path in the fingerprint?" that the kernel's refusal and its tests use.
+pub fn in_fingerprint(rel: &str, source_package: bool) -> bool {
+    !rel.split('/').any(skipped_name) && !(source_package && crate::cargo::built_output(rel))
+}
+
+/// Compiled Python in any spelling: a file whose name ends in `.pyc` or `.pyo`, or anything under a
+/// folder called `__pycache__` or named `*.pyc`, compared without regard to case. On a disk that
+/// ignores case (macOS, Windows), Python opening `__pycache__/x.cpython-313.pyc` finds
+/// `__PYCACHE__/x.cpython-313.PYC`, and with `PYTHONCASEOK` it imports `x.PYC`.
+pub fn compiled_python(rel: &str) -> bool {
+    let lower = rel.to_ascii_lowercase();
+    let parts: Vec<&str> = lower.split('/').collect();
+    let (last, dirs) = parts.split_last().unwrap_or((&"", &[]));
+    last.ends_with(".pyc") || last.ends_with(".pyo") || dirs.iter().any(|d| *d == "__pycache__" || d.ends_with(".pyc") || d.ends_with(".pyo"))
+}
+
+/// A file made for Python to load, in any case: compiled Python, Python source (`.py`, `.pyw`), a
+/// path file (`.pth`), an archive `zipimport` reads by its usual names (`.zip`, `.pyz`, `.egg`,
+/// `.whl`), or an extension module named for Python (`.pyd`, `*.cpython-*.so`, `*.abi3*.so`). Used
+/// where files are left out of the fingerprint on purpose (a source package's `bin/` and
+/// `target/`): there these are refused. A plain `.so` or `.dylib` is not on the list: a Cargo
+/// build makes them in `target/`, and Python imports one only under a module's own name from a
+/// folder on its path.
+pub fn python_loadable(rel: &str) -> bool {
+    let lower = rel.to_ascii_lowercase();
+    let name = lower.rsplit('/').next().unwrap_or("");
+    compiled_python(rel)
+        || [".py", ".pyw", ".pth", ".zip", ".pyz", ".egg", ".whl", ".pyd"].iter().any(|e| name.ends_with(e))
+        // Extension modules named for Python: `*.cpython-313-darwin.so`, `*.abi3.so`, and on 3.15
+        // also `*.abi3-darwin.so`, `*.abi3t.so`, `*.abi3t-darwin.so` (`importlib.machinery.all_suffixes()`).
+        || (name.ends_with(".so") && (name.contains(".cpython-") || name.contains(".abi3")))
 }
 
 /// The tree hash from `(relative path, hex sha256 of the file)` pairs. Skipped paths are dropped;
@@ -141,6 +191,32 @@ mod tests {
         }
         assert_eq!(tree_hash(&f), crate::hex(&h.finalize()));
         assert_eq!(tree_hash(&f), tree_hash_of_digests([("a.py", sha256_hex(b"1")), ("b.py", sha256_hex(b"2"))]));
+    }
+
+    /// Issue #42: what the fingerprint skips did not change; `in_fingerprint` follows the walk's
+    /// rule (a part of the path skipped by name); compiled Python is found in any spelling.
+    #[test]
+    fn what_is_in_the_fingerprint_and_what_is_compiled_python() {
+        for rel in ["helper.pyc", "__pycache__/helper.cpython-313.pyc", ".DS_Store", "a/.DS_Store/run.py", "x.pyc/notes.txt", "pkg/__pycache__/m.py"] {
+            assert!(!in_fingerprint(rel, false), "{rel}");
+        }
+        for rel in ["run.py", "helper.PYC", "__PYCACHE__/helper.cpython-313.PYC", ".ds_store", "lib.zip", "bin/x", "target/release/x"] {
+            assert!(in_fingerprint(rel, false), "{rel}");
+        }
+        assert!(!in_fingerprint("bin/x", true) && !in_fingerprint("target/release/x", true) && in_fingerprint("src/main.rs", true));
+        assert!(!skipped("x.pyc/notes.txt") && !in_fingerprint("x.pyc/notes.txt", false), "the walk prunes a folder named *.pyc; the full-path rule does not");
+        for rel in ["helper.pyc", "helper.PYC", "helper.pyo", "__pycache__/x.cpython-313.pyc", "__PYCACHE__/x.cpython-313.PYC", "__Pycache__/notes.txt", "a/x.pyc/b.txt", "lib/deep/m.cpython-312.opt-1.pyc"] {
+            assert!(compiled_python(rel), "{rel}");
+        }
+        for rel in ["helper.py", "pycache.txt", "helper.pyc.txt", "x/__pycache__.txt", ".DS_Store", "lib.zip"] {
+            assert!(!compiled_python(rel), "{rel}");
+        }
+        for rel in ["bin/run.py", "target/x.PTH", "bin/lib.ZIP", "target/release/m.cpython-313-darwin.so", "bin/m.abi3.so", "bin/m.abi3t.so", "bin/m.abi3-darwin.so", "bin/m.abi3t-darwin.so", "bin/x.pyc"] {
+            assert!(python_loadable(rel), "{rel}");
+        }
+        for rel in ["bin/bench-x", "target/release/deps/libserde.rlib", "target/release/deps/libserde_derive-1a.so", "target/release/x.d", "bin/notes.txt"] {
+            assert!(!python_loadable(rel), "{rel}");
+        }
     }
 
     #[test]

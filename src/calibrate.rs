@@ -1010,8 +1010,17 @@ fn solve(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>> {
 }
 
 fn refuse(lab: &Lab, id: &str, name: &str, spec: &Value, status: &str, error: String, hint: &str) -> Result<Value> {
-    let rec = json!({"id": id, "kind": "calibration", "time": now(), "instrument": "calibrate", "of": name, "version": env!("CARGO_PKG_VERSION"),
+    refuse_as(lab, id, name, spec, status, error, hint, None)
+}
+
+/// [`refuse`], with the record's `"refusal"` when the instrument's folder is not closed (issue #42).
+#[allow(clippy::too_many_arguments)]
+fn refuse_as(lab: &Lab, id: &str, name: &str, spec: &Value, status: &str, error: String, hint: &str, refusal: Option<&str>) -> Result<Value> {
+    let mut rec = json!({"id": id, "kind": "calibration", "time": now(), "instrument": "calibrate", "of": name, "version": env!("CARGO_PKG_VERSION"),
         "inputs": spec, "refs": run::references(spec), "status": status, "error": error, "hint": hint});
+    if let Some(r) = refusal {
+        rec["refusal"] = json!(r);
+    }
     lab.append(&rec)?;
     Ok(rec)
 }
@@ -1024,7 +1033,16 @@ pub fn calibrate(lab: &Lab, spec: &Value, progress: bool) -> Result<Value> {
     let id = lab.next_id()?;
     let started = Instant::now();
     // The calibration's record keeps the fingerprint it was let through on, with that read's version.
-    let fp = inst.fingerprint()?;
+    // Not closed (issue #42): one refused calibration, recorded, as for the gate below.
+    let fp = match inst.fingerprint() {
+        Ok(fp) => fp,
+        Err(e) => match instrument::unclosed_code(&e) {
+            Some(code) => {
+                return refuse_as(lab, &id, &name, spec, "refused", format!("{e:#}"), crate::run::UNCLOSED_HINT, Some(code));
+            }
+            None => return Err(e),
+        },
+    };
     let (hash, version) = (fp.hash, fp.version);
     let why = match lab.register()?.judge(&inst.name, Ok(&hash)) {
         Admission::Admitted => None,
@@ -1587,7 +1605,7 @@ fn svg(panels: &[Panel]) -> String {
 /// What MCP and the CLI print: the record without the trials' and curves' bulk.
 pub fn summary(rec: &Value) -> Value {
     let mut s = json!({"run": rec["id"], "kind": "calibration", "of": rec["of"], "status": rec["status"]});
-    for k in ["error", "hint", "duration_s"] {
+    for k in ["error", "hint", "duration_s", "refusal"] {
         if !rec[k].is_null() {
             s[k] = rec[k].clone();
         }

@@ -66,7 +66,7 @@ pub fn sha256_file(path: &Path) -> Result<String> {
     static CACHE: OnceLock<Mutex<HashMap<PathBuf, (FileStamp, String)>>> = OnceLock::new();
     // The times are read from the open file, not from the path again: a file swapped between a
     // look at the path and the open could otherwise put one file's times beside another's hash.
-    let mut f = File::open(path)?;
+    let mut f = open_regular(path)?;
     let stamp = file_stamp(&f.metadata()?);
     let key = path.to_path_buf();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
@@ -95,6 +95,59 @@ pub fn sha256_file(path: &Path) -> Result<String> {
         map.insert(key, (stamp, hash.clone()));
     }
     Ok(hash)
+}
+
+/// Opens `path` for reading only if it is a regular file (issue #42). It does not wait on a named
+/// pipe (the open does not block, so a pipe with no writer cannot hang a listing), does not follow
+/// a link at the last step, and reads the kind from the open file, not from the path, so a file
+/// swapped for a pipe, a socket, a device or a link between a look at the path and the open is
+/// refused too: a pipe can hand each reader different bytes, so the fingerprint could read one
+/// program and Python run another. The error of a failed open is the system's own, unchanged.
+pub fn open_regular(path: &Path) -> Result<File> {
+    let mut o = OpenOptions::new();
+    o.read(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::custom_flags(&mut o, libc::O_NONBLOCK | libc::O_NOFOLLOW);
+    let f = o.open(path)?;
+    let m = f.metadata()?;
+    if !m.is_file() {
+        anyhow::bail!("{} is {}, not a regular file", path.display(), kind_of(&m.file_type()));
+    }
+    Ok(f)
+}
+
+/// What a file system entry is, in words.
+pub fn kind_of(t: &fs::FileType) -> &'static str {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::FileTypeExt;
+        if t.is_fifo() {
+            return "a named pipe";
+        }
+        if t.is_socket() {
+            return "a socket";
+        }
+        if t.is_block_device() || t.is_char_device() {
+            return "a device";
+        }
+    }
+    if t.is_symlink() {
+        "a symbolic link"
+    } else if t.is_dir() {
+        "a folder"
+    } else if t.is_file() {
+        "a regular file"
+    } else {
+        "something other than a file or a folder"
+    }
+}
+
+/// The whole of a regular file ([`open_regular`]).
+pub fn read_regular(path: &Path) -> Result<Vec<u8>> {
+    let mut f = open_regular(path)?;
+    let mut v = vec![];
+    f.read_to_end(&mut v)?;
+    Ok(v)
 }
 
 pub fn now() -> f64 {
@@ -405,7 +458,13 @@ fn walk(base: &Path, dir: &Path, out: &mut Vec<String>) -> Result<()> {
             continue;
         }
         let path = entry.path();
-        if path.is_dir() {
+        // The kind from the listing, which does not follow links (issue #42): a link swapped in
+        // after the closed-folder check looked is not hashed through. Files are opened only as
+        // regular files ([`open_regular`]).
+        let kind = entry.file_type()?;
+        if kind.is_symlink() {
+            anyhow::bail!("{} is a symbolic link; an instrument's folder holds no links", path.display());
+        } else if kind.is_dir() {
             walk(base, &path, out)?;
         } else {
             out.push(path.strip_prefix(base)?.to_string_lossy().replace('\\', "/"));
