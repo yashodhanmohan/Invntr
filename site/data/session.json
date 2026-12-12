@@ -1,19 +1,27 @@
 {
+ "recorded": "2026-12-12",
+ "kernel": "invntr 0.2.3",
+ "platform": "Darwin arm64",
  "instrument": "beam",
+ "version": "0.1.2",
  "command": "invntr run beam support=cantilever load=point_end P=2000 length=1.5",
- "refused": {
-  "run": "r0001",
-  "status": "refused",
-  "error": "beam has not passed its selftest",
-  "hint": "run invntr_selftest with instrument \"beam\""
+ "install": {
+  "version": "0.1.2",
+  "source_hash": "28fc8ee6b59b9f1ca8286e4541d2e6069e2997ae438bb3722553ad947cbe1c85"
+ },
+ "unbuilt": {
+  "message": "invntr: beam is not built yet: run invntr build beam (or invntr admit beam, which builds it first): No such file or directory (os error 2)",
+  "exit": 1,
+  "journal_records": 0
  },
  "admission": {
-  "instrument_hash": "c300195c5f4a6545e288b7fede9bbf7f55ecee9b19162a78372d7b107ab0a986",
+  "admitted": true,
+  "source_hash": "28fc8ee6b59b9f1ca8286e4541d2e6069e2997ae438bb3722553ad947cbe1c85",
   "cases": [
    {
     "run": "r0002",
     "status": "ok",
-    "name": "cantilever, end load: PL^3/3EI and PL",
+    "name": "cantilever, end load: $PL^3/3EI$ and $PL$",
     "values": {
      "max_deflection": 0.00166666666671366,
      "max_moment": 2000.0000000526734
@@ -23,7 +31,7 @@
    {
     "run": "r0003",
     "status": "ok",
-    "name": "cantilever, uniform load: wL^4/8EI and wL^2/2",
+    "name": "cantilever, uniform load: $wL^4/8EI$ and $wL^2/2$",
     "values": {
      "max_deflection": 0.0006250000000176629,
      "max_moment": 1000.0000000231822
@@ -33,7 +41,7 @@
    {
     "run": "r0004",
     "status": "ok",
-    "name": "simply supported, mid load: PL^3/48EI and PL/4",
+    "name": "simply supported, mid load: $PL^3/48EI$ and $PL/4$",
     "values": {
      "max_deflection": 0.00010416666666806767,
      "max_moment": 500.0000000036449
@@ -43,7 +51,7 @@
    {
     "run": "r0005",
     "status": "ok",
-    "name": "simply supported, uniform load: 5wL^4/384EI and wL^2/8",
+    "name": "simply supported, uniform load: $5wL^4/384EI$ and $wL^2/8$",
     "values": {
      "max_deflection": 6.510416666749158e-05,
      "max_moment": 250.0000000027997
@@ -55,7 +63,7 @@
  "run": {
   "run": "r0006",
   "status": "ok",
-  "duration_s": 0.023,
+  "duration_s": 0.03,
   "inputs": {
    "E": 200000000000.0,
    "I": 8e-06,
@@ -71,6 +79,139 @@
    "max_moment": 3000.000000080475
   }
  },
+ "mcp_tools": [
+  {
+   "name": "invntr_run",
+   "description": "Run any installed, admitted instrument by name with an inputs object. Use invntr_instruments to inspect schemas or invntr_registry_install to add instruments."
+  },
+  {
+   "name": "invntr_registry_search",
+   "description": "Search the Invntr instrument registry (https://instruments.invntr.dev) for verified scientific and engineering instruments."
+  },
+  {
+   "name": "invntr_registry_install",
+   "description": "Download, verify signature and fingerprint, unpack an instrument from the registry into this lab, and optionally admit it in the sandbox (admit defaults to true)."
+  },
+  {
+   "name": "invntr_registry_verify",
+   "description": "Claim and verify open registry jobs in a throwaway sandboxed lab (local CPU only, 0 LLM tokens) to earn household verification credits."
+  },
+  {
+   "name": "invntr_registry_attack",
+   "description": "Submit a reproducible counterexample (crash, nan_inf, determinism_break, or physical_falsification with source_citation) against a registry PR."
+  },
+  {
+   "name": "invntr_instruments",
+   "description": "List every instrument: version, admission, schema, typical duration, and broken folders with their errors."
+  },
+  {
+   "name": "invntr_selftest",
+   "description": "Run an instrument's selftest cases against their known answers. Pass: the instrument is admitted for its current files. Fail: it is refused until fixed."
+  },
+  {
+   "name": "invntr_journal",
+   "description": "The latest runs, newest last: id, kind, instrument, status, key values."
+  },
+  {
+   "name": "invntr_show",
+   "description": "One run's full record: inputs, values, files with hashes, log hash, errors."
+  },
+  {
+   "name": "invntr_replay",
+   "description": "Run a journalled run again with the same inputs and input files, and compare outputs."
+  },
+  {
+   "name": "invntr_file",
+   "description": "Read a file a run produced (text, or an image), or its log with file \"log\"."
+  },
+  {
+   "name": "invntr_import",
+   "description": "Bring files from disk (a use case's inputs) into the lab as a journalled import run; later runs use them as \"@<run>/<name>\"."
+  },
+  {
+   "name": "invntr_study",
+   "description": "Group runs into a study: one question (\"size a robot arm\", \"does the bracket hold\") and the runs that answer it, so a person sees them together in the window. Adds the runs to the study, making it when new; a note says what the study asks."
+  },
+  {
+   "name": "invntr_sweep",
+   "description": "Run one instrument many times from base inputs: over a grid (every combination of the listed values) and/or random draws (uniform or normal, with count and seed: the same seed gives the same draws). Paths are dotted into inputs and lists (study.thickness, precompressions.0). Every member is an ordinary journalled run; the sweep is one record with the members' ids, a table of varied inputs and collected readings, statistics (count, min, max, mean, sd, 5/50/95th percentiles) and the fraction meeting a criterion. Failed members are counted."
+  },
+  {
+   "name": "invntr_calibrate",
+   "description": "Fit chosen inputs of one instrument so that its outputs match measurements. SLOW: blocks until done. Every trial is an ordinary journalled run that names the calibration; runs are cached by their inputs; the lab counts every run against max_runs before starting it (a spec whose base point, first simplex and validation cannot fit is refused before any run). Bounded Nelder-Mead in [0,1] coordinates (log where asked), from the base point or the best of seeded random starts. Result: one calibration record: fitted values (values.fitted, for @run:fitted.<name>), misfit before (base) and after, a band per parameter (where the misfit stays within band_factor of its minimum: a slice, or a profile with the others re-fitted for those listed in profile), correlations from the misfit's curvature, validation comparisons evaluated with the fitted values but never fitted, predicted_vs_measured.csv, trials.csv, plot.svg, warnings (at a bound, not pinned, trade-offs). Parameters: an input path (its name by default), tied paths {\"paths\": [p, {\"path\": q, \"times\": -1}]}, or a factor on comparisons' model curves {\"scale\": true, \"comparisons\": [...]}; \"comparisons\" limits a parameter to some comparisons (fit or validate, by name). A comparison: {name, inputs (set for its runs), model: {file: \"sweep.csv\" | table: \"sweep\" | reading: \"key\", x, y, where: {column: value}, scale: number or \"@run:key\"}, measured: {file: \"@rNNNN/frf.csv\", x, y, where, x_range} | {points: [[x, y]]} | {value} | {reading: \"@rNNNN:key\"}, metric: rms_log|rms_rel|rms|nrms, weight}. The model is interpolated on the measured x."
+  },
+  {
+   "name": "invntr_stale",
+   "description": "Which runs can no longer be taken at face value: made by an instrument whose files changed since, or fed (@run:key, @run/file) by a stale run. Also lists runs that cannot be checked."
+  },
+  {
+   "name": "invntr_recipe_save",
+   "description": "Write a study as a recipe: one JSON file another lab can run again. It holds the study's steps in order with their inputs as written, the references between steps, and the readings this lab got. A sweep is one step; imported files are copied beside the recipe. Share the file; the journal never leaves the lab."
+  },
+  {
+   "name": "invntr_recipe_run",
+   "description": "Run a recipe (another lab's study, or your own) in this lab. Every step is an ordinary journalled run with this lab's own admitted instruments, grouped in a study. The answer says, step by step, which readings agree with the recipe's and which differ. A step whose instrument is not admitted here is skipped with the reason; pass admit true to admit the needed instruments first."
+  },
+  {
+   "name": "invntr_report",
+   "description": "Write a study as a Markdown report a person reads (report.md in the folder, each run's files beside it): the question, each run's title, verdict, key figures and tables, what fed it, its files and pictures, its run id, stale runs marked."
+  },
+  {
+   "name": "invntr_publish",
+   "description": "Write a study as ONE self-contained HTML page (no network requests; inline data, scripts and 3D scenes) for people who will not open the lab: an interactive 3D hero scene (hologram or studio look), every reading, key figure and table cell clickable to a receipt (the run, its inputs as written and resolved, the chain of runs that fed it with the unit check of every hop, the known-answer cases its instrument passed, sandbox, replays, stale), sweeps as histograms, an optional Markdown narrative whose run ids open receipts. replay: true (or \"all\") replays the study's runs first, journalled as usual. Scenes beyond max_mb (default 15) are left out and listed."
+  },
+  {
+   "name": "invntr_view",
+   "description": "Write the human-readable lab page (instruments, journal, images) and return its path."
+  },
+  {
+   "name": "invntr_claim",
+   "description": "Record a claim about a study: what the designer asserts, tied to one reading of one run, with a bound (at_least, at_most or within). The kernel evaluates it at once (holds or fails on the record) and checks the bound's unit against the reading's. Journalled as a claim record; invntr_review attacks the study's claims."
+  },
+  {
+   "name": "invntr_claims",
+   "description": "A study's claims: each with its run and reading, the journalled value, its bound, whether it holds, its unit check, whether its run is stale, and the latest review's verdict on it."
+  },
+  {
+   "name": "invntr_review",
+   "description": "A blind review of a study's claims. SLOW: it runs a second AI for up to timeout_minutes (default 90) and blocks until it ends. The reviewer (default claude -p, model opus) gets a packet built from the lab only (the study's note, its claims, its runs as facts: no notes files, no logs) and reaches Invntr only through MCP, with no file, shell or web access; the lab enforces its budget (max_runs, a sweep counts its members; max_minutes of instrument time) and puts its runs in a new study \"Review of <study> (<date>)\". Its Attack Report is checked against the journal (run ids, quoted readings within 1 %), stored as a review record, and shown by invntr_publish."
+  }
+ ],
+ "mcp_run_tools": [
+  "run_beam"
+ ],
+ "records": [
+  {
+   "run": "r0002",
+   "kind": "selftest",
+   "status": "ok"
+  },
+  {
+   "run": "r0003",
+   "kind": "selftest",
+   "status": "ok"
+  },
+  {
+   "run": "r0004",
+   "kind": "selftest",
+   "status": "ok"
+  },
+  {
+   "run": "r0005",
+   "kind": "selftest",
+   "status": "ok"
+  },
+  {
+   "run": "r0006",
+   "kind": "run",
+   "status": "ok"
+  },
+  {
+   "run": "r0007",
+   "kind": "replay",
+   "status": "ok"
+  }
+ ],
  "replay": {
   "run": "r0007",
   "of": "r0006",

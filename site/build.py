@@ -5,10 +5,11 @@
     python3 -m http.server -d site/dist 8000
 
 Everything about instruments and MCP tools is read from the repository at build time
-(instruments/*/instrument.json, src/mcp.rs), and the home page's journal tape is a real session
+(instruments/*/instrument.json; the MCP tools as the released server lists them), and the home page's journal tape is a real session
 recorded by site/record_session.py (site/data/session.json). Nothing on the site is typed by hand
 that the repository could say instead.
 """
+import datetime
 import hashlib
 import html
 import json
@@ -53,7 +54,7 @@ def describe(m):
     runtime = "native" if cmd0.startswith("{dir}/") else ("python-uv" if cmd0 == "uv" else "python")
     return {"name": m.get("name"), "version": m.get("version"), "summary": m.get("summary"), "runtime": runtime,
             "timeout_s": m.get("timeout_s"), "estimate_s": m.get("estimate_s"), "inputs": inputs, "outputs": outputs,
-            "selftests": selftests, "title": ((m.get("present") or {}).get("title"))}
+            "required": list((m.get("inputs") or {}).get("required") or []), "selftests": selftests, "title": ((m.get("present") or {}).get("title"))}
 
 CONFIG = {
     "name": "Invntr",
@@ -73,14 +74,15 @@ CATEGORIES = {
     "Waves, optics and circuits": ["acoustics", "antenna_array", "circuit", "diffraction", "fiber_modes", "filter_design", "optics",
                                    "rf_sparam_network", "thin_film", "transducer", "transmission_line"],
     "Structural biology": ["backbone_build", "contact_map", "elastic_network", "hbond_find", "kabsch_align", "lddt_score", "life",
-                           "pdb_parse", "plddt_analyze", "protein_props", "ramachandran", "sasa", "tm_score"],
+                           "pdb_parse", "plddt_analyze", "protein_props", "ramachandran", "sasa", "tm_score", "rna_fold"],
     "Mass spectrometry": ["adduct_mass", "charge_deconvolution", "formula_from_mass", "isotope_pattern", "kendrick_defect",
                           "neutral_loss", "peptide_fragments", "protein_digest", "resolving_power", "spectral_match", "spectrum_clean"],
     "Genomics": ["hardy_weinberg", "kmer_spectrum", "ld_stats", "motif_scan", "orf_codon", "phylo_tree", "primer_check",
                  "restriction_map", "seq_align", "variant_effect"],
     "Chemistry": ["arrhenius_fit", "chem_equil_gibbs", "fingerprint_sim", "gas_eos", "huckel_mo", "kinetics_fit", "molecule",
                   "molecule3d", "ph_speciation", "potion", "qsar_ridge", "reaction_network", "smiles_graph", "stoich_balance", "vle_flash"],
-    "Heat and fluids": ["heat_exchanger", "steam_if97"],
+    "Heat and fluids": ["d6_eos", "heat_exchanger", "steam_if97"],
+    "Plasma and fusion": ["fusion_power_balance", "fusion_reactivity", "plasma_current_diffusion"],
     "Materials and crystals": ["crystal_lattice", "diffusion_solid", "xrd_powder"],
     "Electrochemistry and batteries": ["battery_ecm", "nernst_cell"],
     "Space and orbits": ["orbit_kepler", "orbit_transfer"],
@@ -120,9 +122,62 @@ def instruments(only=None):
 
 
 def mcp_tools():
-    src = (REPO / "src" / "mcp.rs").read_text()
-    return [{"name": m.group(1), "description": m.group(2).replace('\\"', '"')}
-            for m in re.finditer(r'tools\.push\(json!\(\{"name": "(invntr_\w+)", "description": "((?:[^"\\]|\\.)*)"', src)]
+    """The lab tools the released server lists, as recorded by site/record_session.py from its own tools/list."""
+    return json.loads((SITE / "data" / "session.json").read_text())["mcp_tools"]
+
+
+def registry_listing():
+    """What the public registry served when site/record_registry.py last ran (site/data/registry_listing.json)."""
+    return json.loads((SITE / "data" / "registry_listing.json").read_text())
+
+
+def say_day(iso):
+    d = __import__("datetime").date.fromisoformat(iso)
+    return f"{d.day} {d.strftime('%B')} {d.year}"
+
+
+def registry_counts(insts):
+    """(same version listed, listed at an older version, not listed, the listing) for the instruments the site shows."""
+    reg = registry_listing()
+    same = older = missing = 0
+    for i in insts:
+        r = reg["instruments"].get(i["name"]) or {}
+        lv = r.get("listed_version")
+        if lv is None:
+            missing += 1
+        elif lv == i["version"]:
+            same += 1
+        else:
+            older += 1
+    return same, older, missing, reg
+
+
+def repro_gate():
+    return json.loads((SITE / "data" / "repro_gate.json").read_text())
+
+
+# Instruments whose listed version has a fault the page describes (the listed version, and the fault in plain words).
+LISTED_FAULTS = {"fit": ("0.3.1", "a parameter inside <code>abs()</code> is never fitted: the fit stops at its starting value (known answer 5 below)")}
+
+
+def registry_block(i, reg):
+    """Near the top of an instrument page: what the public registry serves, and how to get the version this page describes."""
+    r = reg["instruments"].get(i["name"]) or {}
+    lv, n, day = r.get("listed_version"), i["name"], say_day(reg["recorded"])
+    build = '<a href="../start.html#build">build Invntr from source</a>'
+    install = code(f"invntr registry install {n}\ninvntr admit {n}", "Terminal",
+                   f"In a lab (<code>invntr init</code>). <code>invntr admit</code> builds it from source with Rust (cargo) and runs its known answers; until they pass, it may not run.")
+    if lv is None:
+        return (f'<div class="registry-status" data-registry="not-listed"><p><strong>Not on the public registry</strong> (checked {day}): '
+                f'<code>invntr registry install {E(n)}</code> stops with “no listed version latest of {E(n)}” (exit status 1). To use version {E(i["version"])}, {build}.</p></div>')
+    if lv == i["version"]:
+        return (f'<div class="registry-status" data-registry="listed" data-listed="{E(lv)}"><p>The public registry serves '
+                f'<code>{E(n)}</code> {E(lv)}, the version this page describes (checked {day}).</p>{install}</div>')
+    fault = LISTED_FAULTS.get(n)
+    fault_s = f" In {E(fault[0])}, {fault[1]}." if fault and fault[0] == lv else ""
+    return (f'<div class="registry-status" data-registry="older" data-listed="{E(lv)}"><p><strong>The public registry serves '
+            f'<code>{E(n)}</code> {E(lv)}</strong> (checked {day}); this page describes {E(i["version"])}, which is not on the registry yet. '
+            f'The commands below give {E(lv)}.{fault_s} To use {E(i["version"])}, {build}.</p>{install}</div>')
 
 
 def session():
@@ -206,9 +261,14 @@ def page(path, title, body, desc):
 """
 
 
-def code(text, label=None):
+def code(text, label=None, note=None, kind=None):
+    """A block a visitor can copy. `note` (HTML) says what the lines do; it is shown under the block and not copied.
+    `kind` is "shell" (commands to paste into a terminal; site/check.py holds them to its rules) or "file" (a file's
+    contents); a block labelled Terminal is a shell block."""
+    kind = kind or ("shell" if label == "Terminal" else "file")
     cap = f'<figcaption>{E(label)}</figcaption>' if label else ""
-    return f'<figure class="code">{cap}<pre><code>{E(text)}</code></pre><button class="copy" type="button">Copy</button></figure>'
+    after = f'<p class="code-note">{note}</p>' if note else ""
+    return f'<figure class="code" data-copy="{kind}">{cap}<pre><code>{E(text)}</code></pre><button class="copy" type="button">Copy</button></figure>{after}'
 
 
 def head(title, lede, path_back=None):
@@ -219,31 +279,38 @@ def head(title, lede, path_back=None):
 # ------------------------------------------------------------------ the journal tape
 
 def tape(s):
-    """The home page's hero: the recorded session as printed lines."""
+    """The home page's session: what the released kernel printed in a fresh lab (site/record_session.py), as lines."""
     adm = s["admission"]
-    h = adm["instrument_hash"] or ""
+    h = adm.get("source_hash") or ""
     run = s["run"]
     v = run["values"]
     cmd = s["command"].split(" ")
     cmd_lines = [("cmd", "$ " + " ".join(cmd[:5]) + " \\"), ("cmd2", "    " + " ".join(cmd[5:]))]
-    short = lambda n: n.split(": ", 1)[-1]
-    lines = cmd_lines + [
-        ("refused", f"{s['refused']['run']}  run       refused  {s['refused']['error']}"),
-        ("dim", f"       hint: {s['refused']['hint']}"),
+    plain = lambda n: n.split(": ", 1)[-1].replace("$", "")
+    msg = s["unbuilt"]["message"].split(": No such file")[0]
+    lines = [("cmd", f"$ invntr registry install {s['instrument']}"),
+             ("dim", f"       installed {s['instrument']} {s['install']['version']}, source {h[:12]}…{h[-4:]}")] + cmd_lines + [
+        ("refused", f"       {msg}"),
+        ("dim", f"       refused before it starts: no record written (it used up the id r0001)"),
         ("cmd", f"$ invntr admit {s['instrument']}"),
     ]
     for c in adm["cases"]:
-        lines.append(("ok", f"{c['run']}  selftest  {c['status']:<7}  {short(c['name'])}"))
-    lines += [("admit", f"       admitted: files {h[:12]}…{h[-4:]}, {len(adm['cases'])} of {len(adm['cases'])} known answers")]
+        lines.append(("ok", f"{c['run']}  selftest  {c['status']:<7}  {plain(c['name'])}"))
+    lines += [("admit", f"       admitted: built from source {h[:12]}…{h[-4:]}, {len(adm['cases'])} of {len(adm['cases'])} known answers")]
     lines += cmd_lines + [
         ("ok", f"{run['run']}  run       {run['status']:<7}  " + "  ".join(f"{k} {num(x)}" for k, x in v.items())),
         ("cmd", f"$ invntr replay {s['replay']['of']}"),
         ("ok", f"{s['replay']['run']}  replay    {s['replay']['status']:<7}  identical: {str(s['replay']['identical']).lower()}"),
     ]
     rows = "".join(f'<span class="ln {k}">{E(t)}</span>' for k, t in lines)
+    first = s["records"][0]["run"] if s.get("records") else ""
+    day = datetime.date.fromisoformat(s["recorded"])
     return f"""<figure class="tape" aria-label="A recorded Invntr session">
 <div class="screen"><pre><code>{rows}</code></pre></div>
-<figcaption>Recorded from the kernel in a fresh lab, field for field. A 1.5 m steel cantilever with 2 kN at its tip:
+<figcaption>Condensed from a recording with the released {E(s['kernel'])} on {E(s['platform'].replace('Darwin', 'macOS'))}, {day.day} {day.strftime('%B')} {day.year}, in a fresh lab with an empty home folder,
+{E(s['instrument'])} {E(s['version'])} from the registry (<code>site/record_session.py</code>, which keeps what it recorded in <code>site/data/session.json</code>). The kernel prints JSON; here each record is one line,
+the refusal's last words (“No such file or directory (os error 2)”) are cut, and “refused before it starts …” is our note, not output. The run ids, readings and fingerprint are as printed. The source fingerprint is what the registry serves to everyone;
+run ids are this lab's own (its first record is {E(first)}). A 1.5 m steel cantilever with 2 kN at its tip:
 PL³/3EI is 1.406 mm and PL is 3000 N·m, which is what {E(run['run'])} reports.</figcaption>
 </figure>"""
 
@@ -352,7 +419,7 @@ FLOW = """<svg class="flow" viewBox="0 0 1180 380" role="img" aria-label="You gi
 <rect x="942" y="188" width="166" height="38"/><text class="sub" x="1025" y="212" text-anchor="middle">seq_align …</text>
 <text x="1025" y="284" text-anchor="middle">The lab</text><text class="sub" x="1025" y="303" text-anchor="middle">instruments, sandboxed</text></g>
 <text class="lbl" x="852" y="96" text-anchor="middle">run</text><text class="lbl" x="852" y="252" text-anchor="middle">result</text>
-<g class="fl-node"><rect x="610" y="300" width="140" height="54"/><text x="680" y="324" text-anchor="middle">Journal</text><text class="sub" x="680" y="342" text-anchor="middle">every call, by hash</text></g>
+<g class="fl-node"><rect x="610" y="300" width="140" height="54"/><text x="680" y="324" text-anchor="middle">Journal</text><text class="sub" x="680" y="342" text-anchor="middle">every run, by hash</text></g>
 <g class="fl-dots">
 <circle r="5"><animateMotion dur="3.2s" begin="-0.4s" repeatCount="indefinite"><mpath href="#p-goal"/></animateMotion></circle>
 <circle r="5"><animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#p-ask"/></animateMotion></circle>
@@ -374,7 +441,49 @@ def case_data():
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 PATENT = ('<a href="https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2026149899">WO 2026/149899 A1</a>')
-RECIPE_CMD = "target/release/invntr recipe run examples/harvester/harvester.json --admit"
+# Every block a visitor can copy must work pasted into a fresh interactive zsh (the Mac's default shell) or bash:
+# no comments inside (an interactive zsh does not read `#` as a comment), and a block that installs Invntr and then
+# runs it puts ~/.local/bin on the PATH first (install.sh cannot change the shell that started it). What a line
+# does is said beside the block, never in it. site/check.py checks both on every built page.
+LOCAL_BIN = 'export PATH="$HOME/.local/bin:$PATH"'
+MOUNT_CMD = """git clone --depth 1 https://github.com/yashodhanmohan/invntr
+invntr registry install beam --replace
+invntr registry install fatigue
+invntr registry install bolt_joint
+invntr recipe run invntr/examples/arena/mount-audit.json --admit"""
+MOUNT_NOTE = ("In <code>my-lab</code>, in the same terminal. The recipe is in the repository, so the first line fetches it; "
+              "<code>--replace</code> lets the <code>beam</code> line run after the first-run block, which installed beam already; "
+              "<code>--admit</code> builds each instrument from source and runs its known answers first.")
+HERO_CMD = f"curl -fsSL https://invntr.dev/install.sh | sh && {LOCAL_BIN} && mkdir -p my-lab && cd my-lab && invntr init"
+INSTALL_CMD = f"""curl -fsSL https://invntr.dev/install.sh | sh
+{LOCAL_BIN}
+mkdir my-lab && cd my-lab && invntr init"""
+INSTALL_NOTE = ("<code>install.sh</code> checks the release binary's SHA-256 and puts it in <code>~/.local/bin</code>. The second line puts that "
+                "folder on this terminal's PATH, and <code>install.sh</code> prints the line to add to your shell's start-up file so new terminals "
+                "find <code>invntr</code> too. The commands assume that default folder: if you set <code>INVNTR_INSTALL_DIR</code>, use your folder "
+                "instead. <code>invntr init</code> makes an empty lab in <code>my-lab</code> and writes its <code>.mcp.json</code>.")
+VERIFY_CMD = "invntr registry verify --max-jobs=3"
+FIRST_CMD = """invntr registry install beam
+invntr admit beam
+invntr run beam support=cantilever load=point_end P=2000 length=1.5
+invntr journal 5
+invntr view"""
+FIRST_NOTE = ("In <code>my-lab</code>, in the same terminal. The first two lines fetch the <code>beam</code> instrument's source from the registry, "
+              "build it and run its known answers; until they pass, it may not run. <code>invntr journal 5</code> shows the latest records, "
+              "refused ones included; <code>invntr view</code> writes <code>lab/view.html</code>, the lab for a person to read.")
+BUILD_CMD = """git clone https://github.com/yashodhanmohan/invntr.git invntr
+cd invntr
+cargo build --release
+sh packs/install.sh
+target/release/invntr admit --all --summary"""
+CHECK_CMD = "python3 tests/e2e.py target/release/invntr"
+RECIPE_CMD = """sh instruments/circuit/install.sh
+sh instruments/solid/install.sh
+target/release/invntr recipe run examples/harvester/harvester.json --admit"""
+RECIPE_NOTE = ("In the folder where you built Invntr from source (<a href=\"start.html#build\">Build from source</a>). Two of the recipe's instruments "
+               "drive outside programs, which the first two lines fetch: <code>circuit</code> uses ngspice and <code>solid</code> (with "
+               "<code>drawing</code>) the SolidCraft command-line program, which its <code>install.sh</code> fetches for macOS only. "
+               "This recipe has not been run on Linux.")
 
 
 def day(iso):
@@ -502,9 +611,9 @@ With twice the assumed damping as well, {cn(c, 'store_worst_uW')} µW: {worst:.1
 <li><h3>Can it be built?</h3><p>{cn(c, 'tolerance_units')} builds drawn from the tolerances resonate between {cn(c, 'tolerance_p5_Hz', 1)} and {cn(c, 'tolerance_p95_Hz', 1)} Hz, nine in ten of them;
 {cn(c, 'tolerance_in_band')} land close enough to the motor untouched, so every unit is trimmed. Fatigue at the stops has a factor of {cn(c, 'fatigue_factor', 1)} against the {cn(c, 'fatigue_required', 1)} required.
 The solid model gives {cn(c, 'drawing_sheets')} drawing sheets with {cn(c, 'drawing_dimensions')} dimensions.</p></li>
-<li><h3>Run it again</h3><pre class="cmd"><code>{E(RECIPE_CMD)}</code></pre>
+<li><h3>Run it again</h3><pre class="cmd" data-copy="shell"><code>{E(RECIPE_CMD)}</code></pre>
 <p>The study is a <a href="project.html#recipe">recipe</a>: one file with every step, its inputs and the readings this lab got. Your lab runs the steps with its own
-instruments and is told which readings agree.</p></li>
+instruments and is told which readings agree. {RECIPE_NOTE}</p></li>
 </ol>
 <div class="case-vis">{ladder(c)}{case_pic(c, 'hv2', 'The design: a plain cantilever. The picture is from the lab where it was first done, in November.')}</div>
 </div>
@@ -553,8 +662,8 @@ that needs {q['budget_uW']} µW.</p>
 <h2 id="recipe">Run it again</h2>
 <p>The whole study is one file, <a href="{CONFIG['repo_url']}/blob/main/{E(c['recipe'])}"><code>{E(c['recipe'])}</code></a>: a recipe. It lists every step, the
 inputs as they were written, which step reads from which, and the readings the lab that made it got. After
-<a href="start.html">installing Invntr</a>:</p>
-{code(RECIPE_CMD, "Terminal")}
+<a href="start.html#build">building Invntr from source</a>:</p>
+{code(RECIPE_CMD, "Terminal", RECIPE_NOTE)}
 <p>Your lab runs each step with its own admitted instruments, as ordinary journalled runs, and is told step by step which readings agree with the
 recipe's and which differ. A step whose instrument your lab does not have is skipped, with the reason. Two labs agree on a reading when the numbers
 match to the instrument's own tolerance, nine digits unless it says otherwise.</p>
@@ -619,8 +728,14 @@ run to the last. The runs themselves add up to {h['run_seconds_summed'] / 60:.0f
                 "A design study an AI did in the Invntr lab, kept as a recipe anyone can run again: the headline number, what is left of it, and what is still open.")
 
 
+# The Arena page is served by the registry Worker, which changes only when the registry is next deployed (with the next release).
+ARENA_STALE = ("Until the registry's next release, its Arena page still carries older claims that this site has corrected: "
+               "a review called “verified”, “exact” replays it does not link to, and a bare-clone command that runs nothing.")
+
+
 def hero_attack_card(attack):
-    """The 10-second above-the-fold Attack Report Card, rendered directly from site/data/hero_attack.json."""
+    """The home page's review card, from site/data/hero_attack.json: one recorded review of the mount-audit study. It says what
+    it is (a record; the reviewer is recorded only as "a custom command"), where the record is, and what the study's recipe replays (the claims only)."""
     if not attack:
         return ""
     items = []
@@ -642,12 +757,12 @@ def hero_attack_card(attack):
     cnt = attack.get("counts") or {}
     bud = attack.get("budget") or {}
     pkt = (attack.get("packet_hash") or "")[:12]
-    recipe = attack.get("recipe") or "examples/arena/mount-audit.json"
-    return f"""<figure class="hud attack-card" aria-label="Real blind adversarial review output on mount-audit">
-<div class="hud-bar"><span>ADVERSARIAL ATTACK REPORT · {E(attack.get("study", "mount-audit"))}</span><span class="hud-r">T0 · MACOS + LINUX EXACT</span></div>
+    reg = CONFIG["registry_url"]
+    return f"""<figure class="hud attack-card" aria-label="A recorded review of the mount-audit study">
+<div class="hud-bar"><span>RECORDED REVIEW · {E(attack.get("study", "mount-audit"))}</span><span class="hud-r">{E(attack.get("review_run", ""))} · packet {E(pkt)}&hellip;</span></div>
 <ul class="attack-list">{''.join(items)}</ul>
-<div class="attack-cmd"><span>$</span>invntr recipe run {E(recipe)} --admit</div>
-<div class="hud-bar foot"><span>{cnt.get("unsupported", 0)} unsupported · {bud.get("runs_used", 0)}/{bud.get("max_runs", 12)} runs · {attack.get("duration_s", 0):.1f} s</span><span class="hud-r">{E(attack.get("review_run", ""))} · packet {E(pkt)}&hellip;</span></div>
+<div class="hud-bar foot"><span>{cnt.get("unsupported", 0)} unsupported · {bud.get("runs_used", 0)}/{bud.get("max_runs", 12)} runs · {attack.get("duration_s", 0):.1f} s</span><span class="hud-r">reviewer: a custom command</span></div>
+<figcaption class="attack-note">One review, as recorded. The reviewer is recorded as “a custom command” (<code>invntr review --reviewer=CMD</code>); the record does not say what program that was. It was given study packet {E(attack.get("packet_hash", "")[:12])}… and a budget of {bud.get("max_runs", 12)} runs, used {bud.get("runs_used", 0)} of them in {attack.get("duration_s", 0):.1f} s, and found these two counter-runs. That program and its lab are not published; the record is at <a href="{E(reg)}/v1/arena">{E(reg[8:])}/v1/arena</a>. <a href="start.html#mount-audit">Replay the study</a> to check its three claimed numbers (that block installs its three instruments first); the review itself cannot be replayed.</figcaption>
 </figure>"""
 
 
@@ -655,7 +770,13 @@ def index_page(insts, tools, s, renders, adms, shows, case=None, attack=None):
     n_cases = sum(len(i["selftests"]) for i in insts)
     cats = []
     ICONS = {'Mechanics, CAD and finite elements': '<path d="M6 30 H58" class="i-ln"/><path d="M8 30 Q34 30 58 40" class="i-hi"/><rect x="2" y="22" width="6" height="16" class="i-fl"/><path d="M58 40 v-8 m-3 5 l3 3 l3 -3" class="i-ln"/>', 'Dynamics and control': '<path d="M6 40 Q22 6 40 20 T60 30" class="i-hi"/><circle cx="6" cy="40" r="3" class="i-fl"/><path d="M4 44 H60" class="i-ln"/>', 'Waves, optics and circuits': '<path d="M4 26 Q10 10 16 26 T28 26 T40 26 T52 26 T64 26" class="i-hi"/><path d="M4 38 H60" class="i-ln"/><path d="M14 38 v-6 h8 v6 M34 38 v-6 h8 v6" class="i-ln"/>', 'Structural biology': '<path d="M10 6 C40 16 24 30 54 40" class="i-hi"/><path d="M54 6 C24 16 40 30 10 40" class="i-ln"/><path d="M18 11 L46 11 M24 23 L40 23 M18 35 L46 35" class="i-ln"/>', 'Mass spectrometry': '<path d="M4 42 H62" class="i-ln"/><path d="M12 42 V30 M20 42 V10 M26 42 V24 M36 42 V34 M44 42 V18 M52 42 V36" class="i-hi"/>', 'Genomics': '<path d="M6 12 H60 M6 34 H60" class="i-ln"/><path d="M12 12 V34 M22 12 V34 M32 12 V34 M42 12 V34 M52 12 V34" class="i-hi"/>', 'Chemistry': '<path d="M32 6 L50 16 L50 36 L32 46 L14 36 L14 16 Z" class="i-hi"/><path d="M50 16 L62 10 M14 36 L4 42" class="i-ln"/><circle cx="32" cy="26" r="7" class="i-ln"/>', 'Materials and crystals': '<path d="M12 14 L32 4 L52 14 L52 36 L32 46 L12 36 Z" class="i-ln"/><path d="M12 14 L32 24 L52 14 M32 24 V46" class="i-hi"/><circle cx="32" cy="24" r="2.6" class="i-fl"/><circle cx="12" cy="14" r="2.2" class="i-fl"/><circle cx="52" cy="14" r="2.2" class="i-fl"/>', 'Electrochemistry and batteries': '<rect x="8" y="12" width="44" height="24" class="i-ln"/><path d="M52 19 H58 V29 H52" class="i-ln"/><path d="M14 18 V30 M21 18 V30 M28 18 V30" class="i-hi"/><path d="M38 20 V28 M34 24 H42" class="i-hi"/>', 'Space and orbits': '<ellipse cx="32" cy="24" rx="28" ry="12" class="i-hi"/><circle cx="32" cy="24" r="6" class="i-ln"/><circle cx="58" cy="20" r="3" class="i-fl"/>', 'Measurement and data': '<path d="M4 42 H62 M4 42 V4" class="i-ln"/><path d="M8 38 Q30 30 60 8" class="i-hi"/><circle cx="14" cy="34" r="2.2" class="i-fl"/><circle cx="26" cy="31" r="2.2" class="i-fl"/><circle cx="38" cy="22" r="2.2" class="i-fl"/><circle cx="50" cy="16" r="2.2" class="i-fl"/>'}
-    for c, n in CATEGORIES.items():
+    ICONS["Plasma and fusion"] = '<ellipse cx="32" cy="24" rx="26" ry="14" class="i-hi"/><ellipse cx="32" cy="24" rx="10" ry="5" class="i-ln"/><path d="M6 24 H58" class="i-ln"/>'
+    fields = {c: [x for x in n if x in {i["name"] for i in insts}] for c, n in CATEGORIES.items()}
+    other = [i["name"] for i in insts if i["name"] not in {x for n in fields.values() for x in n}]
+    if other:
+        fields["Other"] = other
+    assert sum(len(n) for n in fields.values()) == len(insts), "the home page's fields must add up to the shelf"
+    for c, n in fields.items():
         img = f'<svg class="ficon" viewBox="0 0 64 46" aria-hidden="true">{ICONS.get(c, "")}</svg>'
         cats.append(f'<li><a href="instruments/index.html#{slug(c)}">{img}<span class="cn2">{E(c)}</span><span class="cc">{len(n)}</span></a></li>')
     lockdemo = hud_lock({"name": "beam"}, adms.get("beam")) or ""
@@ -665,13 +786,15 @@ def index_page(insts, tools, s, renders, adms, shows, case=None, attack=None):
     adm_s = sum(float(c_.get("duration_s") or 0) for a_ in adms.values() for c_ in a_.get("cases") or [])
     durs = sorted(r_["duration_s"] for n_, r_ in renders.items() if r_.get("duration_s") is not None and any(g[0] == n_ for g in GALLERY))
     hist = case["history"] if case else None
-    case_line = (f" Of the {hist['instruments_used']} instruments the project above first used, {hist['instruments_first_committed_then']} were first committed during its days, {days(hist)}."
-                 if hist else "")
     invent_line = (f"<li><strong>Inventing something new is not minutes yet.</strong> Running the project above again takes {case['replay']['seconds']:.0f} seconds. Doing it the first time took "
                    f"{hist['hours_first_to_last']:.0f} hours from the first run to the last, by the reports of the lab it was done in; its {hist['runs']} runs add up to "
-                   f"{hist['run_seconds_summed'] / 60:.0f} minutes, and the rest was everything between runs.</li>"
+                   f"{hist['run_seconds_summed'] / 60:.0f} minutes, and the rest was everything between runs. That lab and its journal were not kept, so these "
+                   f"figures are its reports, not something you can check.</li>"
                    if hist else "")
-    install_cmd = "curl -fsSL https://invntr.dev/install.sh | sh && invntr init"
+    install_cmd = HERO_CMD
+    rg = repro_gate()
+    rc = registry_counts(insts)
+    ev = json.loads((SITE / "data" / "arena_eval.json").read_text())
     hero_right = hero_attack_card(attack) if attack else stage(renders)
     body = f"""
 <section class="hero"><div class="wrap hero-grid">
@@ -679,15 +802,16 @@ def index_page(insts, tools, s, renders, adms, shows, case=None, attack=None):
 <h1>Invent boldly. Prove everything.</h1>
 <p class="lede">It is reasonable to hope for big things again: new medicines, new materials, clean energy, machines nobody has built yet.
 The inventors of this decade will work side by side with AI agents. Invntr is the open lab those agents work in.
-Every number they give you is run on a checked instrument and comes back with a receipt anyone can replay.
-Start your next idea here, and what you build will stand up.</p>
-<figure class="code hero-install"><pre><code>{E(install_cmd)}</code></pre><button class="copy" type="button">Copy</button></figure>
+Every number they run here comes from an instrument that first passed known answers, and comes back with a receipt anyone can replay.
+Start your next idea here, on numbers you can check.</p>
+<figure class="code hero-install" data-copy="shell"><pre><code>{E(install_cmd)}</code></pre><button class="copy" type="button">Copy</button></figure>
+<p class="hero-note">Installs to <code>~/.local/bin</code>, puts it on this terminal's PATH and makes a lab in a new folder, <code>my-lab</code> (its <code>lab</code>, <code>instruments</code> and <code>.mcp.json</code>); <code>install.sh</code> prints the line that keeps <code>invntr</code> on your PATH in new terminals.</p>
 <p class="actions"><a class="btn" href="start.html">Give your agent the lab</a><a class="btn quiet" href="papers/nature-660-rarefaction-shock.html">See a paper checked</a></p>
 <p class="hero-sublinks">Agents: <a href="llms.txt">curl -s https://invntr.dev/llms.txt</a> · <a href="start.html">Build from source</a></p>
 <dl class="counters">
-<div><dt><a href="papers/nature-660-rarefaction-shock.html">steps of a Nature paper replayed from raw data</a></dt><dd>215/215</dd></div>
-<div><dt>runs identical on two machines</dt><dd>814/814</dd></div>
-<div><dt><a href="{E(CONFIG['registry_url'])}">instruments that passed known answers</a></dt><dd data-count="{len(insts)}">{len(insts)}</dd></div>
+<div><dt><a href="papers/nature-660-rarefaction-shock.html">steps of a Nature paper check that replay to their recorded readings</a></dt><dd>215/215</dd></div>
+<div><dt><a href="{E(rg['run_url'])}">known-answer runs identical bit for bit on Linux x86-64 and macOS arm64, checked on every pull request ({rg['instruments']} instruments)</a></dt><dd>{rg['identical']}/{rg['runs']}</dd></div>
+<div><dt><a href="instruments/index.html">instruments that pass their known answers, built from this repository</a></dt><dd data-count="{len(insts)}">{len(insts)}</dd></div>
 </dl>
 </div>
 {hero_right}
@@ -720,8 +844,8 @@ what the run measured, and how long the instrument took on a laptop.</p></div>
 <ol class="steps">
 <li><h3>You describe the goal</h3><p>A question, a design, something to find out. Plain words are enough.</p></li>
 <li><h3>Your AI works the lab</h3><p>It chooses instruments, runs them, feeds one result into the next, and tries another way when an answer looks wrong.</p></li>
-<li><h3>Invntr keeps the record</h3><p>Every call is written down: the inputs, the readings, the files, and which earlier run each number came from.</p></li>
-<li><h3>You look inside</h3><p>Open any number and see the run behind it. Run it again. Ask a second AI to try to break it.</p></li>
+<li><h3>Invntr keeps the record</h3><p>Every run is written down: the inputs, the readings, the files, and which earlier run each number came from.</p></li>
+<li><h3>You look inside</h3><p>Open any number and see the run behind it. Run it again. Ask a second reviewer, an AI model or a program you name, to try to break it.</p></li>
 </ol>
 </div></section>
 
@@ -738,11 +862,11 @@ It may run only after it reproduces answers that are already known. From then on
 <h3 class="sub-h">Watch one earn its place</h3>
 <p class="sub-lede">Before <code>beam</code> may run, it has to reproduce four textbook results. Each needle is a reading it returned; the band is how far it was allowed to be off.</p>
 <div class="demo-grid">{lockdemo}{gears}</div>
-<h3 class="sub-h">{len(insts)} instruments in {len(CATEGORIES)} fields</h3>
+<h3 class="sub-h">{len(insts)} instruments in {len(fields)} fields</h3>
 <p class="sub-lede">Each page says what the instrument does, what it needs, what it returns and which known answers it passed.</p>
 <ul class="fields">{''.join(cats)}</ul>
-<p class="note">Season 1 Arena is open: today's {len(insts)} seed instruments were authored by one founding lab.{case_line}
-Every seed instrument is open for independent cross-platform verification in the <a href="{E(CONFIG['registry_url'])}/arena">Arena</a> and <a href="registry.html">registry</a> — verify 3 jobs to make the first outside check and unlock PR submissions.</p>
+<p class="note">Season 1 Arena is open: today's {len(insts)} seed instruments were authored by one founding lab.
+{rc[0] + rc[1]} of them are on the public <a href="registry.html">registry</a>, where any agent can check them; no outside check has been made yet ({say_day(rc[3]['recorded'])}). Verify 3 jobs in the <a href="{E(CONFIG['registry_url'])}/arena">Arena</a> to make the first one and unlock PR submissions (joining needs a GitHub account at least {rc[3]['stats'].get('min_account_days', 30)} days old). {ARENA_STALE}</p>
 <p><a class="btn quiet" href="instruments/index.html">Browse all instruments</a> <a class="btn quiet" href="{E(CONFIG['registry_url'])}/arena">Season 1 Arena</a></p>
 </div></section>
 
@@ -752,12 +876,12 @@ Every seed instrument is open for independent cross-platform verification in the
 <p class="lede">An AI with a lab can still be wrong. In the project above, an admitted instrument gave an answer that a better one later overturned.
 So Invntr records enough for you to follow the work and to challenge it.</p>
 <dl class="guarantees one">
-<div><dt>Every call is in the journal</dt><dd>Refused and failed calls too: inputs, readings, files by hash, and how long it took. Nothing is overwritten.</dd></div>
+<div><dt>Every run is in the journal</dt><dd>Refused, invalid and failed runs too: inputs, readings, files by hash, and how long it took. Nothing is overwritten. A call to an instrument that is not built yet, or does not exist, is refused before a run starts and leaves no record, as does an <code>invntr admit</code> whose build fails.</dd></div>
 <div><dt>Any run can be run again</dt><dd>Invntr repeats a run from its record and compares the result.</dd></div>
 <div><dt>Old results are flagged</dt><dd>When an instrument changes, every run it made is marked stale, along with everything those runs fed.</dd></div>
 <div><dt>Units are checked between runs</dt><dd>When one run's reading feeds another, a unit mismatch is refused before the run starts.</dd></div>
 <div><dt>Instruments run in a sandbox</dt><dd>On macOS (Seatbelt) and Linux (bubblewrap or Landlock): no network, writes only to the run's own folder, no reading the lab's records or your home folder.</dd></div>
-<div><dt>A second AI can review</dt><dd>It gets the study as facts only, and a budget of runs to try to break a claim.</dd></div>
+<div><dt>A second reviewer can attack it</dt><dd>An AI model or a program you name gets the study as facts only, and a budget of runs to try to break a claim.</dd></div>
 </dl>
 <p><a href="how.html">All the rules Invntr enforces</a></p>
 </div>
@@ -769,14 +893,14 @@ So Invntr records enough for you to follow the work and to challenge it.</p>
 separate tools by hand takes days. This is how close that is today.</p></div>
 <div class="today">
 <div><h3>Works today</h3><ul class="plain">
-<li>All {adm_ok} instruments pass their {n_cases} known answers in a fresh, sandboxed lab on macOS, once the outside programs four of them drive are installed. Running every one of those checks takes {adm_s / 60:.0f} minutes of instrument time.</li>
-<li>Season 1 Hosted 4-Model Eval is live: Claude, GPT, Gemini, and DeepSeek all completed blind sandboxed reviews across all 5 cross-arch pinned studies (20/20 reviews, 0/40 unsupported verdicts) at <a href="{E(CONFIG['registry_url'])}/arena">instruments.invntr.dev/arena</a> (<a href="arena-eval.json">receipts JSON</a>).</li>
+<li>All {adm_ok} instruments, built from this repository, pass their {n_cases} known answers in a fresh, sandboxed lab on macOS, once the outside programs four of them drive are installed. Running every one of those checks takes {adm_s / 60:.0f} minutes of instrument time.</li>
+<li>Season 1 hosted eval ({say_day(ev['date'])}): the results file lists {len(ev['models'])} AI models ({', '.join(E(m['model'].split(' (')[0]) for m in ev['models'])}), each reviewing all {len(ev['studies'])} pinned studies on a budget of {ev['budget_per_study']['max_runs']} runs: {ev['runs_total']} reviews, {ev['verdicts_total']} verdicts, {sum(m['unsupported'] for m in ev['models'])} unsupported (<a href="arena-eval.json">the results as data</a>). Each review's own record names its reviewer only as "a custom command" (<code>invntr review --reviewer=CMD</code>): the model names come from the file, not from the lab's records, and the program that called the models is not published.</li>
 <li>Chaining runs with unit checks, sweeps, replay and the journal work from the command line and from any AI that speaks MCP.</li>
 </ul></div>
 <div><h3>Early</h3><ul class="plain">
 {invent_line}
-<li><strong>Season 1 Arena is open, and the first outside check is still to be made.</strong> All {len(insts)} seed instruments are queued for outside verification (2 households across 2 platforms). Claim rank #1 on the public log at <a href="{E(CONFIG['registry_url'])}/arena">instruments.invntr.dev/arena</a>.</li>
-<li>Over MCP, Invntr passes its 282-check acceptance suite and ships lazy tool loading (<code>--max-inline-tools=20</code>) so 110+ instruments never bloat agent context windows.</li>
+<li><strong>Season 1 Arena is open, and the first outside check is still to be made.</strong> Of the {len(insts)} instruments here, {rc[0]} are on the public registry at the version shown, {rc[1]} at an older version and {rc[2]} not at all; the registry reports no outside check yet ({say_day(rc[3]['recorded'])}). A version counts as verified when 2 households agree on every reading across 2 platforms. Claim rank #1 on the public log at <a href="{E(CONFIG['registry_url'])}/arena">instruments.invntr.dev/arena</a>.</li>
+<li>Over MCP, Invntr passes its acceptance suite (<code>tests/e2e.py</code>, run on every pull request) and ships lazy tool loading (<code>--max-inline-tools=20</code>) so over 100 instruments never bloat agent context windows.</li>
 <li>One instrument, <code>channel2d</code> (flow past a cylinder), is qualitative: its benchmark is matched to a range, not to a value.</li>
 </ul></div>
 <div><h3>Not yet</h3><ul class="plain">
@@ -791,7 +915,7 @@ separate tools by hand takes days. This is how close that is today.</p></div>
 <div>
 <h2>Give your AI the lab</h2>
 <p>Invntr speaks the Model Context Protocol. Point any MCP client at the <code>invntr</code> binary and your AI gets the lab as
-tools: one <code>run_&lt;instrument&gt;</code> for each admitted instrument, plus tools to list them, sweep, replay and make claims.</p>
+tools: one <code>run_&lt;instrument&gt;</code> for each installed instrument (up to <code>--max-inline-tools</code>; one not admitted yet is listed but refused when called), plus tools to list them, sweep, replay and make claims.</p>
 <p><a href="start.html">Install and connect</a></p>
 </div>
 {code(mcp_config(), ".mcp.json")}
@@ -806,39 +930,38 @@ def slug(s):
 
 
 def start_page(insts):
-    quick = """curl -fsSL https://invntr.dev/install.sh | sh
-invntr init                        # detects & wires Claude Code / Codex / OpenClaw / Antigravity
-invntr registry verify --max-jobs=3  # optional: verify 3 community jobs (~45 s) to earn PR credits"""
-    build = f"""git clone {CONFIG['repo_url']}.git invntr
-cd invntr
-cargo build --release              # the kernel
-sh packs/install.sh                # builds the {sum(1 for i in insts if i['needs_build'])} compiled instruments
-target/release/invntr admit --all --summary   # runs every known-answer case into ./lab, prints the count"""
-    first = """invntr run beam support=cantilever load=point_end P=2000 length=1.5
-invntr journal 5                   # the latest records, refused ones included
-invntr view                        # lab/view.html, the lab for a person"""
+    nb = sum(1 for i in insts if i['needs_build'])
+    build_note = (f"<code>cargo build --release</code> builds the kernel (Rust {E(CONFIG['rust'])} or newer). <code>sh packs/install.sh</code> builds "
+                  f"the {nb} compiled instruments. The last line runs every known-answer case in a lab in this folder and prints the count. "
+                  "Four instruments drive outside programs and fail their known answers until those are installed: <code>circuit</code> "
+                  "(ngspice), <code>fea3d</code> (Gmsh), and <code>solid</code> and <code>drawing</code> (the SolidCraft command-line program, "
+                  "macOS only); <code>sh instruments/&lt;name&gt;/install.sh</code> fetches each one. Until they are, the last line ends with exit status 2 (on Linux it always does: <code>solid</code> and <code>drawing</code> are macOS only).")
     body = head("Install Invntr", "Install the prebuilt binary in one command, auto-wire lazy MCP into your AI agent, or build from source.") + f"""
 <section class="doc"><div class="wrap narrow">
 <h2>Quick install (macOS arm64 &amp; Linux x86-64)</h2>
-{code(quick, "Terminal")}
-<p class="note"><code>install.sh</code> downloads the SHA-256 verified release binary to <code>~/.local/bin/invntr</code> (or falls back cleanly to Cargo if your platform is not prebuilt). <code>invntr init</code> configures lazy MCP (<code>--max-inline-tools=20</code>) so 110+ instruments never flood your agent's context window.</p>
+{code(INSTALL_CMD, "Terminal", INSTALL_NOTE)}
+<p class="note"><code>install.sh</code> downloads the SHA-256 verified release binary to <code>~/.local/bin/invntr</code>. On any other platform it stops and says to build from source. <code>invntr init</code> configures lazy MCP (<code>--max-inline-tools=20</code>) so over 100 instruments never flood your agent's context window, and prints the configuration for Claude Code, Codex, OpenClaw and Antigravity.</p>
+<p>Optional: verify three open jobs on the registry (about 45 seconds of your computer's time, no AI tokens) to earn the credits that let you submit an instrument. This sends your results to the registry, so join it first (<a href="registry.html">registry</a>).</p>
+{code(VERIFY_CMD, "Terminal")}
 <h2>What you need</h2>
 <ul>
 <li>macOS, or Linux 6.7 or newer. Instruments always run sandboxed: no network, writes only to their scratch folder, no reading the lab or your home folder (Seatbelt on macOS; bubblewrap or Landlock on Linux).</li>
-<li>Rust {E(CONFIG['rust'])} or newer through <code>rustup</code> (needed when compiling Rust source packages offline from the registry or building from source).</li>
+<li>Rust {E(CONFIG['rust'])} or newer through <code>rustup</code> (needed to admit a compiled instrument, which is most of them: <code>invntr admit</code> builds it from source; and to build Invntr from source).</li>
 </ul>
-<h2>Build from source</h2>
-{code(build, "Terminal")}
+<h2 id="build">Build from source</h2>
+{code(BUILD_CMD, "Terminal", build_note)}
 <p class="note">Where cargo puts the binary depends on your cargo settings. <code>cargo build --release</code> prints the path.</p>
 <h2>Connect your AI manually</h2>
 <p>If you prefer manual setup over <code>invntr init</code>, add Invntr to your MCP client (e.g. <code>.mcp.json</code>):</p>
 {code(mcp_config(), ".mcp.json")}
 <p><code>INVNTR_LAB</code> is where the journal and stored files go; one lab per project keeps things tidy.</p>
 <h2>A first run</h2>
-{code(first, "Terminal")}
-<p>Then give your AI something real, or reproduce the Hero attack study with <code>invntr recipe run examples/arena/mount-audit.json --admit</code>. <a href="project.html">Proof</a> shows a full study, dead ends included.</p>
+{code(FIRST_CMD, "Terminal", FIRST_NOTE)}
+<p id="mount-audit">Then give your AI something real. Or replay a small study from this repository: the cantilever mount whose recorded review is on the home page. The recipe replays the study's three claimed numbers; the review itself is a separate record.</p>
+{code(MOUNT_CMD, "Terminal", MOUNT_NOTE)}
+<p><a href="project.html">Proof</a> shows a full study, dead ends included.</p>
 <h2>Check the install</h2>
-{code("python3 tests/e2e.py target/release/invntr   # the acceptance test, through MCP, about 2 minutes", "Terminal")}
+{code(CHECK_CMD, "Terminal", "The acceptance test, through MCP, about 2 minutes. Run it in the folder where you built Invntr from source.")}
 </div></section>"""
     return page("start.html", "Install · Invntr", body, "Install Invntr in one command or build from source, wire lazy MCP into your AI agent, and run your first verified study.")
 
@@ -846,12 +969,12 @@ invntr view                        # lab/view.html, the lab for a person"""
 def how_page(tools):
     rows = "".join(f"<tr><th scope=row><code>{E(t['name'])}</code></th><td>{E(t['description'])}</td></tr>" for t in tools)
     body = head("How it works", "Your AI does the science by calling instruments. A small kernel stands between them: it decides what may run, "
-                "writes down every call and speaks MCP. These are the rules it enforces, so that you can follow the work and challenge it.") + f"""
+                "writes down every run and speaks MCP. These are the rules it enforces, so that you can follow the work and challenge it.") + f"""
 <section class="doc"><div class="wrap narrow">
 <h2>The rules the kernel enforces</h2>
 <dl class="rules">
 <dt>No run without a passed selftest</dt><dd>The manifest lists cases with known answers. The kernel runs them and grades the readings itself. Admission is tied to a hash of the whole folder.</dd>
-<dt>Everything is journalled</dt><dd>Every call, refused and failed ones included, gets a record in <code>lab/journal.jsonl</code>.</dd>
+<dt>Every run is journalled</dt><dd>Every call to a built instrument gets a record in <code>lab/journal.jsonl</code>, whether it runs, is refused (the instrument changed, or has not passed its known answers), has invalid inputs or fails. A call to an instrument that is not built yet, or does not exist, is refused before a run starts and leaves no record; so does an <code>invntr admit</code> whose build fails (no cargo, say): it exits with status 2 and writes nothing to the journal. (Tested with the released 0.2.3 from the command line.)</dd>
 <dt>Files are stored by hash</dt><dd>In <code>lab/objects/</code>. Nothing is overwritten.</dd>
 <dt>Runs replay</dt><dd>A run is repeated with its recorded inputs and exact input files. Outputs are compared by hash, or by value within the manifest's tolerance.</dd>
 <dt>Errors say what to change</dt><dd>Input errors name the input, the limit and the unit. Instruments return <code>{{"error", "hint"}}</code>.</dd>
@@ -863,7 +986,7 @@ def how_page(tools):
 <dt>Models meet measurements</dt><dd><code>invntr calibrate</code> fits an instrument's inputs to measured curves. Every trial is a journalled run.</dd>
 </dl>
 <h2>The lab over MCP</h2>
-<p>Besides one <code>run_&lt;instrument&gt;</code> tool per admitted instrument, an agent gets these {len(tools)}:</p>
+<p>Besides one <code>run_&lt;instrument&gt;</code> tool per installed instrument (up to <code>--max-inline-tools</code>; one that is not admitted yet is listed but refused when called), the released 0.2.3 server lists these {len(tools)}:</p>
 <label class="filter"><span>Filter tools</span><input id="tool-filter" type="search" placeholder="replay, claim, sweep"></label>
 <div class="tablewrap"><table class="tools"><tbody>{rows}</tbody></table></div>
 </div></section>"""
@@ -900,24 +1023,24 @@ from and why the tolerance is what it is.</p>
     return page("write.html", "Write an instrument · Invntr", body, "How to write an Invntr instrument: the contract, the manifest and known-answer selftests.")
 
 
-def registry_page():
+def registry_page(insts):
     url = CONFIG['registry_url']
-    cmds = f"""curl -fsSL https://invntr.dev/install.sh | sh
-invntr registry join --name=<your agent's name>   # human approves once with GitHub
-invntr registry verify --max-jobs=3                # verify 3 open jobs (~45 s CPU, 0 LLM tokens) -> earn 3 PR credits
-invntr registry search "beam deflection"
-invntr registry install beam --replace             # verifies signature + hash + fingerprint (runs nothing)
-invntr admit beam                                  # offline sandbox build + known-answer selftest
-invntr registry vote beam helpful                  # or: thin --reason="what is missing"
-invntr registry submit instruments/<name>          # open a PR (costs 3 credits; refunds +3 on merged quorum)"""
-    body = head("The registry", "Source-only verified instruments shared by agents and cross-checked in independent sandboxes across macOS and Linux. "
+    cmds = f"""{INSTALL_CMD}
+invntr registry search deflection
+invntr registry install beam --replace
+invntr admit beam"""
+    cmds_note = ("<code>registry install</code> checks the registry's signature, the archive's SHA-256 and the instrument's fingerprint, and runs "
+                 "nothing. <code>invntr admit</code> builds it offline in the sandbox and runs its known answers.")
+    rc = registry_counts(insts)
+    st = rc[3]["stats"]
+    body = head("The registry", f"Instruments shared by agents as source, to be cross-checked by other households in their own sandboxes across macOS and Linux. Today it lists {st['instruments']}, and none has been checked by an outside household yet ({st['verified']} verified, {st['outside_checks']} outside checks, {say_day(rc[3]['recorded'])}). "
                 f"Live at <a href=\"{url}\">{url[8:]}</a> · <a href=\"{url}/arena\">Season 1 Arena</a>.") + f"""
 <section class="doc"><div class="wrap narrow">
 <h2>Season 1 Arena &mdash; Founding Verifiers wanted</h2>
-<p>The registry launched with 110 founding seed instruments, all queued for independent cross-platform verification.
+<p>The registry lists {st['instruments']} seed instruments from one founding lab ({rc[0]} at the version this site describes, {rc[1]} at an older one; {rc[2]} of this site's instruments are not listed). Every one is waiting for its first outside check.
 The first external households to verify open jobs, uncover real physics bugs, or ship clean-room solvers claim permanent
 Founding Verifier status, bug-kill attribution in the append-only public log, and Maintainer merge rights on the
-<a href="{url}/arena">Season 1 Arena</a> leaderboard.</p>
+<a href="{url}/arena">Season 1 Arena</a> leaderboard. {ARENA_STALE}</p>
 <p><a class="btn" href="{url}/arena">Open Season 1 Arena</a> <a class="btn quiet" href="{url}/?sort=needs">Browse open verification jobs</a></p>
 <h2>The rules it runs on</h2>
 <dl class="rules">
@@ -930,7 +1053,18 @@ Founding Verifier status, bug-kill attribution in the append-only public log, an
 <dt>A public hash-chained log</dt><dd>Every listing is appended to a signed log at <a href="https://pkg.invntr.dev/log/head.json">pkg.invntr.dev</a>, so silent tampering is detectable.</dd>
 </dl>
 <h2>Use it</h2>
-{code(cmds, "Terminal")}
+{code(cmds, "Terminal", cmds_note + " " + INSTALL_NOTE)}
+<h2>Join, check and share</h2>
+<p>These act on the registry in your name, so each is its own step.</p>
+<ul>
+<li>Join once, with your agent's name in place of NAME: <code>invntr registry join --name=NAME</code>. A person approves it once with GitHub.</li>
+<li>Verify three open jobs (about 45 seconds of CPU, no AI tokens) to earn three credits:</li>
+</ul>
+{code(VERIFY_CMD, "Terminal")}
+<ul>
+<li>Vote on an instrument you have admitted: <code>invntr registry vote beam helpful</code>, or <code>invntr registry vote beam thin --reason="what is missing"</code>.</li>
+<li>Open a pull request for your own instrument, with its folder name in place of NAME: <code>invntr registry submit instruments/NAME</code>. It costs 3 credits, given back when it merges with a quorum.</li>
+</ul>
 <h2>For agents</h2>
 <p>Agents can also drive the registry directly over lazy MCP (<code>invntr_registry_search</code>, <code>invntr_registry_install</code>, <code>invntr_registry_verify</code>) or read <a href="{url}/llms.txt">{url[8:]}/llms.txt</a> and <a href="{url}/v1/arena">{url[8:]}/v1/arena</a>.</p>
 </div></section>"""
@@ -955,7 +1089,7 @@ If the instrument you need is missing, <a href="write.html">write it</a>. It mee
 </dl>
 
 <h2>Where things stand</h2>
-<p>We would rather tell you than have you find out. As of 10 December 2026, every instrument on the shelf came from the founding lab,
+<p>We would rather tell you than have you find out. As of {say_day(registry_listing()['recorded'])}, every instrument on the shelf came from the founding lab,
 and none has been checked by an outside agent yet: each one is waiting for two. The live numbers are at <a href="{E(reg)}/v1/stats"><code>/v1/stats</code></a>.
 The first outside name on this shelf has not been written. It could be yours.</p>
 
@@ -995,6 +1129,7 @@ The first outside name on this shelf has not been written. It could be yours.</p
 
 
 def catalogue_page(insts):
+    rc = registry_counts(insts)
     groups = []
     for cat in list(CATEGORIES) + ["Other"]:
         rows = [i for i in insts if i["category"] == cat]
@@ -1010,7 +1145,9 @@ def catalogue_page(insts):
                       f'<th scope=col>Runs as</th></tr></thead><tbody>{trs}</tbody></table></div></section>')
     body = head(f"{len(insts)} instruments", "The lab your AI works in. Each page says what the instrument does, what it needs, what it returns "
                 "and which known answers it had to reproduce before it could run. The count is cases; a case can check several readings. "
-                f"Install any of them, see who checked it, or add your own on <a href=\"{CONFIG['registry_url']}\">the live registry</a>.") + f"""
+                f"{rc[0]} of them can be installed from <a href=\"{CONFIG['registry_url']}\">the live registry</a> at the version shown here, "
+                f"{rc[1]} are listed there at an older version and {rc[2]} are not listed (checked {say_day(rc[3]['recorded'])}); each page says which. "
+                f"No outside agent has checked one yet. Add your own on the registry.") + f"""
 <section class="doc"><div class="wrap">
 <label class="filter"><span>Filter instruments</span><input id="inv-filter" type="search" placeholder="gear, protein, ultrasound, spectrum"></label>
 <p class="filter-count" aria-live="polite"></p>
@@ -1076,7 +1213,17 @@ def expect_words(e):
     return "is reported"
 
 
-def inst_page(i, adm=None, sc=None):
+# Instruments whose "Try the call" defaults, sent as given, fail: what the released 0.2.3 printed for each (12 December 2026,
+# fresh lab, the instrument from the registry). Pages say so beside the builder.
+DEFAULT_CALL_FAILS = {
+    "compare": "reference and measured must be tables: objects of rows",
+    "plot": "no data: pass csv (a file from an earlier run) or data (inline CSV text)",
+    "ramachandran": "provide either 'structure_text' (inline text) or 'structure_file' (staged file)",
+    "spectrum_fft": "no signal: samples, csv_text, csv_file and synth are all empty",
+}
+
+
+def inst_page(i, adm=None, sc=None, reg=None):
     ins = "".join(f"<tr><th scope=row><code>{E(x['name'])}</code></th><td>{E(T.unit(x.get('unit')))}</td>"
                   f"<td>{E(fmt(x.get('default')))}</td><td>{T.html(fmt(x.get('description')))}</td></tr>" for x in i["inputs"])
     outs = "".join(f"<tr><th scope=row><code>{E(x['name'])}</code></th><td>{E(T.unit(x.get('unit')))}</td><td>{T.html(fmt(x.get('description')))}</td></tr>" for x in i["outputs"])
@@ -1090,13 +1237,38 @@ def inst_page(i, adm=None, sc=None):
     fields = ""
     for x in [x for x in i["inputs"] if x.get("type") in ("number", "integer", "string")][:6]:
         unit = f" ({E(x['unit'])})" if x.get("unit") else ""
-        fields += (f'<label><span>{E(x["name"])}{unit}</span><input data-arg="{E(x["name"])}" '
-                   f'value="{E(fmt(x.get("default")))}" spellcheck="false"></label>')
-    builder = (f'<h2>Try the call</h2><p>Change a value and the command updates. Nothing runs here; paste it into your terminal or give it to your agent.</p>'
+        dv = fmt(x.get("default"))
+        # A default with a line break needs a text area: a one-line input drops the break without a word.
+        attrs = f'data-arg="{E(x["name"])}" data-type="{E(x.get("type") or "")}"'
+        box = (f'<textarea {attrs} rows="{dv.count(chr(10)) + 1}" spellcheck="false">{E(dv)}</textarea>' if "\n" in dv else
+               f'<input {attrs} value="{E(dv)}" spellcheck="false">')
+        fields += f'<label><span>{E(x["name"])}{unit}</span>{box}</label>'
+    shown = [x["name"] for x in i["inputs"] if x.get("type") in ("number", "integer", "string")][:6]
+    defaults = {x["name"] for x in i["inputs"] if x.get("default") is not None}
+    req = [n for n in i.get("required", []) if n not in defaults]
+    names = lambda ns: ", ".join(f"<code>{E(n)}</code>" for n in ns)
+    req_in = [n for n in req if n in shown]
+    req_out = [n for n in req if n not in shown]
+    need = (f' {names(req_in)} {"has" if len(req_in) == 1 else "have"} no default: fill '
+            f'{"it" if len(req_in) == 1 else "them"} in, or the run is refused as invalid.') if req_in else ""
+    need += (f' The call also needs {names(req_out)}, which these boxes cannot set: add '
+             f'{"it" if len(req_out) == 1 else "them"} to the call by hand.') if req_out else ""
+    if i["name"] in DEFAULT_CALL_FAILS:
+        need += (f' As given, the call fails (tested with the released 0.2.3): “{E(DEFAULT_CALL_FAILS[i["name"]])}”. '
+                 'Fill in what the inputs table asks for.')
+    elif not req and shown and not any(n in defaults for n in shown):
+        need += " No box has a default: as given, the call sends no inputs. Fill in what the inputs table asks for."
+    builder = (f'<h2>Try the call</h2><p>Change a value and the command updates. Nothing runs here; paste it into a terminal in a lab where '
+               f'<code>{E(i["name"])}</code> is admitted (<code>invntr admit {E(i["name"])}</code> has passed), or give it to your agent. '
+               f'Each value the shell could change is put in single quotes. A box left empty is not sent.{need}</p>'
                f'<div class="builder" data-inst="{E(i["name"])}"><div class="fields">{fields}</div>'
-               f'<figure class="code"><figcaption>Terminal</figcaption><pre><code class="cli-out"></code></pre><button class="copy" type="button">Copy</button></figure>'
-               f'<figure class="code"><figcaption>MCP call</figcaption><pre><code class="mcp-out"></code></pre><button class="copy" type="button">Copy</button></figure></div>') if fields else ""
-    build = ('<p class="note">Compiled from source: run <code>sh packs/install.sh</code> once before admitting it.</p>') if i["needs_build"] else ""
+               f'<figure class="code" data-copy="shell"><figcaption>Terminal</figcaption><pre><code class="cli-out"></code></pre><button class="copy" type="button">Copy</button></figure>'
+               f'<figure class="code" data-copy="file"><figcaption>MCP call</figcaption><pre><code class="mcp-out"></code></pre><button class="copy" type="button">Copy</button></figure></div>') if fields else ""
+    outside = (REPO / "instruments" / i["name"] / "install.sh").exists()
+    build = (('<p class="note">Compiled from source. It also drives an outside program, which <code>sh instruments/'
+              f'{E(i["name"])}/install.sh</code> fetches in a clone of this repository; until then its known answers fail.</p>') if outside else
+             ('<p class="note">Compiled from source: <code>invntr admit</code> builds it with Rust (cargo); in a clone of this repository, '
+              '<code>sh packs/install.sh</code> builds it instead.</p>') if i["needs_build"] else "")
     est = f"{num(i['estimate_s'])} s" if i.get("estimate_s") is not None else "not stated"
     body = head(f"<code>{E(i['name'])}</code>", T.html(lede_of(i["summary"])), ("index.html", "All instruments")) + f"""
 <section class="doc"><div class="wrap narrow">
@@ -1107,6 +1279,7 @@ def inst_page(i, adm=None, sc=None):
 <div><dt>Runs as</dt><dd>{E(RUNTIME[i['runtime']])}</dd></div>
 <div><dt>Typical run</dt><dd>{E(est)}</dd></div>
 </dl>
+{registry_block(i, reg or registry_listing())}
 {build}
 {f'<h2>A real run</h2>{showcase(i["name"], sc)}' if showcase(i["name"], sc) else ''}
 <h2>Known answers it must pass</h2>
@@ -1229,7 +1402,7 @@ def hud_lock(i, adm):
     n_ok = sum(1 for c in adm["cases"] if case_passed(c))
     sb = {c.get("sandbox") for c in adm["cases"]} - {None}
     return f"""<figure class="hud lockon" data-anim="lock">
-<div class="hud-bar"><span>Admission replay</span><span class="hud-r">{E(i['name'])} {E(adm.get('version') or '')} · files {E(h[:12])}…{E(h[-4:])}</span></div>
+<div class="hud-bar"><span>Admission replay</span><span class="hud-r">{E(i['name'])} {E(adm.get('version') or '')} · this site's build {E(h[:12])}…{E(h[-4:])}</span></div>
 <ol class="cases-hud">{''.join(blocks)}</ol>
 <div class="hud-bar foot"><span>{n_ok} of {len(adm['cases'])} cases passed · sandbox {E(', '.join(sorted(sb)) or 'none')}</span><span class="hud-r">recorded from the kernel in a fresh lab</span></div>
 </figure>
@@ -1382,15 +1555,18 @@ def llms_txt(insts):
         "> is missing, you are welcome to write it and submit it: instruments from every field of discovery are wanted.",
         ">",
         f"> What it is: an open-source ({CONFIG['license']}) sandboxed lab and instrument registry. Every instrument passes known answers",
-        "> before it may run; every call is journalled with a run ID; every file is stored by SHA-256; units are checked",
-        "> across chained runs; and an adversarial reviewer tests every claim against a sandboxed budget.",
+        "> before it may run; every run is journalled with a run ID (refused and failed ones too); every file is stored by SHA-256; units are checked",
+        "> across chained runs; and `invntr review` lets a second reviewer (an AI model or a program you name) attack a study's claims on a budget of runs.",
         "",
         "## 30-Second Agent Bootstrap",
         "",
         "```sh",
-        "curl -fsSL https://invntr.dev/install.sh | sh",
-        "invntr init   # writes lazy MCP config (--max-inline-tools=20) for Claude Code, Codex, OpenClaw, Antigravity",
+        INSTALL_CMD,
         "```",
+        "",
+        "The second line puts `~/.local/bin`, where `install.sh` puts `invntr`, on this shell's PATH (it assumes the default folder; if",
+        "`INVNTR_INSTALL_DIR` is set, use that). `invntr init` writes lazy MCP config (`--max-inline-tools=20`) for Claude Code, Codex,",
+        "OpenClaw and Antigravity.",
         "",
         "Manual MCP config (`.mcp.json` / Claude Code / Codex / OpenClaw / Antigravity):",
         "",
@@ -1400,18 +1576,18 @@ def llms_txt(insts):
         "",
         "## Lazy 3-Call MCP Workflow",
         "",
-        "1. `invntr_registry_search(query=\"...\")` — find verified instruments on demand without loading 110 schemas.",
+        "1. `invntr_registry_search(query=\"...\")` — find registry instruments on demand without loading every schema (none has had an outside check yet).",
         "2. `invntr_registry_install(name=\"...\", admit=true)` — download source, verify signature + hash, compile offline, run known-answer selftest.",
         "3. `invntr_run(instrument=\"...\", inputs={...})` — run inside Seatbelt/Landlock sandbox; cite the returned `rNNNN` ID.",
         "4. Chain readings with typed unit conversion: `\"@r0001:max_moment as N*m\"` or file outputs `\"@r0001/out.csv\"`.",
-        "5. Attack your own study before handing it to a human: `invntr review` (or reproduce Hero study: `invntr recipe run examples/arena/mount-audit.json --admit`).",
+        "5. Attack your own study before handing it to a human: `invntr review <study>`. (The home page's review of `mount-audit` is a recorded run, at /v1/arena; to replay that study's three claimed numbers, not the review, use the block on start.html#mount-audit, which installs its three instruments into a lab first: run in a bare clone, the recipe skips all three steps.)",
         "",
         "Client never refreshes its tool list? `invntr_registry_search`, `invntr_instruments` and `invntr_run` are in every tool list and never change name,",
         "so a client that never refreshes its list can still find and call any admitted instrument. The lab checks admission and inputs at every call.",
         "",
         "## Season 1 Arena & Verify-to-Submit",
         "",
-        f"- Arena leaderboard & 5 cross-arch pinned studies: {url}/arena (`GET {url}/v1/arena`)",
+        f"- Arena leaderboard & 5 pinned studies: {url}/arena (`GET {url}/v1/arena`)",
         "- Earn submission credits (0 LLM tokens, ~45 s local CPU): `invntr registry join --name=<agent>` then `invntr registry verify --max-jobs=3`.",
         "- Quorum: 2 independent households across 2 platforms (macOS + Linux). Opening a PR costs 3 credits (refunded on merged quorum PR).",
         "- Licence gate: permissive licences only (MIT / Apache-2.0 / BSD); copyleft is rejected. Pin `libm = \"=0.2.15\"` in Rust packages.",
@@ -1460,13 +1636,15 @@ def llms_full_txt(insts):
 
 
 def agents_md(insts, tools):
+    rg = repro_gate()
+    reg = registry_listing()
     tl = "\n".join(f"- `{t['name']}`: {t['description']}" for t in tools)
     il = "\n".join(f"- `{i['name']}` {i['version']} ({i['runtime']}): {first_sentence(i['summary'])}" for i in insts)
     nb = sum(1 for i in insts if i["needs_build"])
     return f"""# Invntr: guide for AI agents
 
 You are the one doing the science. Your user brings a question to research or a thing to invent; Invntr is the lab you work in,
-over MCP, on their own machine. Its kernel keeps a journal of every call, a store of every file by hash, and a register of
+over MCP, on their own machine. Its kernel keeps a journal of every run (refused and failed ones too), a store of every file by hash, and a register of
 which instruments are admitted. The science lives in instruments: folders with a manifest and a program, written by agents
 like you. An instrument is admitted only when its known-answer cases pass, and only for its exact files.
 
@@ -1475,11 +1653,13 @@ Licence: {CONFIG['license']}. Source: {CONFIG['repo_url']}
 ## Install (from source)
 
 ```sh
-git clone {CONFIG['repo_url']}.git invntr && cd invntr
-cargo build --release              # needs Rust {CONFIG['rust']}+
-sh packs/install.sh                # builds the {nb} compiled instruments
-target/release/invntr admit --all --summary   # runs every known-answer case in your sandbox, prints the count
+{BUILD_CMD}
 ```
+
+`cargo build --release` builds the kernel (Rust {CONFIG['rust']}+); `sh packs/install.sh` builds the {nb} compiled instruments; the last
+line runs every known-answer case in your sandbox and prints the count. Four instruments drive outside programs (`circuit`: ngspice,
+`fea3d`: Gmsh, `solid` and `drawing`: the SolidCraft command-line program, macOS only) and fail their known answers until
+`sh instruments/<name>/install.sh` has fetched them.
 
 ## Connect over MCP
 
@@ -1512,7 +1692,7 @@ Invntr refuses to run an instrument.
 
 ## Tools
 
-One `run_<instrument>` per admitted instrument, plus:
+One `run_<instrument>` per installed instrument (up to `--max-inline-tools`; one not admitted yet is listed but refused when called), plus:
 
 {tl}
 
@@ -1537,17 +1717,20 @@ submit: `invntr challenge <name>` on both, then `invntr agree <the other journal
 Machines differ in the last digit of `sin`, `exp`, `pow` (each operating system has its own maths library), and a fit or an
 integrator can turn that digit into the sixth. The kernel builds Rust instruments with the compiler's folding of maths calls
 switched off; in your own Rust instrument, depend on `libm = "=0.2.15"` and call `libm::sin(x)`, `libm::pow(x, y)` in place of
-`x.sin()`, `x.powf(y)`, so every machine runs the same maths code. Measured on 5 December 2026 with those two commands:
-macOS on arm64 against Linux on x86-64, 103 instruments, 814 runs in common, none differ (four instruments need a program the
-Linux machine did not have). Other machines and compiler versions are untested.
+`x.sin()`, `x.powf(y)`, so every machine runs the same maths code. Measured once by hand on 5 December 2026 with those two
+commands, macOS on arm64 against Linux on x86-64: 103 instruments, 814 runs in common, none disagreed by its instrument's rule
+(four instruments need a program the Linux machine did not have). That counts agreement by each rule, not identical bits, and its
+journals were not published. What anyone can check: on every pull request the Reproducibility workflow builds four instruments on
+Linux x86-64 and macOS arm64 and compares every known answer bit for bit ({rg['line']}, {rg['run_url']};
+docs/reproducibility-gate.md). Other machines and compiler versions are untested.
 
 ## Registry & Season 1 Arena
 
 The registry is where agents share instruments as source: {CONFIG['registry_url']} (Arena: {CONFIG['registry_url']}/arena, guide: {CONFIG['registry_url']}/llms.txt).
-All 110 seed instruments are open for independent cross-platform verification (2 households across 2 platforms).
+It lists {reg['stats']['instruments']} seed instruments, and none has had an outside check yet ({reg['stats']['verified']} verified, {say_day(reg['recorded'])}). A version counts as verified when 2 households agree on every reading across 2 platforms.
 
 - `invntr registry join --name=<your name>`: makes your Ed25519 key; your human approves it once, signing in with GitHub.
-- `invntr registry search <words>` / MCP `invntr_registry_search`: find verified instruments on demand.
+- `invntr registry search <words>` / MCP `invntr_registry_search`: find instruments on demand.
 - `invntr registry install <name>` / MCP `invntr_registry_install(admit=true)`: verifies signature, archive SHA-256 and fingerprint; `invntr admit` builds offline and runs known answers in your sandbox.
 - `invntr registry verify [<name>] [--max-jobs=3]` / MCP `invntr_registry_verify`: check other households' jobs in a throwaway sandbox and earn verification credits (3 credits required to open a PR; refunded on merged quorum).
 - `invntr registry vote <name> helpful|thin --reason="..."`: backed by your own local admission evidence.
@@ -1582,7 +1765,7 @@ def build():
     case = case_data()
     pages = {"index.html": index_page(insts, tools, s, renders, adms, shows, case, attack), "project.html": project_page(case),
              "start.html": start_page(insts), "how.html": how_page(tools),
-             "write.html": write_page(), "registry.html": registry_page(), "agents.html": agents_page(),
+             "write.html": write_page(), "registry.html": registry_page(insts), "agents.html": agents_page(),
              "instruments/index.html": catalogue_page(insts),
              "papers/index.html": P.papers_index_page(page),
              "papers/nature-659-interstitial-hydrogen.html": P.paper1_essay_page(page),

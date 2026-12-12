@@ -7,7 +7,11 @@ here depends on today's real version numbers or papers:
   - 0.10.0 counts as newer than 0.9.0; an instrument the repository no longer has is named;
   - a recipe that runs an instrument it does not pin, or a receipt whose version differs from the pin, stops the build;
   - a paper with no ledger says so plainly, and check.py fails a page that has neither a ledger nor that statement;
-  - a ledger made from a published report must list its corrections, each with a known status, all shown on the page.
+  - a ledger made from a published report must list its corrections, each with a known status, all shown on the page;
+  - a copy block with a comment, a <placeholder>, or `invntr` run after install.sh without ~/.local/bin on the PATH,
+    or one that does not say whether it is commands or a file, is caught (site/copyblocks.py);
+  - an instrument page with no registry status, a status that disagrees with the recorded listing, or an install block
+    for an instrument the registry does not list, is caught (check.registry_problems).
 """
 import datetime
 import json
@@ -43,6 +47,57 @@ def build_page(recipe, current, receipts=None):
     return rep, build.page("papers/planted.html", "Planted", body, "planted")
 
 
+def copy_block_cases(need):
+    """Copy blocks: comments, placeholders, the PATH after install.sh, and unclassified blocks are caught; good ones pass."""
+    import copyblocks as CB
+    good = 'curl -fsSL https://invntr.dev/install.sh | sh\nexport PATH="$HOME/.local/bin:$PATH"\nmkdir my-lab && cd my-lab && invntr init'
+    need(CB.shell_problems(good) == [], f"copy: a good block was flagged: {CB.shell_problems(good)}")
+    need(CB.shell_problems('curl -fsSL https://invntr.dev/install.sh | sh && export PATH="$HOME/.local/bin:$PATH" && invntr init') == [],
+         "copy: the one-line hero command was flagged")
+    need(any("comment" in p for p in CB.shell_problems("invntr init   # wires your agent")), "copy: a trailing comment passed")
+    need(any("comment" in p for p in CB.shell_problems("# first, install\ninvntr init")), "copy: a comment line passed")
+    need(any("placeholder" in p for p in CB.shell_problems("invntr registry join --name=<your agent's name>")), "copy: a <placeholder> passed")
+    need(any("PATH" in p for p in CB.shell_problems("curl -fsSL https://invntr.dev/install.sh | sh && invntr init")),
+         "copy: invntr run after install.sh without the PATH passed")
+    need(any("PATH" in p for p in CB.shell_problems("curl -fsSL https://invntr.dev/install.sh | sh\ninvntr --version")),
+         "copy: invntr on the next line after install.sh without the PATH passed")
+    need(CB.shell_problems("git clone https://github.com/x/invntr\ncd invntr\ntarget/release/invntr admit --all") == [],
+         "copy: a source build (no install.sh) was flagged")
+    page = ('<figure class="code" data-copy="shell"><pre><code>invntr init  # x</code></pre><button class="copy">Copy</button></figure>'
+            '<figure class="code"><pre><code>invntr init</code></pre><button class="copy">Copy</button></figure>'
+            '<figure class="code" data-copy="file"><pre><code># a file may have comments</code></pre><button class="copy">Copy</button></figure>')
+    found = CB.page_problems(page, "planted.html")
+    need(any("comment" in p for p in found), "copy: a shell block's comment on a page passed")
+    need(any("data-copy" in p for p in found), "copy: an unclassified copy block passed")
+    need(len(found) == 2, f"copy: a file block was held to the shell rules: {found}")
+    md = "```sh\ncurl -fsSL https://invntr.dev/install.sh | sh\ninvntr init\n```\n\n  ```sh\n  invntr view   # indented, in a list\n  ```\n"
+    found = CB.markdown_problems(md, "planted.md")
+    need(any("PATH" in p for p in found) and any("comment" in p for p in found), f"copy: Markdown blocks not checked: {found}")
+
+
+def registry_cases(need):
+    """Instrument pages and the registry: a missing status, a wrong one, and an install block for an unlisted instrument are caught."""
+    import check
+    listing = {"instruments": {"alpha": {"listed_version": "1.0.0", "repository_version": "1.0.0"},
+                               "beta": {"listed_version": "0.9.0", "repository_version": "1.0.0"},
+                               "gamma": {"listed_version": None, "repository_version": "1.0.0"},
+                               "delta": {"listed_version": "1.0.0", "repository_version": "1.0.0"}}}
+    with tempfile.TemporaryDirectory() as t:
+        d = Path(t) / "instruments"
+        d.mkdir()
+        (d / "alpha.html").write_text('<div class="registry-status" data-registry="listed" data-listed="1.0.0"></div>'
+                                      '<figure class="code" data-copy="shell"><pre><code>invntr registry install alpha</code></pre></figure>')
+        (d / "beta.html").write_text('<div class="registry-status" data-registry="listed" data-listed="1.0.0"></div>')
+        (d / "gamma.html").write_text('<div class="registry-status" data-registry="not-listed"></div>'
+                                      '<figure class="code" data-copy="shell"><pre><code>invntr registry install gamma</code></pre></figure>')
+        (d / "delta.html").write_text("<dl><dt>Version</dt><dd>1.0.0</dd></dl>")
+        found = check.registry_problems(Path(t), listing)
+    need(not any("alpha" in x for x in found), f"registry: a correct page was flagged: {found}")
+    need(any("beta" in x and "listing says older" in x for x in found), "registry: a page that hides an older listed version passed")
+    need(any("gamma" in x and "does not list" in x for x in found), "registry: an install block for an unlisted instrument passed")
+    need(any("delta" in x and "does not say what the registry serves" in x for x in found), "registry: a page with no registry status passed")
+
+
 def cases():
     fails = []
 
@@ -50,13 +105,16 @@ def cases():
         if not ok:
             fails.append(what)
 
+    copy_block_cases(need)
+    registry_cases(need)
+
     with tempfile.TemporaryDirectory() as t:
         root = Path(t)
         # 1. an instrument with a newer version: the notice, with names, both versions, the meaning and the command
         recipe, cur = plant(root / "a", {"alpha": "0.10.0", "beta": "1.2.3"}, {"alpha": "0.9.0", "beta": "1.2.3"})
         rep, html_ = build_page(recipe, cur)
         need('data-versions="newer"' in html_, "stale: no notice on the page")
-        need("Instruments changed since these receipts were made." in html_, "stale: notice heading missing")
+        need("Newer instrument versions in the repository." in html_, "stale: notice heading missing")
         need("<code>alpha</code>: the recipe used 0.9.0; the repository now has 0.10.0." in html_, "stale: alpha's versions not shown")
         need("<code>beta</code>" not in html_, "stale: an unchanged instrument is listed")
         need("That does not mean the numbers on this page are wrong" in html_, "stale: notice overclaims (says nothing about what newer means)")
@@ -70,7 +128,7 @@ def cases():
         recipe, cur = plant(root / "b", {"alpha": "0.9.0", "beta": "1.2.3"}, {"alpha": "0.9.0", "beta": "1.2.3"})
         rep, html_ = build_page(recipe, cur)
         need('data-versions="current"' in html_ and 'data-versions="newer"' not in html_, "current: notice shown although versions match")
-        need("Instruments changed since" not in html_, "current: notice text shown")
+        need("Newer instrument versions" not in html_, "current: notice text shown")
         need("Receipts current as of 3 February 2031, when this site was built" in html_, "current: no 'current as of' line")
         need(rep["receipts_current"] is True, "current: report says not current")
         # 3. numbers, not text: 0.9.0 -> 0.10.0 is newer, 0.10.0 -> 0.9.0 is not; a removed instrument is named

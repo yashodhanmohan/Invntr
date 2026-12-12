@@ -2,7 +2,7 @@
  "audited": "10 December 2026",
  "authors": "S. Lai, N. Thyagarajan, O. I. Wong & F. Diakogiannis",
  "doi": "10.1038/s41586-026-11241-9",
- "essay_subtitle": "A new way to confirm M87*'s shadow throws away every telescope's gain and phase calibration \u2014 and still sees the 42-microarcsecond crescent. Here is how closure invariants work, and what two independent AI models found inside the Nature code, equations, and raw EHT files.",
+ "essay_subtitle": "A new way to confirm M87*'s shadow throws away every telescope's gain and phase calibration \u2014 and still sees the 42-microarcsecond crescent. Here is how closure invariants work, and what two AI models found inside the Nature code, equations, and raw EHT files.",
  "essay_title": "Seeing a Black Hole Without Calibrating the Telescopes",
  "issue": "ISSUE 03",
  "journal": "Nature",
@@ -74,7 +74,7 @@
    "version": null
   },
   "r0078": {
-   "duration_s": 0.045,
+   "duration_s": 0.096,
    "error": null,
    "files": {
     "contributions.csv": "dcb8a605bb9f92611ab811735cae98406cb04ab66c85df484b8f96efe2ef602d",
@@ -109,6 +109,7 @@
    "output_hash": "f49cb9bfb8bab802b3481cca9fed6007ff3c5c1cf79688ffc4ac3e3c7e3aad41",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty",
    "takeaway": "GUM 6.530 \u00b1 0.442 \u00d7 10\u2079 M\u2609; 68.3% MC [6.098, 6.981] \u00d7 10\u2079 M\u2609. Variance shares: Distance D 43.53%, GRMHD \u03b1 28.88%, ring diameter \u03b8_d 27.59%.",
    "title": "M87* Black Hole Mass & Variance Budget (68.3% MC)",
    "values": {
@@ -180,7 +181,7 @@
    "version": "0.1.2"
   },
   "r0079": {
-   "duration_s": 0.051,
+   "duration_s": 0.154,
    "error": null,
    "files": {
     "contributions.csv": "dcb8a605bb9f92611ab811735cae98406cb04ab66c85df484b8f96efe2ef602d",
@@ -215,6 +216,7 @@
    "output_hash": "4d4d6bf00857bcefd88c73a1c6a8ed2b69ea15a15e1e8a6f54d255978ca2c166",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_2",
    "takeaway": "95% Monte Carlo interval [5.705, 7.444] \u00d7 10\u2079 M\u2609; consistent with stellar dynamics (6.6 \u00b1 0.4) and cleanly separated from gas dynamics (3.5).",
    "title": "M87* Black Hole Mass (95% Monte Carlo Interval)",
    "values": {
@@ -286,7 +288,7 @@
    "version": "0.1.2"
   },
   "r0081": {
-   "duration_s": 0.051,
+   "duration_s": 0.189,
    "error": null,
    "files": {
     "contributions.csv": "36229b5153ba12d1e5c391ab095a6dac879d56e61676a9a35d111f63ef47b842",
@@ -317,6 +319,7 @@
    "output_hash": "10cc73281f918a2edd7bd653b7fd4e3e74ca4d2f53b22d0faf76aca3b150f6a6",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_4",
    "takeaway": "Removing GRMHD calibration shifts mass +5.8% upward to 6.911 \u00b1 0.394 \u00d7 10\u2079 M\u2609 (mc_agrees: true).",
    "title": "Pure Schwarzschild Limit (\u03b1 = 2\u221a27 \u2248 10.392)",
    "values": {
@@ -376,7 +379,7 @@
    "version": "0.1.2"
   },
   "r0082": {
-   "duration_s": 0.051,
+   "duration_s": 0.18,
    "error": null,
    "files": {
     "contributions.csv": "2e382916c261b19019f4d833e109b5169dc778cb62bff023992144b9a551efba",
@@ -411,6 +414,7 @@
    "output_hash": "d51d325d5bb053d5b4990c08894abd3ec8017bd742e4e96e0a1899f201a38439",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_5",
    "takeaway": "M_star = 6.6 \u00b1 0.4 \u00d7 10\u2079 M\u2609 maps to d_star = 42.75 \u00b1 3.57 \u03bcas (68% MC [39.18, 46.33] \u03bcas), matching GenDIReCT 42.2 \u00b1 1.5 \u03bcas.",
    "title": "Stellar-Dynamics Ring Diameter Prior",
    "values": {
@@ -482,7 +486,7 @@
    "version": "0.1.2"
   },
   "r0083": {
-   "duration_s": 0.051,
+   "duration_s": 0.512,
    "error": null,
    "files": {
     "contributions.csv": "9bdfa5b8e4aed7f0a6caf1d693995d845fec92b132dcd62f31d80798fc2449db",
@@ -517,6 +521,7 @@
    "output_hash": "a0edb93aba83649c82a347925be01e2e5a1b282cbb6049786e6c45a8c7dab48d",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_6",
    "takeaway": "M_gas = 3.5 \u00b1 0.8 \u00d7 10\u2079 M\u2609 maps to d_gas = 22.62 \u00b1 5.33 \u03bcas (M_gas drives 94.03% of variance).",
    "title": "Gas-Dynamics Ring Diameter Prior",
    "values": {
@@ -586,7 +591,7 @@
    "version": "0.1.2"
   },
   "r0084": {
-   "duration_s": 0.026,
+   "duration_s": 0.054,
    "error": null,
    "files": {
     "maxima.csv": "b033ca71804cbb9f5ef5462f9df11ab95e9b76bd0063dc58aa7c510e15b472b3",
@@ -612,6 +617,7 @@
    "output_hash": "210262e7d7230d8aa0723a1c65b90871e36876d22790ec217c8c58fe0eed7d95",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "diffraction",
    "takeaway": "At 230 GHz over 10,907.9 km (8.369 G\u03bb), \u03bb/B = 24.65 \u03bcas and Airy 1.22 \u03bb/B = 30.06 \u03bcas (1.404\u00d7 margin on 42.2 \u03bcas; filled-aperture analogy).",
    "title": "Nominal 230 GHz Filled-Aperture Resolution Analogy (PV\u2013JCMT 10,908 km)",
    "values": {
@@ -732,7 +738,7 @@
    "version": "0.1.2"
   },
   "r0085": {
-   "duration_s": 0.026,
+   "duration_s": 0.094,
    "error": null,
    "files": {
     "maxima.csv": "b033ca71804cbb9f5ef5462f9df11ab95e9b76bd0063dc58aa7c510e15b472b3",
@@ -758,6 +764,7 @@
    "output_hash": "d1628b5dfe3da413a7561fe373af01ca576433c066af523df19fbc6f87616bad",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "diffraction_2",
    "takeaway": "A 22.6 \u03bcas ring sits below the 30.06 \u03bcas filled-aperture Rayleigh limit (margin 0.752\u00d7, resolved: false).",
    "title": "Gas-Dynamics Ring vs 30.06 \u03bcas Rayleigh Analogy",
    "values": {
@@ -878,7 +885,7 @@
    "version": "0.1.2"
   },
   "r0087": {
-   "duration_s": 0.026,
+   "duration_s": 0.059,
    "error": null,
    "files": {
     "lobes.csv": "ae85fd8c4bf04c8bfc13a5ba2388d1bf1bd56cef3f7bb8306d8437c2e0ca5302",
@@ -902,6 +909,7 @@
    "output_hash": "4c3d99854f5aebb8162d8eff61e657614fb75b013af691c91c1dfb58f9d8ae07",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "antenna_array",
    "takeaway": "Nyquist-sampled 7-element array produces zero grating lobes across the field of view.",
    "title": "Dense 7-Element Array Baseline (d/\u03bb = 0.5)",
    "values": {
@@ -958,7 +966,7 @@
    "version": "0.1.2"
   },
   "r0088": {
-   "duration_s": 0.025,
+   "duration_s": 0.083,
    "error": null,
    "files": {
     "lobes.csv": "ff5403c867dc83938b0fa7c13d1db16b130c44df90bf0d6fb29ea1294832f327",
@@ -982,6 +990,7 @@
    "output_hash": "e9cde14271a38263a522b01a19d8371f4c6dabaeeb271c74e6f28bab04cb7d0c",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "antenna_array_2",
    "takeaway": "Sparse aperture spacing creates 8 full-strength grating lobes \u2014 illustrating why wide-FOV image priors risk aliasing without gain-invariant observables.",
    "title": "Sparse 7-Element Array Aliasing (d/\u03bb = 4.0)",
    "values": {
@@ -1091,11 +1100,11 @@
    "version": "0.1.2"
   },
   "r0092": {
-   "duration_s": 0.026,
+   "duration_s": 0.221,
    "error": null,
    "files": {
     "fit.csv": "fce9f6385bb7a46fd0300e272ef1cba82f0d00dbb9cb71d62c35972e5b347772",
-    "fit.png": "4b787eebdcab5c4854dcd4c3a59d2121bb515eae9ec0ac48401d1a03a4a8a15d"
+    "fit.png": "0b686ab3b2792f3b863bca46bcf628f2a9743ef68a24939b99e4701500d4f784"
    },
    "id": "r0092",
    "inputs": {
@@ -1107,15 +1116,17 @@
      "a": 42.5,
      "b": -0.5
     },
+    "skip_rows": 0,
     "x": "year_frac",
     "y": "d_gen"
    },
    "instrument": "fit",
-   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
-   "output_hash": "7412fb82c898db8df8091d700a608b674e642bae751b80ba43587587ac36f453",
+   "output_hash": "77315d7942556713a0c0561994da7a6d8222460830c2400e80c7c2d9e4f9ee04",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "fit_4",
    "takeaway": "OLS slope \u22120.706 \u00b1 0.137 \u03bcas/yr over only 3 observing years, driven by the two 2021 epochs. The second check's report finds +0.08 \u00b1 0.48 \u03bcas/yr without 2021 (no receipt).",
    "title": "Linear Trend Fit \u00b7 GenDIReCT Table 1 Diameters (2017\u20132021)",
    "values": {
@@ -1140,14 +1151,14 @@
     "warnings": []
    },
    "verdict": "CAVEAT",
-   "version": "0.3.0"
+   "version": "0.3.1"
   },
   "r0093": {
-   "duration_s": 0.026,
+   "duration_s": 0.424,
    "error": null,
    "files": {
     "fit.csv": "0a3754471cae11be32aff5da17eb4ac9b6ccf5753b2efcec6ca7f410c916e976",
-    "fit.png": "158e0d3c6e12740727ef3a4f2be0883e4a4be3a1624c0ead83fa417aa99c6e4f"
+    "fit.png": "d303e5daf17d535e447d4a294bfe3eccc59e4ab6a14737e4f3e118443e46c360"
    },
    "id": "r0093",
    "inputs": {
@@ -1159,15 +1170,17 @@
      "a": 42.0,
      "b": 0.5
     },
+    "skip_rows": 0,
     "x": "year_frac",
     "y": "d_xsr"
    },
    "instrument": "fit",
-   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
-   "output_hash": "acac525cff7b3880fba946df174d64ed1c243d9ccd05e6e57864ecd85af76139",
+   "output_hash": "3e34ac0b2bec21ab69c267479c729cddab16f0ea0b7c858c35799dba1b4070a3",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "fit_5",
    "takeaway": "OLS slope +0.436 \u00b1 0.217 \u03bcas/yr (p = 0.091, not statistically significant); individual epochs diverge from GenDIReCT by up to 3.5 \u03bcas in both directions.",
    "title": "Linear Trend Fit \u00b7 xsringauss Extended Data Table 1 Diameters",
    "values": {
@@ -1192,14 +1205,14 @@
     "warnings": []
    },
    "verdict": "CAVEAT",
-   "version": "0.3.0"
+   "version": "0.3.1"
   },
   "r0094": {
-   "duration_s": 0.026,
+   "duration_s": 0.381,
    "error": null,
    "files": {
     "fit.csv": "6b2924d9ecb4377a5235a20fb0fc75a2740b9ca809d0a4bbf51ae86e5c1df7e7",
-    "fit.png": "4b5d133a023a71f6f2d20acf492dcda50a9ebcf171a0676993918a331701669a"
+    "fit.png": "3a589e9c511bc7b76b1e497e22847ef6c363cbba15f33152e232898f6591a856"
    },
    "id": "r0094",
    "inputs": {
@@ -1211,15 +1224,17 @@
      "a": 160.0,
      "b": 10.0
     },
+    "skip_rows": 0,
     "x": "year_frac",
     "y": "eta_gen"
    },
    "instrument": "fit",
-   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
-   "output_hash": "e10f9c3190b8d723f77bd4c3d12b4c7d1c68c018e5fd55cc7f0ccc2af7ebc419",
+   "output_hash": "5f587015ee5f1213cc6fa17ccd973141ffab0dcdd4aff8de5e10b4ccdd0038a0",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "fit_6",
    "takeaway": "Position angle shifts anticlockwise (+8.01 \u00b1 4.71 \u00b0/yr across 2017\u20132021).",
    "title": "Linear Trend Fit \u00b7 GenDIReCT Ring Position Angle \u03b7 (2017\u20132021)",
    "values": {
@@ -1244,14 +1259,14 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.3.0"
+   "version": "0.3.1"
   },
   "r0095": {
-   "duration_s": 0.026,
+   "duration_s": 0.354,
    "error": null,
    "files": {
     "fit.csv": "7677c424f855b515d98f64a276d758b949ea26861a841d75c0714dbb5de34e95",
-    "fit.png": "bd03896f4c2deba862d45b939b57a7686695122f0aaf5baf451d147ae8a76781"
+    "fit.png": "7ce7d9aa1c1c0e6ae9e21b7f0987b30f163b9918d176d9e052e637930ce28aa0"
    },
    "id": "r0095",
    "inputs": {
@@ -1264,15 +1279,17 @@
      "d": 42.0,
      "v0": 0.6
     },
+    "skip_rows": 0,
     "x": "uv_glam",
     "y": "vis_amp_Jy"
    },
    "instrument": "fit",
-   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
-   "output_hash": "230d57d624875cdabba28f9b5e64fe6edf97603f39aad777e7dc1fa06fc45dfb",
+   "output_hash": "eb9cda6f5099d4ce3e4874bda256bc5f0893eeacce77f5a53249c2124f849a01",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "fit_7",
    "takeaway": "47.84 \u00b1 2.11 \u03bcas on one binning of the 2017 |V(\u03c1)|. The second check's report finds 41.9\u201349.5 \u03bcas across weighting and binning choices (no receipt).",
    "title": "Blurred-Ring Bessel Fit \u00b7 2017 Binned EHT Visibilities",
    "values": {
@@ -1299,14 +1316,14 @@
     "warnings": []
    },
    "verdict": "CAVEAT",
-   "version": "0.3.0"
+   "version": "0.3.1"
   },
   "r0096": {
-   "duration_s": 0.024,
+   "duration_s": 0.468,
    "error": null,
    "files": {
     "fit.csv": "f29fa9e6fb87120bb2118c952ba5437e6227042a71871146278db921bd8a4b4c",
-    "fit.png": "a0b9cd37e3cb5d8cd4917c35711dac8db63fb9ac6217ddfb0f74a92e899e67f5"
+    "fit.png": "3127a7e83c9d2e9ec0ddf459c0589c2287e42cb1aebd9e81da59556f823dfc1d"
    },
    "id": "r0096",
    "inputs": {
@@ -1319,15 +1336,17 @@
      "d": 42.0,
      "v0": 0.6
     },
+    "skip_rows": 0,
     "x": "uv_glam",
     "y": "vis_amp_Jy"
    },
    "instrument": "fit",
-   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
-   "output_hash": "2c41edd57002ecb0cd188440b19e5078e32e0d1613b3b1266a572b26a2272d12",
+   "output_hash": "1a48e4a883682022e75b64873bf26d544164c1d6746d3ff5dfbc7272bf663da5",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "fit_8",
    "takeaway": "43.45 \u00b1 1.86 \u03bcas on one binning of the 2018 Stokes-I |V(\u03c1)|. The second check's report finds 42.7\u201346.5 \u03bcas across 10 binnings and a Gaussian fit 4\u00d7 worse in RSS (no receipt).",
    "title": "Blurred-Ring Bessel Fit \u00b7 2018 Binned EHT Visibilities",
    "values": {
@@ -1354,14 +1373,14 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.3.0"
+   "version": "0.3.1"
   },
   "r0097": {
-   "duration_s": 0.022,
+   "duration_s": 1.008,
    "error": null,
    "files": {
     "fit.csv": "ce6710e9e19627442200b69390445f1ff58780bebca66c085d1d523fe30c5545",
-    "fit.png": "953a0ecebd32b638bda44f6e9f2eedcda6b13112c330382fdbbc33b325582c06"
+    "fit.png": "44ee92aef0809fa3b5ebe53667a32b81a85cd2b812b5a3db30409346f695d068"
    },
    "id": "r0097",
    "inputs": {
@@ -1374,15 +1393,17 @@
      "d": 42.0,
      "v0": 0.7
     },
+    "skip_rows": 0,
     "x": "uv_glam",
     "y": "vis_amp_Jy"
    },
    "instrument": "fit",
-   "instrument_hash": "6dbed26a994c1975577cbe7996bf2996c40e47651a24be35be5b5a79951e9b50",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
-   "output_hash": "691329a4ef9389b3ec88963700672545f3035634bf8ba369e2a5b30b1d5ae6a2",
+   "output_hash": "3cab71092a9a4d42a2209ebb2e8e3831c039b505c5593b06e0422e2b1fb9708d",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "fit_9",
    "takeaway": "42.65 \u00b1 1.21 \u03bcas on one binning of the 2021 Stokes-I |V(\u03c1)|; the longest baselines fall to 0.0384 Jy at 8.19 G\u03bb in those bins. The second check's report finds 41.1\u201343.4 \u03bcas across 10 binnings (no receipt).",
    "title": "Blurred-Ring Bessel Fit \u00b7 2021 Binned EHT Visibilities",
    "values": {
@@ -1409,10 +1430,10 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.3.0"
+   "version": "0.3.1"
   },
   "r0098": {
-   "duration_s": 0.026,
+   "duration_s": 0.365,
    "error": null,
    "files": {},
    "id": "r0098",
@@ -1544,11 +1565,12 @@
     "tolerance_rel": 1e-12
    },
    "instrument": "compare",
-   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "output_hash": "53439214608c294750cc6ecca22389162b2ee8a21d8f3f5849608c6af68b4d02",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "compare",
    "takeaway": "Re-compares 20 closure invariants of the 2017 epoch before and after corruption, both computed outside Invntr and typed in: largest difference 1.26 \u00d7 10\u207b\u00b9\u00b3 %. It does not recompute them from the UVFITS. The second check's own computation on all three years gives \u2264 4.4 \u00d7 10\u207b\u00b9\u2076 in float64 and 1.6 \u00d7 10\u207b\u2077 in float32 (no receipt).",
    "title": "Closure Invariants Under 0.2\u00d7\u20135\u00d7 Gain & 0\u20132\u03c0 Phase Corruption (2017)",
    "values": {
@@ -1722,10 +1744,10 @@
     "worst": "ci_5 val"
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0099": {
-   "duration_s": 0.026,
+   "duration_s": 0.433,
    "error": null,
    "files": {},
    "id": "r0099",
@@ -1857,11 +1879,12 @@
     "tolerance_rel": 0.05
    },
    "instrument": "compare",
-   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "output_hash": "646c8f800703a060ea3cf0ab37ef91c8a9839e5b976bcbd55faf064025e45281",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "compare_2",
    "takeaway": "Re-compares raw |V| under the same 2017 corruption, typed in from values computed outside Invntr: errors up to 852.9%. The 1.81 rad phase noise is from the second check's report (no receipt).",
    "title": "Raw Visibility Amplitude Under Identical Gain Corruption (2017)",
    "values": {
@@ -2055,10 +2078,10 @@
     "worst": "vis_7 amp_Jy"
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0100": {
-   "duration_s": 0.024,
+   "duration_s": 1.354,
    "error": null,
    "files": {},
    "id": "r0100",
@@ -2153,11 +2176,12 @@
     "tolerance_rel": 0.05
    },
    "instrument": "compare",
-   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "output_hash": "dcf4ee440e1ef176c63a00aaa7242e1008d66f204775221b3dc55ce3a2dcf5e9",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "compare_3",
    "takeaway": "Zero mean offset across 8 epochs, but individual nights disagree by up to 7.97% (2021-04-13: 40.4 vs 43.9 \u03bcas; 2017-04-10: 43.3 vs 40.5 \u03bcas).",
    "title": "Epoch-by-Epoch Comparison \u00b7 GenDIReCT vs xsringauss Diameters",
    "values": {
@@ -2240,10 +2264,10 @@
     "worst": "2021-04-13 d_uas"
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0101": {
-   "duration_s": 0.021,
+   "duration_s": 0.082,
    "error": null,
    "files": {},
    "id": "r0101",
@@ -2340,11 +2364,12 @@
     "tolerance_rel": 0.1
    },
    "instrument": "compare",
-   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "output_hash": "167e9415082cc41431f2b140988600fc231f24deb9123e035cddae99ac236b5e",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "compare_4",
    "takeaway": "GenDIReCT image-domain widths average +11.98 \u03bcas wider than xsringauss visibility-domain widths (up to +555%).",
    "title": "Epoch-by-Epoch Comparison \u00b7 GenDIReCT vs xsringauss Widths",
    "values": {
@@ -2561,10 +2586,10 @@
     "worst": "2018-04-25 w_uas"
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0102": {
-   "duration_s": 0.025,
+   "duration_s": 0.084,
    "error": null,
    "files": {},
    "id": "r0102",
@@ -2603,11 +2628,12 @@
     "tolerance_rel": 0.05
    },
    "instrument": "compare",
-   "instrument_hash": "8e5b5c910b6ce4e79cc6416cdc9d5fbd955c5bee0ba480a909dc35629994f90a",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "output_hash": "d328d70d732cf081aa0aab7739db784ab08a693ec588203bf37b6ceb338216dd",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "compare_5",
    "takeaway": "Compares ring widths from the RingFit class as shipped (axis-0 slice) with widths after the fix, both computed outside Invntr and typed in: \u221213.1%, \u22127.6% and \u221211.4% on the shipped 225-\u03bcas median images. The second check reproduced them by running the authors' class (no receipt). Table 1 averages 3 fields of view that cannot be rerun; diameter and mass are unaffected.",
    "title": "Code Bug Audit \u00b7 ringFitting.py Line 234 Axis-0 Slice (225-\u03bcas Samples)",
    "values": {
@@ -2649,10 +2675,10 @@
     "worst": "2017_Apr11 width_uas"
    },
    "verdict": "DISCREPANCY",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0103": {
-   "duration_s": 0.026,
+   "duration_s": 0.081,
    "error": null,
    "files": {
     "groups.csv": "92b9d72506a36a20f74b0b16decafc7a4c28164e81c04fefa738e56e70ba1224",
@@ -2664,9 +2690,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "paired_t",
     "x": [
      42.0,
@@ -2691,11 +2720,12 @@
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "982cb54b23d470e56c64064ec579b05f9f0da3acf9187caea650a618d77e57e2",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test",
    "takeaway": "Paired t = \u22120.0159, p = 0.9878, mean delta \u22120.0125 \u03bcas (95% CI [\u22121.88, +1.85] \u03bcas): no systematic mean offset.",
    "title": "Paired t-Test \u00b7 GenDIReCT vs xsringauss Mean Diameter (8 Epochs)",
    "values": {
@@ -2762,10 +2792,10 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0104": {
-   "duration_s": 0.026,
+   "duration_s": 0.155,
    "error": null,
    "files": {
     "anova_table.csv": "1d3b44aa4927c65f41cb729e94c3c54571647bc812f0049db79713084d142440",
@@ -2778,6 +2808,7 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "groups": [
@@ -2797,15 +2828,18 @@
      ]
     ],
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "anova",
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "ad1ddd0a9f8078a46b50efc43757bc950509a5beea901d70da60d279eb1ccdd0",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_2",
    "takeaway": "Year-group ANOVA F(2, 5) = 19.98, p = 0.00412 (driven by the two lower 2021 epochs).",
    "title": "One-Way ANOVA \u00b7 GenDIReCT Diameters by Observing Year (2017/18/21)",
    "values": {
@@ -2903,10 +2937,10 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0105": {
-   "duration_s": 0.026,
+   "duration_s": 0.033,
    "error": null,
    "files": {
     "groups.csv": "a7c616bd36d1727f39011c81487dc2563c53e6870b9e1763620dcd2085ac6bc7",
@@ -2918,9 +2952,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "welch_t",
     "x": [
      205.0,
@@ -2937,11 +2974,12 @@
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "b9e51302abb991e7c3632b7acd5595e4e9e3c6259752702f564e63834b6325ca",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_3",
    "takeaway": "Table 1 Welch t = 4.694, p = 0.00861, \u0394\u03b7 = +41.0\u00b0. Note: 2017-04-06 differs by 60.8\u00b0 between Table 1 and Ext. Table 1; the second check's report gives p = 0.095 for the same test on xsringauss (no receipt).",
    "title": "Welch t-Test \u00b7 Anticlockwise Orientation Shift (2017 vs 2018/2021)",
    "values": {
@@ -2999,10 +3037,10 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0106": {
-   "duration_s": 0.026,
+   "duration_s": 0.171,
    "error": null,
    "files": {
     "groups.csv": "728fb92608d4e3297864eb894c0ee398754d732e6744b85f0cb3f11194bd5d28",
@@ -3014,9 +3052,12 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "distribution": "t",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "test": "paired_t",
     "x": [
      17.0,
@@ -3041,11 +3082,12 @@
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "e32ba444c57bbc4f2b83efad1c8c085d6526efe422d81ce260fc34d7733db641",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_4",
    "takeaway": "Paired t = 4.132, p = 0.00441, mean width difference +11.98 \u03bcas.",
    "title": "Paired t-Test \u00b7 GenDIReCT vs xsringauss Ring Width",
    "values": {
@@ -3112,10 +3154,10 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0107": {
-   "duration_s": 0.026,
+   "duration_s": 0.173,
    "error": null,
    "files": {
     "null_distribution.csv": "7353129e339ab5abd927f2ed3b481a4af83460e8e4b3f248f9e9478bbfd72d04",
@@ -3126,20 +3168,24 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "df": 7,
     "distribution": "chi2",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "statistic": 576.48,
     "test": "p_value",
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "da456fb838a7642a8408a61c515db432e943b98a70f187d2bc60378bed193f36",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_5",
    "takeaway": "\u03c7\u00b2 = 576.48 on 7 dof (p = 2.82 \u00d7 10\u207b\u00b9\u00b2\u2070): formal \u00b10.1\u20130.2 \u03bcas posterior widths are ~9.1\u00d7 smaller than actual epoch-to-epoch scatter (which the paper separately quotes as \u00b11.1 \u03bcas).",
    "title": "Chi-Square Dispersion Check \u00b7 xsringauss Posterior Widths (8 Epochs)",
    "values": {
@@ -3177,10 +3223,10 @@
     "warnings": []
    },
    "verdict": "CAVEAT",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0108": {
-   "duration_s": 0.024,
+   "duration_s": 0.09,
    "error": null,
    "files": {
     "null_distribution.csv": "603ab560aa61733ac3c00edd217fd05cf22aaf008adef029ca412eddbc813ac9",
@@ -3191,20 +3237,24 @@
     "alpha": 0.05,
     "alternative": "two_sided",
     "confidence": 0.95,
+    "continuity": true,
     "ddof": 0,
     "df": 7,
     "distribution": "chi2",
     "mu0": 0.0,
+    "p0": 0.5,
+    "skip_rows": 0,
     "statistic": 6.33,
     "test": "p_value",
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "47158ad9ea0310014f9bfab01185dec8498552467e6da0d3dd548b6ad7e34157",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "output_hash": "dfa5fd2eae071649b73bb1177d779f2a5340323aa0e569d52d1d0748fcdce0ba",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_6",
    "takeaway": "\u03c7\u00b2 = 6.33 on 7 dof (p = 0.502): GenDIReCT's \u00b10.4\u20134.6 \u03bcas per-epoch uncertainties match observed night-to-night scatter.",
    "title": "Chi-Square Dispersion Check \u00b7 GenDIReCT Posterior Widths (8 Epochs)",
    "values": {
@@ -3242,10 +3292,10 @@
     "warnings": []
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.2.0"
   },
   "r0114": {
-   "duration_s": 0.026,
+   "duration_s": 0.092,
    "error": null,
    "files": {
     "harmonics.csv": "809185b6bfa99cea377f0546dc82b6213312c35054db2973b02f15348cb32d3e",
@@ -3273,11 +3323,12 @@
     "window": "rect"
    },
    "instrument": "spectrum_fft",
-   "instrument_hash": "ee2a268d4642f8ef6e9b6e80b11f2c4aef92df69e3c36c59b81feda93de6c719",
+   "instrument_hash": "6ef6ba01c099fb09cc0c2aadd6da284b6ed170b25c8aa23b8dad35d64a9e581b",
    "kind": "run",
    "output_hash": "6f5c00bc4ef4c277404b9c61c86c63b03dce241f466199f319d2a5825085ba0f",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "spectrum_fft_3",
    "takeaway": "FFT m=1 of the 2017-04-11 azimuthal profile gives A = 0.253 vs Table 1's all-FOV mean 0.20 \u00b1 0.01. The second check's report gets 0.264 with the unmodified RingFit (no receipt).",
    "title": "Azimuthal m=1 Asymmetry FFT \u00b7 2017-04-11 (225-\u03bcas Median)",
    "values": {
@@ -3447,10 +3498,10 @@
     "window": "rect"
    },
    "verdict": "CAVEAT",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0115": {
-   "duration_s": 0.025,
+   "duration_s": 0.23,
    "error": null,
    "files": {
     "harmonics.csv": "32fefb8a48a3757a5cfed4b96e2eda732178b28a1ab970a5055f6a90d2213cd2",
@@ -3478,11 +3529,12 @@
     "window": "rect"
    },
    "instrument": "spectrum_fft",
-   "instrument_hash": "ee2a268d4642f8ef6e9b6e80b11f2c4aef92df69e3c36c59b81feda93de6c719",
+   "instrument_hash": "6ef6ba01c099fb09cc0c2aadd6da284b6ed170b25c8aa23b8dad35d64a9e581b",
    "kind": "run",
    "output_hash": "854238c3a7165fd8c25902d4da6d98d061c98f083e2d3bd5da4e0484764261cd",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "spectrum_fft_4",
    "takeaway": "FFT m=1 of the 2018-04-21 azimuthal profile gives A = 0.317, matching Table 1's 0.31 \u00b1 0.01. The second check's report gets 0.318 with the unmodified RingFit (no receipt).",
    "title": "Azimuthal m=1 Asymmetry FFT \u00b7 2018-04-21 (225-\u03bcas Median)",
    "values": {
@@ -3652,10 +3704,10 @@
     "window": "rect"
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0116": {
-   "duration_s": 0.026,
+   "duration_s": 0.09,
    "error": null,
    "files": {
     "harmonics.csv": "2c7802258fedb502037b28101d8257d89f4c33383cc381e2a670df21ee40f987",
@@ -3683,11 +3735,12 @@
     "window": "rect"
    },
    "instrument": "spectrum_fft",
-   "instrument_hash": "ee2a268d4642f8ef6e9b6e80b11f2c4aef92df69e3c36c59b81feda93de6c719",
+   "instrument_hash": "6ef6ba01c099fb09cc0c2aadd6da284b6ed170b25c8aa23b8dad35d64a9e581b",
    "kind": "run",
    "output_hash": "47dcf1353f475d234dac7ce42a91c477ca7e05edf53e26e7d0d68993c9790073",
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "spectrum_fft_5",
    "takeaway": "FFT m=1 of the 2021-04-18 azimuthal profile gives A = 0.292 vs Table 1's all-FOV mean 0.26 \u00b1 0.01. The second check's report gets 0.305 with the unmodified RingFit (no receipt).",
    "title": "Azimuthal m=1 Asymmetry FFT \u00b7 2021-04-18 (225-\u03bcas Median)",
    "values": {
@@ -3857,17 +3910,18 @@
     "window": "rect"
    },
    "verdict": "CAVEAT",
-   "version": "0.1.2"
+   "version": "0.1.3"
   }
  },
  "recipe_file": "nature-659-m87.json",
  "replay": {
   "instruments_count": 8,
-  "invntr_version": "0.2.1",
+  "invntr_version": "0.2.3",
   "readings_agreed": 1082,
   "recipe_file": "nature-659-m87.json",
+  "replayed": "2026-12-12",
   "sandbox": "macos-seatbelt",
-  "selftests_passed": 74,
+  "selftests_passed": 93,
   "steps_replayed": 39
  },
  "series": {

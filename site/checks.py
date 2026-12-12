@@ -12,6 +12,8 @@ from pathlib import Path
 
 import papers as P
 
+from freshness import RUST_NOTE
+
 E = html.escape
 SITE = Path(__file__).resolve().parent
 SLUG = "hh70-three-hours"
@@ -286,7 +288,8 @@ def svg_long_plasmas(pg):
 
 def replay_code(rp):
     pins = " ".join(f"{k}@{v}" for k, v in sorted(rp["instruments"].items()))
-    return (f"curl -fsSL https://invntr.dev/install.sh | sh   # needs Rust (rustup) to build the instruments\n"
+    return (f"curl -fsSL https://invntr.dev/install.sh | sh\n"
+            f"export PATH=\"$HOME/.local/bin:$PATH\"\n"
             f"git clone --depth 1 https://github.com/yashodhanmohan/invntr\n"
             f"mkdir lab && cd lab && invntr init\n"
             f"for i in {pins}; do invntr registry install $i; done\n"
@@ -332,7 +335,8 @@ def versions_blocks(pg):
     mark = {"used": lambda n, t: pg.dd(f"replay.instruments.{n}", t), "current": lambda n, t: pg.m(n, t),
             "date": lambda t: f"⟦B⟧{E(t)}⟦/B⟧" if MARK else E(t)}
     rep, html_ = F.for_page(recipe, f"checks/{SLUG}.html", f"checks/{SLUG}-versions.json", pg.R, mark)
-    return ("", html_) if rep["receipts_current"] else (html_, "")
+    from papers import VERSIONS_LINE
+    return ("", html_) if rep["receipts_current"] else (VERSIONS_LINE, html_)
 
 
 def body(pg):
@@ -487,8 +491,8 @@ def body(pg):
         <p class="eyebrow">Colophon · How this page was checked</p>
         <span class="colophon-pill">{dd('replay.steps_agreed')} / {dd('replay.steps_replayed')} steps replayed</span>
       </div>
-      <p>Every bracketed <code>[rNNNN]</code> citation opens a sandboxed run made with <strong>Invntr {dd('replay.invntr_version')}</strong> and {dd('replay.instruments_count')} compiled Rust instruments ({dd('replay.selftests')} known answers, passed in <code>{E(rp['sandbox'])}</code> before any run). The sources were gathered by a research agent, which marked what it read itself and what came through a summary; only what it read itself is used here, except two papers, {fx('Wurzel and Hsu (2022)', 'wurzel')} and {fx('Fitzpatrick (2026)', 'fitz')}, which the agents that built the instruments and revised this page read directly. A separate review agent then checked the draft’s quotes and numbers against their sources. The runs were saved as one recipe and replayed once in a fresh lab, which printed: “{E(rp['verdict'])}” ({dd('replay.readings_agreed')} readings). Of the {dd('replay.references_checked')} + {dd('replay.references_converted')} values passed between runs, the kernel checked {dd('replay.references_checked')} against the units declared on both sides; the other {dd('replay.references_converted')}, into the arithmetic instrument, it converted from the unit their source declares, because that instrument’s inputs declare none. Inputs read off the company’s figure or assumed are marked where they are used, in each run’s title and in the recipe’s note. The recipe imports a small sourced table, so fetch its folder (<code>examples/checks/{SLUG}/</code>), not just the file. To replay it, install the pinned instruments from the registry and run the recipe:</p>
-      <figure class="code colophon-code"><pre><code><!--email_off-->{E(replay_code(rp))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
+      <p>Every bracketed <code>[rNNNN]</code> citation opens a sandboxed run made with <strong>Invntr {dd('replay.invntr_version')}</strong> and {dd('replay.instruments_count')} compiled Rust instruments ({dd('replay.selftests')} known answers, passed in <code>{E(rp['sandbox'])}</code> before any run). The sources were gathered by a research agent, which marked what it read itself and what came through a summary; only what it read itself is used here, except two papers, {fx('Wurzel and Hsu (2022)', 'wurzel')} and {fx('Fitzpatrick (2026)', 'fitz')}, which the agents that built the instruments and revised this page read directly. A separate review agent then checked the draft’s quotes and numbers against their sources. The runs were saved as one recipe and replayed once in a fresh lab, which printed: “{E(rp['verdict'])}” ({dd('replay.readings_agreed')} readings). Of the {dd('replay.references_checked')} + {dd('replay.references_converted')} values passed between runs, the kernel checked {dd('replay.references_checked')} against the units declared on both sides; the other {dd('replay.references_converted')}, into the arithmetic instrument, it converted from the unit their source declares, because that instrument’s inputs declare none. Inputs read off the company’s figure or assumed are marked where they are used, in each run’s title and in the recipe’s note. The recipe imports a small sourced table, so fetch its folder (<code>examples/checks/{SLUG}/</code>), not just the file. Your lab numbers its runs itself, so a replay's run ids will not match the ones cited here; the readings are what must agree. To replay it, install the pinned instruments from the registry and run the recipe:</p>
+      <figure class="code colophon-code" data-copy="shell">{RUST_NOTE}<pre><code><!--email_off-->{E(replay_code(rp))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(rp['recipe_file'])}" download>Download {E(rp['recipe_file'])}</a>
         <span aria-hidden="true">·</span>
@@ -562,7 +566,7 @@ def index_card():
       <div><dt>Current settling times in the run</dt><dd><strong>at least {lo}–{hi}</strong>, if the run is as reported</dd></div>
       <div><dt>Radiation vs fusion, if it were D-T at 0.9 keV</dt><dd><strong>{br}×</strong> at one temperature throughout; <strong>{brp}×</strong> with the more peaked of two hotter-core shapes: no break-even</dd></div>
       <div><dt>Earlier plasmas longer than 3 hours</dt><dd><strong>TRIAM-1M, QUEST, ST25(HTS)</strong></dd></div>
-      <div><dt>Recipe replay</dt><dd><strong>{rp['steps_agreed']} / {rp['steps_replayed']}</strong> steps ({rp['readings_agreed']:,} readings exact)</dd></div>
+      <div><dt>Recipe replay</dt><dd><strong>{rp['steps_agreed']} / {rp['steps_replayed']}</strong> steps ({rp['readings_agreed']:,} readings agree)</dd></div>
     </dl>
     <div class="paper-card-actions">
       <a class="btn" href="../checks/{SLUG}.html">Read the check</a>

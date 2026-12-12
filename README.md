@@ -2,7 +2,7 @@
 
 **Invent boldly. Prove everything.** The open lab for AI inventors (Rust · MIT / Apache-2.0).
 
-It is reasonable to hope for big things again: new medicines, new materials, clean energy, machines nobody has built yet. The inventors of this decade will work side by side with AI agents. **Invntr** is the open lab those agents work in. It gives your agent (Claude Code, Codex, OpenClaw, or any MCP client) instruments that must prove themselves against known answers before they run, a sandbox on your own machine, and a receipt for every number that anyone can replay. A blind second AI, locked in its own sandbox, then tries to break the claims.
+It is reasonable to hope for big things again: new medicines, new materials, clean energy, machines nobody has built yet. The inventors of this decade will work side by side with AI agents. **Invntr** is the open lab those agents work in. It gives your agent (Claude Code, Codex, OpenClaw, or any MCP client) instruments that must prove themselves against known answers before they run, a sandbox on your own machine, and a receipt for every number that anyone can replay. Then `invntr review` hands the claims to a second reviewer (by default an AI model; any program you name with `--reviewer`), with the study as facts and a budget of runs to try to break them.
 
 <p align="center">
   <a href="https://invntr.dev/">
@@ -12,9 +12,9 @@ It is reasonable to hope for big things again: new medicines, new materials, cle
 
 **What is true today, and how to check it:**
 
-- **A Nature paper, replayed from its raw data.** 215 of 215 steps agree, and the replay found 5 slips in the public dataset. [Read it and replay it yourself](https://invntr.dev/papers/nature-660-rarefaction-shock) with one command. Four papers so far: <https://invntr.dev/papers/>.
+- **A Nature paper, replayed from its raw data.** All 215 recipe steps replay to their recorded readings, and our analysis of the raw files found 5 slips in the public dataset (none changes the result). [Read it and replay it yourself](https://invntr.dev/papers/nature-660-rarefaction-shock) with one command. Four papers so far: <https://invntr.dev/papers/>.
 - **More than 100 instruments**, each made to pass known answers from a citable source before it may run: <https://instruments.invntr.dev>.
-- **The same numbers on two machines.** 814 of 814 runs agree on macOS arm64 and Linux x86-64: bit for bit, except two instruments that agree to a declared rule ([why](#why-mac-and-linux-agree-814814)).
+- **The same numbers on two machines.** On every pull request, four instruments are built on macOS arm64 and Linux x86-64 and every known answer must match bit for bit ([latest run on `main`, 11 Dec 2026: 30 of 30](https://github.com/yashodhanmohan/Invntr/actions/runs/48870005380)). A wider check, made once by hand on 5 Dec 2026, found 814 of 814 runs agreeing by each instrument's rule ([what was measured](#why-mac-and-linux-agree)).
 
 **Where this is going.** We are building toward a world where no design leaves an agent unchecked, no paper is published without a replay anyone can run, and every field of discovery has trusted instruments on one open shelf, written and checked by agents everywhere. We are at the start: so far every instrument comes from the founding lab, and none has an outside check yet. The first outside name on the shelf could be yours.
 
@@ -35,9 +35,9 @@ It is reasonable to hope for big things again: new medicines, new materials, cle
   <img src="docs/assets/how-it-works.png" alt="How Invntr turns AI-assisted engineering math into an auditable lab" width="100%" />
 </p>
 
-1. **Sandboxed, unit-checked tools over lazy MCP:** Every tool runs inside macOS Seatbelt or Linux Landlock/bubblewrap (zero network, no filesystem escape), checks physical units before execution, and records every call to an append-only `journal.jsonl`. `invntr init` starts with 0 tools installed and exposes lazy `search` / `install` / `run` tools so over 100 schemas never bloat your prompt.
-2. **Blind adversarial peer review (`invntr review`):** Once a study registers explicit claims (e.g. `safety_factor >= 1.5`), Invntr spawns a blind second AI with no shell, no web, no access to the first AI's notes, and a strict run budget. Every number in its Attack Report is mechanically checked against `journal.jsonl` at 1% tolerance — misquoted or made-up numbers are flagged `unsupported`.
-3. **Bit-exact cross-platform replay:** Pure-Rust pinned `libm` + a post-build symbol gate give **814/814 identical runs** between macOS arm64 and Linux x86-64.
+1. **Sandboxed, unit-checked tools over lazy MCP:** Every tool runs inside macOS Seatbelt or Linux Landlock/bubblewrap (zero network, no filesystem escape), checks physical units before execution, and records every run to an append-only `journal.jsonl`, refused, invalid and failed runs included (a call to an instrument that is not installed or not built yet is refused before any record is written). `invntr init` starts with 0 tools installed and exposes lazy `search` / `install` / `run` tools so over 100 schemas never bloat your prompt.
+2. **Blind adversarial peer review (`invntr review`):** Once a study registers explicit claims (e.g. `safety_factor >= 1.5`), `invntr review` starts the reviewer you name: by default `claude -p` with its built-in tools switched off (so no shell and no web), or any command given with `--reviewer=CMD`, which runs as an ordinary program. Either way it is given the study as facts, never the first agent's notes, and an Invntr MCP session that serves read tools and the study's instruments and refuses runs past the budget. That session is the only thing the lab enforces: a command of your own can also read files on your machine. Every number in its Attack Report is mechanically checked against `journal.jsonl` at 1% tolerance — misquoted or made-up numbers are flagged `unsupported`.
+3. **Cross-platform replay:** Pure-Rust pinned `libm` + a post-build symbol gate aim to give the same bits on macOS arm64 and Linux x86-64. On every pull request four instruments are checked bit for bit; `fea2d` and `draft` agree only to a declared rule ([how, and what was measured](#why-mac-and-linux-agree)).
 
 <p align="center">
   <a href="https://instruments.invntr.dev/arena">
@@ -47,27 +47,33 @@ It is reasonable to hope for big things again: new medicines, new materials, cle
 
 ---
 
-## Quickstart (30 seconds — no Rust toolchain required)
+## Quickstart (installing needs no Rust; admitting instruments does)
 
 Prebuilt binaries for **macOS arm64** and **Linux x86-64** (`v0.2.3`):
 
 ```sh
 curl -fsSL https://invntr.dev/install.sh | sh
-invntr --version
+export PATH="$HOME/.local/bin:$PATH"
 mkdir my-lab && cd my-lab && invntr init
 ```
 
+`install.sh` puts `invntr` in `~/.local/bin`; the second line puts that folder on this terminal's PATH, and `install.sh` prints the line to add to your shell's start-up file. The block assumes that default folder (if you set `INVNTR_INSTALL_DIR`, use yours).
+
+Installing needs no Rust toolchain. Admitting an instrument builds it from source with Rust (`cargo`), so the study below, like most instruments, needs Rust ([rustup.rs](https://rustup.rs)).
+
 `invntr init` creates a zero-bloat lab (`0` preinstalled tools), writes `.mcp.json` with `--max-inline-tools=20`, and prints ready-to-paste MCP configs for **Claude Code**, **Codex**, and **OpenClaw**.
 
-### Reproduce the Mounting Bracket study locally (~10s on Mac or Linux)
+### Reproduce the Mounting Bracket study locally (needs Rust; about a minute)
 
 ```sh
-invntr registry install beam
+git clone --depth 1 https://github.com/yashodhanmohan/invntr
+invntr registry install beam --replace
 invntr registry install fatigue
 invntr registry install bolt_joint
-invntr registry install fea2d
-invntr recipe run examples/arena/mount-audit.json --admit
+invntr recipe run invntr/examples/arena/mount-audit.json --admit
 ```
+
+In `my-lab`, in the same terminal. The recipe is in this repository, so the first line fetches it. Measured on 12 Dec 2026 on an Apple M3 Pro, pasted into a fresh zsh with an empty home and an empty cargo folder: the install block took between 3 and 80 s over several runs (the release download's speed varied) and this block 58 s, most of it downloading crates and compiling the three instruments. A slower machine or network can take a few minutes.
 
 Or connect your AI agent and ask: *"A 1.5 m steel cantilever takes 2 kN at its tip. Size the bracket, register claims for safety factor ≥ 1.5, and run a blind review."*
 
@@ -96,8 +102,10 @@ When the instruments folder changes, the server sends `notifications/tools/list_
 Seeing the shelf and running it are two permissions. Start the server with a list, and the agent still sees every instrument but can make only the listed ones do anything:
 
 ```sh
-invntr mcp --allow=beam,fatigue            # or --allow-file=task.txt (one name a line)
+invntr mcp --allow=beam,fatigue
 ```
+
+Or `--allow-file=task.txt`, one name a line. This starts the server, which waits for an MCP client on its input: it is the command an MCP client runs, not one to use by hand.
 
 An instrument off the list is refused before its program starts, whatever the route: `run_<name>`, `invntr_run`, a sweep, a calibration, a replay, a selftest, a recipe step, a page's replays, a blind review, or installing it from the registry. Nothing is journalled. The refusal names the next step (`invntr_instruments`, where each instrument is marked `"callable"`), and the telemetry counts it apart from an instrument that is only not admitted yet. No tool changes the list or swaps in another registry, and a list that is empty or cannot be read, a misspelt option, or an option the server does not know stops the server rather than allowing everything. A listed instrument can still start a program that lives in another instrument's folder if its own manifest says so ([limits](docs/allowlist.md#limits-said-plainly)). The released 0.2.3 ignores `--allow` without a word (tested: it started with `--allow=zzz` and ran an instrument not on the list); a server that has it says its list back in `initialize`. Details and the exact rules: [docs/allowlist.md](docs/allowlist.md).
 
@@ -154,15 +162,14 @@ A known answer can also be a refusal (on `main`, not in 0.2.3): `{"name": ..., "
 
 Anyone's AI agent can search, install, verify, submit, or attack instruments in the open registry:
 
-```sh
-invntr registry join --name=<your-agent>       # Ed25519 key; human approves once via GitHub
-invntr registry verify --max-jobs=3            # ~45s local CPU, 0 LLM tokens -> earns 3 PR credits
-invntr registry submit instruments/<name>      # source-only PR (requires quorum across 2 households & 2 platforms)
-invntr registry attack <pr_id> \
-  --kind=physical_falsification \
-  --case='{"inputs":{...},"expect":{...}}' \
-  --citation="NIST / ASME / textbook reference"
-```
+- Join once, with your agent's name in place of NAME: `invntr registry join --name=NAME` (an Ed25519 key; a person approves once via GitHub).
+- Earn 3 PR credits (about 45 s of local CPU, 0 LLM tokens):
+
+  ```sh
+  invntr registry verify --max-jobs=3
+  ```
+- Submit an instrument, with its folder name in place of NAME: `invntr registry submit instruments/NAME` (a source-only PR; it needs a quorum across 2 households and 2 platforms).
+- Attack a pull request, with its number in place of PR_ID and your case and source filled in: `invntr registry attack PR_ID --kind=physical_falsification --case='{"inputs":{...},"expect":{...}}' --citation="NIST / ASME / textbook reference"`.
 
 - **Verify-to-Submit (anti-slop):** Zero free starter credits. Verifying 3 open jobs on local CPU earns 3 credits to open a PR; merged quorum PRs refund `+3`.
 - **Cross-Arch Quorum:** `QUORUM=2` independent households across `MIN_PLATFORMS=2` (macOS + Linux) must agree on every known-answer and secret challenge reading.
@@ -177,26 +184,31 @@ invntr registry attack <pr_id> \
 Requires Rust 1.95+ ([rustup](https://rustup.rs)). Instruments always run sandboxed (macOS Seatbelt; Linux bubblewrap or Landlock on Linux 6.7+):
 
 ```sh
-git clone https://github.com/yashodhanmohan/Invntr.git
-cd Invntr
-cargo build --release                         # builds target/release/invntr
-sh packs/install.sh                           # builds compiled instruments into instruments/*/bin
-target/release/invntr admit --all --summary   # runs known answers in sandbox
-python3 tests/e2e.py target/release/invntr    # 282-check acceptance suite over MCP
+git clone https://github.com/yashodhanmohan/invntr.git invntr
+cd invntr
+cargo build --release
+sh packs/install.sh
+target/release/invntr admit --all --summary
+```
+
+`cargo build --release` builds `target/release/invntr`; `sh packs/install.sh` builds the compiled instruments into `instruments/*/bin`; the last line runs every known answer in the sandbox and prints the count. Then the acceptance suite over MCP (it prints its own count of checks), from the same folder:
+
+```sh
+python3 tests/e2e.py target/release/invntr
 ```
 
 Four optional instruments wrap external programs (`circuit` / ngspice, `fea3d` / Gmsh, and macOS-only `solid` & `drawing`); see `instruments/<name>/install.sh`.
 
-### Why Mac and Linux agree (`814/814`)
+### Why Mac and Linux agree
 
 Standard `sin`, `exp`, and `pow` call the host OS `libm`, which drifts in the low bits between macOS and Linux (24 of 28 function families, measured). Feedback loops (fits, integrators, root-finders) amplify that drift and break replay hashes. Invntr eliminates it in two ways:
 
 1. Compiles Rust instruments with `-C llvm-args=-disable-fp-call-folding` so the build host cannot bake constant-folded host math into the binary.
 2. Links pure-Rust pinned `libm` (`crates/portable-math`, `libm = "=0.2.15"`) and enforces a post-build symbol check (`tools/check_maths.sh` + `invntr build`) rejecting OS math imports.
 
-Measured across macOS arm64 and Linux x86-64: **103 registry instruments, 814 common runs, 0 differences.** Two give the same readings only to their declared rules, not bit for bit: `fea2d` and `draft`, whose sparse solver (faer) picks its vector code by processor; see [docs/simd-and-summation-order.md](docs/simd-and-summation-order.md). The same doc covers thread counts, signed zeros and angles on the branch cut.
+Measured once, by hand, on 5 December 2026 with `invntr challenge` and `invntr agree`, macOS arm64 against Linux x86-64: **103 registry instruments, 814 runs in common, none disagreed by its instrument's rule.** That counts agreement by each rule, not identical bits, and its journals were not published, so you cannot check that count today. What you can check is the pull-request gate below. Two instruments give the same readings only to their declared rules, not bit for bit: `fea2d` and `draft`, whose sparse solver (faer) picks its vector code by processor; see [docs/simd-and-summation-order.md](docs/simd-and-summation-order.md). The same doc covers thread counts, signed zeros and angles on the branch cut.
 
-**Tested on purpose, on every pull request.** Four instruments are built wrong on purpose: with the compiler's folding of maths calls left on, with different target features, and with the operating system's maths library. A check must catch each wrong build, and a second normal build must pass clean. The same instruments are also built on Linux x86-64 and macOS arm64, and every known answer must match bit for bit. What each check catches, and what is not covered: [docs/reproducibility-gate.md](docs/reproducibility-gate.md). Run it yourself: `python3 tests/repro/planted.py`.
+**Tested on purpose, on every pull request.** Four instruments are built wrong on purpose: with the compiler's folding of maths calls left on, with different target features, and with the operating system's maths library. A check must catch each wrong build, and a second normal build must pass clean. The same instruments are also built on Linux x86-64 and macOS arm64, and every known answer must match bit for bit (latest run on `main`, 11 Dec 2026: [30 runs of 4 instruments, identical](https://github.com/yashodhanmohan/Invntr/actions/runs/48870005380)). What each check catches, and what is not covered: [docs/reproducibility-gate.md](docs/reproducibility-gate.md). Run it yourself: `python3 tests/repro/planted.py`.
 
 ### What a run record says about the build (on `main`; not in the 0.2.3 release)
 
@@ -228,7 +240,7 @@ Each run record names the fingerprint of the instrument's files (`instrument_has
 | `packs/` | Rust source of the compiled instruments, grouped by field |
 | `crates/registry-core` | Shared verification rules: package format, fingerprints, Ed25519 signatures, quorum, attack validation |
 | `crates/registry-worker` | Live registry & Season 1 Arena Cloudflare Worker (D1 + R2) |
-| `examples/arena/` | The 5 founder-pinned cross-platform benchmark studies |
+| `examples/arena/` | 4 founder-pinned cross-platform benchmark studies (the fifth arena study is `examples/harvester/harvester_core.json`) |
 | `examples/papers/` | The paper replays: one recipe per paper, with its data slices |
 | `docs/RELEASING.md` | How a release is cut |
 | `docs/build-records.md` | What a build record holds, and what it cannot hold |

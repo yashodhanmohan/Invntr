@@ -95,7 +95,7 @@
    "verdict": "VERIFIED"
   },
   "r0056": {
-   "duration_s": 0.026,
+   "duration_s": 0.031,
    "files": {
     "extracted.csv": "ec73c4a295afb6470aef3d24427f1354545b38158f9f48a9603fd5f5a2778073",
     "summary.csv": "f2fbaf03bf275be5749939214312121a9fb7867da30bea825e866f21d0a9b52a"
@@ -151,7 +151,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "bc81f917a9239c94bad59f30814844349e1146c2e2cefa8bac19a0a3c35299ee",
@@ -164,8 +164,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query",
    "takeaway": "Mean of the first 300 samples: 9.298 / 9.294 / 9.297 bar at the three sensors. The paper gives 9.30 bar.",
-   "time": 1796892265.018923,
+   "time": 1797022163.561221,
    "title": "Starting pressure · Fig. 4 run, first 3 ms",
    "units": [
     {
@@ -476,7 +477,7 @@
    "version": "0.1.0"
   },
   "r0059": {
-   "duration_s": 0.071,
+   "duration_s": 0.09,
    "files": {
     "contributions.csv": "47894d35b5e0d18a4de2c5349bdd7ce98272cf66e4edb4437bcc5c9506b5abfe",
     "mc_histogram.csv": "a50d729866fc4caf6f1be1e541fd88cff605b4cf6b786e8f0ea54456e0770c5b"
@@ -517,7 +518,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "769dabdb95620f1eeac5599b3a777e2c3879cf1f6cc3ec21929069074e2ec11c",
@@ -535,8 +536,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty",
    "takeaway": "49.26 m/s. Time between the first samples below the level at 1.2 m and 1.8 m; 1 % spacing and 10 µs sampling in the uncertainty.",
-   "time": 1796892265.203958,
+   "time": 1797022163.739627,
    "title": "Front speed, sensor 1 to 3 · Fig. 4 run, 0.03 bar below start",
    "units": [
     {
@@ -659,7 +661,7 @@
    "version": "0.1.2"
   },
   "r0062": {
-   "duration_s": 0.05,
+   "duration_s": 0.053,
    "files": {
     "contributions.csv": "29b584fab1e986bb87a550223ba430eaf4914bd4ee815fb5e21c7ec351f116fd",
     "mc_histogram.csv": "63c2d8652d4bb22caf2e74051b473f8f757256505b82147813daf0359adc5e25"
@@ -700,7 +702,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "7a75b251383460ed65d1733b476cd932102727256940795f891dc4da6acc9399",
@@ -718,8 +720,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_2",
    "takeaway": "49.34 m/s, the fastest of the ten levels from 0.03 to 0.12 bar.",
-   "time": 1796892265.453021,
+   "time": 1797022164.006324,
    "title": "Front speed, sensor 1 to 3 · Fig. 4 run, 0.04 bar",
    "units": [
     {
@@ -842,7 +845,7 @@
    "version": "0.1.2"
   },
   "r0086": {
-   "duration_s": 0.074,
+   "duration_s": 0.082,
    "files": {
     "contributions.csv": "cab88d0f3f023f3f14e1b3140ceedb439094feb7b402fdf80f16489ce5544784",
     "mc_histogram.csv": "609373f0de6d517e3b42aadcbdee75d22258281373925394613d4a2f6fe241da"
@@ -883,7 +886,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "2377c199f76dad1400f4311b315d602fff5f11d21c2f782a87dba8126b1086af",
@@ -901,8 +904,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_10",
    "takeaway": "48.66 m/s, the slowest of the ten levels from 0.03 to 0.12 bar.",
-   "time": 1796892267.400707,
+   "time": 1797022165.764413,
    "title": "Front speed, sensor 1 to 3 · Fig. 4 run, 0.12 bar",
    "units": [
     {
@@ -1025,7 +1029,7 @@
    "version": "0.1.2"
   },
   "r0087": {
-   "duration_s": 0.026,
+   "duration_s": 0.031,
    "files": {
     "groups.csv": "be177c628021972b807209e1d567cdf8c38bed2b06f86f33b906ab47e1ccf0d9",
     "null_distribution.csv": "0d1ee8ed7e3a09a69eb7332a518e685e508e2c7a405dcc4ee5f7ab186ece3a76",
@@ -1059,7 +1063,7 @@
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "117fa183ec7218816afd2bc0e3cb635bdd6e9043bb5b51244d0e4997d6279827",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "4adee79cc8dc526599068067603fda9957154a9b665cc93ed8b031ca721928c0",
@@ -1117,8 +1121,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test",
    "takeaway": "Mean of our ten time-of-flight speeds from 0.03 to 0.12 bar: 49.02 m/s (sd 0.24 m/s). The authors' own file gives 49.39 m/s from 0.035 to 0.12 bar. Only the mean and standard deviation are used here; the t-test against zero in this receipt means nothing for this page.",
-   "time": 1796892267.532426,
+   "time": 1797022165.872774,
    "title": "Front speed across the steep front · Fig. 4 run (Test #7)",
    "units": [
     {
@@ -1321,7 +1326,7 @@
    "version": "0.2.0"
   },
   "r0102": {
-   "duration_s": 0.051,
+   "duration_s": 0.076,
    "files": {
     "contributions.csv": "e55db0e9889f90ea9d5330c339226840a4180e68546e4f81bd813fe270301b71",
     "mc_histogram.csv": "150ed89df734d40dca5d0fe79b0848974e6f2ba557b7f96353616848a3688ee4"
@@ -1362,7 +1367,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "598f270043d24d6bdd00531dccfaf605659219c1bce1f7a3841aeb4a1553adc3",
@@ -1380,8 +1385,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_14",
    "takeaway": "48.47 m/s, the fastest of the ten levels for this run.",
-   "time": 1796892268.756538,
+   "time": 1797022166.694911,
    "title": "Front speed · slowest run (Test #6, Ext. Data Fig. 7a), 0.03 bar",
    "units": [
     {
@@ -1504,7 +1510,7 @@
    "version": "0.1.2"
   },
   "r0129": {
-   "duration_s": 0.071,
+   "duration_s": 0.081,
    "files": {
     "contributions.csv": "9106517c770a5b91feb0e2a5468e68efa4abb656f85394aefb1c9d0107c9694a",
     "mc_histogram.csv": "5da4385f40f82602e312b7e185d5602be1678d5da40aa2919fd881a6c1f3875f"
@@ -1545,7 +1551,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "4a25b2e703e8b02995f0d39151cfa2171930b088a81f319acf06b64247b88f2c",
@@ -1563,8 +1569,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_23",
    "takeaway": "47.66 m/s, the slowest of the ten levels for this run.",
-   "time": 1796892271.237711,
+   "time": 1797022169.162369,
    "title": "Front speed · slowest run (Test #6), 0.12 bar",
    "units": [
     {
@@ -1687,7 +1694,7 @@
    "version": "0.1.2"
   },
   "r0130": {
-   "duration_s": 0.026,
+   "duration_s": 0.029,
    "files": {
     "groups.csv": "e8a37c0b653530674989291e788293dac06aeaef9fbb5824a36e096892306a24",
     "null_distribution.csv": "0d1ee8ed7e3a09a69eb7332a518e685e508e2c7a405dcc4ee5f7ab186ece3a76",
@@ -1721,7 +1728,7 @@
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "117fa183ec7218816afd2bc0e3cb635bdd6e9043bb5b51244d0e4997d6279827",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "54bfbd625736adfe6e6327af56d575fe60d7c88cf2f5cb30c5618967a323b11d",
@@ -1779,8 +1786,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_2",
    "takeaway": "Mean of our ten time-of-flight speeds from 0.03 to 0.12 bar: 47.95 m/s (sd 0.26 m/s). The authors' own speed file for this run gives 48.45 m/s. Only the mean and standard deviation are used here; the t-test against zero in this receipt means nothing for this page.",
-   "time": 1796892271.378196,
+   "time": 1797022169.275995,
    "title": "Front speed across the steep front · slowest run (Test #6)",
    "units": [
     {
@@ -1983,7 +1991,7 @@
    "version": "0.2.0"
   },
   "r0131": {
-   "duration_s": 0.025,
+   "duration_s": 0.022,
    "files": {
     "extracted.csv": "a7c2882ac7647de780080cda56f45c57d28d82bfc48c830d86a412e76f2a80ad",
     "summary.csv": "5dd58238ffe5f62faa25cf756f3c9b8311de51a29e067791aec6e1a0377a55c9"
@@ -2039,7 +2047,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "cb8d3e61f0a57a91d389dde51b7730711e022c8b6231dcdcbbf00ff8f5a9f8eb",
@@ -2052,8 +2060,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_51",
    "takeaway": "The three sensors start at 1.0013 / 1.0005 / 1.0009: these values are pressures divided by 8.9 bar, although the header says bar.",
-   "time": 1796892271.488107,
+   "time": 1797022169.345503,
    "title": "Starting level · Ext. Data Fig. 6a raw data, block Test#3",
    "units": [
     {
@@ -2364,7 +2373,7 @@
    "version": "0.1.0"
   },
   "r0137": {
-   "duration_s": 0.073,
+   "duration_s": 0.084,
    "files": {
     "contributions.csv": "7e872cbb0309b20b6cf0f3c666120d7adfab21b71adf030a7edb3b5308a5e168",
     "mc_histogram.csv": "78fa79f5ebf5451f1d2c12f989fd4fd28bcd06da50b472b07c0fab61389b8c67"
@@ -2405,7 +2414,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "132eb8ff13fa61b50d62eb482a2681b59146828b357406f32586fe48ba85e821",
@@ -2423,8 +2432,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_25",
    "takeaway": "52.72 m/s from the unfiltered test 3 record (values × 8.9 bar).",
-   "time": 1796892272.035556,
+   "time": 1797022169.693483,
    "title": "Front speed · test 3, 0.10 bar below start",
    "units": [
     {
@@ -2547,7 +2557,7 @@
    "version": "0.1.2"
   },
   "r0138": {
-   "duration_s": 0.026,
+   "duration_s": 0.028,
    "files": {
     "extracted.csv": "ead19e4417c51ce3f5788e702acd7c7cd7cb7a70e369cf9ae9ede2447794fd78",
     "summary.csv": "08124e0f4a7b7151723e3684b062cf69256529c623773454cfd862f8c0875f32"
@@ -2597,7 +2607,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "6806b07103a520bd011de8d13517924cbfce90d0b8e32f8e93988be405db4c78",
@@ -2610,8 +2620,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_56",
    "takeaway": "Median w13 over ∆P 0.035–0.12 bar: 49.39 m/s (139 points, 48.94–50.01).",
-   "time": 1796892272.184065,
+   "time": 1797022169.807672,
    "title": "Authors' speeds · Fig. 4d (Test #7), plateau median",
    "units": [
     {
@@ -2826,7 +2837,7 @@
    "version": "0.1.0"
   },
   "r0139": {
-   "duration_s": 0.024,
+   "duration_s": 0.031,
    "files": {
     "extracted.csv": "bfcf9a42afde8cc43725e02bf52d44646a8d49b5f05ac4245012809b4e8bc4f1",
     "summary.csv": "de37a515a7fa6aec7de0659caa81609266a449e53b3a74cec1c57e0c6c9423f8"
@@ -2866,7 +2877,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "a95b7cc5cdf78a56d0cf10abb0c2ed15235a394fcde5b04aceb518cbe7b28df3",
@@ -2879,8 +2890,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_57",
    "takeaway": "w13 first drops below 47 m/s at ∆P = 0.143 bar. Published panel e shows a plateau ending near 0.145 bar (read by eye), so this file belongs to panel e.",
-   "time": 1796892272.266151,
+   "time": 1797022169.869888,
    "title": "Where the plateau ends · file 7d = Fig. 4d (Test #7)",
    "units": [
     {
@@ -3093,7 +3105,7 @@
    "version": "0.1.0"
   },
   "r0140": {
-   "duration_s": 0.022,
+   "duration_s": 0.028,
    "files": {
     "extracted.csv": "09e0f23e403a3a21194695fa2457796533ec13f1aef6a00d0a9536c2fb6a0b11",
     "summary.csv": "0183343fb09b5ed7ca460c332ae2447fff6ab16747d78f73b890a642d95b65be"
@@ -3138,7 +3150,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "917185809d12fc4dc5bb81f05216ec03c2d545bf6a4707de33206cf124cb7dd2",
@@ -3151,8 +3163,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_58",
    "takeaway": "44.06 m/s: this run has already left its plateau.",
-   "time": 1796892272.350672,
+   "time": 1797022169.927256,
    "title": "Speed at ∆P ≈ 0.15 bar · Test #7",
    "units": [
     {
@@ -3276,7 +3289,7 @@
    "version": "0.1.0"
   },
   "r0142": {
-   "duration_s": 0.023,
+   "duration_s": 0.024,
    "files": {
     "extracted.csv": "db2c44fc89669885dfe329f1cdc5d39b0f65b7bd8e1730980963fe1582276149",
     "summary.csv": "d0e2c24157d33481280fc255ae9e77e6eae024603e3bb5410a16f52ad26467bc"
@@ -3326,7 +3339,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "f7a90c496e8194f3ec0354bc40552074a3707ef039ac89e9bede12762b74433e",
@@ -3339,8 +3352,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_60",
    "takeaway": "Median of the column archived as w23 (it holds w13; see the header check) over ∆P 0.035–0.12 bar: 48.45 m/s. The slowest of the three runs.",
-   "time": 1796892272.516045,
+   "time": 1797022170.03009,
    "title": "Authors' speeds · file 7e = published panel d (Test #6), plateau median",
    "units": [
     {
@@ -3555,7 +3569,7 @@
    "version": "0.1.0"
   },
   "r0143": {
-   "duration_s": 0.023,
+   "duration_s": 0.029,
    "files": {
     "extracted.csv": "6f984ba78e9da421a69ced596c249f7e9aecb34f15211dfaeac3d77d97bf1ba3",
     "summary.csv": "0746f119d4ac09ae42d5c57e85918fbb36ec605daca7eff7d572ff560aba8a96"
@@ -3595,7 +3609,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "2da5014c0d4727eef478911fef9123bec2537a9537c80ce1412e7712e85263f2",
@@ -3608,8 +3622,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_61",
    "takeaway": "w13 first drops below 47 m/s at ∆P = 0.128 bar. Published panel d shows a plateau near 48.5 m/s ending at 0.13 bar (read by eye), so this file belongs to panel d.",
-   "time": 1796892272.600886,
+   "time": 1797022170.08099,
    "title": "Where the plateau ends · file 7e (Test #6)",
    "units": [
     {
@@ -3822,7 +3837,7 @@
    "version": "0.1.0"
   },
   "r0144": {
-   "duration_s": 0.026,
+   "duration_s": 0.032,
    "files": {
     "extracted.csv": "50d7cd2f5998369146a312280c133a22244e3a6ec2b795c943979288a8e32349",
     "summary.csv": "0327cda84a83705d0f26cfc57a0d97185da84de3954a40edaee6a789ccfa9d30"
@@ -3867,7 +3882,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "f74c08968c3f218e34ace9fedf9a22255a247446deed25c3ab6fa8a6916b5883",
@@ -3880,8 +3895,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_62",
    "takeaway": "37.10 m/s: this run has already left its plateau.",
-   "time": 1796892272.680206,
+   "time": 1797022170.146594,
    "title": "Speed at ∆P ≈ 0.15 bar · Test #6",
    "units": [
     {
@@ -4010,7 +4026,7 @@
    "version": "0.1.0"
   },
   "r0145": {
-   "duration_s": 0.026,
+   "duration_s": 0.032,
    "files": {
     "extracted.csv": "0dec02ce0784578dfb301317dc7603a7aa29dcddff79b7b64e6979702573d89d",
     "summary.csv": "409de68fc363de7d87f9f59d6a7fedb3e44eccd7ab4f93257e3d21cc0e4ac3df"
@@ -4060,7 +4076,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "ffe044c8579c8002ed4ba05e146306770563b3a16a536c5dbe902f8368d0d3c8",
@@ -4073,8 +4089,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_63",
    "takeaway": "Median w13 over ∆P 0.035–0.12 bar: 49.62 m/s.",
-   "time": 1796892272.766819,
+   "time": 1797022170.294116,
    "title": "Authors' speeds · file 7f (Test #8), plateau median",
    "units": [
     {
@@ -4289,7 +4306,7 @@
    "version": "0.1.0"
   },
   "r0146": {
-   "duration_s": 0.023,
+   "duration_s": 0.031,
    "files": {
     "extracted.csv": "7dfb307bdf223f1de6459384deb589e3f0a1f412518218e433529d949f9cdd4f",
     "summary.csv": "3f98697b753fa4676d514751cdc851490fcdcea79ea2985f793dec9577fe4f7c"
@@ -4329,7 +4346,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "65fdaf9437e66ae117840e06b6263165d4c6d1e5b77400b7eafd5253944b84f3",
@@ -4342,8 +4359,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_64",
    "takeaway": "w13 first drops below 47 m/s at ∆P = 0.183 bar.",
-   "time": 1796892272.849796,
+   "time": 1797022170.362831,
    "title": "Where the plateau ends · file 7f (Test #8)",
    "units": [
     {
@@ -4556,7 +4574,7 @@
    "version": "0.1.0"
   },
   "r0147": {
-   "duration_s": 0.026,
+   "duration_s": 0.032,
    "files": {
     "extracted.csv": "dd1e8ea83bdaa7f0475ae5d8b4f837ebd7aa486d04e05dc3d6b7ec3d41810e64",
     "summary.csv": "b444df5be15fd18c85b2049cacfa8e9efcd3acf97460b8d707ad03e176619b8f"
@@ -4601,7 +4619,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "3ea52541ecc3c7d3b30f74bfa62c5f7b022e4a454356b56bf4b6f6b4e0be9d5d",
@@ -4614,8 +4632,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_65",
    "takeaway": "49.40 m/s: still on its plateau.",
-   "time": 1796892272.923759,
+   "time": 1797022170.549723,
    "title": "Speed at ∆P ≈ 0.15 bar · Test #8",
    "units": [
     {
@@ -4734,7 +4753,7 @@
    "version": "0.1.0"
   },
   "r0148": {
-   "duration_s": 0.026,
+   "duration_s": 0.027,
    "files": {
     "groups.csv": "7c45a2950eb3d2a5c1604d17585b7219bcd18c9f1de4ffc5e3ac817e3fd3f2d4",
     "null_distribution.csv": "24fc76677cf5303044e5e2a636a079c7b71004d6c410e6dc3d89543b7956c34e",
@@ -4761,7 +4780,7 @@
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "117fa183ec7218816afd2bc0e3cb635bdd6e9043bb5b51244d0e4997d6279827",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "192eeb67268d208092b2e80cb4f77ef6a1ec4552905b3a700d45b0564b042c56",
@@ -4784,8 +4803,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_3",
    "takeaway": "48.45, 49.39 and 49.62 m/s: mean 49.15, standard deviation 0.62 m/s. The paper says below 1 m/s.",
-   "time": 1796892273.008758,
+   "time": 1797022170.613491,
    "title": "Repeatability · spread of the three plateau speeds",
    "units": [
     {
@@ -4885,7 +4905,7 @@
    "version": "0.2.0"
   },
   "r0149": {
-   "duration_s": 0.026,
+   "duration_s": 0.024,
    "files": {
     "groups.csv": "999bae82c8a16c2d0e2c28dcd1953b1eeb03447a8b4390f281e41247a899fde1",
     "null_distribution.csv": "7d24a04e7aeb6d5176fbe502d654b2ee1d30625358d335cb78d9ab50880fee24",
@@ -4912,7 +4932,7 @@
     "yates": false
    },
    "instrument": "hypothesis_test",
-   "instrument_hash": "117fa183ec7218816afd2bc0e3cb635bdd6e9043bb5b51244d0e4997d6279827",
+   "instrument_hash": "a65198de68b5451ada8a27309fc87b299334a44f91b08fd473cdc47c50eec72a",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "31b8d5620f781cf20132ae4bfa52b6ae7cc20a73ed328c590f1b1bf2a56ca10d",
@@ -4935,8 +4955,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "hypothesis_test_4",
    "takeaway": "37.10, 44.06 and 49.40 m/s: standard deviation 6.17 m/s, against the archived error bar of 0.62 m/s at this pressure drop. The archived error bar could not be rebuilt from the three archived runs.",
-   "time": 1796892273.114635,
+   "time": 1797022170.737471,
    "title": "Spread of the three runs at ∆P ≈ 0.15 bar",
    "units": [
     {
@@ -5077,7 +5098,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "94db874935be60ca31a762005d90c2a0ab66e34fe7ec932ddeb893302262261e",
@@ -5090,8 +5111,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_66",
    "takeaway": "Archived mean 49.40 m/s and standard deviation 0.62 m/s.",
-   "time": 1796892273.215873,
+   "time": 1797022170.800665,
    "title": "Archived error bar · Ext. Data Fig. 7f side table, w13 at 0.1497 bar",
    "units": [
     {
@@ -5226,7 +5248,7 @@
    "version": "0.1.0"
   },
   "r0151": {
-   "duration_s": 0.026,
+   "duration_s": 0.046,
    "files": {
     "extracted.csv": "0f7f72b5749a3c9f543ee5e09a764d88f261d24a01b4c543abcc8b4e9127a16d",
     "summary.csv": "46ec41df298e6d23cce1f87863810cd59f4b64522c551b3c4040d6060c3619f7"
@@ -5261,7 +5283,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "efd49d88d9436a4078d9907405a8bf24d84eeb237761bd99b65f43eb512e3f85",
@@ -5274,8 +5296,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_67",
    "takeaway": "Authors' w13 at ∆P ≤ 0.01 bar: median 99.56 m/s over 14 points.",
-   "time": 1796892273.293174,
+   "time": 1797022170.856477,
    "title": "Classical test 1 · speed of the wave front",
    "units": [
     {
@@ -5458,7 +5481,7 @@
    "version": "0.1.0"
   },
   "r0152": {
-   "duration_s": 0.05,
+   "duration_s": 0.172,
    "files": {
     "contributions.csv": "52cbd6495590977e7392cead6108219ad5fd6e3e22e8917a1ee54f6ae66ff823",
     "mc_histogram.csv": "fc40b3a82c92a3921cf0c08dbd4f01071cabf6bc68eebeea22b871d387bdeeaa"
@@ -5485,7 +5508,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "d513e171dec9a58a11f82a5472ac9d893b60c68c55017f294e4925fa2c21dab6",
@@ -5498,8 +5521,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_26",
    "takeaway": "99.56 / 100 = 0.996: the classical front travels at the sound speed, as the paper says.",
-   "time": 1796892273.375574,
+   "time": 1797022170.939937,
    "title": "Classical test 1 · front speed ÷ sound speed",
    "units": [
     {
@@ -5577,7 +5601,7 @@
    "version": "0.1.2"
   },
   "r0155": {
-   "duration_s": 0.023,
+   "duration_s": 0.056,
    "files": {
     "fit.csv": "e7ad679446628c831edb7531c6efdf347027182c9ac971b2ece51174b04667ff",
     "fit.png": "6fb6f8cc15627c2132b6e3db7b7c9b8f87853ffcf5e0e1949909314aea45dff0"
@@ -5600,7 +5624,7 @@
     "y": "w13 (m/s)"
    },
    "instrument": "fit",
-   "instrument_hash": "2074a96a474a7d099ed47a166e6bb299645c6385f2dae72a2bb0dd34969b9445",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "247b4043d3fa6aef916818d1d73d32176f447122137fbcced1cf3adf7132947c",
@@ -5613,8 +5637,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "fit",
    "takeaway": "Straight line through w13 for ∆P 0.035–0.45 bar: −57.2 m/s per bar. The wave spreads out.",
-   "time": 1796892273.674549,
+   "time": 1797022171.983883,
    "title": "Classical test 1 · how fast the speed falls behind the front",
    "units": [
     {
@@ -5650,7 +5675,7 @@
    "version": "0.3.1"
   },
   "r0156": {
-   "duration_s": 0.021,
+   "duration_s": 0.031,
    "files": {
     "fit.csv": "04628e63442b465fb21241597acce20a712143f2d025454aec84f9bfd207a5be",
     "fit.png": "964d83f187cacbf61501f1273bdcaf2188716eb7d57dcd85abc8685d7996e112"
@@ -5673,7 +5698,7 @@
     "y": "w13 (m/s)"
    },
    "instrument": "fit",
-   "instrument_hash": "2074a96a474a7d099ed47a166e6bb299645c6385f2dae72a2bb0dd34969b9445",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "c7dd886e3a46d4ee01a975d5e6c67df634cc45d75c63ab0bed92c7c167e854ad",
@@ -5686,8 +5711,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "fit_2",
    "takeaway": "Straight line through w13 for ∆P 0.035–0.12 bar: −6.6 m/s per bar.",
-   "time": 1796892273.751645,
+   "time": 1797022172.105203,
    "title": "Dense vapour, Fig. 4 run · how fast the speed falls across the front",
    "units": [
     {
@@ -5723,7 +5749,7 @@
    "version": "0.3.1"
   },
   "r0157": {
-   "duration_s": 0.026,
+   "duration_s": 0.057,
    "files": {
     "contributions.csv": "7ba7314b39e95caae83c4d448c270037d060b3d3b8b7251a7b8c0c03aaf5e41a",
     "mc_histogram.csv": "c2541610a4bff5acaffc938fbc429f31e37bbbd25fd56ea574c713cbf59467fe"
@@ -5757,7 +5783,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "e3602f9701bd38961f03f672583be85c1d77ed5bf3135a3e450f0f638688189b",
@@ -5780,8 +5806,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_27",
    "takeaway": "−6.6 m/s per bar over 0.085 bar is a fall of 1.1 % of the plateau speed: 'constant' holds to about 1 %.",
-   "time": 1796892273.822109,
+   "time": 1797022172.16886,
    "title": "Dense vapour, Fig. 4 run · total fall across the plateau",
    "units": [
     {
@@ -5907,7 +5934,7 @@
    "version": "0.1.2"
   },
   "r0158": {
-   "duration_s": 0.046,
+   "duration_s": 0.061,
    "files": {
     "contributions.csv": "6a72d2ef94a9410871bac1fc9e3cb7c2d3bd5e3f00222b22ef483b8350bf1e76",
     "mc_histogram.csv": "2de548d6c48e3b7bec3a5a8ee6f27c9b9fe8ae452e4b9e81c998f3cfcd339916"
@@ -5934,7 +5961,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "a0642f4de5380f09e9f83d020ead79f746173f1184d6523314d57423f7cc0bc0",
@@ -5947,8 +5974,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_28",
    "takeaway": "49.39 / 45.7 = 1.081 (± 0.048). The paper's M2 = 1.08 is reproduced.",
-   "time": 1796892273.93706,
+   "time": 1797022172.273589,
    "title": "M2 · authors' speed ÷ nominal sound speed",
    "units": [
     {
@@ -6026,7 +6054,7 @@
    "version": "0.1.2"
   },
   "r0159": {
-   "duration_s": 0.048,
+   "duration_s": 0.052,
    "files": {
     "contributions.csv": "e97b7f1ed8dbfeeb73576f69053f4ec7c18ccee95debc5cfe952322ead0861b8",
     "mc_histogram.csv": "2566b07fb9a17d118255450cbd24d6d5c0c89e7c5b7aac222fe027ca6aed6b8f"
@@ -6053,7 +6081,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "2df96c5b3d272cac8088f3386456ee4d7a414b06e67c25d08f1dc5a89a07609b",
@@ -6066,8 +6094,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_29",
    "takeaway": "49.39 / 47.7 = 1.036, which is the paper's '> 1.04' at two decimals.",
-   "time": 1796892274.056865,
+   "time": 1797022172.37455,
    "title": "Test #7 · authors' speed ÷ upper-bound sound speed",
    "units": [
     {
@@ -6145,7 +6174,7 @@
    "version": "0.1.2"
   },
   "r0160": {
-   "duration_s": 0.051,
+   "duration_s": 0.059,
    "files": {
     "contributions.csv": "ed389ed1228685e82068489d0222aa163d5de92c7bfb2d7434bf5404889bf3d0",
     "mc_histogram.csv": "1f59d1ff20bde7144034820b1e2052b3bc5604bd51d29469036452b3a9c7555d"
@@ -6172,7 +6201,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "9a255b57362e933503669f4e93fd14827353f949609ed42ffb70a2e90da8250c",
@@ -6185,8 +6214,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_30",
    "takeaway": "48.45 / 47.7 = 1.016.",
-   "time": 1796892274.169198,
+   "time": 1797022172.463338,
    "title": "Test #6 · authors' speed ÷ upper-bound sound speed",
    "units": [
     {
@@ -6291,7 +6321,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "27045ce6b9fd9109971013760588dc39b88f697529d04c03d769e3f62b72d9f2",
@@ -6304,8 +6334,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_31",
    "takeaway": "49.62 / 47.7 = 1.040.",
-   "time": 1796892274.296506,
+   "time": 1797022172.553876,
    "title": "Test #8 · authors' speed ÷ upper-bound sound speed",
    "units": [
     {
@@ -6383,7 +6414,7 @@
    "version": "0.1.2"
   },
   "r0162": {
-   "duration_s": 0.05,
+   "duration_s": 0.06,
    "files": {
     "contributions.csv": "9e01fce2311df5615a721254ed806696bb676b0f831fcf1626854a0cc2fa2841",
     "mc_histogram.csv": "024a8a769d799e144378be48b6fb37e899788221f9b6cb8531ea5ecb71d0c571"
@@ -6410,7 +6441,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "8168abb81e7c44796faedc405301235cf3606175ccc7f9bc2581c9cf727d99cd",
@@ -6423,8 +6454,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_32",
    "takeaway": "49.02 / 45.7 = 1.073.",
-   "time": 1796892274.414182,
+   "time": 1797022172.636035,
    "title": "Fig. 4 run · our speed ÷ nominal sound speed",
    "units": [
     {
@@ -6502,7 +6534,7 @@
    "version": "0.1.2"
   },
   "r0163": {
-   "duration_s": 0.051,
+   "duration_s": 0.052,
    "files": {
     "contributions.csv": "aaddba641706952fa572e367e460df50cb28112cf9e0e9e9c4693fef2cf45841",
     "mc_histogram.csv": "c18faa8c09393be1a65ff5e896074634004a3d23ad1c310df255724b05e49ea8"
@@ -6529,7 +6561,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "3dbb3eb803e7fd7b5a21de29f993158bec895c1a86f1393b52eedbf6e18316d4",
@@ -6542,8 +6574,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_33",
    "takeaway": "49.02 / 47.7 = 1.028.",
-   "time": 1796892274.532438,
+   "time": 1797022172.731696,
    "title": "Fig. 4 run · our speed ÷ upper-bound sound speed",
    "units": [
     {
@@ -6621,7 +6654,7 @@
    "version": "0.1.2"
   },
   "r0164": {
-   "duration_s": 0.051,
+   "duration_s": 0.058,
    "files": {
     "contributions.csv": "0502bbf8311bc939b6dc9aa0c6cc641a5321a41352f599455f3e07639ced675e",
     "mc_histogram.csv": "627bb1c48a210fbe0b8eda939ef4f260bcaa21cc93dbd7ad4b5b516f22608e8b"
@@ -6648,7 +6681,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "f60e76aa4655eb707515c0c435b81617be488f0c0b9d4540a057d846c8d7075e",
@@ -6661,8 +6694,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_34",
    "takeaway": "47.95 / 45.7 = 1.049.",
-   "time": 1796892274.65789,
+   "time": 1797022172.820178,
    "title": "Slowest run · our speed ÷ nominal sound speed",
    "units": [
     {
@@ -6740,7 +6774,7 @@
    "version": "0.1.2"
   },
   "r0165": {
-   "duration_s": 0.05,
+   "duration_s": 0.069,
    "files": {
     "contributions.csv": "9ac56fc1645854e8ae7245331208795d4b0a0cb8058cc9e6b30703e614c4aa49",
     "mc_histogram.csv": "4aa8a6f8e7fe932402260e2177353a83719e50f2264b910c59979ef56ee10492"
@@ -6767,7 +6801,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "6db783d83e0a1162a6be5d00d21410b3afc166bedc7865038a9c276b50f3e087",
@@ -6780,8 +6814,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_35",
    "takeaway": "47.95 / 47.7 = 1.005. The margin over 1 is smaller than the uncertainty in sensor spacing, which the authors put at under 1 % in the peer-review file (95 % interval 0.994–1.017).",
-   "time": 1796892274.783202,
+   "time": 1797022172.91841,
    "title": "Slowest run · our speed ÷ upper-bound sound speed",
    "units": [
     {
@@ -6859,7 +6894,7 @@
    "version": "0.1.2"
   },
   "r0166": {
-   "duration_s": 0.051,
+   "duration_s": 0.064,
    "files": {
     "contributions.csv": "2d71d436bf74e1cabf69fa5907090179b7174dbfa05cceebfa59f771727e34f8",
     "mc_histogram.csv": "50a7d0837ccbef1a9a045d0cdf482639be16cfbf1777eab6b83b92dd4ff93c42"
@@ -6886,7 +6921,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "012d137097262bdf4cb1e0219a7d39dc7ad521215fc28b890c671e4478e2966a",
@@ -6899,8 +6934,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_36",
    "takeaway": "52.72 / 47.5 = 1.110 (± 0.047). The paper's M3 = 1.11 is reproduced.",
-   "time": 1796892274.903367,
+   "time": 1797022173.032607,
    "title": "M3 · our test 3 speed ÷ nominal sound speed",
    "units": [
     {
@@ -6978,7 +7014,7 @@
    "version": "0.1.2"
   },
   "r0167": {
-   "duration_s": 0.051,
+   "duration_s": 0.084,
    "files": {
     "contributions.csv": "a32c179953076ce58c8b2b7b00f66d642beee5103c9adbe117ff6c11eaaa24b1",
     "mc_histogram.csv": "666d192f4c4b151090a31839b45538a944016068823711f0045d819fa8963afb"
@@ -7005,7 +7041,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "614f7b83bf13e5d9b2b69e6ad699d4c0441fed30a260476b95f4a20b91995c8d",
@@ -7018,8 +7054,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_37",
    "takeaway": "52.72 / 49.5 = 1.065. The paper gives > 1.07; ours agrees within the sensor-spacing uncertainty, which the authors put at under 1 %.",
-   "time": 1796892275.025127,
+   "time": 1797022173.160307,
    "title": "Test 3 · our speed ÷ upper-bound sound speed",
    "units": [
     {
@@ -7097,7 +7134,7 @@
    "version": "0.1.2"
   },
   "r0168": {
-   "duration_s": 0.021,
+   "duration_s": 0.043,
    "files": {
     "extracted.csv": "1276806c6fa8e71469968a5c69c5aa5fcf2d1a3e4fd513a6ca0483a36f8214e1",
     "summary.csv": "8e4ae28229038b043e26f27c2feb7e038cdb0cfc275ee2507fff4e6b0e3dc838"
@@ -7126,7 +7163,7 @@
     "skip_rows": 0
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "d2d6bb1c1b34460188816882ef263748ab281d934d619c5dade1e52f75348883",
@@ -7139,8 +7176,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_70",
    "takeaway": "The 13 measured sound speeds stop at P/Pc = 0.881. The test 2 state (0.968) is beyond the last point.",
-   "time": 1796892275.155079,
+   "time": 1797022173.287933,
    "title": "Sound speed · how far the measurements go",
    "units": [
     {
@@ -7325,7 +7363,7 @@
    "version": "0.1.0"
   },
   "r0169": {
-   "duration_s": 0.026,
+   "duration_s": 0.058,
    "files": {
     "contributions.csv": "9d2397d78e2ecd8d82c648ee115d0a29deb413a87ba889b4721318fbf9ebeec6",
     "mc_histogram.csv": "61422e61d12bab6b2c0f62ec113c62d6956ec5f1073dcbdfc379116ea48b50b0"
@@ -7351,15 +7389,16 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "9f30b87988f058c58755a5305e372ae02380480f936375e4875f9d4e1f696764",
    "refs": [],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_38",
    "takeaway": "9.30 / 9.61 = 0.968: the vapour sits just below its critical point.",
-   "time": 1796892275.237009,
+   "time": 1797022173.376717,
    "title": "Test 2 · pressure ÷ critical pressure",
    "units": [],
    "values": {
@@ -7419,7 +7458,7 @@
    "version": "0.1.2"
   },
   "r0170": {
-   "duration_s": 0.026,
+   "duration_s": 0.054,
    "files": {
     "fit.csv": "e96023d0261c595d82d1c6e0caad73c0cf4573b545529c79e88e768639bf93fb",
     "fit.png": "df7de4aae3c213bf586db8d37c556ade9c757112002e44506e09a582962f4fd6"
@@ -7447,7 +7486,7 @@
     "y": "c (m/s-1)"
    },
    "instrument": "fit",
-   "instrument_hash": "2074a96a474a7d099ed47a166e6bb299645c6385f2dae72a2bb0dd34969b9445",
+   "instrument_hash": "fe0113742ecf47a40229ba6ef21ee14f69c227af920fb36e7ddacf05626cb3b2",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "080b48c68201a13dbd65ff273de67de511be901947cd82730e00a175485d26d7",
@@ -7465,8 +7504,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "fit_3",
    "takeaway": "An unweighted cubic through the 13 measured points gives 45.09 m/s at P/Pc = 0.968. The paper's 45.7 m/s uses two isotherms and an interpolation; both are extrapolations.",
-   "time": 1796892275.323334,
+   "time": 1797022173.480277,
    "title": "Sound speed · cubic through the measured points, extrapolated",
    "units": [
     {
@@ -7524,7 +7564,7 @@
    "version": "0.3.1"
   },
   "r0171": {
-   "duration_s": 0.026,
+   "duration_s": 0.053,
    "files": {
     "extracted.csv": "835c54f9a827a70f633760deb7c600b7d5cd2184f2f5f4b538e14e565929e0cc",
     "summary.csv": "99fa08cb9c39fd884246d0eb5d35548a7997a798eab67fd9761ce5b52e199045"
@@ -7565,7 +7605,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "a41a036ea3520db238d3e74c117dbbfc6ea3a26306e4e6952040acd7779323d4",
@@ -7578,8 +7618,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_71",
    "takeaway": "The model curve in the same workbook gives 39.27 m/s at P/Pc = 0.968.",
-   "time": 1796892275.426822,
+   "time": 1797022173.620805,
    "title": "Sound speed · thermodynamic model at the test 2 state",
    "units": [
     {
@@ -7692,7 +7733,7 @@
    "version": "0.1.0"
   },
   "r0172": {
-   "duration_s": 0.026,
+   "duration_s": 0.055,
    "files": {
     "contributions.csv": "7362c16ff22a8c4bff1c1cec139623a9686cf5bbdc7627464e1a90133ec5bcae",
     "mc_histogram.csv": "bd5a4b8ad78aada6b01de1830a324d687e02e730326c5677283af0875c09b3a6"
@@ -7714,15 +7755,16 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "a3d3c51cf77bc0584a7e37bb1db0f1e92ee86f4e8b31ea323284ef48be5fefbf",
    "refs": [],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_39",
    "takeaway": "Γ = (γ + 1)/2 = 1.2. Positive: in air an expansion always spreads out.",
-   "time": 1796892275.515162,
+   "time": 1797022173.722781,
    "title": "Air (ideal gas, γ = 1.4) · fundamental derivative",
    "units": [],
    "values": {
@@ -7772,7 +7814,7 @@
    "version": "0.1.2"
   },
   "r0175": {
-   "duration_s": 0.023,
+   "duration_s": 0.031,
    "files": {},
    "id": "r0175",
    "input_files": {},
@@ -7830,7 +7872,7 @@
     "tolerance_rel": 0
    },
    "instrument": "compare",
-   "instrument_hash": "6b339e74ecd62ab97fc1ac0acf93c6d74264971328921f9e04db2739e97507b8",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "4dba1f116613a1d371ec56eed5249175a2cb629d2c2786eba45ad283f9a7b87d",
@@ -7848,8 +7890,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "compare",
    "takeaway": "In rows 6501–7000, carried in the recipe, every column of the two files agrees exactly (sum, min, max, median and sd; 0 % difference). The rebuild script finds all 50,001 rows identical. The published panel c shows a different trace.",
-   "time": 1796892275.762608,
+   "time": 1797022173.989858,
    "title": "Ext. Data Fig. 7a vs 7c · pressure records",
    "units": [
     {
@@ -8606,10 +8649,10 @@
     "worst": "rows 6501-7000 PT1_max"
    },
    "verdict": "DISCREPANCY",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0178": {
-   "duration_s": 0.024,
+   "duration_s": 0.095,
    "files": {},
    "id": "r0178",
    "input_files": {},
@@ -8657,7 +8700,7 @@
     "tolerance_rel": 0
    },
    "instrument": "compare",
-   "instrument_hash": "6b339e74ecd62ab97fc1ac0acf93c6d74264971328921f9e04db2739e97507b8",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "6a745ad5d75a54f69e20358ae4336b2ac0f20250814c2b6308bc3ecd9da1c527",
@@ -8675,8 +8718,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "compare_2",
    "takeaway": "Fig. 4b rows 602–1101 and Ext. Data Fig. 7b rows 6603–7102 agree exactly (the two slices have the same SHA-256). The rebuild script finds all 10,000 rows of Fig. 4b inside Fig. 7b, shifted by 60 ms. Fig. 4's test 2 is Test #7.",
-   "time": 1796892276.033202,
+   "time": 1797022174.398602,
    "title": "Fig. 4b vs Ext. Data Fig. 7b · same recording",
    "units": [
     {
@@ -9263,10 +9307,10 @@
     "worst": "window PT1_max"
    },
    "verdict": "CAVEAT",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0181": {
-   "duration_s": 0.026,
+   "duration_s": 0.03,
    "files": {},
    "id": "r0181",
    "input_files": {},
@@ -9316,7 +9360,7 @@
     "tolerance_rel": 0
    },
    "instrument": "compare",
-   "instrument_hash": "6b339e74ecd62ab97fc1ac0acf93c6d74264971328921f9e04db2739e97507b8",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "672fea1c56539b8ca177fbcc9cb27b751684bcab8ea6c592be1d17931104386d",
@@ -9334,8 +9378,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "compare_3",
    "takeaway": "All 821 rows agree exactly; the two workbooks have the same SHA-256.",
-   "time": 1796892276.297842,
+   "time": 1797022175.114927,
    "title": "Fig. 4d vs Ext. Data Fig. 7d · same file",
    "units": [
     {
@@ -9948,10 +9993,10 @@
     "worst": "all rows n_rows"
    },
    "verdict": "CAVEAT",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0185": {
-   "duration_s": 0.022,
+   "duration_s": 0.047,
    "files": {
     "contributions.csv": "1b8ccda8e0a77b796f54f9885cdafe7d9eb28df8d3dbbed5c3bef5ca0e75af39",
     "mc_histogram.csv": "23ae778cac79661b153bf562d7f1500ed664cc8964f2af9030338ad44900eb6a"
@@ -9977,7 +10022,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "32f042982a2e9036639bdf6cc8e4c2483a27e0d047e24f18210b45599afb1fed",
@@ -9995,8 +10040,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_40",
    "takeaway": "Column C of file 7e ÷ the archived M13, using sums over rows 2–844: 45.100 m/s exactly. Min, max and median give the same. The paper's Table 2 uses 45.7 m/s.",
-   "time": 1796892276.668109,
+   "time": 1797022175.572502,
    "title": "Ext. Data Fig. 6 · the sound speed behind its test 2 Mach numbers",
    "units": [
     {
@@ -10087,7 +10133,7 @@
    "version": "0.1.2"
   },
   "r0186": {
-   "duration_s": 0.026,
+   "duration_s": 0.134,
    "files": {
     "contributions.csv": "2697d0114be2b5535cb037124f271e18a7b4ac04636f4f3df6f1c644b77712a2",
     "mc_histogram.csv": "4705db069fb2aa0104cf7b19bfa29dd09b29824c9e951ee3b907a90f3fef84a7"
@@ -10113,7 +10159,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "4862318500c5c2a060b951828eb7fe73e8ba3400d9afea67ec09abf39e1d83b3",
@@ -10131,8 +10177,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_41",
    "takeaway": "Minimum of column C ÷ minimum of M13: 45.100 m/s.",
-   "time": 1796892276.76847,
+   "time": 1797022175.730745,
    "title": "Ext. Data Fig. 6 divisor · check on the minima",
    "units": [
     {
@@ -10223,7 +10270,7 @@
    "version": "0.1.2"
   },
   "r0187": {
-   "duration_s": 0.024,
+   "duration_s": 0.08,
    "files": {
     "contributions.csv": "f749f7bb5a532797bc4ac4f1a0fabf082b428a6bb78eeb00b17d9689ea74d34f",
     "mc_histogram.csv": "0b60bc77a477cdf476167e7f36609f0b1f3370febc7d870c33555fb92e25d99d"
@@ -10249,7 +10296,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "8f96015f7cd932926f6bf134d38aa782dff8344cdac6c6f902f6dfef47cf3157",
@@ -10267,8 +10314,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_42",
    "takeaway": "Maximum of column C ÷ maximum of M13: 45.100 m/s.",
-   "time": 1796892276.872775,
+   "time": 1797022176.281014,
    "title": "Ext. Data Fig. 6 divisor · check on the maxima",
    "units": [
     {
@@ -10359,7 +10407,7 @@
    "version": "0.1.2"
   },
   "r0188": {
-   "duration_s": 0.026,
+   "duration_s": 0.04,
    "files": {
     "contributions.csv": "840ee3875f8d84a1b37b4b1ad3f0e3ff67ad60cf397105388f35c916e0f2325c",
     "mc_histogram.csv": "d8082e3b50b1ca90cecd7becb63acf25ad4cdefb87747616d5992946334fb629"
@@ -10385,7 +10433,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "8f844c8e37af583fac0db68bf09c98f126a93e65e9d2bd50cacc377ec685d85c",
@@ -10403,8 +10451,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_43",
    "takeaway": "Median of column C ÷ median of M13: 45.100 m/s.",
-   "time": 1796892276.970168,
+   "time": 1797022176.492527,
    "title": "Ext. Data Fig. 6 divisor · check on the medians",
    "units": [
     {
@@ -10495,7 +10544,7 @@
    "version": "0.1.2"
   },
   "r0189": {
-   "duration_s": 0.025,
+   "duration_s": 0.169,
    "files": {
     "contributions.csv": "ddd366358c92c5a75300ecac6d4c2ca0d06051663f86e12c8987cb1c22fd595c",
     "mc_histogram.csv": "59c7a90abea8fed33267e650b40382bc44c679c4440611cd604c94b1b7a9324e"
@@ -10521,7 +10570,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "1b46e74e1bb53315c2c982720982d69eb8e913196dd41c10fc2941414c378c7d",
@@ -10539,8 +10588,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_44",
    "takeaway": "Column D (labelled w13) ÷ the archived M23: 45.100 m/s exactly. So column D holds w23 and column C holds w13: the two headers are interchanged.",
-   "time": 1796892277.079178,
+   "time": 1797022176.873053,
    "title": "File 7e headers · column labelled w13 against M23",
    "units": [
     {
@@ -10631,7 +10681,7 @@
    "version": "0.1.2"
   },
   "r0190": {
-   "duration_s": 0.026,
+   "duration_s": 0.033,
    "files": {
     "contributions.csv": "ecfa111eecb67ed5ea31d3355d7702bd166edc4f668c98a7f8f0ee2941eb3d04",
     "mc_histogram.csv": "8f40432d06800b30079bd450560108452caf19c4472eb233649e07d765b96dab"
@@ -10657,7 +10707,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "a23c95a8224a2a72368afd6c478db039fdb6a6e7f3e83faf5b2b368f5d2bebe4",
@@ -10675,8 +10725,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_45",
    "takeaway": "Column C (labelled w23) ÷ the archived M23: 38.34 m/s on the sums; row by row the ratio is not constant. The labels as archived do not fit.",
-   "time": 1796892277.185868,
+   "time": 1797022177.229392,
    "title": "File 7e headers · as labelled, the ratio fails",
    "units": [
     {
@@ -10767,7 +10818,7 @@
    "version": "0.1.2"
   },
   "r0193": {
-   "duration_s": 0.026,
+   "duration_s": 0.03,
    "files": {
     "extracted.csv": "0306485a6f77fa8c90fbecacf6b41b0e15b729ac535d21ee8778a0518f9f59ad",
     "summary.csv": "ac8e8b6d2b6ef123a20be32d00ef917c10e4bbbc9585f78014db95cb2ac2dd0a"
@@ -10803,7 +10854,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "18f88254616bbc348996391e9a47e2e541dd4b06da812b7e4c83e65133fda738",
@@ -10816,8 +10867,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_81",
    "takeaway": "Median archived M13 over ∆P 0.04–0.12 bar: 1.074.",
-   "time": 1796892277.49745,
+   "time": 1797022177.592043,
    "title": "Ext. Data Fig. 6d as archived · test 2 plateau",
    "units": [
     {
@@ -11043,7 +11095,7 @@
    "version": "0.1.0"
   },
   "r0194": {
-   "duration_s": 0.026,
+   "duration_s": 0.032,
    "files": {
     "extracted.csv": "0d7be0472b9772d22fc3510d961dcdd25179abbd98e2a3e1966c8593c0641256",
     "summary.csv": "c928d1b2e38d1fc75c44b8c7ee2667683e9cf26d288e1f8105138af49b6ba7ec"
@@ -11079,7 +11131,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "ebf0fa8be2f5f29d4b0ac9a50b98c8f8162d730cbb5d02e4fd3d03ac415d5485",
@@ -11092,8 +11144,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_82",
    "takeaway": "Median archived M13 over ∆P 0.04–0.20 bar: 1.148. The text says M3 = 1.11.",
-   "time": 1796892277.581851,
+   "time": 1797022177.662368,
    "title": "Ext. Data Fig. 6d as archived · test 3 plateau",
    "units": [
     {
@@ -11319,7 +11372,7 @@
    "version": "0.1.0"
   },
   "r0195": {
-   "duration_s": 0.026,
+   "duration_s": 0.033,
    "files": {
     "extracted.csv": "b64ce7e708b2beabdca96a9dff79c4a38f0a78e89904b8da2de266d2d504952d",
     "summary.csv": "4f71069ba75bb7294519bc4f4d31064c1630d04d6170ed7ed64c2cc39807a7c5"
@@ -11355,7 +11408,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "b47147fd6f0e38848f12eca44cb284eddc78bef830ebfa52094f2ad920115e6c",
@@ -11368,8 +11421,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_83",
    "takeaway": "Median archived M13 over ∆P 0.04–0.25 bar: 1.203. The text says 1.20.",
-   "time": 1796892277.676948,
+   "time": 1797022177.736739,
    "title": "Ext. Data Fig. 6d as archived · test 4 plateau",
    "units": [
     {
@@ -11595,7 +11649,7 @@
    "version": "0.1.0"
   },
   "r0199": {
-   "duration_s": 0.026,
+   "duration_s": 0.032,
    "files": {},
    "id": "r0199",
    "input_files": {},
@@ -11623,7 +11677,7 @@
     "tolerance_rel": 0
    },
    "instrument": "compare",
-   "instrument_hash": "6b339e74ecd62ab97fc1ac0acf93c6d74264971328921f9e04db2739e97507b8",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "5bbdcbe29874d9186771e30ae1801a43f195ac9b154c61785da06a76c41b2696",
@@ -11641,8 +11695,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "compare_4",
    "takeaway": "The w23 error-bar block repeats the w12 block exactly (means 49.77 / 49.33 m/s, std 0.56 / 0.42 m/s; 0 % difference).",
-   "time": 1796892278.034926,
+   "time": 1797022178.473843,
    "title": "Ext. Data Fig. 7f side table · w23 block vs w12 block",
    "units": [
     {
@@ -11889,10 +11944,10 @@
     "worst": "block dP_sum"
    },
    "verdict": "DISCREPANCY",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0200": {
-   "duration_s": 0.024,
+   "duration_s": 0.028,
    "files": {},
    "id": "r0200",
    "input_files": {},
@@ -11920,7 +11975,7 @@
     "tolerance_rel": 0
    },
    "instrument": "compare",
-   "instrument_hash": "6b339e74ecd62ab97fc1ac0acf93c6d74264971328921f9e04db2739e97507b8",
+   "instrument_hash": "bf0b201a2f194688c47e836e1fa87dd768ab23bdbe3f42deb296497fd58f2582",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "e5685242117114b75a4be8eedcfb9e802ec501e49c8d96e4ab0d23791298f614",
@@ -11938,8 +11993,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "compare_5",
    "takeaway": "The w13 block differs from the w12 block (largest difference 48 %), so the blocks are not all copies.",
-   "time": 1796892278.139531,
+   "time": 1797022178.562128,
    "title": "Ext. Data Fig. 7f side table · w13 block vs w12 block (control)",
    "units": [
     {
@@ -12191,10 +12247,10 @@
     "worst": "block std_min"
    },
    "verdict": "VERIFIED",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "r0201": {
-   "duration_s": 0.026,
+   "duration_s": 0.029,
    "files": {
     "extracted.csv": "795a1e02aa465a92bfb81c4aacd25d91d2a488ef8fc625d0b64c5c53d057dbaa",
     "summary.csv": "019f0583a0b619a000ba520ff2b7806275f0494333e5b4cf1bc40b5f0ebe9f8d"
@@ -12245,7 +12301,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "e4d3859e365f2ee8bf5e33fe5d998c6e82723a717bd0e1a20734eac96be50031",
@@ -12258,8 +12314,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_87",
    "takeaway": "In the same file, w12 = 49.90 and w23 = 49.60 m/s at this pressure drop, so the w23 block should not equal the w12 block.",
-   "time": 1796892278.242392,
+   "time": 1797022178.630927,
    "title": "File 7f · its own w12 and w23 at ∆P = 0.0998 bar",
    "units": [
     {
@@ -12416,7 +12473,7 @@
    "version": "0.1.0"
   },
   "r0204": {
-   "duration_s": 0.026,
+   "duration_s": 0.055,
    "files": {
     "contributions.csv": "47ffcf88ade15f52e8c21621f826220281ddcca82b7d1d20ba2d68e7011672b9",
     "mc_histogram.csv": "cb6dfb79ccabb89904abf388778545f44cb8705e40681bc38410c356be934e7f"
@@ -12442,7 +12499,7 @@
     "y_unit": "bar"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "4faffa4d91cf4df5d442880d277fd9caeb731721a47e5a147bf254acf09848c2",
@@ -12460,8 +12517,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_48",
    "takeaway": "Fig. 4a raw (classical test 1) ÷ this block, using sums over rows 2–601: 2.6700 exactly. The block is test 1 divided by 2.67 bar.",
-   "time": 1796892278.5225,
+   "time": 1797022178.844139,
    "title": "Ext. Data Fig. 6a raw data · block labelled Test#2, sensor 1",
    "units": [
     {
@@ -12552,7 +12610,7 @@
    "version": "0.1.2"
   },
   "r0205": {
-   "duration_s": 0.026,
+   "duration_s": 0.03,
    "files": {
     "contributions.csv": "a5c78a702d082c6323da10847986f19c875ec946de26a8bfd2d3f9e38bd65476",
     "mc_histogram.csv": "700e8a59c26cf095921a9040c6ea9eb18c08631a6cfc5b4cab0e4aa6f435e6b9"
@@ -12578,7 +12636,7 @@
     "y_unit": "bar"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "ebeeb3ce7fbb892ea21d34e9ac987ba46c2e381d2ff276e34e16ea000a0c3398",
@@ -12596,8 +12654,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_49",
    "takeaway": "Sum ratio over rows 2–601: 2.6700.",
-   "time": 1796892278.627401,
+   "time": 1797022178.995374,
    "title": "Block labelled Test#2 · sensor 2",
    "units": [
     {
@@ -12688,7 +12747,7 @@
    "version": "0.1.2"
   },
   "r0206": {
-   "duration_s": 0.026,
+   "duration_s": 0.032,
    "files": {
     "contributions.csv": "de52cdcaccf9c35b9539c8a70a283028737c56244dcfa0a5e715a5b3ed492102",
     "mc_histogram.csv": "69fe0b4bb316d8b83c05d07850a615a38cd52336517c1c5503c80193d665328f"
@@ -12714,7 +12773,7 @@
     "y_unit": "bar"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "66e0b30800108ca23ac6286b43b6496f6c433c9e77b6eabd48d95f2d511ce08e",
@@ -12732,8 +12791,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_50",
    "takeaway": "Sum ratio over rows 2–601: 2.6700.",
-   "time": 1796892278.729221,
+   "time": 1797022179.077833,
    "title": "Block labelled Test#2 · sensor 3",
    "units": [
     {
@@ -12824,7 +12884,7 @@
    "version": "0.1.2"
   },
   "r0207": {
-   "duration_s": 0.026,
+   "duration_s": 0.031,
    "files": {
     "contributions.csv": "ce49e8ec5da82761b007be0f36a5ec076bb6c907b7db29c20dae218f39499705",
     "mc_histogram.csv": "8e8fd24f2406eeca05b4e399f8a1159f5d80216a4dbd0526beb7dd68f725910c"
@@ -12850,7 +12910,7 @@
     "y_unit": "bar"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "0f50698775acf7012c9b45864b01c650d9185dab2a0093b6a43832ffb0f53381",
@@ -12868,8 +12928,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_51",
    "takeaway": "Minimum ratio: 2.6700.",
-   "time": 1796892278.837507,
+   "time": 1797022179.152464,
    "title": "Block labelled Test#2 · sensor 1 minima",
    "units": [
     {
@@ -12960,7 +13021,7 @@
    "version": "0.1.2"
   },
   "r0208": {
-   "duration_s": 0.026,
+   "duration_s": 0.032,
    "files": {
     "contributions.csv": "c365b9a70f620859eb0f7a8b30e841bcf971e7792e3efd6a835b726cc1645256",
     "mc_histogram.csv": "3586d088bbf750dc365c903b4cd0427f4cf387c129df2a54f96d84d0394b7e19"
@@ -12986,7 +13047,7 @@
     "y_unit": "bar"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "5ac45b5c94c63021fed74d0d63aa74e55dfb60f15bd17be307057668df9911cc",
@@ -13004,8 +13065,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_52",
    "takeaway": "Maximum ratio: 2.6700.",
-   "time": 1796892278.947386,
+   "time": 1797022179.226362,
    "title": "Block labelled Test#2 · sensor 1 maxima",
    "units": [
     {
@@ -13096,7 +13158,7 @@
    "version": "0.1.2"
   },
   "r0209": {
-   "duration_s": 0.026,
+   "duration_s": 0.059,
    "files": {
     "contributions.csv": "e426124a6324d379fab19e47bc6791ce154a17b5999f795f4a07fc482c9513c4",
     "mc_histogram.csv": "4bbe241c3857f83e6770a31ea973fef4ec83623fa6adfa5bd5e18a7a5f08700d"
@@ -13146,15 +13208,16 @@
     "y_unit": "1e-5 J/(kg K)"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "41d6e58ffbc38835c48c44e09e98f24ef90bcf8ddd535d663aeffa6b1b5abda6",
    "refs": [],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_53",
    "takeaway": "0.045 × 10⁻⁵ J/(kg K), against 0.07 in Table 2. Inputs: Z, c, Γ from Table 2, ∆P = 0.13 bar from the text.",
-   "time": 1796892279.058393,
+   "time": 1797022179.440465,
    "title": "Table 2 entropy rise · test 2, Eq. 2 with Table 2's own columns",
    "units": [],
    "values": {
@@ -13274,7 +13337,7 @@
    "version": "0.1.2"
   },
   "r0210": {
-   "duration_s": 0.026,
+   "duration_s": 0.056,
    "files": {
     "contributions.csv": "9101158c72f87472501f5f8db48b9d09d4e40b2b053a56ee66288fd9728fc6bb",
     "mc_histogram.csv": "475d07eab75b22b317fd2cb899be010993c52e6dc0e45fb743e1463c7375c718"
@@ -13304,7 +13367,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "c3241868f1b94608805d99f7de3b79950f4be106716bbeb01ee30823f2a5c38b",
@@ -13317,8 +13380,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_54",
    "takeaway": "Eq. 2 gives 0.07 with c = 40.9 m/s instead of 45.7.",
-   "time": 1796892279.142839,
+   "time": 1797022179.599865,
    "title": "Sound speed that would reproduce Table 2 · test 2",
    "units": [
     {
@@ -13404,7 +13468,7 @@
    "version": "0.1.2"
   },
   "r0211": {
-   "duration_s": 0.025,
+   "duration_s": 0.204,
    "files": {
     "contributions.csv": "f8b9e2c386e026f98eea110a9b4ae13c029bbe618d8870c4da43eed364e34987",
     "mc_histogram.csv": "c44f22c21b7a9233399e32078df20dac91cefc804eba844efdd7e1e93dd613f4"
@@ -13454,15 +13518,16 @@
     "y_unit": "1e-5 J/(kg K)"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "ae5d1387dd2882f94c517545ea1a7f89fb0fd96a09f007596d3b4eebe4d16b1c",
    "refs": [],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_55",
    "takeaway": "1.45 × 10⁻⁵ J/(kg K), against 2.66 in Table 2.",
-   "time": 1796892279.243584,
+   "time": 1797022179.824156,
    "title": "Table 2 entropy rise · test 3",
    "units": [],
    "values": {
@@ -13582,7 +13647,7 @@
    "version": "0.1.2"
   },
   "r0212": {
-   "duration_s": 0.026,
+   "duration_s": 0.054,
    "files": {
     "contributions.csv": "41a00cef85a248e5f9ae67f4bd3bf4e94a669083f96127e9dbe2a4222e09a329",
     "mc_histogram.csv": "ebd4794363b68a3a83d4f34f779312143d5290dbf418808ec4bfe4566a8decd4"
@@ -13612,7 +13677,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "934972c317e675e903c14dd70f64aa39281010300215b7e1ee61a664f8d0d5a6",
@@ -13625,8 +13690,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_56",
    "takeaway": "Eq. 2 gives 2.66 with c = 40.8 m/s instead of 47.5.",
-   "time": 1796892279.325032,
+   "time": 1797022180.419459,
    "title": "Sound speed that would reproduce Table 2 · test 3",
    "units": [
     {
@@ -13712,7 +13778,7 @@
    "version": "0.1.2"
   },
   "r0213": {
-   "duration_s": 0.025,
+   "duration_s": 0.063,
    "files": {
     "contributions.csv": "d99876f7c8b9da7227031feb03963091bb4aa356fd99f76dd654d55042b7f34c",
     "mc_histogram.csv": "8d1f7d6414fb8e3fb63164c9b5c79db23181420dc5af443ef9a081d558e3cf4a"
@@ -13762,15 +13828,16 @@
     "y_unit": "1e-5 J/(kg K)"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "f1fabc2705dd25780dc42c84d338cd83848781f01de10d8608306b51f9a27cc0",
    "refs": [],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_57",
    "takeaway": "3.56 × 10⁻⁵ J/(kg K), against 6.91 in Table 2.",
-   "time": 1796892279.425232,
+   "time": 1797022180.6769,
    "title": "Table 2 entropy rise · test 4",
    "units": [],
    "values": {
@@ -13890,7 +13957,7 @@
    "version": "0.1.2"
   },
   "r0214": {
-   "duration_s": 0.021,
+   "duration_s": 0.032,
    "files": {
     "contributions.csv": "4760613bd417fb4fd774e3778b5b9096176c9cf8844a29a51b737d4a8896b4ab",
     "mc_histogram.csv": "e5267365c8d75d82c599fd4c5a98dc05361eb2e0aff9a08e1ddfb150a4f8c271"
@@ -13920,7 +13987,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "09a6a7722a43c4aba468170fa5d2eb10268629ffde5cf744bf12053154200277",
@@ -13933,8 +14000,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_58",
    "takeaway": "Eq. 2 gives 6.91 with c = 39.3 m/s instead of 46.4.",
-   "time": 1796892279.51519,
+   "time": 1797022180.859361,
    "title": "Sound speed that would reproduce Table 2 · test 4",
    "units": [
     {
@@ -14020,7 +14088,7 @@
    "version": "0.1.2"
   },
   "r0215": {
-   "duration_s": 0.059,
+   "duration_s": 0.052,
    "files": {
     "contributions.csv": "83cc8b8a08f11103c5b3bbfdfd7ea9ff3c614279d3a47211663b5208f30941ca",
     "mc_histogram.csv": "286449f33beb7ca43dae84828d0eadd49b0cb06ba8c81e8a87f177087666d79f"
@@ -14047,7 +14115,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "9d83c85bcabb50c363a367c4cd4715f5f6a082ed3e53882bb2e8c640b20834da",
@@ -14060,8 +14128,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_59",
    "takeaway": "48.45 / 45.7 = 1.060.",
-   "time": 1796892506.538801,
+   "time": 1797022180.963048,
    "title": "Test #6 · authors' speed ÷ nominal sound speed",
    "units": [
     {
@@ -14139,7 +14208,7 @@
    "version": "0.1.2"
   },
   "r0216": {
-   "duration_s": 0.049,
+   "duration_s": 0.087,
    "files": {
     "contributions.csv": "f01e31b1d54efa8cabdf2f6d2ac4c1ac6ee60ba5ca65819222baf180ddb139e2",
     "mc_histogram.csv": "a66eb88129e5be4598aace95aa98deb81917cd258f58d30ef0f95ed998b0c97b"
@@ -14166,7 +14235,7 @@
     "y_unit": "1"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "1bf0ea8988e93708e5fd8dce10c5ab1e90efe39c351371ea9f683eeceefa9754",
@@ -14179,8 +14248,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_60",
    "takeaway": "49.62 / 45.7 = 1.086.",
-   "time": 1796892506.719676,
+   "time": 1797022181.078086,
    "title": "Test #8 · authors' speed ÷ nominal sound speed",
    "units": [
     {
@@ -14280,7 +14350,7 @@
    "verdict": "VERIFIED"
   },
   "r0218": {
-   "duration_s": 0.026,
+   "duration_s": 0.117,
    "files": {
     "extracted.csv": "825709ae4ee78911f70d8eadbc8ae02a45c8fcbc135211b5f4c698a57d62d148",
     "summary.csv": "e4e34b61625295b19206b988c72727dad9d2a07016917dbe14596776bc0791e4"
@@ -14336,7 +14406,7 @@
     ]
    },
    "instrument": "table_query",
-   "instrument_hash": "240414d046d033d8437609e1a3ee31002f2f0f1f2ef4ad37be0ca6e46a893509",
+   "instrument_hash": "f9a5e5244c965e0d4514d6307e3b08f1097ec8c31e88f49acc6fe8e396a09cc4",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "09828cd3996c13462697b11b1519e8fe8e6a39e8bc0c8c76c0409c264c146d9c",
@@ -14349,8 +14419,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_90",
    "takeaway": "Mean of the first 300 samples: 8.932 / 8.930 / 8.928 bar at the three sensors. Unlike the blocks labelled Test#2 and Test#3 in the same file, this one is in bar, as its header says.",
-   "time": 1796909389.683638,
+   "time": 1797022181.573376,
    "title": "Starting pressure · test 4, Ext. Data Fig. 6a raw data, block Test#4",
    "units": [
     {
@@ -14661,7 +14732,7 @@
    "version": "0.1.0"
   },
   "r0221": {
-   "duration_s": 0.072,
+   "duration_s": 0.142,
    "files": {
     "contributions.csv": "6feae4d8e5fccbef68d7c7d902ad14b4d1ba15f0772bbe0232d72774675871c7",
     "mc_histogram.csv": "e4638ae12efd2e64ff2abf933d477b0dfad5edf2931129f5d1eac5014461cd02"
@@ -14702,7 +14773,7 @@
     "y_unit": "m/s"
    },
    "instrument": "uncertainty",
-   "instrument_hash": "8746fe8db7ba9200ddaff2d05f8b6d6651f336b48262f80cdc1e7652eb310c4d",
+   "instrument_hash": "3ae1a4c22f9ff970a823ff7c66b13a19f73fe225db1680da132f12abbf531ca6",
    "kind": "run",
    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "output_hash": "510612a8bf6ec1874e956f193020de8ce2fb2160d58886c033e66fce3b56f41f",
@@ -14720,8 +14791,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_61",
    "takeaway": "54.45 m/s (± 0.62 m/s) from the unfiltered test 4 record, at one level. The sound speed behind the authors' test 4 Mach curve is not archived, so we do not turn this into a Mach number.",
-   "time": 1796909389.987656,
+   "time": 1797022182.806358,
    "title": "Front speed · test 4, 0.10 bar below start",
    "units": [
     {
@@ -14870,7 +14942,7 @@
    "verdict": "VERIFIED"
   },
   "r0223": {
-   "duration_s": 0.021,
+   "duration_s": 0.079,
    "files": {
     "extracted.csv": "4804f7d5dc219227762143b6ffee551b5a7e89ef5b26f95b988b1775df4fa40c",
     "summary.csv": "991f39434977e575fe72157a373bc9289645996ad6a4d55be8438f38a6b45ac7"
@@ -14939,8 +15011,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_93",
    "takeaway": "Mean of the first 300 samples of the test 1 raw record (Fig. 4a raw data): 2.6775 / 2.6655 / 2.6723 bar at the three sensors.",
-   "time": 1796914455.729371,
+   "time": 1797022183.14408,
    "title": "Starting level · test 1",
    "units": [
     {
@@ -15251,7 +15324,7 @@
    "version": "0.1.0"
   },
   "r0224": {
-   "duration_s": 0.025,
+   "duration_s": 0.113,
    "files": {
     "extracted.csv": "a9ae3e180debb0fa270837c175f94483e63e59cb6204c7214b28aeaef8228014",
     "summary.csv": "4167622f1cca6dfb8fc3bb2c9c5a1080bd35145d0cf17d84548205c1c5d881d0"
@@ -15303,8 +15376,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_94",
    "takeaway": "First sample 0.10 bar below the start at sensor 1: 7.13 ms on the file’s own clock.",
-   "time": 1796914455.792096,
+   "time": 1797022183.372834,
    "title": "Front reaches sensor 1 · test 1",
    "units": [
     {
@@ -15486,7 +15560,7 @@
    "version": "0.1.0"
   },
   "r0225": {
-   "duration_s": 0.026,
+   "duration_s": 0.106,
    "files": {
     "extracted.csv": "5e3aca3711ea19edba0d85e4c5ea16fcee4a6bb65a4790aea2b2eb8fb6c0daea",
     "summary.csv": "a941c5cd3d7f8505ffba94ec12c998fcf7c304ac79068b5e783adb01abb8cba9"
@@ -15538,8 +15612,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_95",
    "takeaway": "First sample 0.10 bar below the start at sensor 2: 9.31 ms on the file’s own clock.",
-   "time": 1796914455.850934,
+   "time": 1797022183.617819,
    "title": "Front reaches sensor 2 · test 1",
    "units": [
     {
@@ -15721,7 +15796,7 @@
    "version": "0.1.0"
   },
   "r0226": {
-   "duration_s": 0.026,
+   "duration_s": 0.145,
    "files": {
     "extracted.csv": "dd630cc678ca3e4c01c1eef080d70f2a834c28e8d0aa32f43a454583cbb3fc4d",
     "summary.csv": "63f11c00f2062db3206a179fe05bb66fa3813b473a0d38ce2e3f6cc029f99b07"
@@ -15773,8 +15848,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_96",
    "takeaway": "First sample 0.10 bar below the start at sensor 3: 13.61 ms on the file’s own clock.",
-   "time": 1796914455.919173,
+   "time": 1797022183.93529,
    "title": "Front reaches sensor 3 · test 1",
    "units": [
     {
@@ -15956,7 +16032,7 @@
    "version": "0.1.0"
   },
   "r0227": {
-   "duration_s": 0.026,
+   "duration_s": 0.094,
    "files": {
     "extracted.csv": "09ee777dfbabf4f4fcfa4e3f392ccc352e356971c343c2d989aec74a289ed32e",
     "summary.csv": "d862ade102cddd5fabbe367a49509d97150ac230cd19cf5aa225db1f256a44c5"
@@ -16025,8 +16101,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_97",
    "takeaway": "The first 1 ms in which sensor 3 averages at least 1 mbar below its start: 5.33–6.32 ms. Over the same 1 ms, sensor 1 is 9.4 mbar above its start and sensor 2 1.5 mbar above. rebuild_files.py repeats the scan over every 1 ms window, starting every 0.1 ms from 5 ms before the front reaches sensor 1.",
-   "time": 1796914455.978682,
+   "time": 1797022184.466263,
    "title": "Sensor 3 starts to read low · test 1",
    "units": [
     {
@@ -16336,7 +16413,7 @@
    "version": "0.1.0"
   },
   "r0228": {
-   "duration_s": 0.026,
+   "duration_s": 0.055,
    "files": {
     "extracted.csv": "27715c89956304b236866017a85997d586f64a8eca0a95f76dbaa6890437830c",
     "summary.csv": "eabcf712a1755689a4a1467cc76de626af9d69cb0d5d373600450dd0ba17db56"
@@ -16395,8 +16472,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_98",
    "takeaway": "Mean 2.67651 bar over 4.63–5.62 ms: the lowest of every 1 ms window from 5 ms before the front reaches sensor 1 to 1 ms before sensor 1’s own front (7.13 ms). rebuild_files.py repeats that scan.",
-   "time": 1796914456.046634,
+   "time": 1797022184.681958,
    "title": "Sensor 1, its lowest 1 ms before its own front · test 1",
    "units": [
     {
@@ -16704,7 +16782,7 @@
    "version": "0.1.0"
   },
   "r0229": {
-   "duration_s": 0.026,
+   "duration_s": 0.072,
    "files": {
     "extracted.csv": "b403f78051f16ac0063b87807c72b846e67f7f3c5d93e3522c6b58cfa8fb6240",
     "summary.csv": "24563cdd6c8789937fe3ce59a1281dffba0006da4a237c8faaf09b9684563ccc"
@@ -16763,8 +16841,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_99",
    "takeaway": "Mean 2.66466 bar over 2.33–3.32 ms: the lowest of every 1 ms window from 5 ms before the front reaches sensor 1 to 1 ms before sensor 2’s own front (9.31 ms). rebuild_files.py repeats that scan.",
-   "time": 1796914456.115511,
+   "time": 1797022184.810378,
    "title": "Sensor 2, its lowest 1 ms before its own front · test 1",
    "units": [
     {
@@ -17072,7 +17151,7 @@
    "version": "0.1.0"
   },
   "r0230": {
-   "duration_s": 0.026,
+   "duration_s": 0.052,
    "files": {
     "extracted.csv": "a65509ed92a6b9b990e68532c07c1dabef6b966d70a4cb903293d71f68b1be12",
     "summary.csv": "183b77158bbc5e679a77761dbcf2b0f019692625ed7a9413d67ca7756e8ea52e"
@@ -17131,8 +17210,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_100",
    "takeaway": "Mean 2.66989 bar over 9.63–10.62 ms: the lowest of every 1 ms window from 5 ms before the front reaches sensor 1 to 1 ms before sensor 3’s own front (13.61 ms). rebuild_files.py repeats that scan.",
-   "time": 1796914456.189614,
+   "time": 1797022184.968831,
    "title": "Sensor 3, its lowest 1 ms before its own front · test 1",
    "units": [
     {
@@ -17440,7 +17520,7 @@
    "version": "0.1.0"
   },
   "r0231": {
-   "duration_s": 0.026,
+   "duration_s": 0.069,
    "files": {
     "contributions.csv": "cd5989003ed4793cbefe176bd410757c5ac452a1dcf3e5dff4b406ebcdeaecf8",
     "mc_histogram.csv": "b1f8f9f66b8516fc00e2a7e7b4e0c3089461db5fd56f5f718bde5afac6136338"
@@ -17484,8 +17564,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_62",
    "takeaway": "In its lowest 1 ms before its own front, sensor 3 reads 2.46 mbar below its start.",
-   "time": 1796914456.260233,
+   "time": 1797022185.143066,
    "title": "Sensor 3 below its start, before its own front · test 1",
    "units": [
     {
@@ -17576,7 +17657,7 @@
    "version": "0.1.2"
   },
   "r0232": {
-   "duration_s": 0.026,
+   "duration_s": 0.076,
    "files": {
     "contributions.csv": "67bd8f78ab4a1659f91e8e9a2f9f331fc01dcd126efab9d1c146fa6a0c8da0bc",
     "mc_histogram.csv": "2e0704e4bbdbb0a458318bc85544019578c1171cd71704e91b464933084bd92b"
@@ -17620,8 +17701,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_63",
    "takeaway": "In its lowest 1 ms before its own front, sensor 1 reads 0.95 mbar below its start.",
-   "time": 1796914456.330456,
+   "time": 1797022185.332246,
    "title": "Sensor 1 below its start, before its own front · test 1",
    "units": [
     {
@@ -17712,7 +17794,7 @@
    "version": "0.1.2"
   },
   "r0233": {
-   "duration_s": 0.026,
+   "duration_s": 0.086,
    "files": {
     "contributions.csv": "e8b449a7d29c9c378420a16f3a944ebf24f486a89d38d89b8394a65e5e2e8099",
     "mc_histogram.csv": "a0998561b2c38f1861c755802e190ff4a98e980d14e58c094f4f4af54643a90d"
@@ -17756,8 +17838,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_64",
    "takeaway": "In its lowest 1 ms before its own front, sensor 2 reads 0.80 mbar below its start.",
-   "time": 1796914456.399106,
+   "time": 1797022185.479578,
    "title": "Sensor 2 below its start, before its own front · test 1",
    "units": [
     {
@@ -17848,7 +17931,7 @@
    "version": "0.1.2"
   },
   "r0234": {
-   "duration_s": 0.026,
+   "duration_s": 0.053,
    "files": {
     "contributions.csv": "56ff5917102402de68cba025e78026deee44a24c2aa0c7074cfdb035a1803b36",
     "mc_histogram.csv": "f44058fce2f897263d52b8857446efe88a3583ee3954589390a0e540ad825787"
@@ -17892,8 +17975,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_65",
    "takeaway": "1.02 mbar below its start, averaged over 5.33–6.32 ms.",
-   "time": 1796914456.467466,
+   "time": 1797022185.668262,
    "title": "Sensor 3 at the start of its drop · test 1",
    "units": [
     {
@@ -17984,7 +18068,7 @@
    "version": "0.1.2"
   },
   "r0235": {
-   "duration_s": 0.026,
+   "duration_s": 0.031,
    "files": {
     "contributions.csv": "d817b62eba393f313a454eae66dff936d4fcc9e931a829a7db5e90b29ef59409",
     "mc_histogram.csv": "6747083e05503566c238c42ececa6601396b4e83b2136b1160af0f4e3be0035d"
@@ -18028,8 +18112,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_66",
    "takeaway": "That first 1 mbar-low millisecond at sensor 3 ends 0.81 ms before the front reaches sensor 1 (7.13 ms).",
-   "time": 1796914456.539592,
+   "time": 1797022185.78562,
    "title": "How early sensor 3 reads low · test 1",
    "units": [
     {
@@ -18120,7 +18205,7 @@
    "version": "0.1.2"
   },
   "r0236": {
-   "duration_s": 0.026,
+   "duration_s": 0.059,
    "files": {
     "extracted.csv": "44e31c6facbe37054069d95acf9296d6ccd02618374b5503075a3f983eaa8a43",
     "summary.csv": "30d573bf277549f54d8f5aa5aa482866b613865c433f195aa08ea8f3403e5d7f"
@@ -18189,8 +18274,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_101",
    "takeaway": "Mean of the first 500 samples of the test 2 raw record of Ext. Data Fig. 5a: 9.2993 / 9.2915 / 9.2970 bar at the three sensors.",
-   "time": 1796914456.61291,
+   "time": 1797022185.8728,
    "title": "Starting level · test 2 (Ext. Data Fig. 5a raw record)",
    "units": [
     {
@@ -18501,7 +18587,7 @@
    "version": "0.1.0"
   },
   "r0237": {
-   "duration_s": 0.026,
+   "duration_s": 0.034,
    "files": {
     "extracted.csv": "971f7dd7706055c301bc7a4efda8ef1e30ed27fd2d7e19edc86f3411fdf3a6d6",
     "summary.csv": "5fb66969f5edec9846bb9c5e9f6ff7033d8c471f4f30f64bea74eee44474f7cf"
@@ -18553,8 +18639,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_102",
    "takeaway": "First sample 0.10 bar below the start at sensor 1: 31.50 ms on the file’s own clock.",
-   "time": 1796914456.684195,
+   "time": 1797022185.99372,
    "title": "Front reaches sensor 1 · test 2 (Ext. Data Fig. 5a raw record)",
    "units": [
     {
@@ -18736,7 +18823,7 @@
    "version": "0.1.0"
   },
   "r0238": {
-   "duration_s": 0.026,
+   "duration_s": 0.057,
    "files": {
     "extracted.csv": "c76e9bd9a8ff555921e4902b2a23e4a4d5a25cfb6f68cf9c298d036579a808e1",
     "summary.csv": "48d69aa055290cae517090eee3de04b4bae5b601892de74188c2b70faf621f18"
@@ -18788,8 +18875,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_103",
    "takeaway": "First sample 0.10 bar below the start at sensor 2: 35.67 ms on the file’s own clock.",
-   "time": 1796914456.753894,
+   "time": 1797022186.133826,
    "title": "Front reaches sensor 2 · test 2 (Ext. Data Fig. 5a raw record)",
    "units": [
     {
@@ -18971,7 +19059,7 @@
    "version": "0.1.0"
   },
   "r0239": {
-   "duration_s": 0.023,
+   "duration_s": 0.063,
    "files": {
     "extracted.csv": "5151f4dc8fd2dfbda720733b9742544d279598d0abe8ee2cd574457cb927ba07",
     "summary.csv": "c7c66c4af0386885bf302f2f1ac874b8945f121dd603f4ee71b5731f77c22c01"
@@ -19023,8 +19111,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_104",
    "takeaway": "First sample 0.10 bar below the start at sensor 3: 43.84 ms on the file’s own clock.",
-   "time": 1796914456.820825,
+   "time": 1797022186.248217,
    "title": "Front reaches sensor 3 · test 2 (Ext. Data Fig. 5a raw record)",
    "units": [
     {
@@ -19206,7 +19295,7 @@
    "version": "0.1.0"
   },
   "r0240": {
-   "duration_s": 0.026,
+   "duration_s": 0.068,
    "files": {
     "extracted.csv": "1ea60609303fc5ab6b2ce595db138c3d103413b3cd71d899c072f6d1a7c1b67a",
     "summary.csv": "1605ca30a707cc691fd7433b4b32bef8859a64a706374922ff30f632565d2155"
@@ -19275,8 +19364,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_105",
    "takeaway": "The first 1 ms in which sensor 3 averages at least 1 mbar below its start: 28.50–29.49 ms. Over the same 1 ms, sensor 1 is 4.3 mbar below its start and sensor 2 4.6 mbar above. rebuild_files.py repeats the scan over every 1 ms window, starting every 0.1 ms from 5 ms before the front reaches sensor 1.",
-   "time": 1796914456.886983,
+   "time": 1797022186.415023,
    "title": "Sensor 3 starts to read low · test 2 (Ext. Data Fig. 5a raw record)",
    "units": [
     {
@@ -19586,7 +19676,7 @@
    "version": "0.1.0"
   },
   "r0241": {
-   "duration_s": 0.025,
+   "duration_s": 0.14,
    "files": {
     "extracted.csv": "e27ce6c2d8fec0bd7410e4afe3e807a5486655bd6c42b91757127f9e301ef218",
     "summary.csv": "ea69cda891dc11873ad2fac5a0fc18fb791625f57db01a8c3d76e1baba0693bf"
@@ -19645,8 +19735,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_106",
    "takeaway": "Mean 9.29455 bar over 29.10–30.09 ms: the lowest of every 1 ms window from 5 ms before the front reaches sensor 1 to 1 ms before sensor 1’s own front (31.50 ms). rebuild_files.py repeats that scan.",
-   "time": 1796914456.967942,
+   "time": 1797022186.662381,
    "title": "Sensor 1, its lowest 1 ms before its own front · test 2 (Ext. Data Fig. 5a raw record)",
    "units": [
     {
@@ -19954,7 +20045,7 @@
    "version": "0.1.0"
   },
   "r0242": {
-   "duration_s": 0.047,
+   "duration_s": 0.033,
    "files": {
     "extracted.csv": "1fb4dcf5d8302ad0166ed4d728d77bfc396bc8f9752d40f856a8ef52ca0369b7",
     "summary.csv": "4d342fbc48ef69530021f5d20cda8c87f2152168340d91c94cf99547642135ec"
@@ -20013,8 +20104,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_107",
    "takeaway": "Mean 9.29451 bar over 26.90–27.89 ms: the lowest of every 1 ms window from 5 ms before the front reaches sensor 1 to 1 ms before sensor 2’s own front (35.67 ms). rebuild_files.py repeats that scan.",
-   "time": 1796914457.038226,
+   "time": 1797022187.08462,
    "title": "Sensor 2, its lowest 1 ms before its own front · test 2 (Ext. Data Fig. 5a raw record)",
    "units": [
     {
@@ -20322,7 +20414,7 @@
    "version": "0.1.0"
   },
   "r0243": {
-   "duration_s": 0.026,
+   "duration_s": 0.062,
    "files": {
     "extracted.csv": "aad6f13cff9e4bd5f2a3cb5ade3667ddef380426d13993da0b10b8bfec7efe86",
     "summary.csv": "118f7a14e13287c208c1f3501f45d0e2dbf27f4dd8486828372bfb516cd958e7"
@@ -20381,8 +20473,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_108",
    "takeaway": "Mean 9.28463 bar over 34.30–35.29 ms: the lowest of every 1 ms window from 5 ms before the front reaches sensor 1 to 1 ms before sensor 3’s own front (43.84 ms). rebuild_files.py repeats that scan.",
-   "time": 1796914457.130008,
+   "time": 1797022187.179422,
    "title": "Sensor 3, its lowest 1 ms before its own front · test 2 (Ext. Data Fig. 5a raw record)",
    "units": [
     {
@@ -20690,7 +20783,7 @@
    "version": "0.1.0"
   },
   "r0244": {
-   "duration_s": 0.026,
+   "duration_s": 0.063,
    "files": {
     "contributions.csv": "f4bb13868aeeefaa34a9b37c53d4760e9a8affb56eb1a3391e8d5fbecc15bb4d",
     "mc_histogram.csv": "b1d8425c03fefa93480123bc436ecb5316b4f2576b3b4aa9d4eee8ffba4be856"
@@ -20734,8 +20827,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_67",
    "takeaway": "In its lowest 1 ms before its own front, sensor 3 reads 12.32 mbar below its start.",
-   "time": 1796914457.199569,
+   "time": 1797022187.319803,
    "title": "Sensor 3 below its start, before its own front · test 2 (Ext. Data Fig. 5a raw record)",
    "units": [
     {
@@ -20826,7 +20920,7 @@
    "version": "0.1.2"
   },
   "r0245": {
-   "duration_s": 0.023,
+   "duration_s": 0.063,
    "files": {
     "contributions.csv": "6ec5c90592f59efe4e2a29052a14fde6a57d5b5bf580328bfb4e8fc808da7990",
     "mc_histogram.csv": "d83a0ee9ad71cb630b13a3a542dcd87bff6aa23c7bba6ed63842fc360d8f917e"
@@ -20870,8 +20964,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_68",
    "takeaway": "In its lowest 1 ms before its own front, sensor 1 reads 4.71 mbar below its start.",
-   "time": 1796914457.272878,
+   "time": 1797022187.53126,
    "title": "Sensor 1 below its start, before its own front · test 2 (Ext. Data Fig. 5a raw record)",
    "units": [
     {
@@ -20962,7 +21057,7 @@
    "version": "0.1.2"
   },
   "r0246": {
-   "duration_s": 0.023,
+   "duration_s": 0.201,
    "files": {
     "contributions.csv": "4d347d36e1f18b1833563b5910ef39e4aef00c3bb814dc5971c7c2f3d9edd8c5",
     "mc_histogram.csv": "c110e07e56b405437ae3d1781814a39edf28b43232f6d7ae39121f2aabed89a4"
@@ -21006,8 +21101,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_69",
    "takeaway": "Sensor 2 does not go below its start before its own front: its lowest 1 ms is 3.03 mbar above it.",
-   "time": 1796914457.342177,
+   "time": 1797022187.839056,
    "title": "Sensor 2 below its start, before its own front · test 2 (Ext. Data Fig. 5a raw record)",
    "units": [
     {
@@ -21098,7 +21194,7 @@
    "version": "0.1.2"
   },
   "r0247": {
-   "duration_s": 0.026,
+   "duration_s": 0.12,
    "files": {
     "contributions.csv": "ff52947d079760c9e5083b8224b490c4c68796cfefce0b06eb94e24c30b6ddfe",
     "mc_histogram.csv": "cc26cef67dc06f34f710cba3879e0ce821eaf5fbefe4f1f91ee784017377067b"
@@ -21142,8 +21238,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_70",
    "takeaway": "1.05 mbar below its start, averaged over 28.50–29.49 ms.",
-   "time": 1796914457.415458,
+   "time": 1797022188.179398,
    "title": "Sensor 3 at the start of its drop · test 2 (Ext. Data Fig. 5a raw record)",
    "units": [
     {
@@ -21234,7 +21331,7 @@
    "version": "0.1.2"
   },
   "r0248": {
-   "duration_s": 0.026,
+   "duration_s": 0.079,
    "files": {
     "contributions.csv": "c5291a39ee793c306ae8e2b2fdaeef5a942bfef216779e09342e15e03e88b8eb",
     "mc_histogram.csv": "ccbe6babf95b101f309efb826a7f93b2f0ae8b5f7f09d01dc58e357a6f3817cd"
@@ -21278,8 +21375,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_71",
    "takeaway": "That first 1 mbar-low millisecond at sensor 3 ends 2.01 ms before the front reaches sensor 1 (31.50 ms).",
-   "time": 1796914457.491404,
+   "time": 1797022188.741897,
    "title": "How early sensor 3 reads low · test 2 (Ext. Data Fig. 5a raw record)",
    "units": [
     {
@@ -21370,7 +21468,7 @@
    "version": "0.1.2"
   },
   "r0249": {
-   "duration_s": 0.026,
+   "duration_s": 0.084,
    "files": {
     "extracted.csv": "1696893530aaa335bec94109a8fa5ab83a3f00b6b05829eb6e8ade68673df511",
     "summary.csv": "67cee5aa81e53c90010e667fbddd9376b34983f8dcc05d9c0d547d9b155949e6"
@@ -21422,8 +21520,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_109",
    "takeaway": "First sample 0.10 bar below the start at sensor 2: 36.83 ms on the file’s own clock.",
-   "time": 1796914457.567201,
+   "time": 1797022189.061482,
    "title": "Front reaches sensor 2 · test 3",
    "units": [
     {
@@ -21605,7 +21704,7 @@
    "version": "0.1.0"
   },
   "r0250": {
-   "duration_s": 0.026,
+   "duration_s": 0.137,
    "files": {
     "extracted.csv": "6ccebe5f975cd7c5ec5cbe4a26e7f3eea6d5b88b565a4979185fa8d497dbb431",
     "summary.csv": "986a8784ee5309a5ba40669754ca1f8ae8a2e9b0dc0e8075238c3f4a77fe3ada"
@@ -21674,8 +21773,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_110",
    "takeaway": "The first 1 ms in which sensor 3 averages at least 1 mbar below its start: 29.07–30.06 ms. Over the same 1 ms, sensor 1 is 0.0 mbar below its start and sensor 2 1.4 mbar above. rebuild_files.py repeats the scan over every 1 ms window, starting every 0.1 ms from 5 ms before the front reaches sensor 1.",
-   "time": 1796914457.639673,
+   "time": 1797022189.232875,
    "title": "Sensor 3 starts to read low · test 3",
    "units": [
     {
@@ -21985,7 +22085,7 @@
    "version": "0.1.0"
   },
   "r0251": {
-   "duration_s": 0.026,
+   "duration_s": 0.17,
    "files": {
     "extracted.csv": "0da0b475ae345926cc7541da083ac1107a2251cf2e4bb00e0b7154c94ee20487",
     "summary.csv": "551b4a8465c09f64139bf766df838cb4c5ba99e31e3b0197d26445611c79a504"
@@ -22044,8 +22144,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_111",
    "takeaway": "Mean 1.00101 bar over 28.87–29.86 ms: the lowest of every 1 ms window from 5 ms before the front reaches sensor 1 to 1 ms before sensor 1’s own front (32.97 ms). rebuild_files.py repeats that scan.",
-   "time": 1796914457.71659,
+   "time": 1797022189.762601,
    "title": "Sensor 1, its lowest 1 ms before its own front · test 3",
    "units": [
     {
@@ -22353,7 +22454,7 @@
    "version": "0.1.0"
   },
   "r0252": {
-   "duration_s": 0.026,
+   "duration_s": 0.123,
    "files": {
     "extracted.csv": "f40634a1602d17b12a7aa283ae78e949b0d5d9372fcf758ec1349f5a57c1f120",
     "summary.csv": "b79e42f0e0956d15ee1d4e582f028c3a6f3ce898435a2295f787e323f4111e42"
@@ -22412,8 +22513,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_112",
    "takeaway": "Mean 1.00055 bar over 28.37–29.36 ms: the lowest of every 1 ms window from 5 ms before the front reaches sensor 1 to 1 ms before sensor 2’s own front (36.83 ms). rebuild_files.py repeats that scan.",
-   "time": 1796914457.79043,
+   "time": 1797022190.245712,
    "title": "Sensor 2, its lowest 1 ms before its own front · test 3",
    "units": [
     {
@@ -22721,7 +22823,7 @@
    "version": "0.1.0"
   },
   "r0253": {
-   "duration_s": 0.025,
+   "duration_s": 0.061,
    "files": {
     "extracted.csv": "d1115ece763122af2d5976d9b7776be97257b13518286768b5755dc57679d392",
     "summary.csv": "968a223da0ad5c7a518534cb9d7d961bd3ed356f880cf8e3a6b094b520f611dd"
@@ -22780,8 +22882,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_113",
    "takeaway": "Mean 0.99938 bar over 34.37–35.36 ms: the lowest of every 1 ms window from 5 ms before the front reaches sensor 1 to 1 ms before sensor 3’s own front (44.35 ms). rebuild_files.py repeats that scan.",
-   "time": 1796914457.859059,
+   "time": 1797022190.671846,
    "title": "Sensor 3, its lowest 1 ms before its own front · test 3",
    "units": [
     {
@@ -23089,7 +23192,7 @@
    "version": "0.1.0"
   },
   "r0254": {
-   "duration_s": 0.026,
+   "duration_s": 0.079,
    "files": {
     "contributions.csv": "7acbe6067b2fd16fa782092108146355546418b10bc2210b4c53716115d54d50",
     "mc_histogram.csv": "96d8d76ba6937bd22e84bda19392418ea2157353d1f3e7c48c1a8c0b710b26ce"
@@ -23133,8 +23236,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_72",
    "takeaway": "In its lowest 1 ms before its own front, sensor 3 reads 13.34 mbar below its start.",
-   "time": 1796914457.930619,
+   "time": 1797022190.862494,
    "title": "Sensor 3 below its start, before its own front · test 3",
    "units": [
     {
@@ -23225,7 +23329,7 @@
    "version": "0.1.2"
   },
   "r0255": {
-   "duration_s": 0.028,
+   "duration_s": 0.092,
    "files": {
     "contributions.csv": "5b33c5aa355dede621ac343d0888e1d18bd6e09c47ab85f3e0fbd9c18c7fb79a",
     "mc_histogram.csv": "e4399c9da51941206b2a40a5b40d5ca4197f5d94663276cec3ab3e17b2373aaf"
@@ -23269,8 +23373,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_73",
    "takeaway": "In its lowest 1 ms before its own front, sensor 1 reads 2.66 mbar below its start.",
-   "time": 1796914458.002945,
+   "time": 1797022191.585598,
    "title": "Sensor 1 below its start, before its own front · test 3",
    "units": [
     {
@@ -23361,7 +23466,7 @@
    "version": "0.1.2"
   },
   "r0256": {
-   "duration_s": 0.026,
+   "duration_s": 0.052,
    "files": {
     "contributions.csv": "2cbb8d2adaff4d5b4bb6038ad12befe620effda0f0594fc8769cc464e791bbaa",
     "mc_histogram.csv": "21cd4b0b5f862dc0d35195334654891413d92ea70ce721909f339af26fe63884"
@@ -23405,8 +23510,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_74",
    "takeaway": "Sensor 2 does not go below its start before its own front: its lowest 1 ms is 0.15 mbar above it.",
-   "time": 1796914458.077512,
+   "time": 1797022192.00798,
    "title": "Sensor 2 below its start, before its own front · test 3",
    "units": [
     {
@@ -23497,7 +23603,7 @@
    "version": "0.1.2"
   },
   "r0257": {
-   "duration_s": 0.026,
+   "duration_s": 0.077,
    "files": {
     "contributions.csv": "ded830daefa8734d0e65ee2be0fe4a91b79f22eec9efc284907ed8a089bd087c",
     "mc_histogram.csv": "b32d96c3bdd8d455196f8c7e03d7f98acb0ac8b8c1c6e82723fb7b19bcf3e530"
@@ -23541,8 +23647,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_75",
    "takeaway": "1.17 mbar below its start, averaged over 29.07–30.06 ms.",
-   "time": 1796914458.15329,
+   "time": 1797022192.270511,
    "title": "Sensor 3 at the start of its drop · test 3",
    "units": [
     {
@@ -23633,7 +23740,7 @@
    "version": "0.1.2"
   },
   "r0258": {
-   "duration_s": 0.022,
+   "duration_s": 0.242,
    "files": {
     "contributions.csv": "38e0ffda7d4a4cd7fb62fa8eb72aca553fc2f43f353247e9005deab7be67b6d8",
     "mc_histogram.csv": "abc0b9631f33b33cb37caad67b05fca5cc84dd950b86a6a989ad026a9c9bfbe9"
@@ -23677,8 +23784,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_76",
    "takeaway": "That first 1 mbar-low millisecond at sensor 3 ends 2.91 ms before the front reaches sensor 1 (32.97 ms).",
-   "time": 1796914458.226854,
+   "time": 1797022192.7555,
    "title": "How early sensor 3 reads low · test 3",
    "units": [
     {
@@ -23769,7 +23877,7 @@
    "version": "0.1.2"
   },
   "r0259": {
-   "duration_s": 0.026,
+   "duration_s": 0.084,
    "files": {
     "extracted.csv": "1576a03e8c11d51863841ab3b7c08524f56f39aecd10df36aa4769edfc47b6e4",
     "summary.csv": "884bd96b16b539ca39ef89fd98e17b8b018729382bddb674834c19cdcd8b82bc"
@@ -23821,8 +23929,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_114",
    "takeaway": "First sample 0.10 bar below the start at sensor 2: 32.98 ms on the file’s own clock.",
-   "time": 1796914458.294914,
+   "time": 1797022193.168389,
    "title": "Front reaches sensor 2 · test 4",
    "units": [
     {
@@ -24004,7 +24113,7 @@
    "version": "0.1.0"
   },
   "r0260": {
-   "duration_s": 0.026,
+   "duration_s": 0.075,
    "files": {
     "extracted.csv": "4765f828d8f540fd9e8846ab594bc69d8d4456da9294795f90913decf3671b06",
     "summary.csv": "668dfe73d2777e8d17b195718db150885ea5d6cdba5a1bb67d056d7439009bf5"
@@ -24073,8 +24182,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_115",
    "takeaway": "The first 1 ms in which sensor 3 averages at least 1 mbar below its start: 25.09–26.08 ms. Over the same 1 ms, sensor 1 is 0.7 mbar above its start and sensor 2 0.8 mbar below. rebuild_files.py repeats the scan over every 1 ms window, starting every 0.1 ms from 5 ms before the front reaches sensor 1.",
-   "time": 1796914458.368474,
+   "time": 1797022193.403061,
    "title": "Sensor 3 starts to read low · test 4",
    "units": [
     {
@@ -24384,7 +24494,7 @@
    "version": "0.1.0"
   },
   "r0261": {
-   "duration_s": 0.025,
+   "duration_s": 0.06,
    "files": {
     "extracted.csv": "c2ddd14b4b33d619e1bfb7a74f0fd7b6f6f15f2df4d9cd40ea17d9a6533a2b60",
     "summary.csv": "5d9a1eeb8ee81337ccd44694a979933fff037749c7b69ca7a5dca2fd8899577a"
@@ -24443,8 +24553,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_116",
    "takeaway": "Mean 8.92972 bar over 26.69–27.68 ms: the lowest of every 1 ms window from 5 ms before the front reaches sensor 1 to 1 ms before sensor 1’s own front (29.29 ms). rebuild_files.py repeats that scan.",
-   "time": 1796914458.442124,
+   "time": 1797022193.553056,
    "title": "Sensor 1, its lowest 1 ms before its own front · test 4",
    "units": [
     {
@@ -24752,7 +24863,7 @@
    "version": "0.1.0"
   },
   "r0262": {
-   "duration_s": 0.026,
+   "duration_s": 0.055,
    "files": {
     "extracted.csv": "565b24c51007610bc25bab0858e051f14684e376cb9aa0bcd8110f3a927f5997",
     "summary.csv": "b5794f97fea872b1ae921d9b742d654a975179ff190723acafb6f7e74f66eb62"
@@ -24811,8 +24922,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_117",
    "takeaway": "Mean 8.92666 bar over 29.79–30.78 ms: the lowest of every 1 ms window from 5 ms before the front reaches sensor 1 to 1 ms before sensor 2’s own front (32.98 ms). rebuild_files.py repeats that scan.",
-   "time": 1796914458.514555,
+   "time": 1797022193.664976,
    "title": "Sensor 2, its lowest 1 ms before its own front · test 4",
    "units": [
     {
@@ -25120,7 +25232,7 @@
    "version": "0.1.0"
   },
   "r0263": {
-   "duration_s": 0.026,
+   "duration_s": 0.055,
    "files": {
     "extracted.csv": "517d6c4cc7f60bbea746f5768be392e3b92985e147de445f9b77d85e4690409c",
     "summary.csv": "3a566d52336142503196e4a0793ce0a5cd0594c596d1c017d66406812797cf9b"
@@ -25179,8 +25291,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "table_query_118",
    "takeaway": "Mean 8.91307 bar over 28.39–29.38 ms: the lowest of every 1 ms window from 5 ms before the front reaches sensor 1 to 1 ms before sensor 3’s own front (40.31 ms). rebuild_files.py repeats that scan.",
-   "time": 1796914458.587622,
+   "time": 1797022193.851085,
    "title": "Sensor 3, its lowest 1 ms before its own front · test 4",
    "units": [
     {
@@ -25488,7 +25601,7 @@
    "version": "0.1.0"
   },
   "r0264": {
-   "duration_s": 0.024,
+   "duration_s": 0.058,
    "files": {
     "contributions.csv": "b2054a7a4c5586168a3926b41bbf7b7fa3a41056818d8f165a13bfe3e451a326",
     "mc_histogram.csv": "4ad1210211b067352b338dfc2780e53b4998dee743780be8c3a8fcacd94ac2b3"
@@ -25532,8 +25645,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_77",
    "takeaway": "In its lowest 1 ms before its own front, sensor 3 reads 15.28 mbar below its start.",
-   "time": 1796914458.656665,
+   "time": 1797022194.00678,
    "title": "Sensor 3 below its start, before its own front · test 4",
    "units": [
     {
@@ -25624,7 +25738,7 @@
    "version": "0.1.2"
   },
   "r0265": {
-   "duration_s": 0.026,
+   "duration_s": 0.031,
    "files": {
     "contributions.csv": "b433c5e1cd78ec8d5bf5cea7cbd2fda1f320ac559af49945f49796fee3ce754f",
     "mc_histogram.csv": "bda1f88b45274ffe4707f55bb1ee97cbf36484114f6c8d8224712aea7aafec51"
@@ -25668,8 +25782,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_78",
    "takeaway": "In its lowest 1 ms before its own front, sensor 1 reads 1.84 mbar below its start.",
-   "time": 1796914458.728198,
+   "time": 1797022194.106143,
    "title": "Sensor 1 below its start, before its own front · test 4",
    "units": [
     {
@@ -25760,7 +25875,7 @@
    "version": "0.1.2"
   },
   "r0266": {
-   "duration_s": 0.026,
+   "duration_s": 0.053,
    "files": {
     "contributions.csv": "2b1878aba967520f2a273538f125eb230bc1974926ab10dd277b5fa10edd24d3",
     "mc_histogram.csv": "250d7b38cbdc699664fc55623c32ebe6a807f88ae15a4258ffda6fcf71fc71dd"
@@ -25804,8 +25919,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_79",
    "takeaway": "In its lowest 1 ms before its own front, sensor 2 reads 3.50 mbar below its start.",
-   "time": 1796914458.797574,
+   "time": 1797022194.192225,
    "title": "Sensor 2 below its start, before its own front · test 4",
    "units": [
     {
@@ -25896,7 +26012,7 @@
    "version": "0.1.2"
   },
   "r0267": {
-   "duration_s": 0.026,
+   "duration_s": 0.039,
    "files": {
     "contributions.csv": "ad4ee869a1e3b42ad9665a2867cfc9d92e6f88e79840e04b385780037060092c",
     "mc_histogram.csv": "c7abea7e6264fb7be051cbaeeb6200c48f85be923f2f23055c1a6ad9eacb5faf"
@@ -25940,8 +26056,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_80",
    "takeaway": "1.11 mbar below its start, averaged over 25.09–26.08 ms.",
-   "time": 1796914458.86636,
+   "time": 1797022194.296222,
    "title": "Sensor 3 at the start of its drop · test 4",
    "units": [
     {
@@ -26032,7 +26149,7 @@
    "version": "0.1.2"
   },
   "r0268": {
-   "duration_s": 0.026,
+   "duration_s": 0.066,
    "files": {
     "contributions.csv": "109650d0315ffc1beb2552d1354e2d4c514f86ad2a974322b6d319d35521923b",
     "mc_histogram.csv": "ff92852318e8f29b65002a871b2e581cfaa7933144168586e0701c0180dc5977"
@@ -26076,8 +26193,9 @@
    ],
    "sandbox": "macos-seatbelt",
    "status": "ok",
+   "step": "uncertainty_81",
    "takeaway": "That first 1 mbar-low millisecond at sensor 3 ends 3.21 ms before the front reaches sensor 1 (29.29 ms).",
-   "time": 1796914458.938184,
+   "time": 1797022194.46386,
    "title": "How early sensor 3 reads low · test 4",
    "units": [
     {
@@ -26171,11 +26289,12 @@
  "recipe_file": "nature-660-rarefaction-shock.json",
  "replay": {
   "instruments_count": 5,
-  "invntr_version": "0.2.1",
+  "invntr_version": "0.2.3",
   "readings_agreed": 7471,
   "recipe_file": "nature-660-rarefaction-shock.json",
+  "replayed": "2026-12-12",
   "sandbox": "macos-seatbelt",
-  "selftests_passed": 53,
+  "selftests_passed": 58,
   "steps_agreed": 215,
   "steps_replayed": 215,
   "verdict": "every step ran here and every reading agrees with the recipe"

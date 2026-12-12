@@ -10,6 +10,7 @@ import argparse
 import csv
 import io
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -87,6 +88,14 @@ def verdict(case, rec):
     return "ok" if all(reading_ok(dig(rec.get("values"), k), e) for k, e in (case.get("expect") or {}).items()) else "wrong_answer"
 
 
+# The programs an admission may start: the system's, and the folder of `cargo`, which the kernel uses to build an instrument
+# that is a Cargo package (instruments/<name>/Cargo.toml). Without it such an instrument is never built, so none of its
+# known answers runs and every case would be recorded "not run".
+# rustup finds its default toolchain through HOME (or RUSTUP_HOME / CARGO_HOME): without them `cargo` refuses to run.
+RUST_ENV = {k: os.environ[k] for k in ("HOME", "RUSTUP_HOME", "CARGO_HOME") if os.environ.get(k)}
+RUN_PATH = ":".join(["/usr/bin", "/bin", "/opt/homebrew/bin"] + ([str(Path(shutil.which("cargo")).parent)] if shutil.which("cargo") else []))
+
+
 def run(bench, env, *args, timeout=900):
     p = subprocess.run([bench, *args], capture_output=True, text=True, env=env, timeout=timeout)
     return p
@@ -106,7 +115,7 @@ def admit_one(bench, src, name):
                     shutil.copytree(src / sib, inst / sib)
         if (src / "_lib").is_dir():
             shutil.copytree(src / "_lib", inst / "_lib")
-        env = {"INVNTR_LAB": str(tmp / "lab"), "BENCH_INSTRUMENTS": str(inst), "PATH": "/usr/bin:/bin:/opt/homebrew/bin"}
+        env = {"INVNTR_LAB": str(tmp / "lab"), "BENCH_INSTRUMENTS": str(inst), "PATH": RUN_PATH, **RUST_ENV}
         try:
             p = run(bench, env, "admit", name)
         except subprocess.TimeoutExpired:

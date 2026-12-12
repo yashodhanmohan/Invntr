@@ -372,5 +372,16 @@
    "item": "A bound from the head of the wave (the first 6 mbar of the pressure drop), which Stage 2 listed as safe to publish.",
    "status": "withdrawn: the baseline it used was not quiet"
   }
+ ],
+ "later_findings_note": "Our own findings, made after Stage 2. Each says when it was found, by what, and what it changes; the findings above are kept as they were.",
+ "later_findings": [
+  {
+   "n": "L1",
+   "date": "2026-12-12",
+   "by": "a read of the published page against the paper (an AI agent this project ran as a blind reader, then Claude Opus 5.5)",
+   "finding": "Finding 16's reason says the plateau speeds agree to 0.62 m/s “as the paper says”.",
+   "verdict": "The number is ours, not the paper's; the conclusion stands.",
+   "reason": "The paper's Methods (Repeatability of the experiments) say the standard deviation of the repeated tests' wave speeds “is lower than 1 m s⁻¹ for values of the RSW speed of about 50 m s⁻¹”. 0.62 m/s is the standard deviation of the authors' three plateau speeds (receipt r0148), which is within that bound. The essay says so; finding 16 is kept as written."
+  }
  ]
 }

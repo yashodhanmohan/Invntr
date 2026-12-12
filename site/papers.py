@@ -10,6 +10,8 @@ import math
 import re
 from pathlib import Path
 
+from freshness import RUST_NOTE
+
 E = html.escape
 SITE = Path(__file__).resolve().parent
 
@@ -36,11 +38,49 @@ def replay_code(recipe_file):
     stem = recipe_file[:-5]
     rec = json.loads((SITE.parent / "examples" / "papers" / stem / recipe_file).read_text())
     pins = " ".join(f"{k}@{v}" for k, v in sorted(rec["instruments"].items()))
-    return (f"curl -fsSL https://invntr.dev/install.sh | sh   # needs Rust (rustup) to build the instruments\n"
+    return (f"curl -fsSL https://invntr.dev/install.sh | sh\n"
+            f"export PATH=\"$HOME/.local/bin:$PATH\"\n"
             f"git clone --depth 1 https://github.com/yashodhanmohan/invntr\n"
             f"mkdir lab && cd lab && invntr init\n"
             f"for i in {pins}; do invntr registry install $i; done\n"
             f"invntr recipe run \"$PWD/../invntr/examples/papers/{stem}/{recipe_file}\" --admit")
+
+def replayed_on(rp):
+    """The date the page's recipe was last replayed (its replay block's `replayed`), in words."""
+    import datetime
+    import freshness as F
+    return F.say_date(datetime.date.fromisoformat(rp["replayed"]))
+
+
+def replay_sentence(rp):
+    """How the receipts on a page were made and replayed: the first lab's runs, then the recipe run again on the date in
+    `replayed`, whose runs the receipts now show (site/refresh_receipts.py)."""
+    when = replayed_on(rp)
+    return (f"On {when} the recipe was run again in a fresh lab with <strong>Invntr {E(rp['invntr_version'])}</strong> and its "
+            f"{rp['instruments_count']} instruments at the versions it now pins, all installed from the registry "
+            f"({rp['selftests_passed']} known answers passed in <code>{E(rp['sandbox'])}</code>): all {rp['steps_replayed']} steps "
+            f"and {rp['readings_agreed']:,} readings agreed, and each receipt now shows its run from that lab, under the id the "
+            f"first lab gave it. When you replay it, your lab numbers its runs itself, so your run ids will not match the "
+            f"<code>[rNNNN]</code> here; the readings are what must agree. A receipt's instrument fingerprint covers the instrument's "
+            f"source and the program built from it in that lab, so your lab can show a different one for the same source; "
+            f"the readings are what must agree there too.")
+
+
+def fault_pointer(stem, href):
+    """A short, plain pointer from a replay count to the ledger's later findings about recipe steps that agree only
+    because they repeat a fault (for example M87's three `abs` fits); empty when the ledger has none."""
+    p = SITE.parent / "examples" / "papers" / stem / "ledger.json"
+    led = json.loads(p.read_text()) if p.is_file() else {}
+    out = []
+    for f in led.get("later_findings") or []:
+        if f.get("steps") and f.get("instrument") and f.get("version"):
+            n = len(f["steps"])
+            rec = json.loads((SITE.parent / "examples" / "papers" / stem / f"{stem}.json").read_text())
+            k = sum(len(s.get("readings") or {}) for s in rec["steps"] if s["id"] in f["steps"])
+            out.append(f"{n} of those steps ({k} readings) {'repeats' if n == 1 else 'repeat'} a fault in our own <code>{E(f['instrument'])}</code>, "
+                       f"fixed in version {E(f['version'])}, which is not released yet: see <a href=\"{E(href)}#later-findings\">{E(f['n'])} in the ledger</a>")
+    return ("; " + "; ".join(out)) if out else ""
+
 
 def chip(rid, receipts):
     r = receipts[rid]
@@ -374,7 +414,7 @@ def papers_index_page(page_fn):
 <section class="paper-index-hero"><div class="wrap">
   <p class="eyebrow">Reading room · Literature checked against raw data</p>
   <h1>Papers, explained &amp; checked</h1>
-  <p class="lede">Recent landmark science, taught clearly from first principles — with every figure, statistical test, and physical margin independently recomputed against the authors’ raw data inside a sandboxed lab. Click any bracketed receipt to inspect the exact run.</p>
+  <p class="lede">Recent papers from <em>Nature</em>, taught clearly from first principles and checked against the authors’ public raw data. Every bracketed receipt is a run in a sandboxed Invntr lab: click one to inspect it. Each page also marks the numbers that have no receipt.</p>
 </div></section>
 
 <section class="band"><div class="wrap paper-stack">
@@ -390,7 +430,7 @@ def papers_index_page(page_fn):
       <div><dt>Mach number, Fig. 4 run</dt><dd><strong>1.081</strong> reproduced (paper: 1.08)</dd></div>
       <div><dt>Slowest run, upper-bound c</dt><dd><strong>1.005</strong>: above 1, by less than the sensor-spacing uncertainty (under 1 %)</dd></div>
       <div><dt>Public-dataset slips</dt><dd><strong>5</strong> found; none changes the result</dd></div>
-      <div><dt>Recipe replay</dt><dd><strong>{d4['replay']['steps_agreed']} / {d4['replay']['steps_replayed']}</strong> steps ({d4['replay']['readings_agreed']:,}/{d4['replay']['readings_agreed']:,} exact)</dd></div>
+      <div><dt>Recipe replay</dt><dd><strong>{d4['replay']['steps_agreed']} / {d4['replay']['steps_replayed']}</strong> steps ({d4['replay']['readings_agreed']:,}/{d4['replay']['readings_agreed']:,} readings agree)</dd></div>
     </dl>
     <div class="paper-card-actions">
       <a class="btn" href="{E(d4['slug'])}.html">Read the essay</a>
@@ -410,11 +450,11 @@ def papers_index_page(page_fn):
       <div><dt>Gain immunity</dt><dd><strong>≤ 4.4 × 10⁻¹⁶</strong> change under 5× gain &amp; 2π phase noise (second check)</dd></div>
       <div><dt>Mass error budget</dt><dd><strong>72.4%</strong> owned by distance <em>D</em> &amp; GRMHD <em>α</em></dd></div>
       <div><dt>Code &amp; equation catches</dt><dd><strong>Line 234</strong> axis-swap bug + 2 HTML equation typos</dd></div>
-      <div><dt>Cross-model replay</dt><dd><strong>39 / 39</strong> steps (1,082/1,082 exact)</dd></div>
+      <div><dt>Recipe replay</dt><dd><strong>{d3['replay']['steps_replayed']} / {d3['replay']['steps_replayed']}</strong> steps ({d3['replay']['readings_agreed']:,}/{d3['replay']['readings_agreed']:,} readings agree){fault_pointer("nature-659-m87", d3['slug'] + ".html")}</dd></div>
     </dl>
     <div class="paper-card-actions">
       <a class="btn" href="{E(d3['slug'])}.html">Read the essay</a>
-      <a class="paper-ghost-link" href="{E(d3['replay']['recipe_file'])}" download>Download 39-step recipe (.json)</a>
+      <a class="paper-ghost-link" href="{E(d3['replay']['recipe_file'])}" download>Download {d3['replay']['steps_replayed']}-step recipe (.json)</a>
     </div>
   </article>
 
@@ -427,14 +467,14 @@ def papers_index_page(page_fn):
     <p class="paper-card-sub">{E(d2['essay_subtitle'])}</p>
     <p class="paper-card-cite">Paper: <em>{E(d2['paper_title'])}</em> — {E(d2['authors'])} (DOI: <code>{E(d2['doi'])}</code>)</p>
     <dl class="paper-card-stats">
-      <div><dt>Current surge</dt><dd><strong>~30×</strong> at one 0.810 V sample (1 mV before breakdown)</dd></div>
-      <div><dt>Electrons per turn</dt><dd><strong>1.18 × 10¹²</strong> ± 34% (+420 mV)</dd></div>
+      <div><dt>Conductance rise</dt><dd><strong>3.45×</strong> by 0.809 V (second check’s figure); one 0.810 V sample at ~30×, 1 mV before breakdown</dd></div>
+      <div><dt>Electrons per turn</dt><dd><strong>1.18 × 10¹²</strong> (standard uncertainty ±34%; 95%: 0.70–3.33 × 10¹²; +420 mV)</dd></div>
       <div><dt>Raw workbook catches</dt><dd><strong>Cell A11491</strong> glitch &amp; Symbol-font <code>μA</code> trap</dd></div>
-      <div><dt>Cross-model replay</dt><dd><strong>53 / 53</strong> steps (1,461/1,461 exact)</dd></div>
+      <div><dt>Recipe replay</dt><dd><strong>{d2['replay']['steps_replayed']} / {d2['replay']['steps_replayed']}</strong> steps ({d2['replay']['readings_agreed']:,}/{d2['replay']['readings_agreed']:,} readings agree)</dd></div>
     </dl>
     <div class="paper-card-actions">
       <a class="btn" href="{E(d2['slug'])}.html">Read the essay</a>
-      <a class="paper-ghost-link" href="{E(d2['replay']['recipe_file'])}" download>Download 53-step recipe (.json)</a>
+      <a class="paper-ghost-link" href="{E(d2['replay']['recipe_file'])}" download>Download {d2['replay']['steps_replayed']}-step recipe (.json)</a>
     </div>
   </article>
 
@@ -447,19 +487,19 @@ def papers_index_page(page_fn):
     <p class="paper-card-sub">{E(d1['essay_subtitle'])}</p>
     <p class="paper-card-cite">Paper: <em>{E(d1['paper_title'])}</em> — {E(d1['authors'])} (DOI: <code>{E(d1['doi'])}</code>)</p>
     <dl class="paper-card-stats">
-      <div><dt>Core L1₂ retention</dt><dd><strong>45×</strong> best estimate, on a single matrix ion (at least ~8× by the second check)</dd></div>
+      <div><dt>Core L1₂ retention</dt><dd><strong>at least ~8×</strong> (the second check’s exact bound); 45× best estimate, resting on a single matrix ion</dd></div>
       <div><dt>Fig. 1 raw CSV catch</dt><dd><strong>~0.6 nm</strong> peak vs “0.8 nm” text</dd></div>
       <div><dt>Interface profile</dt><dd><strong>~1–2 nm</strong> D lag inside L1₂ rim</dd></div>
-      <div><dt>Cross-model replay</dt><dd><strong>50 / 50</strong> steps (1,174/1,174 exact)</dd></div>
+      <div><dt>Recipe replay</dt><dd><strong>{d1['replay']['steps_replayed']} / {d1['replay']['steps_replayed']}</strong> steps ({d1['replay']['readings_agreed']:,}/{d1['replay']['readings_agreed']:,} readings agree)</dd></div>
     </dl>
     <div class="paper-card-actions">
       <a class="btn" href="{E(d1['slug'])}.html">Read the essay</a>
-      <a class="paper-ghost-link" href="{E(d1['replay']['recipe_file'])}" download>Download 50-step recipe (.json)</a>
+      <a class="paper-ghost-link" href="{E(d1['replay']['recipe_file'])}" download>Download {d1['replay']['steps_replayed']}-step recipe (.json)</a>
     </div>
   </article>
 
   <div class="paper-note-strip">
-    <p><strong>How this series works:</strong> Every essay is written to stand on its own as a clear scientific explainer. Behind the scenes, an independent agent installs Invntr as an outside user, fetches the paper’s public source data, runs every check in a local sandbox, and exports a single replayable recipe file you can re-run yourself.</p>
+    <p><strong>How this series works:</strong> Every essay is written to stand on its own as a clear scientific explainer. For each paper, one AI model reproduced it from the paper’s public data in an Invntr lab (Gemini 4 Neon for Issues 01 to 03, Claude Opus 5.5 for Issue 04), and a second model (Claude Fable 5.2) then tried to break each finding against the raw files with its own scripts. Both are models this project runs, not outside reviewers. The receipts on each page are runs in that lab, and its recipe file replays them on your machine; numbers that come only from the second check’s scripts, steps done outside the lab, and figures matched by eye are marked as such on each page.</p>
   </div>
 </div></section>""" + _claim_checks()
     return page_fn("papers/index.html", "Papers — Invntr", body,
@@ -496,7 +536,7 @@ def paper1_essay_page(page_fn):
       <div><span>Paper</span> <div><a href="{E(d['paper_url'])}">{E(d['paper_title'])}</a> <span class="muted">({E(d['doi'])})</span></div></div>
       <div><span>Authors</span> <div>{E(d['authors'])}</div></div>
       <div><span>Source data</span> <div><a href="{E(d['source_data_repo'])}">Authors’ public GitHub dataset</a> · Fingerprinted {c('r0109')} {c('r0110')} {c('r0111')} {c('r0112')}</div></div>
-      <div><span>Cross-model check</span> <div>{d['replay']['instruments_count']} compiled Rust instruments · {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} steps (1,174/1,174 readings exact) · Audited independently by Gemini 4 Neon &amp; Claude Fable 5.2</div></div>
+      <div><span>Checks</span> <div>{d['replay']['instruments_count']} compiled Rust instruments · {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} steps ({d['replay']['readings_agreed']:,}/{d['replay']['readings_agreed']:,} readings agree) · First reproduction by Gemini 4 Neon, second check by Claude Fable 5.2</div></div>
     </div>
   </div></header>
 
@@ -510,7 +550,7 @@ def paper1_essay_page(page_fn):
 
     <p>In November 2026, a team led by Chao Huang, Julie Cairney, and Yi-Sheng Chen reported in <em>Nature</em> (“Towards observing interstitial hydrogen in solution in metal lattices”) a cryo-microscopy workflow moving sharply closer to catching those lone atoms inside solid metallic lattices. Their headline finding is striking: inside modern multi-element alloys strengthened by nanoscale precipitates, dissolved deuterium doesn’t stay evenly distributed. After a timed hold, it is strongly retained inside one coherent crystal phase (ordered L1₂ Ni₃(Al,Ti)) over the surrounding matrix — and more strongly than in a neighbouring precipitate of nearly identical chemistry.</p>
 
-    <p>To teach how the experiment works — and test how firmly each number holds up — we walked through the team’s public GitHub raw data from scratch, checking their conversions, distributions, crystal densities, diffusion timers, and mass-spectrometer windows, and then had a second independent AI model cross-examine every finding against the raw files.</p>
+    <p>To teach how the experiment works — and test how firmly each number holds up — we walked through the team’s public GitHub raw data from scratch, checking their conversions, distributions, crystal densities, diffusion timers, and mass-spectrometer windows, and then had a second AI model (Claude Fable 5.2) try to break every finding against the raw files with its own scripts.</p>
 
     <h2>1. Freezing a ghost at −190 °C</h2>
 
@@ -520,7 +560,7 @@ def paper1_essay_page(page_fn):
 
     <ul class="essay-list">
       <li><strong>Carve first, then swap protium for deuterium (²H / D):</strong> Tips were FIB-sharpened into atom-probe needles and charged electrochemically in heavy water (0.1 M NaOH in D₂O) at a two-electrode cell voltage of 1.6 V for 90 seconds (a simple diffusion model puts the charged layer about 1.5 µm deep {c('r0140')}). That is above light water’s reversible splitting voltage of 1.229 V {c('r0149')}, and D₂O needs slightly more; a cell voltage alone does not say how much deuterium the surface takes up.</li>
-      <li><strong>Plunge-freeze and finish cold:</strong> Seconds after charging, specimens were plunged into liquid nitrogen and final-cleaned inside a cryo-plasma focused ion beam held at <strong>−190 °C (83.15 K)</strong>. Does −190 °C stop deuterium dead? Solving classical Fickian solid diffusion at 83.15 K for a full hour gives a diffusion length of <strong>0.61 femtometres</strong> — classically smaller than an atomic nucleus {c('r0144')}. Cryo-PFIB locks every atom in place.</li>
+      <li><strong>Plunge-freeze and finish cold:</strong> Seconds after charging, specimens were plunged into liquid nitrogen and final-cleaned inside a cryo-plasma focused ion beam held at <strong>−190 °C (83.15 K)</strong>. Does −190 °C stop deuterium dead? Solving classical Fickian solid diffusion at 83.15 K for a full hour gives a diffusion length of <strong>0.61 femtometres</strong> — classically smaller than an atomic nucleus {c('r0144')}. On that classical estimate, nothing moves while the needle is cold.</li>
       <li><strong>Evaporate atom by atom:</strong> Each frozen needle was transferred under cryogenic vacuum into a CAMECA LEAP 4000X atom probe operating in voltage-pulsing mode at 50 K (yielding 8 clean datasets out of 68 delicate attempts).</li>
     </ul>
 
@@ -532,7 +572,7 @@ def paper1_essay_page(page_fn):
 
     <p>Atom probe analysts test spatial randomness using a <strong>nearest-neighbor distribution</strong>: measure the distance from every detected deuterium atom to its closest deuterium neighbor (NN1) and its fifth-closest neighbor (NN5), then compare that curve to a control dataset where the exact same deuterium labels are shuffled randomly across the measured atomic positions. If deuterium clumped into clusters, the observed curve would shift sharply to shorter distances than the randomized control.</p>
 
-    <p>In the authors’ deposited dataset (<code>R18_60357</code>, over half a million pairs), the observed and randomized NN1 curves lie virtually on top of each other — mean separation shifts by just −1.8 picometres (Cohen’s <em>w</em> = 0.0375) {c('r0118')}, with modest mesoscale variation at fifth-nearest neighbors (<em>w</em> = 0.1143) {c('r0119')} and clean agreement in a second replicate tip {c('r0120')}. That fits the authors’ own careful wording: the deuterium is consistent with a random solid solution, not clustered into hydrides. It is not exact randomness (a χ² test still rejects it, which is why two of these receipts carry a caveat), and the paper itself says that contributions from vacancies and elastic fields “cannot be fully excluded”.</p>
+    <p>In the authors’ deposited dataset (<code>R18_60357</code>, over half a million pairs), the observed and randomized NN1 curves lie virtually on top of each other: their mean separations differ by just −1.8 picometres (worked out from <code>fig1_nn1_clean.csv</code> in the recipe’s folder; no receipt computes it), and the χ² test gives Cohen’s <em>w</em> = 0.0375 {c('r0118')}, with modest mesoscale variation at fifth-nearest neighbors (<em>w</em> = 0.1143) {c('r0119')} and clean agreement in a second replicate tip {c('r0120')}. That fits the authors’ own careful wording: the deuterium is consistent with a random solid solution, not clustered into hydrides. It is not exact randomness (a χ² test still rejects it, which is why two of these receipts carry a caveat), and the paper itself says that contributions from vacancies and elastic fields “cannot be fully excluded”.</p>
 
     <p>Yet comparing the published manuscript text word-for-word against the authors’ own deposited CSVs surfaced <strong>two concrete numerical discrepancies</strong> in Figure 1 {c('r0117')}:</p>
 
@@ -559,7 +599,7 @@ def paper1_essay_page(page_fn):
 
     <p>To test whether real engineering alloys show the same chemical selectivity, the team turned to 3D-printed <strong>Inconel 718</strong>, the workhorse nickel superalloy of jet engines and rocket turbopumps. Two-step heat treatment gives Inconel 718 two different coherent precipitates side by side in the same crystal: cubic <strong>L1₂ (γ′, Ni₃(Al,Ti))</strong> and tetragonal <strong>D0₂₂ (γ″, Ni₃Nb)</strong>.</p>
 
-    <p>Once again, L1₂ wins hands down. Comparing proxigram cores (more than 0.5 nm inside the interface) against matrix (more than 1.0 nm outside), and leaving out the 1.5 nm between, L1₂ holds 0.0917 at.% D — <strong>7.41×</strong> the matrix (<em>p</em> = 2.59 × 10⁻⁶³) {c('r0129')} — and <strong>2.08×</strong> more than D0₂₂ (95% Monte Carlo CI [1.45, 3.10]) {c('r0131')} {c('r0135')}. Those bins matter: plain inside against outside gives 5.34× and 1.75× in the second check’s report (no receipt), so the fair ranges are 5.3–7.4× and 1.75–2.8×. A second Inconel 718 tip replicates the L1₂/D0₂₂ gap at <strong>2.79×</strong> (<em>p</em> = 2.61 × 10⁻¹¹) {c('r0132')}. (The raw 1D cylinder line-scan in Fig. 4e is far thinner: 7 deuterium ions in L1₂, 1 in D0₂₂ and 3 in the matrix. L1₂ against the matrix still gives <em>p</em> = 6.5 × 10⁻⁴ {c('r0134')}, but L1₂ against D0₂₂ gives only <em>p</em> = 0.07 in the second check’s exact test, which is why the 3D proxigrams carry the statistical power.)</p>
+    <p>Once again, L1₂ holds the most. Comparing proxigram cores (more than 0.5 nm inside the interface) against matrix (more than 1.0 nm outside), and leaving out the 1.5 nm between, L1₂ holds 0.0917 at.% D — <strong>7.41×</strong> the matrix (<em>p</em> = 2.59 × 10⁻⁶³) {c('r0129')} — and <strong>2.08×</strong> more than D0₂₂ (95% Monte Carlo CI [1.45, 3.10]) {c('r0131')} {c('r0135')}. Those bins matter: plain inside against outside gives 5.34× and 1.75× in the second check’s report (no receipt), so the fair ranges are 5.3–7.4× and 1.75–2.8×. A second Inconel 718 tip replicates the L1₂/D0₂₂ gap at <strong>2.79×</strong> (<em>p</em> = 2.61 × 10⁻¹¹) {c('r0132')}. (The raw 1D cylinder line-scan in Fig. 4e is far thinner: 7 deuterium ions in L1₂, 1 in D0₂₂ and 3 in the matrix. L1₂ against the matrix still gives <em>p</em> = 6.5 × 10⁻⁴ {c('r0134')}, but L1₂ against D0₂₂ gives only <em>p</em> = 0.07 in the second check’s exact test, which is why the 3D proxigrams carry the statistical power.)</p>
 
     <p>Where the raw counts sharpen the picture is on D0₂₂. While the main text carefully writes <em>“only a low D concentration”</em> in D0₂₂, the Figure 4k caption calls it <em>“the lack of D in D0₂₂ precipitates.”</em> In the raw niobium proxigrams, however, D0₂₂ is decidedly not empty: it sits at 0.0441 at.% D — <strong>3.06× above the matrix</strong> on core bins (<em>p</em> = 2.38 × 10⁻¹²) {c('r0130')}, replicated at <strong>2.90×</strong> in the second tip (<em>p</em> = 1.98 × 10⁻¹⁵) {c('r0133')}. The second check’s report finds it 2.4–4.1× above the matrix at every threshold from 0 to 2.0 nm, in both tips (2.79× with plain inside/outside bins).</p>
 
@@ -569,7 +609,7 @@ def paper1_essay_page(page_fn):
 
     <h2>5. Two physical margins that make the experiment work</h2>
 
-    <p>Whenever a landmark measurement succeeds on 8 tries out of 68, the physics of the margins tells you more about how to reproduce it than the headline chart does. Two simple models show the tightrope Huang’s team walked:</p>
+    <p>Whenever a hard measurement succeeds on 8 tries out of 68, the physics of the margins tells you more about how to reproduce it than the headline chart does. Two simple models show the tightrope Huang’s team walked:</p>
 
     <div class="essay-two-cards">
       <div class="essay-mini">
@@ -588,15 +628,15 @@ def paper1_essay_page(page_fn):
 
     <h2>The takeaway</h2>
 
-    <p>Huang et al. have opened a genuine experimental window onto one of materials science’s quietest variables: how interstitial hydrogen partitions across coherent phases inside an undamaged metal crystal. Even after two independent AI models held every figure against the authors’ raw CSVs, the core discovery survives across four independent tips — while the audit adds sharper guardrails: an efficiency-free Poisson check resolving the 0.6 vs 0.8 nm NN1 discrepancy, an honest ~1–2 nm interface-lag envelope, and a three-tier L1₂ &gt; D0₂₂ &gt; Matrix retention ranking.</p>
+    <p>Huang et al. have opened an experimental window onto one of materials science’s quietest variables: how interstitial hydrogen partitions across coherent phases inside an undamaged metal crystal. After two AI models held its figures against the authors’ raw CSVs, the core ranking holds in all four tips — and the check adds sharper guardrails: an efficiency-free Poisson check showing that the deposited CSV, not the text’s 0.8 nm, is the internally consistent figure, an honest ~1–2 nm interface-lag envelope, and a three-tier L1₂ &gt; D0₂₂ &gt; Matrix retention ranking.</p>
 
     <aside class="colophon" aria-label="Verification colophon">
       <div class="colophon-top">
         <p class="eyebrow">Colophon · How this page was checked</p>
-        <span class="colophon-pill">50 / 50 steps replay</span>
+        <span class="colophon-pill">{d['replay']['steps_replayed']} / {d['replay']['steps_replayed']} steps replay</span>
       </div>
-      <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a real sandboxed computation run by the first reproduction (Gemini 4 Neon) using <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>). A second model (Claude Fable 5.2) then checked the claims against the raw GitHub CSVs and <code>.RRNG</code> files with its own scripts; numbers that come only from its report are marked as such in the text and have no receipt. Replaying the recipe repeats all 1,174 recomputed readings bit for bit on your own machine. That shows the arithmetic repeats; it does not check the ion counts typed into the recipe, which the second check re-derived from the raw files:</p>
-      <figure class="code colophon-code"><pre><code><!--email_off-->{E(replay_code(d['replay']['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
+      <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a sandboxed computation, first run by the first reproduction (Gemini 4 Neon) with Invntr 0.2.1. {replay_sentence(d['replay'])} A second model (Claude Fable 5.2) checked the claims against the raw GitHub CSVs and <code>.RRNG</code> files with its own scripts; numbers that come only from its report are marked as such in the text and have no receipt. Replaying the recipe checks each of its {d['replay']['readings_agreed']:,} readings against the recorded value, to one part in 10⁹; on {replayed_on(d['replay'])} it was also replayed on a Mac and on a Linux machine, and <code>invntr agree</code> found the two labs agreeing on every run they both made, by each instrument’s agreement rule (a tolerance, not a test of identical bits). Those two journals were not kept, so that comparison is our report, not something you can check; your own replay is. That shows the arithmetic repeats; it does not check the ion counts typed into the recipe, which the second check re-derived from the raw files:</p>
+      <figure class="code colophon-code" data-copy="shell">{RUST_NOTE}<pre><code><!--email_off-->{E(replay_code(d['replay']['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(d['replay']['recipe_file'])}" download>Download {E(d['replay']['recipe_file'])}</a>
         <span aria-hidden="true">·</span>
@@ -724,13 +764,13 @@ def svg_helicene_motor():
         <path d="M224,152 Q248,116 286,124" fill="none" stroke="var(--act, #7C2D32)" stroke-width="1.6" stroke-dasharray="3 2"/>
         <polygon points="292,126 283,120 284,129" fill="var(--act, #7C2D32)"/>
 
-        <text x="16" y="218" class="svg-note"><tspan font-weight="600" fill="var(--ink, #10121E)">Electromechanical feedback:</tspan> once bias tilts the</text>
+        <text x="16" y="218" class="svg-note"><tspan font-weight="600" fill="var(--ink, #10121E)">Rotation-enhanced conductance:</tspan> once bias tilts the</text>
         <text x="16" y="234" class="svg-note">rotor into continuous spin, it sweeps the crests</text>
-        <text x="16" y="249" class="svg-note">and raises its own current many-fold.</text>
+        <text x="16" y="249" class="svg-note">and, the paper reports, conducts better.</text>
       </g>
     </svg>
   </div>
-  <figcaption><strong>An upside-down energy landscape.</strong> At low voltage, the molecule sits stuck in low-conductance angular valleys. Once electron-wind torque drives it continuously over the steric crests — where sulfur <em>p</em><sub>z</sub> orbitals align tightly with the gold leads — the spinning molecule conducts far more current, creating a self-reinforcing surge.</figcaption>
+  <figcaption><strong>An upside-down energy landscape.</strong> At low voltage, the molecule sits stuck in low-conductance angular valleys. Once electron-wind torque drives it continuously over the steric crests — where sulfur <em>p</em><sub>z</sub> orbitals align tightly with the gold leads — the paper reports that the molecule conducts better as it turns (its title: rotation-enhanced conductance). The deposited sweep shows a rise (3.45× the low-bias curve by 0.809 V, the second check’s figure); it does not by itself separate rotation from other causes.</figcaption>
 </figure>"""
 
 
@@ -776,7 +816,7 @@ def svg_fig1c_shootup(raw_pts, blue_pts, receipts):
   <div class="paper-fig-stage">
     <svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-labelledby="f1c-t f1c-d" class="paper-svg">
       <title id="f1c-t">Fig. 1c measured helicene current versus cubic off-resonant tunneling baseline</title>
-      <desc id="f1c-d">Log-scale I-V sweep: the measured current tracks the cubic tunneling curve up to 0.66 V and runs 3.45 times above it by 0.809 V. A single sample at 0.810 V reads 37.26 microamps, about 30 times the curve and 9 times the previous point, still below the atomic-contact level. One millivolt later, at 0.811 V, it reads 90.83 microamps (1.45 G0) and the junction breaks down.</desc>
+      <desc id="f1c-d">Log-scale I-V sweep: the measured current tracks the cubic tunneling curve up to 0.66 V and runs 3.45 times above it by 0.809 V. A single sample at 0.810 V reads 37.26 microamps, about 30 times the curve and 9 times the previous point, on a runaway that cannot be told apart from a collapsing junction. One millivolt later, at 0.811 V, it reads 90.83 microamps (1.45 G0) and the junction breaks down.</desc>
       {''.join(grid_y)}
       {''.join(grid_x)}
 
@@ -804,7 +844,7 @@ def svg_fig1c_shootup(raw_pts, blue_pts, receipts):
       <text x="18" y="{pad_t + ph/2:.1f}" text-anchor="middle" transform="rotate(-90 18 {pad_t + ph/2:.1f})" class="svg-axis-lbl">Current I (μA, log scale)</text>
     </svg>
   </div>
-  <figcaption><strong>A 30× surge — one millivolt before breakdown.</strong> Plotted directly from <code>MOESM5</code>, the helicene tracks cubic off-resonant tunneling (dashed) until rotation kicks in; by 0.809 V it already runs 3.45× above the cubic curve. At the single 0.810 V sample, current leaps to 37.3 μA (~30× the cubic baseline and ~9× the previous 0.809 V point) while still intact (0.594 G₀); 1 mV higher (0.811 V), it enters monotonic runaway past 90.8 μA into atomic gold breakdown.</figcaption>
+  <figcaption><strong>A 3.45× rise, then one sample at 30×, one millivolt before breakdown.</strong> Plotted directly from <code>MOESM5</code>, the helicene tracks cubic off-resonant tunneling (dashed) until rotation kicks in; by 0.809 V it already runs 3.45× above the cubic curve. The single 0.810 V sample reads 37.3 μA (~30× the cubic baseline, ~9× the previous point, 0.594 G₀), but it sits on a monotonic runaway and cannot be told apart from a collapsing junction; 1 mV higher (0.811 V) the current passes 90.8 μA into atomic gold breakdown.</figcaption>
 </figure>"""
 
 
@@ -967,7 +1007,7 @@ def paper2_essay_page(page_fn):
       <div><span>Paper</span> <div><a href="{E(d['paper_url'])}">{E(d['paper_title'])}</a> <span class="muted">({E(d['doi'])})</span></div></div>
       <div><span>Authors</span> <div>{E(d['authors'])}</div></div>
       <div><span>Source data</span> <div><a href="{E(d['source_data_repo'])}">Springer MOESM5–MOESM8 workbooks (3.5 MB)</a> · Fingerprinted {c('r0021')} {c('r0022')}</div></div>
-      <div><span>Cross-model check</span> <div>{d['replay']['instruments_count']} compiled Rust instruments · {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} steps ({d['replay']['readings_agreed']:,}/{d['replay']['readings_agreed']:,} readings exact) · Audited independently by Gemini 4 Neon &amp; Claude Fable 5.2</div></div>
+      <div><span>Checks</span> <div>{d['replay']['instruments_count']} compiled Rust instruments · {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} steps ({d['replay']['readings_agreed']:,}/{d['replay']['readings_agreed']:,} readings agree) · First reproduction by Gemini 4 Neon, second check by Claude Fable 5.2</div></div>
     </div>
   </div></header>
 
@@ -975,11 +1015,11 @@ def paper2_essay_page(page_fn):
 
     {vtop}
 
-    <p class="essay-drop">For over two thousand years, Archimedean screws have turned rotary motion into fluid flow — and, run in reverse inside hydroelectric turbines, turned flowing water into steady rotation. In <em>Nature</em> (Vol. 660, Issue 8144; published online 22 October 2026), a team led by Anil Kumar Singh, Michael Pittelkow, Per Hedegård, and Oren Tal reported the ultimate miniaturization of that ancient geometry: a single corkscrew-shaped molecule, suspended between two gold electrodes at 4.2 kelvin, that spins strictly one way under a steady DC electric current.</p>
+    <p class="essay-drop">For over two thousand years, Archimedean screws have turned rotary motion into fluid flow — and, run in reverse inside hydroelectric turbines, turned flowing water into steady rotation. In <em>Nature</em> (Vol. 660, Issue 8144; published online 22 October 2026), a team led by Anil Kumar Singh, Michael Pittelkow, Per Hedegård, and Oren Tal reported a single-molecule version of that ancient geometry: a single corkscrew-shaped molecule, suspended between two gold electrodes at 4.2 kelvin, that spins strictly one way under a steady DC electric current.</p>
 
-    <p>Most synthetic molecular motors need alternating flashes of light, chemical fuel, or oscillating microscope tips to make a molecule step in one direction. Singh’s team used nothing but plain direct current. Even stranger, once the voltage climbs high enough to set the molecule spinning continuously, its electrical conductance doesn’t drop from thermal jitter — it <strong>surges by more than an order of magnitude</strong>. The rotor literally turns itself into a better wire by spinning.</p>
+    <p>Most synthetic molecular motors need alternating flashes of light, chemical fuel, or oscillating microscope tips to make a molecule step in one direction. Singh’s team used nothing but plain direct current. Even stranger, the paper’s title says it: <em>rotation-enhanced conductance</em>. Once the voltage sets the molecule spinning continuously, its conductance rises instead of falling. In the deposited sweep that rise is clear: by 0.809 V the current runs 3.45× above the low-bias cubic fit {c('r0085')} (the second check’s figure, with no receipt of its own). The ~30× ratio is a single sample one millivolt before the junction broke down (section 3).</p>
 
-    <p>To unpack how the physics works — and test every headline number directly against raw truth — we ran an independent audit of all four public Springer Source Data workbooks (<code>MOESM5</code> through <code>MOESM8</code>) and then had a second, adversarial AI model cross-examine every finding against the raw XML inside each spreadsheet.</p>
+    <p>To unpack how the physics works — and test every headline number directly against the raw files — a first AI model (Gemini 4 Neon) worked through all four public Springer Source Data workbooks (<code>MOESM5</code> through <code>MOESM8</code>) and a second (Claude Fable 5.2) then tried to break every finding against the raw XML inside each spreadsheet.</p>
 
     <h2>1. Turning electron wind into a one-way molecular ratchet</h2>
 
@@ -989,13 +1029,13 @@ def paper2_essay_page(page_fn):
 
     <p>Across 122 junctions showing three or more distinct conductance states, the paper reports unidirectional cycling in every junction (<em>p</em> = 2.31 × 10⁻²⁸, exact 95% lower bound ≥ 97.57%) {c('r0092')}. In the flagship time traces at ±420 mV, the counts show 27/27 forward A→B→C→A jumps at +420 mV (a 2.70 Hz jump rate, or 0.90 Hz full rotation) {c('r0090')} flipping to 15/15 reverse A→C→B→A jumps at −420 mV {c('r0091')}; the second check’s report confirms both counts with its own state assignment (a 2-sample debounce to filter preamplifier slew). Pooling the ±420 and ±540 mV traces gives <em>p</em> = 2.63 × 10⁻⁴³ {c('r0093')}, though the second check counts 3 of 93 and 2 of 79 jumps at ±540 mV with the reverse label; for ±420 mV alone its report gives Fisher exact <em>p</em> = 1.0 × 10⁻¹¹ (no receipt).</p>
 
-    <p>Yet computing the energy budget reveals a stunning contrast the paper leaves implicit: at +420 mV, <strong>1.18 × 10¹² ± 34% electrons</strong> tunnel through the molecule for every single full 360° revolution (0.90 Hz) {c('r0098')}. Divide the rotational torque work by the 71 nW of Joule heat and you get <strong>5.6 × 10⁻¹³</strong> {c('r0100')}, about half a trillionth, using Table S2’s largest torque coupling, γ = 0.109, which was fitted for other junctions at an assumed 20 K. With the 4.2 K couplings the second check’s report gets 0.6–1.2 × 10⁻¹³ (no receipt), so a fair range is about 0.6–5.6 × 10⁻¹³. It is torque work per unit of Joule heat, not the efficiency of an engine doing work: with no load, all of that work ends as friction. Yet even that microscopic torque bias crushes backward hopping — the authors’ own SI dataset-3 model estimates a backward-to-forward ratio near 10⁻²³ {c('r0116')}.</p>
+    <p>Yet computing the energy budget reveals a contrast the paper leaves implicit: at +420 mV, about <strong>1.18 × 10¹² electrons</strong> (standard uncertainty ±34%; the receipt’s 95% Monte Carlo interval is 0.70 to 3.33 × 10¹²) tunnel through the molecule for every single full 360° revolution (0.90 Hz) {c('r0098')}. Divide the rotational torque work by the 71 nW of Joule heat and you get <strong>5.6 × 10⁻¹³</strong> {c('r0100')}, about half a trillionth, using Table S2’s largest torque coupling, γ = 0.109, which was fitted for other junctions at an assumed 20 K. With the 4.2 K couplings the second check’s report gets 0.6–1.2 × 10⁻¹³ (no receipt), so a fair range is about 0.6–5.6 × 10⁻¹³. It is torque work per unit of Joule heat, not the efficiency of an engine doing work: with no load, all of that work ends as friction. In the authors’ own SI dataset-3 model, even that microscopic torque bias makes backward hopping rare: a backward-to-forward ratio near 10⁻²³ {c('r0116')}.</p>
 
     {svg_helicene_motor()}
 
     <h2>2. The sampling-rate horizon — and a corrupted Excel cell (A11491)</h2>
 
-    <p>Inspecting the six 20,000-sample current traces in <code>MOESM5</code> shows that the rotor is not a smooth clockwork oscillator: its power spectrum is a broad stochastic Lorentzian whose corner frequency marches upward from 0.94 Hz (+420 mV) {c('r0101')} to 37.3 Hz (+660 mV) {c('r0104')} as bias drives faster thermal hopping.</p>
+    <p>Inspecting the six 20,000-sample current traces in <code>MOESM5</code> shows that the rotor is not a smooth clockwork oscillator: its spectrum has no dominant line. At +420 mV the strongest peak, at 0.28 Hz, stands only 1.5 dB above the next, and the five strongest, from 0.28 to 3.3 Hz, span 8.3 dB, at a signal-to-noise ratio of +0.1 dB {c('r0101')}; at +660 mV they sit higher, from 5.6 to 37.3 Hz, within 2.4 dB of each other {c('r0104')}. That is what random hopping looks like, and peaks that move up with bias fit hopping that speeds up, though no receipt measures a hopping rate. No receipt here fits a Lorentzian, so this page gives no corner frequency.</p>
 
     <p>As the authors note in Supplementary Information §2.3 (Fig. S8), that acceleration runs straight into the 2 kHz (0.5 ms) sampling floor of the deposited traces. At ±420 mV, all three states (A, B, C) are resolved cleanly. By ±660 mV, however, state C’s dwell shrinks toward a single 0.5 ms sample — so, by the second check’s count, roughly <strong>87–89% of cycles at +660 mV</strong> and <strong>64–70% at −660 mV</strong> miss state C completely and alias into two-state A↔B flickers. Its count of the state-C visits that are resolved still inverts strongly with polarity: 27 forward against 0 at +660 mV, 3 against 96 at −660 mV (Fisher <em>p</em> = 1.7 × 10⁻²⁴; no receipt on this page). The recipe’s own test of this (run r0094) used a hand-typed table that the second check could not reproduce from the traces, so it is not cited here.</p>
 
@@ -1007,7 +1047,7 @@ def paper2_essay_page(page_fn):
 
     <p>At low bias, the helicene sits trapped in its off-resonant valleys, following classic cubic tunneling (<em>I</em> = 0.106 <em>V</em> + 2.115 <em>V</em>³ μA, matching the authors’ extrapolated baseline within −2.45% at 0.81 V) {c('r0085')} {c('r0086')}. Once bias tilts the washboard steep enough to trigger continuous rotation, the molecule spends far more time sweeping through those high-transmission crests.</p>
 
-    <p>The rise starts smoothly: by 0.809 V the deposited sweep already sits 3.45× above the cubic fit {c('r0085')}. Then, in Figure 1c, that feedback produces a dramatic <strong>~30× surge</strong> above the cubic baseline at the single 0.810 V sample (37.3 μA vs 1.21 μA baseline, and ~9× the preceding 0.809 V point; 0.594 G₀) {c('r0087')} {c('r0088')}. Yet zooming into the raw voltage grid reveals how terrifyingly narrow the intact window is: rather than a broad plateau, 0.810 V is a single 1-millivolt step on a monotonic runaway. Just 1 mV higher (0.811 V), current jumps to 90.8 μA (1.45 G₀), crossing straight into gold electromigration.</p>
+    <p>The rise starts smoothly: by 0.809 V the deposited sweep already sits 3.45× above the cubic fit {c('r0085')}. Then, in Figure 1c, the single 0.810 V sample reads <strong>~30×</strong> the cubic baseline (37.3 μA vs 1.21 μA baseline, and ~9× the preceding 0.809 V point; 0.594 G₀) {c('r0087')} {c('r0088')}. Zooming into the raw voltage grid shows how narrow that window is: rather than a broad plateau, 0.810 V is a single 1-millivolt step on a monotonic runaway, and the second check’s report says it cannot be told apart from a junction already collapsing. The smooth rise to 3.45× before it rests on more than one sample, though nothing on this page separates rotation from other causes of a rising current. Just 1 mV higher (0.811 V), current jumps to 90.8 μA (1.45 G₀), crossing straight into gold electromigration.</p>
 
     {svg_fig1c_shootup(d['series']['fig1c_raw'], d['series']['fig1c_blue'], R)}
 
@@ -1053,15 +1093,15 @@ def paper2_essay_page(page_fn):
 
     <h2>The takeaway</h2>
 
-    <p>Singh et al. have built a remarkably clean proof of principle: a single helical molecule acting as a DC-powered electrical turbine that amplifies its own current as it rotates. Every core physical result — the polarity-reversible cycling, the ~30× current surge on the brink of breakdown, and the sub-angstrom pitch tuning — holds under independent recomputation. And cross-examining the raw workbooks with two independent AI models surfaces the exact guardrails future teams and automated pipelines need: cell <code>A11491</code>’s timestamp glitch, <code>MOESM6</code>’s Symbol-font <code>μA</code> parsing trap, <code>MOESM8</code>’s integer-rounded radian column, and the 0.724–0.780 G₀ molecular/atomic boundary overlap.</p>
+    <p>Singh et al. have built a clean proof of principle: a single helical molecule that a DC current turns one way, and whose conductance rises as it turns. The polarity-reversible cycling and the sub-angstrom pitch tuning hold up when the second check recomputes them from the raw workbooks, and so does the smooth rise to 3.45× above the low-bias curve (the second check’s figure); the ~30× ratio is one sample on the way to breakdown, too close to collapse to call a result. And cross-examining the raw workbooks with two AI models surfaces four guardrails future teams and automated pipelines need: cell <code>A11491</code>’s timestamp glitch, <code>MOESM6</code>’s Symbol-font <code>μA</code> parsing trap, <code>MOESM8</code>’s integer-rounded radian column, and the 0.724–0.780 G₀ molecular/atomic boundary overlap.</p>
 
     <aside class="colophon" aria-label="Verification colophon">
       <div class="colophon-top">
         <p class="eyebrow">Colophon · How this page was checked</p>
-        <span class="colophon-pill">53 / 53 steps replay</span>
+        <span class="colophon-pill">{d['replay']['steps_replayed']} / {d['replay']['steps_replayed']} steps replay</span>
       </div>
-      <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a real sandboxed computation run by the first reproduction (Gemini 4 Neon) using <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>). A second model (Claude Fable 5.2) then checked the claims against the raw Springer XML spreadsheets with its own scripts; numbers that come only from its report are marked as such in the text and have no receipt. Replaying the recipe repeats all {d['replay']['readings_agreed']:,} recomputed readings bit for bit on your own machine. That shows the arithmetic repeats; many steps take hand-typed inputs, and replay does not check that those were read correctly from the workbooks:</p>
-      <figure class="code colophon-code"><pre><code><!--email_off-->{E(replay_code(d['replay']['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
+      <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a sandboxed computation, first run by the first reproduction (Gemini 4 Neon) with Invntr 0.2.1. {replay_sentence(d['replay'])} Here, <code>fit</code>, <code>compare</code> and <code>smiles_graph</code>, the three instruments with receipts whose packages build with link-time optimisation, gave a different program in each of the three labs we compared (the one these receipts come from, one run by an AI agent this project ran as a blind reader, and a rebuild on 12 December), with the same readings; the other five instruments that have receipts here matched wherever we compared them. One receipt, {c('r0103')}, is a run that fails on purpose (the instrument refuses the glitched trace), which a recipe cannot hold; it was run again in the same lab with the same inputs and refused in the same words. A second model (Claude Fable 5.2) checked the claims against the raw Springer XML spreadsheets with its own scripts; numbers that come only from its report are marked as such in the text and have no receipt. Replaying the recipe checks each of its {d['replay']['readings_agreed']:,} readings against the recorded value, to one part in 10⁹; on {replayed_on(d['replay'])} it was also replayed on a Mac and on a Linux machine, and <code>invntr agree</code> found the two labs agreeing on every run they both made, by each instrument’s agreement rule (a tolerance, not a test of identical bits). Those two journals were not kept, so that comparison is our report, not something you can check; your own replay is. That shows the arithmetic repeats; many steps take hand-typed inputs, and replay does not check that those were read correctly from the workbooks:</p>
+      <figure class="code colophon-code" data-copy="shell">{RUST_NOTE}<pre><code><!--email_off-->{E(replay_code(d['replay']['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(d['replay']['recipe_file'])}" download>Download {E(d['replay']['recipe_file'])}</a>
         <span aria-hidden="true">·</span>
@@ -1482,7 +1522,7 @@ def paper3_essay_page(page_fn):
       <div><span>Paper</span> <div><a href="{E(d['paper_url'])}">{E(d['paper_title'])}</a> <span class="muted">({E(d['doi'])})</span></div></div>
       <div><span>Authors</span> <div>{E(d['authors'])}</div></div>
       <div><span>Source data</span> <div><a href="{E(d['source_data_repo'])}">GenDIReCT v1.1.0-paperM87 + EHT 2017/18/21 UVFITS</a> · Fingerprinted {c('r0076')}</div></div>
-      <div><span>Cross-model check</span> <div>{d['replay']['instruments_count']} compiled Rust instruments · {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} steps ({d['replay']['readings_agreed']:,}/{d['replay']['readings_agreed']:,} readings exact) · Audited independently by Gemini 4 Neon &amp; Claude Fable 5.2</div></div>
+      <div><span>Checks</span> <div>{d['replay']['instruments_count']} compiled Rust instruments · {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} steps ({d['replay']['readings_agreed']:,}/{d['replay']['readings_agreed']:,} readings agree{fault_pointer("nature-659-m87", "")}) · First reproduction by Gemini 4 Neon, second check by Claude Fable 5.2</div></div>
     </div>
   </div></header>
 
@@ -1494,7 +1534,7 @@ def paper3_essay_page(page_fn):
 
     <p>In <em>Nature</em> (Vol. 659, Issue 8140, pp. 317–323; published 11 November 2026), Samuel Lai, Nithyanandan Thyagarajan, O. Ivy Wong, and Foivos Diakogiannis answered that challenge by refusing to calibrate the telescopes at all. Instead of feeding raw complex visibilities into an imager, they trained a generative diffusion model (<strong>GenDIReCT</strong>) strictly on <strong>co-polar closure invariants</strong> — algebraic combinations of three-station visibilities in which every station’s amplitude and phase error cancels out identically — and cross-checked it across eight EHT observing nights from 2017, 2018, and 2021.</p>
 
-    <p>We ran an independent reproduction against the authors’ public <code>GenDIReCT</code> release (<code>v1.1.0-paperM87</code>) and raw calibrated EHT Stokes-I UVFITS files {c('r0076')}, then had a second model (Claude Fable 5.2) re-derive the headline visibility, closure-invariant and code-level numbers directly from the raw files with its own scripts. The black hole shadow survives cleanly — and along the way, the dual-model audit caught a real axis-swap bug in the released ring-fitting code, two published HTML equation typos, and the exact honest margin by which a crescent beats non-ring rivals.</p>
+    <p>A first AI model (Gemini 4 Neon) reproduced the paper against the authors’ public <code>GenDIReCT</code> release (<code>v1.1.0-paperM87</code>) and raw calibrated EHT Stokes-I UVFITS files {c('r0076')}, then had a second model (Claude Fable 5.2) re-derive the headline visibility, closure-invariant and code-level numbers directly from the raw files with its own scripts. The ~42 μas ring holds up in these checks — and along the way, the two models caught a real axis-swap bug in the released ring-fitting code, two published HTML equation typos, and a fair margin by which a crescent beats non-ring rivals.</p>
 
     <h2>1. Throwing away gain calibration without losing the shadow</h2>
 
@@ -1508,7 +1548,7 @@ def paper3_essay_page(page_fn):
 
     <p>Before running any neural network or Bayesian sampler, you can check whether M87* looks like a ring straight from the Fourier transform of a thin circle: a zeroth-order Bessel function <em>J</em>₀(π<em>dρ</em>) whose amplitude plunges to a first null, then rebounds into a second lobe. No circular or elliptical Gaussian can ever rebound — Gaussians fall monotonically.</p>
 
-    <p>Parsing all 408 (2017), 592 (2018), and 1,659 (2021) Stokes-I visibilities directly, the second check’s report confirms the rebound across all three observing years (its numbers here have no receipt; the curves in the figure below are the binned amplitudes the recipe imports). In 2017 and 2018, binned amplitudes drop from 0.60 Jy to a sharp first dip around 0.062 Jy at 3.8–4.2 Gλ before climbing back to 0.120–0.191 Jy at 5.3–5.7 Gλ (a Gaussian fits 3–4× worse in residual sum of squares). In 2021, the azimuthally averaged first dip is shallower (~0.108 Jy, varying with baseline orientation) before rebounding to 0.216 Jy, and on the newly added NOEMA and Kitt Peak baselines (8.01–8.30 Gλ) amplitude drops to <strong>0.0384 Jy at 8.19 Gλ</strong> — heading downward toward the second Bessel null. A simple blurred-ring fit to the binned amplitudes gives 47.8 μas (2017), 43.5 μas (2018) and 42.7 μas (2021) on one choice of bins {c('r0095')} {c('r0096')} {c('r0097')}. Trying other binnings and weightings, the second check’s report finds <strong>42–44 μas</strong> in 2018 and 2021, with about ±1.5 μas depending on those choices, and 42–50 μas in 2017 (no receipt).</p>
+    <p>Parsing all 408 (2017), 592 (2018), and 1,659 (2021) Stokes-I visibilities directly, the second check’s report confirms the rebound across all three observing years (its numbers here have no receipt; the curves in the figure below are the binned amplitudes the recipe imports). In 2017 and 2018, binned amplitudes drop from 0.60 Jy to a sharp first dip around 0.062 Jy at 3.8–4.2 Gλ before climbing back to 0.120–0.191 Jy at 5.3–5.7 Gλ (a Gaussian fits 3–4× worse in residual sum of squares). In 2021, the azimuthally averaged first dip is shallower (~0.108 Jy, varying with baseline orientation) before rebounding to 0.216 Jy, and on the newly added NOEMA and Kitt Peak baselines (8.01–8.30 Gλ) amplitude drops to <strong>0.0384 Jy at 8.19 Gλ</strong> — heading downward toward the second Bessel null. A simple blurred-ring fit to the binned amplitudes gives 47.84 μas (2017), 43.45 μas (2018) and 42.65 μas (2021) on one choice of bins {c('r0095')} {c('r0096')} {c('r0097')}. Trying other binnings and weightings, the second check’s report finds <strong>42–44 μas</strong> in 2018 and 2021, with about ±1.5 μas depending on those choices, and 42–50 μas in 2017 (no receipt).</p>
 
     {svg_m87_uv_visibilities(d['series']['uv_2017'], d['series']['uv_2018'], d['series']['uv_2021'], R)}
 
@@ -1521,7 +1561,7 @@ def paper3_essay_page(page_fn):
       <li><strong>Asymmetry does the heavy lifting:</strong> A tuned <em>symmetric</em> ring scores 125 in 2021 — essentially tied with a tuned double source (124). It is the combination of a ~42 μas ring <em>and</em> its strong south-side brightness asymmetry that locks onto the closure invariants.</li>
     </ul>
 
-    <p>Turning the 42.2 ± 1.5 μas ring into a black hole mass reproduces the paper’s headline value, with the uncertainty of the GRMHD scaling <em>α</em> included as the paper’s error bar includes it: GUM propagation gives <strong>6.53 ± 0.44 × 10⁹ M☉</strong> (68% Monte Carlo interval [6.10, 6.98] × 10⁹ M☉; 95% [5.71, 7.44] × 10⁹ M☉) {c('r0078')} {c('r0079')}, matching stellar dynamics (42.8 μas prior) {c('r0082')} and sitting well above gas dynamics (22.6 μas) {c('r0083')}, while a pure Schwarzschild shadow without GRMHD calibration shifts mass +5.8% upward to 6.91 × 10⁹ M☉ {c('r0081')}. More importantly, decomposing the variance budget reveals a sobering fact for future observatories: <strong>distance <em>D</em> (43.5%) and GRMHD scaling <em>α</em> (28.9%) already own 72.4% of the mass variance</strong>, while the ring diameter itself accounts for only <strong>27.6%</strong> {c('r0078')}. Even a zero-error space-VLBI shadow measurement would leave 85% of M87*’s mass uncertainty untouched.</p>
+    <p>Turning the 42.2 ± 1.5 μas ring into a black hole mass reproduces the paper’s headline value, with the uncertainty of the GRMHD scaling <em>α</em> included as the paper’s error bar includes it: GUM propagation gives <strong>6.53 ± 0.44 × 10⁹ M☉</strong> (68% Monte Carlo interval [6.10, 6.98] × 10⁹ M☉; 95% [5.70, 7.44] × 10⁹ M☉) {c('r0078')} {c('r0079')}, matching stellar dynamics (42.8 μas prior) {c('r0082')} and sitting well above gas dynamics (22.6 μas) {c('r0083')}, while a pure Schwarzschild shadow without GRMHD calibration shifts mass +5.8% upward to 6.91 × 10⁹ M☉ {c('r0081')}. More importantly, decomposing the variance budget reveals a sobering fact for future observatories: <strong>distance <em>D</em> (43.5%) and GRMHD scaling <em>α</em> (28.9%) already own 72.4% of the mass variance</strong>, while the ring diameter itself accounts for only <strong>27.6%</strong> {c('r0078')}. Even a zero-error space-VLBI shadow measurement would leave 85% of M87*’s mass uncertainty untouched.</p>
 
     {svg_m87_mass_and_ci(d['series']['mass_shares'], d['series']['tuned_ci_2021'], R)}
 
@@ -1547,7 +1587,7 @@ def paper3_essay_page(page_fn):
     <p>Transcribing all 80 cells of Table 1 (GenDIReCT) and all 80 cells of Extended Data Table 1 (<code>xsringauss</code>) confirms zero systematic mean offset between the two pipelines: 42.25 vs 42.26 μas across all eight nights (paired <em>t</em> = −0.016, <em>p</em> = 0.988) {c('r0103')}. Yet looking night by night adds three useful caveats {c('r0100')} {c('r0104')} {c('r0105')} {c('r0106')} {c('r0107')} {c('r0108')}:</p>
 
     <ul class="essay-list">
-      <li><strong>Night-by-night spread up to 3.5 μas in both directions:</strong> On 10 April 2017, GenDIReCT sits +2.8 μas above <code>xsringauss</code> (43.3 vs 40.5 μas); on 13 April 2021, it sits −3.5 μas below (40.4 vs 43.9 μas). While a year-group ANOVA on Table 1 is significant (<em>F</em> = 19.98, <em>p</em> = 0.0041) {c('r0104')} and an OLS line slopes −0.71 ± 0.14 μas/yr (<em>p</em> = 0.0021) {c('r0092')}, it rests on only three observing years, and the second check’s report finds it disappears if 2021 is dropped; the <code>xsringauss</code> slope (+0.44 ± 0.22 μas/yr, <em>p</em> = 0.091) is not significant {c('r0093')}.</li>
+      <li><strong>Night-by-night spread up to 3.5 μas in both directions:</strong> On 10 April 2017, GenDIReCT sits +2.8 μas above <code>xsringauss</code> (43.3 vs 40.5 μas); on 13 April 2021, it sits −3.5 μas below (40.4 vs 43.9 μas). While a year-group ANOVA on Table 1 is significant (<em>F</em> = 19.98, <em>p</em> = 0.0041) {c('r0104')} and an OLS line slopes −0.71 ± 0.14 μas/yr {c('r0092')} (<em>p</em> = 0.0021 in the second check’s report; the fit receipt holds no p-value), it rests on only three observing years, and the second check’s report finds it disappears if 2021 is dropped; the <code>xsringauss</code> slope (+0.44 ± 0.22 μas/yr {c('r0093')}; <em>p</em> = 0.091 in the report) is not significant.</li>
       <li><strong>Posterior widths vs epoch scatter:</strong> <code>xsringauss</code>’s ±0.1–0.2 μas numbers are single-epoch posterior widths, ~9× narrower than actual night-to-night scatter (χ² = 576.5 on 7 dof, <em>p</em> = 2.8 × 10⁻¹²⁰) {c('r0107')}, which the authors separately summarize as ±1.1 μas. GenDIReCT’s larger per-epoch uncertainties match epoch scatter cleanly (χ² = 6.33 on 7 dof, <em>p</em> = 0.502) {c('r0108')}.</li>
       <li><strong>Orientation evolution &amp; 6 April 2017 split:</strong> Table 1 shows a +41.0° anticlockwise shift between 2017 and 2018/2021 (Welch <em>p</em> = 0.0086) {c('r0105')}; the same test on <code>xsringauss</code> gives <em>p</em> = 0.095 in the second check’s report, with one notable single-night disagreement on 6 April 2017 (148° in Table 1 vs 87.2° in Extended Data Table 1 — a 60.8° gap).</li>
     </ul>
@@ -1558,15 +1598,15 @@ def paper3_essay_page(page_fn):
 
     <h2>The takeaway</h2>
 
-    <p>Lai et al. deliver one of the cleanest sanity checks in black hole imaging: even after discarding all telescope amplitude and phase calibration, the Event Horizon Telescope’s closure invariants independently confirm a ~42 μas asymmetric ring in M87* across 2017, 2018, and 2021, outperforming every tuned non-ring shape by 2.3×–10×. At the same time, dual-model verification against the raw files pins down the exact engineering caveats: M87*’s mass precision is now bounded by galaxy distance and GRMHD theory rather than shadow diameter, <code>ringFitting.py</code> line 234 needs an axis transpose before anyone reuses its width extractor, and the HTML version of record carries two small equation typos.</p>
+    <p>Lai et al. deliver a clean sanity check for black hole imaging: even after discarding all telescope amplitude and phase calibration, the Event Horizon Telescope’s closure invariants point to the same ~42 μas asymmetric ring in M87* across 2017, 2018, and 2021, outperforming every tuned non-ring shape by 2.3×–10×. At the same time, checking by two models against the raw files pins down three engineering caveats: M87*’s mass precision is now bounded by galaxy distance and GRMHD theory rather than shadow diameter, <code>ringFitting.py</code> line 234 needs an axis transpose before anyone reuses its width extractor, and the HTML version of record carries two small equation typos.</p>
 
     <aside class="colophon" aria-label="Verification colophon">
       <div class="colophon-top">
         <p class="eyebrow">Colophon · How this page was checked</p>
-        <span class="colophon-pill">39 / 39 steps replay</span>
+        <span class="colophon-pill">{d['replay']['steps_replayed']} / {d['replay']['steps_replayed']} steps replay</span>
       </div>
-      <p>Every bracketed <code>[rNNNN]</code> citation links to a sandboxed run executed with <strong>Invntr {E(d['replay']['invntr_version'])}</strong> and {d['replay']['instruments_count']} compiled Rust instruments ({d['replay']['selftests_passed']} known-answer selftests passed in <code>{E(d['replay']['sandbox'])}</code>). Because UVFITS parsing, closure-invariant stress tests, and <code>RingFit</code> execution ran outside the kernel before feeding derived CSVs into the recipe, a second independent model (Claude Fable 5.2) re-derived the headline raw-file numbers with its own code — including multi-start Nelder–Mead rival tuning — and replayed all {d['replay']['steps_replayed']}/{d['replay']['steps_replayed']} recipe steps ({d['replay']['readings_agreed']:,}/{d['replay']['readings_agreed']:,} readings exact). Its scripts were not kept, so the numbers it re-derived have no receipt and are marked as its report’s in the text; the receipts for those steps only re-check values typed into the recipe. Replay repeats the arithmetic:</p>
-      <figure class="code colophon-code"><pre><code><!--email_off-->{E(replay_code(d['replay']['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
+      <p>Every bracketed <code>[rNNNN]</code> citation links to a sandboxed run, first made with Invntr 0.2.1. {replay_sentence(d['replay'])} Three of those steps (<code>fit</code>, <code>fit_2</code> and <code>fit_3</code>) agree only because they repeat a fault in our own <code>fit</code> instrument: up to version 0.3.1, the newest on the registry, it never fitted a parameter inside <code>abs</code>, so those steps record their starting guess of 42.0 μas, not converged. No finding on this page uses them; the <a href="#later-findings">findings ledger</a> says what version 0.4.0 gives. Because UVFITS parsing, closure-invariant stress tests, and <code>RingFit</code> execution ran outside the kernel before feeding derived CSVs into the recipe, a second model (Claude Fable 5.2) re-derived the headline raw-file numbers with its own code — including multi-start Nelder–Mead rival tuning — and replayed the recipe as it was then. Its scripts were not kept, so the numbers it re-derived have no receipt and are marked as its report’s in the text; the receipts for those steps only re-check values typed into the recipe. Replay repeats the arithmetic:</p>
+      <figure class="code colophon-code" data-copy="shell">{RUST_NOTE}<pre><code><!--email_off-->{E(replay_code(d['replay']['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(d['replay']['recipe_file'])}" download>Download {E(d['replay']['recipe_file'])}</a>
         <span aria-hidden="true">·</span>
@@ -1920,15 +1960,15 @@ def _ledger_four(led, stem, num, receipts):
     pub = ledger_public(stem)
     return f"""<h2 id="findings-ledger" data-ledger="kept" data-ledger-file="{E(pub)}">{num}. Every finding, including the ones that did not survive</h2>
 
-    <p>Stage 1 listed {len(led['findings'])} findings. Stage 2 tried to break each one against the raw files. Here is every one of them with its verdict, so that the ones that did not survive stay on the record and are not raised again as new: {c['confirmed']} confirmed, {c['true but innocent']} true but innocent, {c['overstated']} overstated and {c['not reproduced']} not reproduced. Finding numbers follow Stage 2’s report. The same ledger as data: <a href="{pub}" download>{pub}</a>, kept in the repository as <code>examples/papers/{stem}/ledger.json</code>.</p>
+    <p>Stage 1 listed {len(led['findings'])} findings. Stage 2 tried to break each one against the raw files. Here is every one of them with its verdict, so that the ones that did not survive stay on the record and are not raised again as new: {c['confirmed']} confirmed, {c['true but innocent']} true but innocent, {c['overstated']} overstated and {c['not reproduced']} not reproduced. Finding numbers follow Stage 2’s report. Unlike Issues 01 to 03, that report is not published, so the verdicts below are as this ledger states them. The same ledger as data: <a href="{pub}" download>{pub}</a>, kept in the repository as <code>examples/papers/{stem}/ledger.json</code>.</p>
 
     """ + "\n\n    ".join(groups) + f"""
 
     <h3>Withdrawn after Stage 2</h3>
-    <ul class="essay-list">{wd}</ul>"""
+    <ul class="essay-list">{wd}</ul>""" + _later_findings(led)
 
 
-CORRECTION_STATUS = ("applied before 11 December 2026", "fixed on 11 December 2026", "does not apply any more", "still open")
+CORRECTION_STATUS = ("applied before 11 December 2026", "fixed on 11 December 2026", "fixed on 12 December 2026", "does not apply any more", "still open")
 
 
 def corrections_problems(led):
@@ -1967,6 +2007,8 @@ def _corrections_sentence(led):
     was = lambda k: f"{k} {'was' if k == 1 else 'were'}"
     parts = [f"{was(n['applied before 11 December 2026'])} applied before 11 December 2026",
              f"{was(n['fixed on 11 December 2026'])} fixed on 11 December 2026"]
+    if n["fixed on 12 December 2026"]:
+        parts.append(f"{was(n['fixed on 12 December 2026'])} fixed on 12 December 2026")
     if n["does not apply any more"]:
         k = n["does not apply any more"]
         parts.append(f"{k} no longer {'applies' if k == 1 else 'apply'} because the passage is gone")
@@ -1988,8 +2030,30 @@ def _corrections_list(led):
         for c in cs)
     return f"""
 
-    <h3 id="report-corrections">What the report asked us to change, and what we did</h3>
+    <details id="report-corrections"><summary>What the report asked us to change, and what we did ({len(cs)} items)</summary>
     <p class="fine">{E(led.get('corrections_note', ''))}</p>
+    <ul class="essay-list">
+      {items}
+    </ul></details>"""
+
+
+def _later_findings(led):
+    """Our own findings made after the second check (`later_findings`), shown after the report's table and corrections:
+    they are not the reviewer's, so they are not mixed into its rows."""
+    fs = led.get("later_findings") or []
+    if not fs:
+        return ""
+    import datetime
+    import freshness as F
+    items = "\n      ".join(
+        f'<li data-later-finding="{E(f["n"])}"><strong>{E(f["n"])} · {md_inline(f["finding"])}</strong><br>'
+        f'<em>Verdict:</em> {md_inline(f["verdict"])}<br>'
+        f'<em>Why:</em> {md_inline(f["reason"])}<br>'
+        f'<span class="fine">Found {E(F.say_date(datetime.date.fromisoformat(f["date"])))}, by {E(f["by"])}.</span></li>' for f in fs)
+    return f"""
+
+    <h3 id="later-findings">Found later, by our own replays</h3>
+    <p class="fine">{E(led.get('later_findings_note', ''))}</p>
     <ul class="essay-list">
       {items}
     </ul>"""
@@ -2019,7 +2083,7 @@ def _ledger_as_written(led, stem, num):
 
     <ul class="essay-list">
       {items}
-    </ul>""" + _corrections_list(led)
+    </ul>""" + _corrections_list(led) + _later_findings(led)
 
 
 def _ledger_none(stem, num):
@@ -2038,11 +2102,21 @@ def findings_ledger(page, stem, num, receipts):
     return _ledger_four(led, stem, num, receipts) if led.get("verdicts") else _ledger_as_written(led, stem, num)
 
 
+VERSIONS_LINE = ('<p class="fine" data-versions-line>Some receipts here were made with older instrument versions than the repository '
+                 'now has; <a href="#receipt-versions">the list, and how to replay with the newest</a>, is at the end.</p>')
+
+
 def versions_blocks(stem, page, receipts):
-    """(top, colophon): the newer-versions notice goes at the top of the essay; the 'current' line in the colophon."""
+    """(top, colophon): one line at the top of the essay when a newer version exists; the notice, or the 'current' line, in the colophon."""
     import freshness as F
-    rep, html_ = F.for_page(PAPERS_DIR / stem / f"{stem}.json", page, f"papers/{stem}-versions.json", receipts)
-    return ("", html_) if rep["receipts_current"] else (html_, "")
+    # A newer version already run on the recipe and recorded as a later finding of the ledger says so on its line.
+    led = json.loads(ledger_path(stem).read_text()) if ledger_path(stem).is_file() else {}
+    notes = {f["instrument"]: (f["version"], f'Run on this recipe on {E(F.say_date(__import__("datetime").date.fromisoformat(f["date"])))}: '
+                               f'see <a href="#later-findings">later finding {E(f["n"])}</a>.')
+             for f in led.get("later_findings") or [] if f.get("instrument") and f.get("version")}
+    rep, html_ = F.for_page(PAPERS_DIR / stem / f"{stem}.json", page, f"papers/{stem}-versions.json", receipts, notes=notes)
+    # The science leads: a stale recipe gets one line at the top, the full notice in the colophon.
+    return ("", html_) if rep["receipts_current"] else (VERSIONS_LINE, html_)
 
 
 def paper4_essay_page(page_fn):
@@ -2070,7 +2144,7 @@ def paper4_essay_page(page_fn):
       <div><span>Paper</span> <div><a href="{E(d['paper_url'])}">{E(d['paper_title'])}</a> <span class="muted">({E(d['doi'])})</span></div></div>
       <div><span>Authors</span> <div>{E(d['authors'])}</div></div>
       <div><span>Source data</span> <div><a href="{E(d['source_data_repo'])}">4TU.ResearchData, version 2</a> · 26 slices fingerprinted {c('r0054')} {c('r0055')} {c('r0217')} {c('r0222')}</div></div>
-      <div><span>Checks</span> <div>Findings reproduced by Claude Opus 5.5 and checked adversarially against the raw files by Claude Fable 5.2 · this page’s recipe: {rp['instruments_count']} compiled Rust instruments, {rp['steps_agreed']}/{rp['steps_replayed']} steps replayed ({rp['readings_agreed']:,}/{rp['readings_agreed']:,} readings exact)</div></div>
+      <div><span>Checks</span> <div>Findings reproduced by Claude Opus 5.5 and checked adversarially against the raw files by Claude Fable 5.2 · this page’s recipe: {rp['instruments_count']} compiled Rust instruments, {rp['steps_agreed']}/{rp['steps_replayed']} steps replayed ({rp['readings_agreed']:,}/{rp['readings_agreed']:,} readings agree)</div></div>
     </div>
   </div></header>
 
@@ -2108,7 +2182,7 @@ def paper4_essay_page(page_fn):
 
     <p>We timed that front ourselves at ten pressure levels, from 0.03 to 0.12 bar below the start. Every level crosses the 0.6 m between sensors 1 and 3 at between 48.66 and 49.34 m/s {c('r0086')} {c('r0062')}, with a mean of 49.02 m/s {c('r0087')}. The authors’ own speed file for the same run gives 49.39 m/s from 0.035 to 0.12 bar {c('r0138')}. The speed falls by 6.6 m/s per bar across the front {c('r0156')}, a change of 1.1 % from end to end in the Fig. 4 run {c('r0157')}; the classical wave in test 1 slows by 57 m/s per bar {c('r0155')}. “Constant” holds to about 1 %.</p>
 
-    <p>The archive holds three runs at the test 2 state. The paper calls them Test #6, #7 and #8; the archive’s README lists them as Test #2 on day 1, day 2 and day 3. The run in Fig. 4 is Test #7 (section 6 explains how we know). The authors’ plateau speeds are 48.45 {c('r0142')}, 49.39 {c('r0138')} and 49.62 m/s {c('r0145')}: a standard deviation of 0.62 m/s {c('r0148')}, below the 1 m/s the paper states.</p>
+    <p>The archive holds three runs at the test 2 state. The paper calls them Test #6, #7 and #8; the archive’s README lists them as Test #2 on day 1, day 2 and day 3. The run in Fig. 4 is Test #7 (section 6 explains how we know). The authors’ plateau speeds are 48.45 {c('r0142')}, 49.39 {c('r0138')} and 49.62 m/s {c('r0145')}: a standard deviation of 0.62 m/s {c('r0148')}, within the paper’s own bound (“lower than 1 m s⁻¹”, Methods).</p>
 
     {svg_rsw_speeds(s, R)}
 
@@ -2184,8 +2258,8 @@ def paper4_essay_page(page_fn):
         <p class="eyebrow">Colophon · How this page was checked</p>
         <span class="colophon-pill">{rp['steps_agreed']} / {rp['steps_replayed']} steps replayed</span>
       </div>
-      <p>Every bracketed <code>[rNNNN]</code> citation opens a sandboxed run made with <strong>Invntr {E(rp['invntr_version'])}</strong> and {rp['instruments_count']} compiled Rust instruments ({rp['selftests_passed']} known-answer selftests passed in <code>{E(rp['sandbox'])}</code>). Stage 1 (Claude Opus 5.5) reproduced the paper from the full 4TU archive. Stage 2 (Claude Fable 5.2) tried to break every finding with its own scripts on the raw files; the essay reports the findings that survived, worded as Stage 2 proposed, then checked once more against the raw files before publication, and section 8 lists every finding with its verdict. The recipe behind the receipts was then rebuilt for this page from 26 small slices of the archive (each import note names the source workbook, its SHA-256 and the rows) and replayed once in a fresh lab, which printed: “{E(rp['verdict'])}” ({rp['readings_agreed']:,} readings). The recipe needs its folder of slices, so fetch the folder, not just the file:</p>
-      <figure class="code colophon-code"><pre><code><!--email_off-->{E(replay_code(rp['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
+      <p>Every bracketed <code>[rNNNN]</code> citation opens a sandboxed run made with <strong>Invntr {E(rp['invntr_version'])}</strong> and {rp['instruments_count']} compiled Rust instruments ({rp['selftests_passed']} known-answer selftests passed in <code>{E(rp['sandbox'])}</code>). Stage 1 (Claude Opus 5.5) reproduced the paper from the full 4TU archive. Stage 2 (Claude Fable 5.2) tried to break every finding with its own scripts on the raw files; the essay reports the findings that survived, worded as Stage 2 proposed (that report is not published; section 8 says why), then checked once more against the raw files before publication, and section 8 lists every finding with its verdict. The recipe behind the receipts was then rebuilt for this page from 26 small slices of the archive (each import note names the source workbook, its SHA-256 and the rows) and replayed in a fresh lab. On {replayed_on(rp)} it was replayed again, with the versions it now pins, all installed from the registry; that lab printed: “{E(rp['verdict'])}” ({rp['readings_agreed']:,} readings), and each receipt now shows its run from that lab, under the id the first lab gave it. When you replay it, your lab numbers its runs itself, so your run ids will not match the <code>[rNNNN]</code> here; the readings are what must agree. The recipe needs its folder of slices, so fetch the folder, not just the file:</p>
+      <figure class="code colophon-code" data-copy="shell">{RUST_NOTE}<pre><code><!--email_off-->{E(replay_code(rp['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(rp['recipe_file'])}" download>Download {E(rp['recipe_file'])}</a>
         <span aria-hidden="true">·</span>

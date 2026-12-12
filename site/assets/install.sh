@@ -51,9 +51,56 @@ mkdir -p "$INSTALL_DIR"
 tar -C "$TMP" -xzf "$TMP/$ASSET" invntr
 install -m 0755 "$TMP/invntr" "$INSTALL_DIR/invntr"
 
-echo "Installed invntr to $INSTALL_DIR/invntr"
+VERSION="$("$INSTALL_DIR/invntr" --version 2>/dev/null || true)"
+echo "Installed ${VERSION:-invntr} to $INSTALL_DIR/invntr"
+
+# This script runs in a child process, so it cannot change the PATH of the shell that started it. It says
+# exactly what to type instead, for the shell that ran it (its parent process; else the login shell), and
+# edits no file.
 case ":$PATH:" in
-  *":$INSTALL_DIR:"*) ;;
-  *) echo "Add to PATH: export PATH=\"$INSTALL_DIR:\$PATH\"" ;;
+  *":$INSTALL_DIR:"*)
+    FOUND="$(command -v invntr 2>/dev/null || true)"
+    if [ -n "$FOUND" ] && [ "$FOUND" != "$INSTALL_DIR/invntr" ]; then
+      echo "Note: another invntr comes first on your PATH: $FOUND"
+    fi
+    ;;
+  *)
+    SHELL_NAME="$(ps -o comm= -p "$PPID" 2>/dev/null || true)"
+    SHELL_NAME="${SHELL_NAME##*/}"
+    SHELL_NAME="${SHELL_NAME#-}"
+    case "$SHELL_NAME" in
+      zsh|bash|fish|dash|ksh|mksh|sh) ;;
+      *) SHELL_NAME="${SHELL##*/}" ;;
+    esac
+    echo
+    echo "$INSTALL_DIR is not on your PATH yet."
+    if [ "$SHELL_NAME" = "fish" ]; then
+      echo "In this terminal and every new one (fish), run:"
+      echo
+      echo "  fish_add_path $INSTALL_DIR"
+    else
+      # The tilde stays as written: it is printed for the person to type, and their shell expands it.
+      # shellcheck disable=SC2088
+      case "$SHELL_NAME" in
+        zsh) RC="~/.zshrc" ;;
+        bash) if [ "$OS" = "Darwin" ]; then RC="~/.bash_profile"; else RC="~/.bashrc"; fi ;;
+        dash|ksh|mksh|sh) RC="~/.profile" ;;
+        *) RC="" ;;
+      esac
+      LINE="export PATH=\"$INSTALL_DIR:\$PATH\""
+      echo "To use invntr in this terminal, run the line below (if you pasted a block from invntr.dev, its next line does this):"
+      echo
+      echo "  $LINE"
+      echo
+      if [ -n "$RC" ]; then
+        echo "To keep it for new terminals, add that line to $RC (you are running $SHELL_NAME), for example:"
+        echo
+        echo "  echo '$LINE' >> $RC"
+      else
+        echo "To keep it for new terminals, add that line to your shell's start-up file."
+      fi
+    fi
+    echo
+    ;;
 esac
-echo "Next: run 'invntr init' to create a zero-bloat lab and print MCP config for your AI agent."
+echo "Next: in the folder for your lab, run 'invntr init' to create the lab and print the MCP config for your AI agent (the invntr.dev blocks do this too)."

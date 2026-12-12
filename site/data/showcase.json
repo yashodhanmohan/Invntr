@@ -3728,8 +3728,9 @@
    "contact_ratio": 1.6351859635714583,
    "gear_ratio": 2.0,
    "hertz_contact_MPa": 202.02320226228716,
-   "lewis_bending_gear_MPa": 6.064281382656154,
-   "lewis_bending_pinion_MPa": 7.342143906020558,
+   "interference": false,
+   "lewis_bending_gear_MPa": 6.423432682425489,
+   "lewis_bending_pinion_MPa": 7.763975155279502,
    "module_mm": 2.0,
    "output_torque_Nm": 2.0,
    "pitch_d1_mm": 40.0,
@@ -3740,11 +3741,15 @@
    "tangential_force_N": 50.0,
    "tip_d1_mm": 44.0,
    "tip_d2_mm": 84.0,
+   "undercut_gear": false,
+   "undercut_pinion": false,
    "undercut_warning": false,
+   "warnings": [],
    "z1": 20,
-   "z2": 40
+   "z2": 40,
+   "z_min_no_undercut": 17.09726434082606
   },
-  "run": "r0003",
+  "run": "r0008",
   "file": "gear_profiles.json",
   "data": {
    "center_distance_mm": 60.0,
@@ -6666,11 +6671,13 @@
    "peak_torque_Nm": 5.0,
    "rise_time_s": 0.103,
    "saturation_pct": 0.0,
+   "settled": true,
    "settling_time_2pct_s": 0.177,
    "steady_state_error_rad": 3.3306690738754696e-15,
-   "target_rad": 1.0
+   "target_rad": 1.0,
+   "warnings": []
   },
-  "run": "r0003",
+  "run": "r0008",
   "file": "response.csv",
   "data": {
    "columns": [
@@ -9133,14 +9140,16 @@
     0.0
    ],
    "impact_speed_mps": 18.392124601570764,
+   "landed": true,
    "launch_energy_J": 2.0,
    "miss_distance_m": null,
    "mode": "forward",
    "range_m": 37.40902848918366,
    "reachable": true,
-   "terminal_velocity_mps": 58.36578920518485
+   "terminal_velocity_mps": 58.36578920518485,
+   "warnings": []
   },
-  "run": "r0003",
+  "run": "r0009",
   "file": "trajectory.csv",
   "data": {
    "columns": [

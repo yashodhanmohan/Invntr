@@ -72,15 +72,22 @@
   var b = document.querySelector(".builder");
   if (b) {
     var name = b.getAttribute("data-inst");
-    var inputs = Array.prototype.slice.call(b.querySelectorAll("input[data-arg]"));
+    var inputs = Array.prototype.slice.call(b.querySelectorAll("[data-arg]"));
     var cli = b.querySelector(".cli-out"), mcp = b.querySelector(".mcp-out");
+    // A value goes to the shell as typed: anything but plain characters is put in single quotes, so zsh and bash
+    // pass it unchanged (no globbing of [ ] * ?, no ( ) | ; & < > $, line breaks kept).
+    var shq = function (v) { return /^[A-Za-z0-9_.,:\/=@+%-]+$/.test(v) ? v : "'" + v.replace(/'/g, "'\\''") + "'"; };
     var update = function () {
       var parts = ["invntr run " + name], args = {};
       inputs.forEach(function (i) {
-        var k = i.getAttribute("data-arg"), v = i.value.trim();
+        var k = i.getAttribute("data-arg"), v = i.value.trim(), type = i.getAttribute("data-type");
         if (v === "") return;
-        parts.push(k + "=" + (/\s/.test(v) ? JSON.stringify(v) : v));
-        args[k] = v !== "" && !isNaN(Number(v)) ? Number(v) : v;
+        // The kernel reads key=value as JSON when it can: a text input that would read as a number, true, a list
+        // or the like goes as a JSON string, so y_unit=1 stays the text "1".
+        var arg = v;
+        if (type === "string") { try { JSON.parse(v); arg = JSON.stringify(v); } catch (e) { arg = v; } }
+        parts.push(k + "=" + shq(arg));
+        args[k] = type === "string" ? v : (!isNaN(Number(v)) ? Number(v) : v);
       });
       cli.textContent = parts.join(" ");
       mcp.textContent = JSON.stringify({ tool: "run_" + name, arguments: args }, null, 2);

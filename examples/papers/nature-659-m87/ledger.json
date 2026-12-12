@@ -191,7 +191,7 @@
    "id": "Say carefully 2",
    "item": "Bessel fit: 42–44 μas in 2018 and 2021 with about ±1.5 μas from binning and weighting; 2017 gives 42–50; drop “to 0.05 μas”.",
    "status": "fixed on 11 December 2026",
-   "what": "The words were there, but under three receipts that each hold one fit on one binning. Now the receipts’ own values (47.8, 43.5, 42.7 μas) are given, and the ranges are marked as the report’s."
+   "what": "The words were there, but under three receipts that each hold one fit on one binning. Now the receipts’ own values (47.8, 43.5, 42.7 μas) are given, and the ranges are marked as the report’s. On 12 December 2026 two of those turned out to be rounded wrong: the receipts hold 43.449 and 42.648 μas, which are 43.4 and 42.6 at one decimal. The page now gives the receipts’ own two-decimal values, 47.84, 43.45 and 42.65 μas."
   },
   {
    "id": "Say carefully 3",
@@ -269,6 +269,24 @@
    "item": "No wording that the receipts verify the UVFITS, closure-invariant or ring-fit numbers; they only re-check typed-in values (r0098 covers 20 invariants of 2017 only).",
    "status": "fixed on 11 December 2026",
    "what": "The colophon said so, but the text put the second check’s numbers under receipts and r0098’s and r0102’s takeaways said “recomputed” and “confirmed independently”. Now each receipt says it re-compares typed-in values, and the text marks the second check’s numbers as having no receipt."
+  }
+ ],
+ "later_findings_note": "Our own findings, made after the second check by replaying this page's recipe with newer instruments. They are not from the report and have no row in its table above. Each says when it was found, by what, and what it changes.",
+ "later_findings": [
+  {
+   "n": "L1",
+   "date": "2026-12-12",
+   "by": "Invntr's replay of this recipe with fit 0.4.0 (Claude Opus 5.5), after a check of that version by an AI agent this project ran as a blind reader",
+   "instrument": "fit",
+   "version": "0.4.0",
+   "steps": [
+    "fit",
+    "fit_2",
+    "fit_3"
+   ],
+   "finding": "Recipe steps `fit`, `fit_2` and `fit_3` (the blurred-ring fit written with `abs`, on the 2017, 2018 and 2021 bins) record a diameter of 42.0 μas, which is their starting guess, with `converged: false`.",
+   "verdict": "A fault in our own instrument. No finding on this page uses these steps.",
+   "reason": "`fit` up to version 0.3.1 dropped the derivative of `abs`, so a parameter inside `abs` was never fitted: the fit stopped where it began. We found it ourselves, while checking how our instruments behave at signed zeros and on the branch cut of the complex logarithm (GitHub issue #5), where `fit` takes its derivatives; the fix in 0.4.0 comes with a known answer that the old version fails (`abs(a*x)` on y = |2x| must give a = 2; 0.3.1 left a at 1). With `fit` 0.4.0 the three steps converge to 47.84, 43.45 and 42.67 μas, and their residual sums of squares fall from 0.047939 to 0.030952, from 0.029745 to 0.027863 and from 0.043410 to 0.042328. A least-squares fit outside Invntr (scipy) gives the same diameters to six decimal places. The diameters on this page come from the smooth form of the same model (steps `fit_7` to `fit_9`, receipts r0095 to r0097: 47.84, 43.45 and 42.65 μas), whose readings are the same to the last digit under `fit` 0.3.0, 0.3.1 and 0.4.0, and whose whole output is byte for byte the same under 0.3.1 and 0.4.0. The recipe pins `fit` 0.3.1, the newest version on the registry, so its replay repeats the unconverged 42.0 and still agrees. It will be pinned to 0.4.0 when 0.4.0 is on the registry, which needs the next kernel release. Details: `instruments/fit/NOTES.md`. How to check it today: the 0.3.1 result is what the recipe on this page replays to. The 0.4.0 result needs `fit` 0.4.0 and a kernel newer than the released 0.2.3, both built from the repository's main branch, because 0.4.0 is not on the registry yet. Our scipy fit is a short script of our own and is not published. The fit 0.4.0 used here is the one in commit de2360276e36 on main (12 December 2026): instruments/fit/instrument.json at git blob b28f83b6ff73, built from packs/core/src/bin/bench-fit.rs at blob 7af6907581f1. Earlier drafts of 0.4.0 differed (the fit page lists cases they failed); these numbers are from this one. The three steps hold 36 of the recipe's 1,082 readings."
   }
  ]
 }

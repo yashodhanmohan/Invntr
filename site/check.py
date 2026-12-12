@@ -47,10 +47,16 @@ def ledger_problems(text, name, folder):
     for x in found:
         if not (str(x.get("verdict", "")).strip() and str(x.get("reason", "")).strip()):
             out.append(f"{name}: ledger finding {x.get('n')} has no verdict or no reason")
-    findings_part, _, corr_part = section.partition('<h3 id="report-corrections">')
+    findings_part, _, corr_part = section.partition('<details id="report-corrections">')
     shown = findings_part.count("<li><strong>")
     if shown != len(found):
         out.append(f"{name}: the page shows {shown} findings, the ledger has {len(found)}")
+    later = led.get("later_findings") or []
+    for x in later:
+        if not all(str(x.get(k, "")).strip() for k in ("n", "date", "finding", "verdict", "reason")):
+            out.append(f"{name}: later finding {x.get('n')} lacks a number, date, finding, verdict or reason")
+    if section.count("<li data-later-finding=") != len(later):
+        out.append(f"{name}: the page shows {section.count('<li data-later-finding=')} later findings, the ledger has {len(later)}")
     if f'href="{m.group(2)}"' not in section:
         out.append(f"{name}: the ledger section does not link {m.group(2)}")
     # A ledger made from a published report must list the report's corrections and what the page did about each,
@@ -93,6 +99,33 @@ def versions_problems(text, name, folder, current):
     stale = any(r["status"] != "current" for r in rep["instruments"])
     if (m.group(1) == "newer") != stale or rep["receipts_current"] == stale:
         out.append(f"{name}: shows '{m.group(1)}' but its versions file says receipts_current={rep['receipts_current']}")
+    return out
+
+
+def registry_problems(dist=None, listing=None):
+    """Each instrument page carries a registry-status block that matches the recorded listing; a shell block on a page of an
+    instrument the registry does not list never installs it from the registry."""
+    import html as H
+    dist = dist or DIST
+    reg = listing or json.loads((SITE / "data" / "registry_listing.json").read_text())
+    out = []
+    for page in sorted((dist / "instruments").glob("*.html")):
+        if page.name == "index.html":
+            continue
+        name, text = page.stem, page.read_text()
+        m = re.search(r'class="registry-status" data-registry="([a-z-]+)"(?: data-listed="([^"]+)")?', text)
+        if not m:
+            out.append(f"instruments/{page.name}: shows a version but does not say what the registry serves")
+            continue
+        r = (reg["instruments"].get(name) or {})
+        lv = r.get("listed_version")
+        want = "not-listed" if lv is None else ("listed" if lv == r.get("repository_version") else "older")
+        if m.group(1) != want or (lv is not None and m.group(2) != lv):
+            out.append(f"instruments/{page.name}: says registry {m.group(1)} {m.group(2)}, the listing says {want} {lv}")
+        if lv is None:
+            for b in re.finditer(r'<figure class="code" data-copy="shell">.*?<code[^>]*>(.*?)</code>', text, re.S):
+                if f"registry install {name}" in H.unescape(re.sub(r"<[^>]+>", "", b.group(1))):
+                    out.append(f"instruments/{page.name}: offers `invntr registry install {name}`, which the registry does not list")
     return out
 
 
@@ -152,6 +185,16 @@ def main():
     got = {v: [f["verdict"] for f in led4["findings"]].count(v) for v in ISSUE04["counts"]}
     if len(led4["findings"]) != ISSUE04["findings"] or got != ISSUE04["counts"]:
         problems.append(f"Issue 04 ledger: {len(led4['findings'])} findings {got}, expected {ISSUE04['findings']} {ISSUE04['counts']}")
+    # Every instrument page says what the public registry serves (site/data/registry_listing.json), and offers no install
+    # command for an instrument the registry does not list.
+    problems += registry_problems()
+    # Every block a visitor can copy works pasted into a fresh interactive zsh or bash (site/copyblocks.py).
+    import copyblocks as CB
+    for page in sorted(DIST.rglob("*.html")):
+        problems += CB.page_problems(page.read_text(), page.relative_to(DIST).as_posix())
+    for f in sorted(list(DIST.rglob("*.md")) + list(DIST.rglob("*.txt"))):
+        problems += CB.markdown_problems(f.read_text(), f.relative_to(DIST).as_posix())
+    problems += CB.markdown_problems((SITE.parent / "README.md").read_text(), "README.md")
     import test_pages
     problems += [f"planted case: {x}" for x in test_pages.cases()]
     before = digest()

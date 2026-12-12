@@ -37,7 +37,7 @@ instruments built from their own source package (`steam_if97`, `xrd_powder`, ...
 
 ### Thread count, instrument by instrument
 
-- `fea2d`, `draft`: depended on the thread count until today; now one thread (above).
+- `fea2d`, `draft`: depended on the thread count until 11 December 2026; now one thread (above).
 - `core`, `science` and `science2` instruments: their lock files have no `rayon`, `crossbeam` or
   `tokio`, so each runs on one thread.
 - `life` and `potion` link `tokio` through their automation crates. Measured on Linux, pinned to

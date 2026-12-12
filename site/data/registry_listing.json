@@ -1,0 +1,596 @@
+{
+ "format": "invntr-registry-listing-1",
+ "how": "GET /v1/stats and GET /v1/instruments/<name>/latest for every instrument folder in the repository (site/record_registry.py)",
+ "instruments": {
+  "acoustics": {
+   "listed_known_answers": 10,
+   "listed_version": "0.2.2",
+   "repository_version": "0.2.2"
+  },
+  "adduct_mass": {
+   "listed_known_answers": 8,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "allan_deviation": {
+   "listed_known_answers": 6,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "antenna_array": {
+   "listed_known_answers": 14,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "arm": {
+   "listed_known_answers": 4,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "arrhenius_fit": {
+   "listed_known_answers": 11,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "backbone_build": {
+   "listed_known_answers": 8,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "battery_ecm": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "beam": {
+   "listed_known_answers": 4,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "bode_margins": {
+   "listed_known_answers": 6,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "bolt_joint": {
+   "listed_known_answers": 5,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "buckled_beam": {
+   "listed_known_answers": 11,
+   "listed_version": "0.1.3",
+   "repository_version": "0.1.3"
+  },
+  "calibration_curve": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "channel2d": {
+   "listed_known_answers": 6,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "charge_deconvolution": {
+   "listed_known_answers": 6,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "chem_equil_gibbs": {
+   "listed_known_answers": 15,
+   "listed_version": "0.1.1",
+   "repository_version": "0.1.1"
+  },
+  "circuit": {
+   "listed_known_answers": null,
+   "listed_version": null,
+   "repository_version": "0.1.2"
+  },
+  "compare": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.3",
+   "repository_version": "0.1.3"
+  },
+  "contact_map": {
+   "listed_known_answers": 6,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "control_chart": {
+   "listed_known_answers": 8,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "crystal_lattice": {
+   "listed_known_answers": 13,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "d6_eos": {
+   "listed_known_answers": null,
+   "listed_version": null,
+   "repository_version": "0.1.0"
+  },
+  "diffraction": {
+   "listed_known_answers": 5,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "diffusion_solid": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "draft": {
+   "listed_known_answers": null,
+   "listed_version": null,
+   "repository_version": "0.1.3"
+  },
+  "drawing": {
+   "listed_known_answers": null,
+   "listed_version": null,
+   "repository_version": "0.1.2"
+  },
+  "dynamics": {
+   "listed_known_answers": 10,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "elastic_network": {
+   "listed_known_answers": 4,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "elastica": {
+   "listed_known_answers": 6,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "fatigue": {
+   "listed_known_answers": 7,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "fea2d": {
+   "listed_known_answers": 7,
+   "listed_version": "0.2.4",
+   "repository_version": "0.2.4"
+  },
+  "fea3d": {
+   "listed_known_answers": null,
+   "listed_version": null,
+   "repository_version": "0.2.0"
+  },
+  "fiber_modes": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "filter_design": {
+   "listed_known_answers": 9,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "fingerprint_sim": {
+   "listed_known_answers": 8,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "fit": {
+   "listed_known_answers": 4,
+   "listed_version": "0.3.1",
+   "repository_version": "0.4.0"
+  },
+  "formula_from_mass": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "fusion_power_balance": {
+   "listed_known_answers": 16,
+   "listed_version": "0.1.0",
+   "repository_version": "0.1.0"
+  },
+  "fusion_reactivity": {
+   "listed_known_answers": 19,
+   "listed_version": "0.1.0",
+   "repository_version": "0.1.0"
+  },
+  "gas_eos": {
+   "listed_known_answers": 6,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "gear_train": {
+   "listed_known_answers": 7,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "hardy_weinberg": {
+   "listed_known_answers": 10,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "hbond_find": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "heat_exchanger": {
+   "listed_known_answers": 12,
+   "listed_version": "0.1.0",
+   "repository_version": "0.1.0"
+  },
+  "hertz_contact": {
+   "listed_known_answers": 5,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "huckel_mo": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "hypothesis_test": {
+   "listed_known_answers": 33,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "isotope_pattern": {
+   "listed_known_answers": 11,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "kabsch_align": {
+   "listed_known_answers": 8,
+   "listed_version": "0.2.1",
+   "repository_version": "0.2.1"
+  },
+  "kalman_filter": {
+   "listed_known_answers": 6,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "kendrick_defect": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "kinetics_fit": {
+   "listed_known_answers": 7,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "kmer_spectrum": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "ld_stats": {
+   "listed_known_answers": 6,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "lddt_score": {
+   "listed_known_answers": 8,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "life": {
+   "listed_known_answers": null,
+   "listed_version": null,
+   "repository_version": "0.1.3"
+  },
+  "lqr": {
+   "listed_known_answers": 5,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "material": {
+   "listed_known_answers": 13,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "measure": {
+   "listed_known_answers": 5,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "modal_chain": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "molecule": {
+   "listed_known_answers": 5,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "molecule3d": {
+   "listed_known_answers": 6,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "motif_scan": {
+   "listed_known_answers": 4,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "nernst_cell": {
+   "listed_known_answers": 10,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "neutral_loss": {
+   "listed_known_answers": 5,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "optics": {
+   "listed_known_answers": 5,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "orbit_kepler": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "orbit_transfer": {
+   "listed_known_answers": 9,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "orf_codon": {
+   "listed_known_answers": 6,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "pdb_parse": {
+   "listed_known_answers": 7,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "pendulum": {
+   "listed_known_answers": 8,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "peptide_fragments": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "ph_speciation": {
+   "listed_known_answers": 7,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "phylo_tree": {
+   "listed_known_answers": 5,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "plasma_current_diffusion": {
+   "listed_known_answers": 13,
+   "listed_version": "0.1.0",
+   "repository_version": "0.1.0"
+  },
+  "plate_bending": {
+   "listed_known_answers": 5,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "plddt_analyze": {
+   "listed_known_answers": 6,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "plot": {
+   "listed_known_answers": 7,
+   "listed_version": "0.2.3",
+   "repository_version": "0.2.3"
+  },
+  "potion": {
+   "listed_known_answers": null,
+   "listed_version": null,
+   "repository_version": "0.2.1"
+  },
+  "primer_check": {
+   "listed_known_answers": 5,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "protein_digest": {
+   "listed_known_answers": 8,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "protein_props": {
+   "listed_known_answers": 6,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "qsar_ridge": {
+   "listed_known_answers": 5,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "ramachandran": {
+   "listed_known_answers": 7,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.1"
+  },
+  "reaction_network": {
+   "listed_known_answers": 8,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "resolving_power": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "resonator": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.3",
+   "repository_version": "0.1.3"
+  },
+  "restriction_map": {
+   "listed_known_answers": 12,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "rf_sparam_network": {
+   "listed_known_answers": 13,
+   "listed_version": "0.1.1",
+   "repository_version": "0.1.1"
+  },
+  "rigid_body_spin": {
+   "listed_known_answers": 7,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "rna_fold": {
+   "listed_known_answers": 31,
+   "listed_version": "0.1.0",
+   "repository_version": "0.1.0"
+  },
+  "sasa": {
+   "listed_known_answers": 5,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "seq_align": {
+   "listed_known_answers": 8,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "servo_control": {
+   "listed_known_answers": 7,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "smiles_graph": {
+   "listed_known_answers": 11,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "solid": {
+   "listed_known_answers": null,
+   "listed_version": null,
+   "repository_version": "0.2.2"
+  },
+  "spectral_match": {
+   "listed_known_answers": 6,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "spectrum_clean": {
+   "listed_known_answers": 7,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "spectrum_fft": {
+   "listed_known_answers": 13,
+   "listed_version": "0.1.3",
+   "repository_version": "0.1.3"
+  },
+  "spring_design": {
+   "listed_known_answers": 10,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "steam_if97": {
+   "listed_known_answers": 14,
+   "listed_version": "0.1.0",
+   "repository_version": "0.1.0"
+  },
+  "stoich_balance": {
+   "listed_known_answers": 10,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "strip": {
+   "listed_known_answers": 4,
+   "listed_version": "0.3.2",
+   "repository_version": "0.3.2"
+  },
+  "surface_finish": {
+   "listed_known_answers": 7,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "table_query": {
+   "listed_known_answers": 4,
+   "listed_version": "0.1.0",
+   "repository_version": "0.1.0"
+  },
+  "thin_film": {
+   "listed_known_answers": 12,
+   "listed_version": "0.1.3",
+   "repository_version": "0.1.3"
+  },
+  "tm_score": {
+   "listed_known_answers": 6,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "torsion_shaft": {
+   "listed_known_answers": 5,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "trajectory": {
+   "listed_known_answers": 8,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "transducer": {
+   "listed_known_answers": 9,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "transmission_line": {
+   "listed_known_answers": 11,
+   "listed_version": "0.1.3",
+   "repository_version": "0.1.3"
+  },
+  "truss2d": {
+   "listed_known_answers": 5,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "uncertainty": {
+   "listed_known_answers": 10,
+   "listed_version": "0.1.2",
+   "repository_version": "0.2.0"
+  },
+  "variant_effect": {
+   "listed_known_answers": 15,
+   "listed_version": "0.2.0",
+   "repository_version": "0.2.0"
+  },
+  "vle_flash": {
+   "listed_known_answers": 8,
+   "listed_version": "0.1.2",
+   "repository_version": "0.1.2"
+  },
+  "xrd_powder": {
+   "listed_known_answers": 15,
+   "listed_version": "0.1.0",
+   "repository_version": "0.1.0"
+  }
+ },
+ "recorded": "2026-12-12",
+ "registry": "https://instruments.invntr.dev",
+ "stats": {
+  "households": 2,
+  "instruments": 108,
+  "min_account_days": 30,
+  "outside_checks": 0,
+  "quorum": 2,
+  "verified": 0
+ }
+}
