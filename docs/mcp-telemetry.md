@@ -113,7 +113,8 @@ hides what went wrong:
    instrument looks like any other call. Every row records the tool and the instrument, so a test
    harness that knows which instrument a task needs can compare. **Not counted by the server.**
 3. **A well-formed call was refused because it is not allowed.** `error_class: "not_allowed"`:
-   the instrument was never admitted (`reason: not_admitted`), was edited since (`revoked`), a
+   the instrument was never admitted (`reason: not_admitted`), was edited since or is a next version
+   that failed its selftest (`revoked`: the lab admitted other files), a
    blind review's limits (`review_scope`, `review_budget`), or it is off the session's allowlist
    (`outside_allowlist`, on `main`; see [allowlist.md](allowlist.md)). The last one is the case the
    reviewer described: a well-formed call to an instrument this task may not use. It is counted on

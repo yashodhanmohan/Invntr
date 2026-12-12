@@ -79,6 +79,86 @@ and by whole verification jobs, from claim to quorum, against the stand-in regis
 wrong reading (`wrong_answer`). The quorum's state is checked on macOS only. Against the real
 Worker it has **not been run**.
 
+## When a selftest fails
+
+**On `main`, not in the released 0.2.3.** An admission is for one fingerprint: the exact files
+that passed. When `invntr admit` or `invntr_selftest` fails, the admission is kept only when two
+checks both hold: every fingerprint the selftest saw is another one, and nothing in the
+instrument's folder, or on the path to it from the instruments folder, was written, replaced,
+added, removed or renamed while it ran. These checks are what the kernel looks at; they are not a
+proof that the admitted files never ran (see what is not seen, below).
+
+- **A next version failed, and nothing in the folder changed while its selftest ran:** the
+  admission stays. The new files are refused as `changed since it passed its selftest` (over MCP
+  the reason is `revoked`). Put the admitted files back byte for byte and they run again, with no
+  new selftest. The output of `invntr admit` says so: `admission_kept` gives the fingerprint and
+  version still admitted.
+- **The admitted files themselves failed**, with the same fingerprint (say the program reads
+  something outside its folder, and that changed): the admission is removed. The instrument is
+  refused as `has not passed its selftest` (`not_admitted`) until a selftest passes again.
+- **Anything in the folder, or on the path to it, was written, replaced, added, removed or renamed
+  while the selftest ran**, even if the same bytes were put back: the admission is removed. Files
+  swapped in and back out inside one run leave every fingerprint as it was, so the kernel also
+  compares stamps (disk, inode, size, modification and change times) before the first case and
+  after the last: of each file and folder in the instrument's folder; of the programs named in
+  `hash_files`, with the folder each sits in; and of the instrument's folder and each folder above
+  it up to the instruments folder, read without following links (a link's target is recorded),
+  with the folder's fully resolved path. So a link on that path re-pointed and put back, or a
+  folder on it renamed away and back, removes the admission.
+- **The selftest stopped with an error** (a case that could not run or be recorded, or files that
+  could not be fingerprinted): the admission is removed, and then the error is returned.
+
+The kernel decides with the same rule the gate uses, on the register as it is at that moment,
+under its lock. Kernel 0.2.3 and earlier remove the admission on a failed selftest that finishes,
+so a next version that failed took the working one down until it was admitted again
+([issue #11](https://github.com/yashodhanmohan/Invntr/issues/11), case D). A selftest that stopped
+with an error left the admission as it was, even when a case had already failed on the admitted
+files.
+
+Not seen: a link or folder **above** the instruments folder swapped and put back (the resolved
+path is the same before and after); a change made without moving any of these stamps (on Windows a
+file's stamp has no disk, inode or change time, so bytes written in place with the old size and
+modification time put back are not seen there; not tested). Anything that writes into the folder
+while the selftest runs (the Finder's `.DS_Store`, say), or adds or removes anything beside the
+instrument in the instruments folder, removes the admission when the selftest fails, as before.
+
+A kept admission is still only as good as its fingerprint. The fingerprint does not cover what a
+program reads from outside its folder (a data file, a service, randomness). If that changes, the
+admitted files can give another answer while they stay admitted, on `main` as before. A failed
+next version is not taken as evidence that the admitted files are wrong. To check them, put them
+back and run `invntr admit` on them.
+
+Tested in `tests/e2e.py` section 25 and in `cargo test` (`run::tests`):
+
+- a next version that fails keeps the admission, is refused as changed (and as `revoked` over
+  MCP), and the old files put back run with no new selftest;
+- an instrument whose factor is read from a file outside its folder fails with its own
+  fingerprint, and its admission is removed;
+- the review's swap: a next version's selftest runs the admitted version's `run.py`, put in
+  and taken out again while the case runs, and its record shows only the next version's
+  fingerprint; the admission is removed;
+- the second review's swaps through the path (section 25, run without the sandbox): the
+  instrument's folder a link re-pointed and put back, the instruments folder a link re-pointed and
+  put back, and the instruments folder renamed away and back; each removes the admission;
+- files replaced by the same bytes during a case, files changed to a third version during a case,
+  a selftest that starts on the admitted files and fails, and a case that cannot be recorded: each
+  removes the admission.
+
+CI runs both on Linux (ubuntu-24.04) for every pull request; they were also run on macOS.
+
+Section 25 has 16 checks. On macOS:
+
+- the kernel built from `b2984a3` (before step 6) fails 9: the 5 case D checks after the first
+  admission, and the P2, v6, v7 and v8 checks. It does remove the admission in those four; it
+  fails them because its output does not say `files_changed`;
+- the first version of step 6 (`f9893f8`), which judged fingerprints only, fails 5: it kept the
+  admission after the P2 swap (and the old files then ran), and after v6, v7 and v8;
+- the second (`fc96015`), which did not stamp the path, fails 3: it kept the admission after v6,
+  v7 and v8.
+
+Not tested: a case whose own files cannot be fingerprinted, files put back to the admitted ones
+during a selftest, and Windows.
+
 ## Kernels that do not know `expect_refusal`
 
 The manifest format has **no field that says "needs kernel X or later"**. Unknown top-level keys are

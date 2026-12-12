@@ -28,8 +28,10 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-struct FileStamp {
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct FileStamp {
+    /// The disk the file is on: a file moved in from another disk keeps nothing else the same.
+    dev: u64,
     len: u64,
     mtime_secs: u64,
     mtime_nanos: u32,
@@ -49,13 +51,13 @@ fn file_stamp(meta: &fs::Metadata) -> FileStamp {
         .map(|d| (d.as_secs(), d.subsec_nanos()))
         .unwrap_or((0, 0));
     #[cfg(unix)]
-    let (ino, ctime_secs, ctime_nanos) = {
+    let (dev, ino, ctime_secs, ctime_nanos) = {
         use std::os::unix::fs::MetadataExt;
-        (meta.ino(), meta.ctime(), meta.ctime_nsec())
+        (meta.dev(), meta.ino(), meta.ctime(), meta.ctime_nsec())
     };
     #[cfg(not(unix))]
-    let (ino, ctime_secs, ctime_nanos) = (0, 0, 0);
-    FileStamp { len: meta.len(), mtime_secs, mtime_nanos, ino, ctime_secs, ctime_nanos }
+    let (dev, ino, ctime_secs, ctime_nanos) = (0, 0, 0, 0);
+    FileStamp { dev, len: meta.len(), mtime_secs, mtime_nanos, ino, ctime_secs, ctime_nanos }
 }
 
 /// Streaming SHA-256 of a file, cached in-process by `(path, len, mtime, inode, ctime)` so
@@ -397,8 +399,9 @@ pub struct Register(Map<String, Value>);
 pub enum Admission {
     /// Admitted for exactly these files.
     Admitted,
-    /// No admission in this lab (never admitted, or its last selftest failed). Whatever the
-    /// files are, even when they cannot be fingerprinted: there is nothing to compare them with.
+    /// No admission in this lab (never admitted, or a selftest of the admitted files failed).
+    /// Whatever the files are, even when they cannot be fingerprinted: there is nothing to
+    /// compare them with. A failed selftest of other files leaves the admission as it was.
     NotAdmitted,
     /// Admitted for other files: `was` is the fingerprint that passed.
     Changed { was: String },
@@ -411,19 +414,25 @@ pub enum Admission {
 impl Register {
     /// The rule. `hash` is the fingerprint of the files now, or why it could not be taken.
     pub fn judge(&self, name: &str, hash: std::result::Result<&str, String>) -> Admission {
-        let Some(was) = self.0.get(name).and_then(|a| a["hash"].as_str()) else {
-            return Admission::NotAdmitted;
-        };
-        match hash {
-            Err(e) => Admission::Unhashable(e),
-            Ok(h) if h == was => Admission::Admitted,
-            Ok(_) => Admission::Changed { was: was.to_string() },
-        }
+        judge_entry(self.0.get(name), hash)
     }
 
     /// The register's entry for `name` (hash, version, time, cases), for readers that show it.
     pub fn entry(&self, name: &str) -> Option<&Value> {
         self.0.get(name)
+    }
+}
+
+/// [`Register::judge`] on one entry of the register, for a writer that holds the register's map
+/// under its lock ([`Lab::update_admissions`]): the same rule, not a second one.
+pub fn judge_entry(entry: Option<&Value>, hash: std::result::Result<&str, String>) -> Admission {
+    let Some(was) = entry.and_then(|a| a["hash"].as_str()) else {
+        return Admission::NotAdmitted;
+    };
+    match hash {
+        Err(e) => Admission::Unhashable(e),
+        Ok(h) if h == was => Admission::Admitted,
+        Ok(_) => Admission::Changed { was: was.to_string() },
     }
 }
 
@@ -440,7 +449,7 @@ pub fn admission_entry(hash: &str, version: &str, time: f64, cases: usize) -> Va
 /// hashed reads it there.
 pub fn tree_hash_with(dir: &Path, keep: impl Fn(&str) -> bool, mut digest: impl FnMut(&str, &Path) -> Result<String>) -> Result<String> {
     let mut files = vec![];
-    walk(dir, dir, &mut files)?;
+    walk(dir, dir, &mut files, None)?;
     files.retain(|rel| keep(rel));
     let mut digests = Vec::with_capacity(files.len());
     for rel in files {
@@ -450,7 +459,57 @@ pub fn tree_hash_with(dir: &Path, keep: impl Fn(&str) -> bool, mut digest: impl 
     Ok(invntr_registry_core::fingerprint::tree_hash_of_digests(digests))
 }
 
-fn walk(base: &Path, dir: &Path, out: &mut Vec<String>) -> Result<()> {
+/// The stamp ([`FileStamp`]: disk, inode, size, modification and change times) of an instrument's
+/// files and of the path to them:
+///
+/// - every file and folder in the folder, as the fingerprint's walk lists them (the folder's own
+///   entry is read through the path, so a link to it gives the folder it points at);
+/// - each `extra` path with the folder it sits in;
+/// - the path to the folder: the folder and each folder above it, up to and including `top` (the
+///   lab's instruments folder), each read without following a link, with the link's target when
+///   it is one; and the folder's fully resolved path.
+///
+/// Two stamps are equal only if nothing was written, replaced, added, removed or renamed in
+/// between, even when the same bytes were put back: a file swapped in and back out has another
+/// inode or change time, and its folder's times move. A link on the path re-pointed and put back
+/// is a new link, and a folder on the path renamed away and back has a new change time. Not
+/// covered: a link or folder above `top`, swapped and put back (the resolved path is then the
+/// same before and after).
+#[derive(PartialEq, Eq, Debug)]
+pub struct TreeStamp {
+    files: Vec<(String, FileStamp)>,
+    path: Vec<(PathBuf, FileStamp, Option<PathBuf>)>,
+    resolved: PathBuf,
+}
+
+pub fn tree_stamp(dir: &Path, extra: &[PathBuf], top: &Path) -> Result<TreeStamp> {
+    let (mut names, mut dirs) = (vec![], vec![String::new()]);
+    walk(dir, dir, &mut names, Some(&mut dirs))?;
+    let mut files = vec![];
+    for rel in dirs.iter().chain(names.iter()) {
+        files.push((rel.clone(), file_stamp(&fs::symlink_metadata(dir.join(rel))?)));
+    }
+    for p in extra {
+        for q in [Some(p.as_path()), p.parent()].into_iter().flatten() {
+            files.push((q.to_string_lossy().into_owned(), file_stamp(&fs::symlink_metadata(q)?)));
+        }
+    }
+    // The folder, then each folder above it, as written (no trailing slash, so a link is read as
+    // a link), up to `top`. A folder not under `top` is stamped up to the root of its path.
+    let mut path = vec![];
+    for p in dir.ancestors().filter(|p| !p.as_os_str().is_empty()) {
+        let meta = fs::symlink_metadata(p)?;
+        let target = if meta.file_type().is_symlink() { Some(fs::read_link(p)?) } else { None };
+        path.push((p.to_path_buf(), file_stamp(&meta), target));
+        if p == top {
+            break;
+        }
+    }
+    Ok(TreeStamp { files, path, resolved: fs::canonicalize(dir)? })
+}
+
+/// The folder's files, as relative paths, in the order listed; with `dirs`, its folders too.
+fn walk(base: &Path, dir: &Path, out: &mut Vec<String>, mut dirs: Option<&mut Vec<String>>) -> Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
         let name = entry.file_name().to_string_lossy().to_string();
@@ -465,7 +524,10 @@ fn walk(base: &Path, dir: &Path, out: &mut Vec<String>) -> Result<()> {
         if kind.is_symlink() {
             anyhow::bail!("{} is a symbolic link; an instrument's folder holds no links", path.display());
         } else if kind.is_dir() {
-            walk(base, &path, out)?;
+            if let Some(d) = dirs.as_deref_mut() {
+                d.push(path.strip_prefix(base)?.to_string_lossy().replace('\\', "/"));
+            }
+            walk(base, &path, out, dirs.as_deref_mut())?;
         } else {
             out.push(path.strip_prefix(base)?.to_string_lossy().replace('\\', "/"));
         }

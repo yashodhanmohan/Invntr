@@ -242,6 +242,10 @@ fn real_main() -> Result<()> {
                 } else {
                     let err = r["error"].as_str().unwrap_or("failed");
                     let _ = writeln!(std::io::stderr(), "FAIL ({dt:.1}s): {err}");
+                    // A failed next version leaves the admission for other files in place: say so.
+                    if let Some(note) = r["note"].as_str().filter(|_| r.get("admission_kept").is_some()) {
+                        let _ = writeln!(std::io::stderr(), "  {note}");
+                    }
                 }
                 let _ = std::io::stderr().flush();
                 reports.push(r);

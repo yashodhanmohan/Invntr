@@ -2252,6 +2252,248 @@ fn main() {
        f"pendulum's folder renamed pendulum{{bench_bin}}, a script planted at pendulum<the kernel's folder>/run.py: the run reads the folder's own run.py (ratio 1.18034, same fingerprint) or is refused (got {after24.get('status')}, {after24.get('values', {}).get('ratio')}, {after24.get('error', '')[:60]!r})")
     ok(4242.0 not in ratios24 and listed24.get("instrument_hash") == h24,
        f"the planted ratio 4242 is in no ok record ({ratios24}), and pendulum's fingerprint is unchanged by the rename")
+
+    # 25. A next version that fails its known answers keeps the current admission (issue #11, plan
+    # step 6, case D). kd 1.0.0 (y = 3 x) is admitted; 1.0.1 (y = 4 x) fails its selftest; the
+    # entry for 1.0.0 stays, 1.0.1 is refused as changed (reason `revoked` over MCP), and 1.0.0's
+    # files put back byte for byte run with no new selftest. ko's selftest reads its factor from a
+    # file outside its folder, so it can fail with its own fingerprint unchanged: that failure
+    # still removes its entry, as before.
+    a25 = os.path.join(tmp, "a25")
+    lab25, inst25 = os.path.join(a25, "lab"), os.path.join(a25, "instruments")
+    env25 = {**os.environ, "INVNTR_LAB": lab25, "INVNTR_INSTRUMENTS": inst25, "INVNTR_HOME": os.path.join(a25, "home")}
+    os.makedirs(os.path.join(a25, "home"))
+    # A plain folder (no instrument.json, so the scan ignores it) inside the instruments folder:
+    # the one place outside its own folder an instrument may read on every platform (Linux hides
+    # /tmp and the home folder from it).
+    k25 = os.path.join(inst25, "factor25", "k.txt")
+
+    def put25(name, version, factor):
+        """y = factor * x, known answer x = 2 gives 6. `factor` is Python source: a number, or an
+        expression that reads it from outside the folder."""
+        d = os.path.join(inst25, name)
+        os.makedirs(d, exist_ok=True)
+        files = {"instrument.json": json.dumps({"name": name, "version": version, "summary": f"y = k x (version {version})", "command": ["python3", "{dir}/run.py"],
+                                                "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 2}}},
+                                                "selftest": [{"name": "y = 3 * 2", "inputs": {"x": 2}, "expect": {"y": {"value": 6, "rel_tol": 0}}}]}),
+                 "run.py": f"import json\nr = json.load(open('request.json'))['inputs']\njson.dump({{'values': {{'y': ({factor}) * r['x']}}}}, open('result.json', 'w'))\n"}
+        for f, text in files.items():
+            open(os.path.join(d, f), "w").write(text)
+        return {f: open(os.path.join(d, f), "rb").read() for f in files}
+
+    def cli25(*a):
+        r = subprocess.run([BIN, *a], capture_output=True, text=True, env=env25, timeout=120)
+        try:
+            out = json.loads(r.stdout)
+        except ValueError:
+            return {"error": r.stderr}
+        return out[0] if isinstance(out, list) and out else out
+
+    entry25 = lambda name: (json.load(open(os.path.join(lab25, "admissions.json"))) if os.path.exists(os.path.join(lab25, "admissions.json")) else {}).get(name)
+    journal25 = lambda: [json.loads(x) for x in open(os.path.join(lab25, "journal.jsonl")).read().splitlines() if x.strip()]
+    hash25 = lambda name: next((i for i in cli25("list").get("instruments", []) if i["name"] == name), {}).get("instrument_hash")
+
+    v1 = put25("kd", "1.0.0", "3")
+    a1 = cli25("admit", "kd")
+    h1, e1 = hash25("kd"), entry25("kd")
+    r1 = cli25("run", "kd", "x=5")
+    ok(a1.get("admitted") is True and e1 and e1.get("hash") == h1 and r1.get("status") == "ok" and r1.get("values", {}).get("y") == 15,
+       "case D: kd 1.0.0 (y = 3 x) is admitted and runs (x = 5 gives 15)")
+    put25("kd", "1.0.1", "4")
+    a2 = cli25("admit", "kd")
+    h2 = hash25("kd")
+    ok(a2.get("admitted") is False and h2 != h1 and a2.get("cases", [{}])[0].get("pass") is False and entry25("kd") == e1
+       and a2.get("admission_kept", {}).get("instrument_hash") == h1 and a2.get("admission_kept", {}).get("version") == "1.0.0",
+       "case D: kd 1.0.1 (y = 4 x) fails its known answer, and the admission for 1.0.0 stays in admissions.json unchanged; admit's output says it was kept")
+    r2 = cli25("run", "kd", "x=5")
+    ok(r2.get("status") == "refused" and r2.get("error") == "kd changed since it passed its selftest" and "values" not in r2,
+       f"case D: kd 1.0.1 is refused as changed since it passed its selftest, not as never admitted (got {r2.get('error')!r})")
+    mc25 = Client([], env25)
+    m2, merr2 = mc25.call("invntr_run", instrument="kd", inputs={"x": 5})
+    tel25 = [json.loads(x) for x in open(os.path.join(lab25, "mcp_telemetry.jsonl")).read().splitlines() if x.strip()] if os.path.exists(os.path.join(lab25, "mcp_telemetry.jsonl")) else []
+    ok(merr2 and isinstance(m2, dict) and m2.get("status") == "refused" and tel25 and tel25[-1].get("reason") == "revoked" and tel25[-1].get("error_class") == "not_allowed",
+       f"case D over MCP: invntr_run of kd 1.0.1 is refused with reason revoked (got {tel25[-1].get('reason') if tel25 else None})")
+    for f, b in v1.items():
+        open(os.path.join(inst25, "kd", f), "wb").write(b)
+    j25 = len(journal25())
+    r3 = cli25("run", "kd", "x=5")
+    rec3 = next((r for r in journal25() if r["id"] == r3.get("run")), {})
+    ok(hash25("kd") == h1 and r3.get("status") == "ok" and r3.get("values", {}).get("y") == 15 and rec3.get("instrument_hash") == h1 and rec3.get("version") == "1.0.0"
+       and not any(r.get("kind") == "selftest" for r in journal25()[j25:]),
+       "case D: kd 1.0.0's files put back byte for byte run again (x = 5 gives 15, same fingerprint), with no new selftest")
+    m3, merr3 = mc25.call("invntr_run", instrument="kd", inputs={"x": 5})
+    ok(not merr3 and isinstance(m3, dict) and m3.get("values", {}).get("y") == 15, "and over MCP, on the same server")
+    mc25.close()
+
+    os.makedirs(os.path.dirname(k25))
+    open(k25, "w").write("3")
+    put25("ko", "1.0.0", f"float(open({k25!r}).read())")
+    b1 = cli25("admit", "ko")
+    g1 = hash25("ko")
+    ok(b1.get("admitted") is True and entry25("ko") and entry25("ko").get("hash") == g1 and cli25("run", "ko", "x=5").get("values", {}).get("y") == 15,
+       "ko 1.0.0 reads its factor (3) from a file outside its folder: admitted, and runs (x = 5 gives 15)")
+    open(k25, "w").write("4")
+    b2 = cli25("admit", "ko")
+    ok(b2.get("admitted") is False and hash25("ko") == g1 and entry25("ko") is None and "admission_kept" not in b2,
+       "the factor outside changed to 4: ko's own files, with the admitted fingerprint, fail their known answer, and the entry is removed")
+    r4 = cli25("run", "ko", "x=5")
+    ok(r4.get("status") == "refused" and r4.get("error") == "ko has not passed its selftest",
+       f"ko is then refused as not admitted (got {r4.get('error')!r})")
+
+    # The review of step 6, finding P2: files swapped in and back out inside one selftest run
+    # leave every fingerprint as it was. ks 1.0.0 reads its factor from outside its folder (3) and
+    # is admitted; the factor becomes 4; 1.0.1 (a comment and the version) is put in and its
+    # selftest starts. Held before the program reads run.py, 1.0.0's files are put in; held again
+    # after it has answered (y = 8, from 1.0.0's run.py), 1.0.1's files are put back. The record
+    # shows 1.0.1's fingerprint only. The kernel sees from the files' stamps that they were
+    # replaced, so the selftest may have run on 1.0.0: its admission is removed, as on main.
+    ks25 = os.path.join(inst25, "factor25", "ks.txt")
+    stage25 = os.path.join(a25, "staging")
+    os.makedirs(stage25)
+    launch25 = ("import json, os, time\nr = json.load(open('request.json'))['inputs']\nhere = os.path.dirname(os.path.abspath(__file__))\n"
+                "def hold(n):\n    open('started%d' % n, 'w').close()\n    t = time.time()\n"
+                "    while not os.path.exists('release%d' % n) and time.time() - t < 300:\n        time.sleep(0.02)\n"
+                "if r['hold']:\n    hold(1)\nexec(open(os.path.join(here, 'run.py')).read())\nif r['hold']:\n    hold(2)\n")
+
+    def put25s(version):
+        """ks: y = factor x, the factor read from ks.txt; files staged beside, then renamed in."""
+        d = os.path.join(inst25, "ks")
+        os.makedirs(d, exist_ok=True)
+        files = {"instrument.json": json.dumps({"name": "ks", "version": version, "summary": f"y = k x (version {version})", "command": ["python3", "{dir}/launch.py"],
+                                                "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 2}, "hold": {"type": "number", "default": 0}}},
+                                                "selftest": [{"name": "y = 3 * 2", "inputs": {"x": 2, "hold": 1}, "expect": {"y": {"value": 6, "rel_tol": 0}}}]}),
+                 "launch.py": launch25,
+                 "run.py": f"# version {version}\nimport json\nr = json.load(open('request.json'))['inputs']\n"
+                           f"json.dump({{'values': {{'y': float(open({ks25!r}).read()) * r['x']}}}}, open('result.json', 'w'))\n"}
+        for f, text in files.items():
+            open(os.path.join(stage25, f), "w").write(text)
+            os.replace(os.path.join(stage25, f), os.path.join(d, f))
+
+    def held25(n, limit=300, labdir=lab25):
+        end = time.time() + limit
+        while time.time() < end:
+            for root, _, files in os.walk(os.path.join(labdir, "scratch")):
+                if f"started{n}" in files and f"release{n}" not in files:
+                    return root
+            time.sleep(0.02)
+        return None
+
+    def admit25s(at1=lambda: None, at2=lambda: None, env=env25):
+        """invntr admit ks, its one case held twice: `at1` before the program reads run.py, `at2`
+        after it has answered."""
+        p25 = subprocess.Popen([BIN, "admit", "ks"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+        for n, act in ((1, at1), (2, at2)):
+            h = held25(n, labdir=env["INVNTR_LAB"])
+            act()
+            if h:
+                open(os.path.join(h, f"release{n}"), "w").close()
+        so, _ = p25.communicate(timeout=600)
+        try:
+            return json.loads(so)[0]
+        except (ValueError, IndexError):
+            return {}
+
+    open(ks25, "w").write("3")
+    put25s("1.0.0")
+    s1 = admit25s()
+    hs1 = hash25("ks")
+    ok(s1.get("admitted") is True and (entry25("ks") or {}).get("hash") == hs1, "P2: ks 1.0.0 (its factor, 3, read from outside its folder) is admitted")
+    open(ks25, "w").write("4")
+    put25s("1.0.1")
+    hs2 = hash25("ks")
+    j25s = len(journal25())
+    s2 = admit25s(lambda: put25s("1.0.0"), lambda: put25s("1.0.1"))
+    sel25 = [r for r in journal25()[j25s:] if r.get("kind") == "selftest" and r.get("instrument") == "ks"]
+    ok(len(sel25) == 1 and sel25[0].get("status") == "ok" and sel25[0].get("values", {}).get("y") == 8 and sel25[0].get("instrument_hash") == hs2 != hs1
+       and not sel25[0].get("error_source"),
+       "P2: the case ran 1.0.0's run.py (y = 8 with the factor now 4), yet its record shows only 1.0.1's fingerprint: the swap is invisible to the fingerprint")
+    ok(s2.get("admitted") is False and entry25("ks") is None and "admission_kept" not in s2 and s2.get("files_changed") is True,
+       f"P2: the files were replaced during the selftest, so 1.0.0's admission is removed, not kept (files_changed, no admission_kept; entry {entry25('ks')})")
+    open(ks25, "w").write("3")
+    put25s("1.0.0")
+    r5 = cli25("run", "ks", "x=5", "hold=0")
+    ok(hash25("ks") == hs1 and r5.get("status") == "refused" and r5.get("error") == "ks has not passed its selftest",
+       f"P2: 1.0.0's files put back are refused until a selftest passes (got {r5.get('error')!r})")
+
+    # The second review of step 6, v6 to v8: the swap goes through the path to the folder, not
+    # through the files in it. (v6) the instrument's folder is a link, pointed at 1.0.0's folder
+    # and back; (v7) the instruments folder is a link, switched to a shelf holding 1.0.0 and
+    # back; (v8) no links: the instruments folder is renamed away, one holding 1.0.0 is renamed
+    # in, and both are put back. The folder's own files are untouched each time, so only the
+    # stamp of the path to it (each folder from the instrument's up to the instruments folder,
+    # links read as links, and the resolved path) shows the swap: the admission is removed.
+    # These labs run unsandboxed (INVNTR_SANDBOX=0): on Linux, bubblewrap hides /tmp, so a link
+    # there to the instruments folder cannot run at all; what is checked is admit's rule, not the
+    # sandbox (the P2 check above runs sandboxed).
+    def files25p(k, version):
+        return {"instrument.json": json.dumps({"name": "ks", "version": version, "summary": f"y = k x (version {version})", "command": ["python3", "{dir}/launch.py"],
+                                               "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 2}, "hold": {"type": "number", "default": 0}}},
+                                               "selftest": [{"name": "y = 3 * 2", "inputs": {"x": 2, "hold": 1}, "expect": {"y": {"value": 6, "rel_tol": 0}}}]}),
+                "launch.py": launch25,
+                "run.py": f"# version {version}\nimport json\nr = json.load(open('request.json'))['inputs']\n"
+                          f"json.dump({{'values': {{'y': float(open({k!r}).read()) * r['x']}}}}, open('result.json', 'w'))\n"}
+
+    def write25p(d, files):
+        os.makedirs(d, exist_ok=True)
+        for f, text in files.items():
+            open(os.path.join(d, f), "w").write(text)
+
+    def relink25(link, target):
+        tmp_link = link + ".newlink"
+        os.symlink(target, tmp_link)
+        os.replace(tmp_link, link)
+
+    def path_swap25(tag):
+        """Admit 1.0.0, change its outside factor, put 1.0.1 in by the path, and admit 1.0.1 with
+        1.0.0 swapped in through the path at the first hold and back out at the second.
+        Returns (first admit, second admit, entry before, entry after)."""
+        base = os.path.join(a25, tag)
+        lab_t, inst_t, k = os.path.join(base, "lab"), os.path.join(base, "instruments"), os.path.join(base, "k.txt")
+        os.makedirs(base)
+        open(k, "w").write("3")
+        env_t = {**env25, "INVNTR_LAB": lab_t, "INVNTR_INSTRUMENTS": inst_t, "INVNTR_SANDBOX": "0"}
+        fa, fb = files25p(k, "1.0.0"), files25p(k, "1.0.1")
+        if tag == "v6":
+            os.makedirs(inst_t)
+            write25p(os.path.join(base, "ksA"), fa)
+            write25p(os.path.join(base, "ksB"), fb)
+            os.symlink(os.path.join(base, "ksA"), os.path.join(inst_t, "ks"))
+            to_a = lambda: relink25(os.path.join(inst_t, "ks"), os.path.join(base, "ksA"))
+            to_b = lambda: relink25(os.path.join(inst_t, "ks"), os.path.join(base, "ksB"))
+        elif tag == "v7":
+            write25p(os.path.join(base, "shelfA", "ks"), fa)
+            write25p(os.path.join(base, "shelfB", "ks"), fb)
+            os.symlink(os.path.join(base, "shelfA"), inst_t)
+            to_a = lambda: relink25(inst_t, os.path.join(base, "shelfA"))
+            to_b = lambda: relink25(inst_t, os.path.join(base, "shelfB"))
+        else:
+            write25p(os.path.join(inst_t, "ks"), fa)
+
+            def to_a():
+                os.rename(inst_t, os.path.join(base, "shelfB"))
+                os.rename(os.path.join(base, "shelfA"), inst_t)
+
+            def to_b():
+                os.rename(inst_t, os.path.join(base, "shelfA"))
+                os.rename(os.path.join(base, "shelfB"), inst_t)
+        entry = lambda: (json.load(open(os.path.join(lab_t, "admissions.json"))) if os.path.exists(os.path.join(lab_t, "admissions.json")) else {}).get("ks")
+        first = admit25s(env=env_t)
+        before = entry()
+        open(k, "w").write("4")
+        if tag == "v8":
+            os.rename(inst_t, os.path.join(base, "shelfA"))
+            write25p(os.path.join(inst_t, "ks"), fb)
+        else:
+            to_b()
+        second = admit25s(to_a, to_b, env=env_t)
+        return first, second, before, entry()
+
+    for tag, how in (("v6", "the instrument's folder is a link, pointed at 1.0.0's folder and back"),
+                     ("v7", "the instruments folder is a link, switched to a shelf holding 1.0.0 and back"),
+                     ("v8", "the instruments folder renamed away, one holding 1.0.0 renamed in, and both put back")):
+        f1, f2, e1, e2 = path_swap25(tag)
+        ok(f1.get("admitted") is True and e1 and f2.get("admitted") is False and e2 is None and "admission_kept" not in f2 and f2.get("files_changed") is True,
+           f"{tag}: {how} during 1.0.1's selftest: 1.0.0's admission is removed, not kept (entry after: {e2}, kept: {f2.get('admission_kept')})")
 finally:
     proc.stdin.close()
     proc.wait(timeout=10)

@@ -93,6 +93,15 @@ source package arrives without `bin/`, so `run.rs:50` fails before any record (`
 `'status': 'refused', 'error': 'scale has not passed its selftest'`, and `admissions.json` is `{}`.
 `admit` removes the entry on any failure (`run.rs:752-754`).
 
+*Since plan step 6:* the failed admit keeps the entry for the old files when nothing in the folder
+changed while the selftest ran and every fingerprint it saw is another one. The broken version is
+refused as `changed since it passed its selftest` (`revoked` over MCP), and the old `run.sh` put
+back runs with no new selftest. The entry is still removed when the admitted files themselves
+fail, when any file in the folder, or any folder or link on the path to it from the instruments
+folder, was written, replaced or renamed during the selftest (stamps are compared before and
+after, because a swap in and back out inside one run leaves every fingerprint as it was; a swap
+above the instruments folder is not seen), and when the selftest stops with an error. See [known-answers.md](../known-answers.md#when-a-selftest-fails).
+
 **F. Loosened known answers are admitted, and the registry would not flag them.** Program `y = 3x`,
 known answer `x = 3` gives `6`:
 

@@ -776,6 +776,14 @@ fn file_ref(lab: &Lab, r: &str) -> Result<String> {
     })
 }
 
+/// [`crate::lab::tree_stamp`] of the instrument: its folder, the programs its manifest names in
+/// `hash_files` (some live outside the folder, as `drawing`'s does), and the path to the folder
+/// from the lab's instruments folder.
+fn stamp(lab: &Lab, inst: &Instrument) -> Result<crate::lab::TreeStamp> {
+    let extra: Vec<std::path::PathBuf> = inst.manifest["hash_files"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|f| inst.expand(f).into()).collect();
+    crate::lab::tree_stamp(&inst.dir, &extra, &lab.instruments)
+}
+
 /// Runs the manifest's selftest cases with the gate off, compares the readings against the
 /// expected values itself (an instrument never grades its own test), and admits or revokes.
 pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
@@ -795,15 +803,38 @@ pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
         bail!("{}: {}{}", inst.name, e.error, e.hint.map(|h| format!("; {h}")).unwrap_or_default());
     }
     let build = if inst.is_source_package() && !inst.is_built() { Some(crate::build::build(inst)?) } else { None };
+    // The stamp of every file and folder the fingerprint walks, before the first fingerprint and
+    // again after the last: the one way to see files swapped in and back out during the selftest,
+    // which leave every fingerprint as it was (the review of plan step 6, finding P2).
+    let stamp_before = stamp(lab, inst);
     let hash = inst.hash()?;
     let mut reports = vec![];
     let mut all = true;
     // Whether the files moved during the selftest: in a case's run (that run failed), between
     // cases (a case ran whole on other files), or after the last case.
     let mut moved = false;
+    // Every fingerprint the selftest ran on: the one taken before the cases, and each case's
+    // record (before and, when they moved in the run, after). None when one could not be taken.
+    let mut ran_on = vec![Some(hash.clone())];
+    // An error that stopped the selftest (a case that could not run or be recorded, or files
+    // that could not be fingerprinted at the end). The register is still updated first, as for
+    // a case with no fingerprint, and the error is returned after it.
+    let mut stopped: Option<anyhow::Error> = None;
     for case in &cases {
         let name = case["name"].as_str().unwrap_or("case");
-        let rec = execute(lab, inst, &case["inputs"], Plan { kind: "selftest", gate: false, ..Default::default() })?;
+        let rec = match execute(lab, inst, &case["inputs"], Plan { kind: "selftest", gate: false, ..Default::default() }) {
+            Ok(rec) => rec,
+            Err(e) => {
+                ran_on.push(None);
+                all = false;
+                stopped = Some(e.context(format!("{}: selftest case {name} could not run", inst.name)));
+                break;
+            }
+        };
+        ran_on.push(rec["instrument_hash"].as_str().map(String::from));
+        if rec["error_source"] == FILES_CHANGED {
+            ran_on.push(rec["instrument_hash_after"].as_str().map(String::from));
+        }
         let (mut pass, checks) = grade(case, &rec);
         // A case that ran whole on other files proves nothing about these.
         let elsewhere = rec["instrument_hash"].as_str() != Some(hash.as_str());
@@ -824,21 +855,69 @@ pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
     }
     // Admitted only when every case passed and the files are still the ones they ran on; the
     // version is read with that last fingerprint. The register is changed under its lock.
-    let keep = if all { Some(inst.fingerprint()?).filter(|f| f.hash == hash) } else { None };
-    moved |= all && keep.is_none();
+    let keep = if all {
+        match inst.fingerprint() {
+            Ok(f) => {
+                moved |= f.hash != hash;
+                Some(f).filter(|f| f.hash == hash)
+            }
+            Err(e) => {
+                ran_on.push(None);
+                stopped = Some(e.context(format!("{}: its files could not be fingerprinted after its selftest", inst.name)));
+                None
+            }
+        }
+    } else {
+        None
+    };
+    let untouched = matches!((&stamp_before, &stamp(lab, inst)), (Ok(a), Ok(b)) if a == b);
     let admitted = keep.is_some();
     let cases = reports.len();
-    lab.update_admissions(|adm| match keep {
+    // A failed selftest keeps the admission only when it provably never ran on the admitted
+    // files: nothing in the folder was written, replaced, added or removed while it ran, and
+    // every fingerprint it saw is another one. Then those files pass again if they come back,
+    // so a next version that fails its known answers does not take the current one down (plan
+    // step 6 of issue #11, case D). Anything less is removed, failing closed. Judged by the
+    // register's one rule, on the entry as it is under the lock: another admit may have
+    // changed it since this one started.
+    let kept = lab.update_admissions(|adm| match keep {
         Some(f) => {
             adm.insert(inst.name.clone(), crate::lab::admission_entry(&hash, &f.version, now(), cases));
+            None
         }
         None => {
-            adm.remove(&inst.name);
+            let other = untouched
+                && ran_on.iter().all(|h| {
+                    let h = h.as_deref().ok_or_else(|| "no fingerprint".to_string());
+                    matches!(crate::lab::judge_entry(adm.get(&inst.name), h), Admission::Changed { .. })
+                });
+            if other {
+                adm.get(&inst.name).cloned()
+            } else {
+                adm.remove(&inst.name);
+                None
+            }
         }
     })?;
+    if let Some(e) = stopped {
+        return Err(e.context(format!("{} was not admitted, and any earlier admission of it was removed", inst.name)));
+    }
     // "admitted" says what the register now holds: every case passed is not enough when the
     // files moved after the last one.
     let mut out = json!({"instrument": inst.name, "admitted": admitted, "instrument_hash": hash, "cases": reports});
+    if let Some(e) = &kept {
+        // Not admitted, and the admission for other files is still there: say which.
+        out["admission_kept"] = json!({"instrument_hash": e["hash"], "version": e["version"]});
+        out["note"] = json!(format!(
+            "these files are not admitted; {}'s admission for other files ({} {}) is kept, so those files still run if they come back",
+            inst.name, e["version"].as_str().unwrap_or("?"), short(e["hash"].as_str().unwrap_or(""))
+        ));
+    } else if !admitted && !untouched && !moved {
+        // Files written or swapped during the selftest that left every fingerprint as it was.
+        out["files_changed"] = json!(true);
+        out["error"] = json!(format!("{}'s files were written or replaced during its selftest, so it was not admitted (and any earlier admission was removed)", inst.name));
+        out["hint"] = json!("run the selftest again once the instrument's files stop changing");
+    }
     if moved {
         out["files_changed"] = json!(true);
         out["error"] = json!(format!("{}'s files changed during its selftest, so it was not admitted (and any earlier admission was removed)", inst.name));
@@ -1150,6 +1229,128 @@ mod tests {
         assert_eq!(out["cases"][0]["pass"], false);
         assert!(out["cases"][0]["error"].as_str().unwrap().starts_with("the instrument's files changed while it ran"), "{out:#}");
         assert_eq!(lab.register().unwrap().judge("va", Ok("x")), Admission::NotAdmitted, "nothing admitted");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// Issue #11, plan step 6: a next version that fails its known answer, with nothing in the
+    /// folder touched while it ran, leaves the admission of the files it never ran on.
+    #[test]
+    fn a_failed_selftest_of_other_files_keeps_the_admission() {
+        let lab = temp_lab("admit-keep");
+        hold::put(&lab, "vk", "1.0.0", 3, "MARK-K0", false);
+        let inst = instrument::find(&lab.instruments, "vk").unwrap();
+        assert_eq!(admit(&lab, &inst).unwrap()["admitted"], true);
+        let h0 = inst.hash().unwrap();
+        hold::put_with(&lab, "vk", "1.0.1", 3, "MARK-K1", false, Some("this version never answers"));
+        let out = admit(&lab, &instrument::find(&lab.instruments, "vk").unwrap()).unwrap();
+        assert_eq!(out["admitted"], false, "{out:#}");
+        assert!(out.get("files_changed").is_none(), "{out:#}");
+        assert_eq!((out["admission_kept"]["instrument_hash"].as_str(), out["admission_kept"]["version"].as_str()), (Some(h0.as_str()), Some("1.0.0")), "{out:#}");
+        assert_eq!(lab.register().unwrap().judge("vk", Ok(&h0)), Admission::Admitted, "1.0.0's files still pass");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// The review of step 6, finding P2: files replaced while a case runs and put back as they
+    /// were leave every fingerprint the same, so only the files' stamps show it. The selftest may
+    /// have run on the admitted files, so their admission goes, as on main.
+    #[test]
+    fn files_replaced_and_put_back_during_a_failed_selftest_remove_the_admission() {
+        let lab = temp_lab("admit-swap");
+        hold::put(&lab, "vw", "1.0.0", 3, "MARK-W0", false);
+        let inst = instrument::find(&lab.instruments, "vw").unwrap();
+        assert_eq!(admit(&lab, &inst).unwrap()["admitted"], true);
+        let h0 = inst.hash().unwrap();
+        hold::put_with(&lab, "vw", "1.0.1", 3, "MARK-W1", true, Some("this version never answers"));
+        let inst = instrument::find(&lab.instruments, "vw").unwrap();
+        let h1 = inst.hash().unwrap();
+        let out = std::thread::scope(|s| {
+            let run = s.spawn(|| admit(&lab, &inst).unwrap());
+            let folder = hold::held(&lab);
+            // The same bytes again, by rename: new files, the same fingerprint.
+            hold::put_with(&lab, "vw", "1.0.1", 3, "MARK-W1", true, Some("this version never answers"));
+            hold::release(&folder);
+            run.join().unwrap()
+        });
+        assert_eq!(inst.hash().unwrap(), h1, "the fingerprint is the one the selftest started on");
+        assert_eq!((out["admitted"].as_bool(), out["files_changed"].as_bool()), (Some(false), Some(true)), "{out:#}");
+        assert_eq!(out["cases"][0]["pass"], false, "{out:#}");
+        assert!(out.get("admission_kept").is_none(), "{out:#}");
+        assert!(out["error"].as_str().unwrap().contains("written or replaced during its selftest"), "{out:#}");
+        assert_eq!(lab.register().unwrap().judge("vw", Ok(&h0)), Admission::NotAdmitted, "the entry is gone");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// Files changed to a third version while a case of a failing next version runs: changed
+    /// during the selftest, so the admission goes.
+    #[test]
+    fn files_changed_during_a_failed_selftest_of_other_files_remove_the_admission() {
+        let lab = temp_lab("admit-moved");
+        hold::put(&lab, "vm", "1.0.0", 3, "MARK-M0", false);
+        let inst = instrument::find(&lab.instruments, "vm").unwrap();
+        assert_eq!(admit(&lab, &inst).unwrap()["admitted"], true);
+        let h0 = inst.hash().unwrap();
+        hold::put(&lab, "vm", "1.0.1", 3, "MARK-M1", true);
+        let inst = instrument::find(&lab.instruments, "vm").unwrap();
+        let out = std::thread::scope(|s| {
+            let run = s.spawn(|| admit(&lab, &inst).unwrap());
+            let folder = hold::held(&lab);
+            hold::put(&lab, "vm", "1.0.2", 3, "MARK-M2", true);
+            hold::release(&folder);
+            run.join().unwrap()
+        });
+        assert_eq!((out["admitted"].as_bool(), out["files_changed"].as_bool()), (Some(false), Some(true)), "{out:#}");
+        assert!(out.get("admission_kept").is_none(), "{out:#}");
+        assert_eq!(lab.register().unwrap().judge("vm", Ok(&h0)), Admission::NotAdmitted, "the entry is gone");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// The review of step 6, finding P5 (also on main): a case that cannot run (here: no run id
+    /// can be taken) stops the selftest with an error, and the register is updated first: the
+    /// admission is removed, as for a case with no fingerprint. Main returned before the register
+    /// and kept it.
+    #[cfg(unix)]
+    #[test]
+    fn a_selftest_stopped_by_an_error_removes_the_admission() {
+        use std::os::unix::fs::PermissionsExt;
+        let lab = temp_lab("admit-stopped");
+        hold::put(&lab, "ve", "1.0.0", 3, "MARK-E0", false);
+        let inst = instrument::find(&lab.instruments, "ve").unwrap();
+        assert_eq!(admit(&lab, &inst).unwrap()["admitted"], true);
+        let h0 = inst.hash().unwrap();
+        let ids = lab.root.join("ids");
+        fs::set_permissions(&ids, fs::Permissions::from_mode(0o555)).unwrap();
+        let out = admit(&lab, &inst);
+        fs::set_permissions(&ids, fs::Permissions::from_mode(0o755)).unwrap();
+        let e = format!("{:#}", out.expect_err("the case cannot be recorded"));
+        assert!(e.contains("ve was not admitted, and any earlier admission of it was removed") && e.contains("could not run"), "{e}");
+        assert_eq!(lab.register().unwrap().judge("ve", Ok(&h0)), Admission::NotAdmitted, "the entry is gone");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// The same, but the selftest starts on the admitted files: they ran and the selftest
+    /// failed, so the admission goes.
+    #[test]
+    fn a_failed_selftest_that_ran_on_the_admitted_files_removes_their_admission() {
+        let lab = temp_lab("admit-drop");
+        hold::put(&lab, "vd", "1.0.0", 3, "MARK-D0", true);
+        let inst = instrument::find(&lab.instruments, "vd").unwrap();
+        let first = std::thread::scope(|s| {
+            let run = s.spawn(|| admit(&lab, &inst).unwrap());
+            hold::release(&hold::held(&lab));
+            run.join().unwrap()
+        });
+        assert_eq!(first["admitted"], true, "{first:#}");
+        let h0 = inst.hash().unwrap();
+        let out = std::thread::scope(|s| {
+            let run = s.spawn(|| admit(&lab, &inst).unwrap());
+            let folder = hold::held(&lab);
+            hold::put(&lab, "vd", "1.0.1", 3, "MARK-D1", true);
+            hold::release(&folder);
+            run.join().unwrap()
+        });
+        assert_eq!((out["admitted"].as_bool(), out["files_changed"].as_bool()), (Some(false), Some(true)), "{out:#}");
+        assert!(out.get("admission_kept").is_none(), "{out:#}");
+        assert_eq!(lab.register().unwrap().judge("vd", Ok(&h0)), Admission::NotAdmitted, "the admitted files ran and failed: the entry is gone");
         let _ = fs::remove_dir_all(lab.root.parent().unwrap());
     }
 
