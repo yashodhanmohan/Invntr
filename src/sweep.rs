@@ -416,6 +416,8 @@ fn run_members(lab: &Lab, inst: &Instrument, spec: &Value, id: &str, fp: &Finger
         "within": p.within.iter().map(|(path, lo, hi)| json!({"path": path, "min": lo, "max": hi})).collect::<Vec<_>>(),
         "study": spec["study"],
     });
+    // One version (issue #11, rule 10): every member runs the files the sweep was let through on.
+    let pin = run::Pin { of: "sweep", hash: fp.hash.clone(), version: fp.version.clone() };
     let next = AtomicUsize::new(0);
     let done = AtomicUsize::new(0);
     std::thread::scope(|s| {
@@ -425,7 +427,7 @@ fn run_members(lab: &Lab, inst: &Instrument, spec: &Value, id: &str, fp: &Finger
                 if i >= n {
                     break;
                 }
-                let r = run::execute(lab, inst, &p.members[i], Plan { sweep: Some(id.to_string()), sweep_plan: Some(member_plan.clone()), ..Default::default() }).map_err(|e| format!("{e:#}"));
+                let r = run::execute(lab, inst, &p.members[i], Plan { sweep: Some(id.to_string()), sweep_plan: Some(member_plan.clone()), pin: Some(&pin), ..Default::default() }).map_err(|e| format!("{e:#}"));
                 results.lock().unwrap()[i] = Some(r);
                 let d = done.fetch_add(1, Ordering::SeqCst) + 1;
                 if progress && (d == n || d % 10 == 0) {
@@ -518,6 +520,13 @@ fn run_members(lab: &Lab, inst: &Instrument, spec: &Value, id: &str, fp: &Finger
     if failed > 0 {
         warnings.push(json!(format!("{failed} of {n} members did not finish ({}); they are counted, not dropped", by_status.iter().map(|(k, v)| format!("{v} {k}")).collect::<Vec<_>>().join(", "))));
     }
+    // Members refused because the files changed (rule 10): the first one's files say what to.
+    let other: Vec<&Value> = results.iter().filter_map(|r| r.as_ref().ok()).filter(|r| r["refusal"] == run::OTHER_VERSION).collect();
+    if let Some(first) = other.first() {
+        let now = pin.moved(&inst.name, first["version"].as_str().unwrap_or("?"), first["instrument_hash"].as_str().unwrap_or(""));
+        let (were, kept) = (if other.len() == 1 { "was" } else { "were" }, if ok == 1 { "member is" } else { "members are" });
+        warnings.push(json!(format!("{} of {n} members {were} refused because the instrument's files changed during the sweep: {now}. A sweep runs one version: its {ok} finished {kept} kept; run the sweep again for the rest", other.len())));
+    }
     for (k, pat) in p.collect.iter().enumerate() {
         if missing[k] > 0 {
             warnings.push(json!(format!("{} finished members have no reading '{pat}'", missing[k])));
@@ -585,7 +594,8 @@ fn run_members(lab: &Lab, inst: &Instrument, spec: &Value, id: &str, fp: &Finger
     if ok == 0 {
         rec["status"] = json!("failed");
         rec["error"] = json!(format!("every one of the {n} members failed; first: {}", errors.first().map(|e| e["error"].as_str().unwrap_or("")).unwrap_or("")));
-        rec["hint"] = json!("run one member's inputs with invntr run to see the instrument's error");
+        // Refused for another version (rule 10): the instrument is fine; the sweep is run again.
+        rec["hint"] = json!(if other.is_empty() { "run one member's inputs with invntr run to see the instrument's error".to_string() } else { pin.hint() });
     } else {
         rec["status"] = json!("ok");
     }

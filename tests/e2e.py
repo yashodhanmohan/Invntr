@@ -38,12 +38,14 @@ One `bench mcp` process stays open for the whole test. The test proves:
      refusal cases alone are never enough; challenges never start from a refusal case.
  21. one admission register, many writers (issue #11, first step): admissions by many processes at
      once all land and a reader never meets half a file; a sweep whose instrument is replaced by a
-     new, admitted version while it runs records each member with the version of the files it was
-     fingerprinted with; files never admitted are refused mid-sweep, as before.
+     new version while it runs records each member with the version of the files it was
+     fingerprinted with, and runs one version (issue #11, rule 10): the members after the change
+     are refused with a message naming both versions, whether the new files are admitted or not.
  22. a run whose files change between the gate and the end of its program (issue #38): replaced by
      an admitted version or a never-admitted one while the program runs, or after the gate but
      before the program reads them; each such run is failed, and none of its readings reaches the
-     record, a sweep's table, the study, the store or a published page.
+     record, a sweep's table, the study, the store or a published page; the members after it are
+     refused (one version per sweep).
  23. an instrument's folder must be closed (issue #42): compiled Python in any spelling, a
      symbolic link to a script, a file in a folder the fingerprint skips, or anything that could
      stand in for a shared file it names is refused, with a record naming it (CLI and MCP, with its
@@ -54,6 +56,9 @@ One `bench mcp` process stays open for the whole test. The test proves:
      outside the folder is refused; a named pipe is refused before anything opens it, and the
      listing does not wait on one; an editor's lock file and a .venv get advice a person can follow;
      nothing planted reaches the lab.
+ 25. a calibration runs one version (issue #11, rule 10): its files replaced by a new, admitted
+     version while a trial runs; that trial is failed, every later trial is refused with a message
+     naming both versions, none runs the new files, and the fit and its record keep the first.
 
 Usage: python3 tests/e2e.py [path/to/bench]   (default: ../target/debug/bench)
 Skips channel2d (slow) unless BENCH_E2E_FLOW=1.
@@ -1626,7 +1631,8 @@ fn main() {
     # #11, first step). Instruments admitted by separate processes at once all land, and a reader
     # never meets half a file. A sweep loads its instrument once; its files are replaced by a new
     # version, admitted while the sweep runs: every member records the version of the files it was
-    # fingerprinted with. Files never admitted are refused mid-sweep, as before.
+    # fingerprinted with, and the sweep runs one version (issue #11, rule 10): the members after the
+    # change are refused, whether the new files are admitted or not.
     import time
     a21 = os.path.join(tmp, "a21")
     lab21, inst21, stage21 = os.path.join(a21, "lab"), os.path.join(a21, "instruments"), os.path.join(a21, "staging")
@@ -1728,14 +1734,28 @@ fn main() {
     # Issue #38: the second member ran across the swap, so it is failed and keeps no reading
     # (until #38 it was ok with 1.0.0's y = 6, and two members were ok on 1.0.0).
     across = [r for r in members if r["status"] == "failed"]
-    ok(len(old_ok) == 1 and len(new_ok) == 4 and all(r["values"]["y"] == 6 for r in old_ok) and all(r["values"]["y"] == 10 for r in new_ok),
-       f"members ran on both versions: the first on 1.0.0 (y = 6), the last four on 1.0.1 (y = 10)")
+    # Issue #11, rule 10: until step 7 the last four were ok on 1.0.1 (y = 10), one sweep on two
+    # versions. Now they are refused before anything starts, though 1.0.1 is admitted.
+    one_version = lambda frm, v0, to, v1: (f"this sweep started on vs {v0} ({frm[:12]}); its files are now {v1} ({to[:12]}). "
+                                           "A sweep runs one version: its finished members are kept; run the sweep again for the rest")
+    pinned = [r for r in members if r["status"] == "refused"]
+    ok(len(old_ok) == 1 and all(r["values"]["y"] == 6 for r in old_ok) and not new_ok,
+       f"the sweep runs one version: the first member on 1.0.0 (y = 6), and no member on 1.0.1 ({len(new_ok)} ok on it)")
+    ok(len(pinned) == 4 and [r["id"] for r in pinned] == [r["id"] for r in members[2:]]
+       and all(r.get("refusal") == "other_version" and r["error"] == one_version(h1, "1.0.0", h2, "1.0.1") and r["instrument_hash"] == h2
+               and r["version"] == "1.0.1" and "values" not in r and "log" not in r for r in pinned),
+       "case A, the new files admitted: the four members after the change are refused, none run, each naming the version the sweep started on and the one found: "
+       + (pinned[0]["error"] if pinned else "(none refused)"))
     ok(len(across) == 1 and across[0]["id"] == members[1]["id"] and across[0].get("error_source") == "files_changed"
        and across[0]["error"] == f"the instrument's files changed while it ran (from {h1[:12]} to {h2[:12]}); its readings are not kept"
        and across[0]["instrument_hash"] == h1 and across[0].get("instrument_hash_after") == h2 and not any(k in across[0] for k in ("values", "files", "output_hash")),
        "the member whose program ran while its files became 1.0.1 is failed, names both fingerprints, and keeps no reading (issue #38)")
     full = next((r for r in journal21() if r["id"] == srec.get("run")), {})
     ok(full.get("swept_version") == "1.0.0" and full.get("swept_instrument_hash") == h1, "the sweep's own record keeps the version and fingerprint it was let through on (1.0.0)")
+    warn21 = (f"4 of 6 members were refused because the instrument's files changed during the sweep: this sweep started on vs 1.0.0 ({h1[:12]}); its files are now 1.0.1 ({h2[:12]}). "
+              "A sweep runs one version: its 1 finished member is kept; run the sweep again for the rest")
+    ok(warn21 in full.get("values", {}).get("warnings", []) and full.get("values", {}).get("failed_by_status") == {"failed": 1, "refused": 4},
+       "the sweep's record says how many members were refused for another version, which two versions, and how many finished: " + warn21)
 
     j0 = len(journal21())
     sw = sweep_cli(4)
@@ -1752,10 +1772,12 @@ fn main() {
     # Issue #38: the held (second) member ran across the swap to 1.0.2: failed, no reading (until
     # #38 it was ok with y = 10 under 1.0.1's fingerprint, and two members were ok).
     across = [r for r in members if r["status"] == "failed"]
+    # Until step 7 of issue #11 these were refused at the gate ("vs changed since it passed its
+    # selftest"); the one-version check comes first now and names both versions.
     ok(started and in_time and len(members) == 4 and len(refused) == 2 and len(across) == 1
        and all(r["status"] == "ok" and r["instrument_hash"] == h2 and r["version"] == "1.0.1" and r["values"]["y"] == 10 for r in members if r not in refused and r not in across)
-       and all(r["error"] == "vs changed since it passed its selftest" and r["instrument_hash"] == h3 and r["version"] == "1.0.2" and "values" not in r for r in refused),
-       f"files never admitted (1.0.2) are refused mid-sweep as before ({len(refused)} of 4 members), each record with the version of the files it refused; "
+       and all(r.get("refusal") == "other_version" and r["error"] == one_version(h2, "1.0.1", h3, "1.0.2") and r["instrument_hash"] == h3 and r["version"] == "1.0.2" and "values" not in r for r in refused),
+       f"case A, files never admitted (1.0.2): the members after the change are refused ({len(refused)} of 4) with the one-version message, each record with the version of the files it refused; "
        "the member that ran before the swap gave 1.0.1's answer (y = 10), not the unadmitted files' (y = 14)")
     ok(across and across[0]["id"] == members[1]["id"] and across[0].get("error_source") == "files_changed" and across[0]["instrument_hash"] == h2
        and across[0].get("instrument_hash_after") == h3 and across[0].get("version_after") == "1.0.2" and "values" not in across[0],
@@ -1845,14 +1867,16 @@ fn main() {
         admit22()
     s1, m1, t1 = across22(2, to_101_admitted)
     w1 = hash22()
-    ok(t1 and len(m1) == 3 and no_reading(m1[1], w0, w1, "1.0.1") and m1[0]["status"] == "ok" and m1[0]["values"]["y"] == 6 and m1[2]["status"] == "ok" and m1[2]["values"]["y"] == 10,
-       "case 1, files replaced by an admitted version (1.0.1) while the program runs: that member is failed with both fingerprints, no reading, no file; the others ran (y = 6, then 10)")
+    # Until step 7 of issue #11 the third member ran on 1.0.1 (y = 10); a sweep runs one version now.
+    ok(t1 and len(m1) == 3 and no_reading(m1[1], w0, w1, "1.0.1") and m1[0]["status"] == "ok" and m1[0]["values"]["y"] == 6
+       and m1[2]["status"] == "refused" and m1[2].get("refusal") == "other_version" and "values" not in m1[2],
+       "case 1, files replaced by an admitted version (1.0.1) while the program runs: that member is failed with both fingerprints, no reading, no file; the first ran (y = 6), the third is refused (one version)")
 
     # Case 2: replaced by a version never admitted while the program runs.
     s2, m2, t2 = across22(2, lambda: put22("1.0.2", 7))
     w2 = hash22()
-    ok(t2 and len(m2) == 3 and no_reading(m2[1], w1, w2, "1.0.2") and m2[0]["status"] == "ok" and m2[2]["status"] == "refused",
-       "case 2, files replaced by a version never admitted (1.0.2) while the program runs: failed with both fingerprints, no reading; the next member is refused at the gate")
+    ok(t2 and len(m2) == 3 and no_reading(m2[1], w1, w2, "1.0.2") and m2[0]["status"] == "ok" and m2[2]["status"] == "refused" and m2[2].get("refusal") == "other_version",
+       "case 2, files replaced by a version never admitted (1.0.2) while the program runs: failed with both fingerprints, no reading; the next member is refused (one version)")
 
     # Case 3: replaced after the gate, before the program has read them. The program runs the
     # never-admitted 1.0.2 (y = 14); until #38 its record said ok, with 1.0.1's fingerprint.
@@ -1867,7 +1891,7 @@ fn main() {
     held_rows = [t.get(m[1]["id"], {}) for t, m in zip(tables22, [m1, m2, m3])]
     ys22 = [sorted(r["y"] for r in t.values() if "y" in r) for t in tables22]
     ok(all(sw.get("values", {}).get("failed_by_status", {}).get("failed") == 1 for sw in sweeps22)
-       and all(r.get("status") == "failed" and "y" not in r and "marker" not in r for r in held_rows) and ys22 == [[6, 10], [10], [10]],
+       and all(r.get("status") == "failed" and "y" not in r and "marker" not in r for r in held_rows) and ys22 == [[6], [10], [10]],
        f"each sweep counts its member that ran across a swap as failed, with no reading in its table; the readings kept are only the others' ({ys22}), never 1.0.2's y = 14")
     page22 = os.path.join(a22, "s22.html")
     pub22 = subprocess.run([BIN, "publish", "s22", page22], capture_output=True, text=True, env=env22)
@@ -2252,6 +2276,87 @@ fn main() {
        f"pendulum's folder renamed pendulum{{bench_bin}}, a script planted at pendulum<the kernel's folder>/run.py: the run reads the folder's own run.py (ratio 1.18034, same fingerprint) or is refused (got {after24.get('status')}, {after24.get('values', {}).get('ratio')}, {after24.get('error', '')[:60]!r})")
     ok(4242.0 not in ratios24 and listed24.get("instrument_hash") == h24,
        f"the planted ratio 4242 is in no ok record ({ratios24}), and pendulum's fingerprint is unchanged by the rename")
+
+    # 25. A calibration runs one version (issue #11, rule 10). Two comparisons of `cv` (y = k x),
+    # fitted on x; the second's trials hold when x is not the base's 1, so the base point's two
+    # trials finish on 1.0.0 and the first off-base trial of the second holds. While it holds, the
+    # files become 1.0.1 (y = 5 x), which is admitted. That trial is failed (issue #38); every
+    # later trial is refused, naming both versions, and none runs 1.0.1. Until step 7 they ran it.
+    a25 = os.path.join(tmp, "a25")
+    lab25, inst25, stage25 = os.path.join(a25, "lab"), os.path.join(a25, "instruments"), os.path.join(a25, "staging")
+    env25 = {**os.environ, "INVNTR_LAB": lab25, "INVNTR_INSTRUMENTS": inst25}
+    os.makedirs(stage25, exist_ok=True)
+
+    def put25(version, k, hold):
+        """y = k x; with `hold`, a trial of comparison b off the base point (hold = 1, x != 1)
+        writes `started` in its run folder and waits for `release` there. 1.0.1 never holds, so a
+        kernel that runs it mid-calibration fails these checks instead of waiting."""
+        d = os.path.join(inst25, "cv")
+        os.makedirs(d, exist_ok=True)
+        files = {"instrument.json": json.dumps({"name": "cv", "version": version, "summary": f"y = {k} x (version {version})", "command": ["python3", "{dir}/run.py"],
+                                                "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 1}, "hold": {"type": "number", "default": 0}}},
+                                                "selftest": [{"name": f"y = {k} * 2", "inputs": {"x": 2}, "expect": {"y": {"value": 2 * k, "rel_tol": 0}}}]}),
+                 "run.py": "import json, os, time\nr = json.load(open('request.json'))['inputs']\n" + ("if r['hold'] == 1 and r['x'] != 1:\n" if hold else "if False:\n") + "    open('started', 'w').close()\n    t = time.time()\n"
+                           "    while not os.path.exists('release') and time.time() - t < 300:\n        time.sleep(0.02)\n"
+                           f"json.dump({{'values': {{'y': {k} * r['x']}}}}, open('result.json', 'w'))\n"}
+        for f, text in files.items():
+            open(os.path.join(stage25, f), "w").write(text)
+            os.replace(os.path.join(stage25, f), os.path.join(d, f))
+
+    def admit25():
+        r = subprocess.run([BIN, "admit", "cv"], capture_output=True, text=True, env=env25)
+        try:
+            return json.loads(r.stdout)[0].get("admitted") is True
+        except (ValueError, IndexError, KeyError):
+            return False
+
+    journal25 = lambda: [json.loads(x) for x in open(os.path.join(lab25, "journal.jsonl")).read().splitlines() if x.strip()]
+    hash25 = lambda: next(i for i in json.loads(subprocess.run([BIN, "list"], capture_output=True, text=True, env=env25).stdout)["instruments"] if i["name"] == "cv")["instrument_hash"]
+
+    def held25(limit=300):
+        end = time.time() + limit
+        while time.time() < end:
+            for root, _, files in os.walk(lab25):
+                if "started" in files and "release" not in files:
+                    return root
+            time.sleep(0.02)
+        return None
+
+    put25("1.0.0", 3, True)
+    ok(admit25(), "cv 1.0.0 (y = 3 x) is admitted")
+    c1 = hash25()
+    spec25 = {"instrument": "cv", "base": {"x": 1}, "parameters": {"x": {"min": 0, "max": 2}}, "max_runs": 40, "jobs": 1,
+              "compare": [{"name": "a", "model": {"reading": "y"}, "measured": {"value": 5}, "metric": "rms_rel"},
+                          {"name": "b", "inputs": {"hold": 1}, "model": {"reading": "y"}, "measured": {"value": 5}, "metric": "rms_rel"}]}
+    j25 = len(journal25())
+    cal25 = subprocess.Popen([BIN, "calibrate", json.dumps(spec25)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env25)
+    held = held25()
+    before25 = [r for r in journal25()[j25:] if r.get("kind") == "run"]
+    put25("1.0.1", 5, False)
+    readmitted25 = admit25()
+    if held:
+        open(os.path.join(held, "release"), "w").close()
+    co, ce = cal25.communicate(timeout=600)
+    c2 = hash25()
+    crec25 = json.loads(co) if co.strip().startswith("{") else {}
+    full25 = next((r for r in journal25() if r["id"] == crec25.get("run")), {})
+    trials25 = [r for r in journal25()[j25:] if r.get("calibration") == crec25.get("run") and r["kind"] == "run"]
+    k25 = next((k for k, r in enumerate(trials25) if r["status"] == "failed"), None)
+    ok(held is not None and readmitted25 and c1 != c2 and len(before25) >= 3 and all(r["status"] == "ok" for r in before25[:2]) and k25 is not None and k25 >= 2,
+       f"a calibration of cv starts on 1.0.0; its first two trials finish, and while a later one runs, its files become 1.0.1 (y = 5 x), which is admitted ({len(trials25)} trials)")
+    one25 = (f"this calibration started on cv 1.0.0 ({c1[:12]}); its files are now 1.0.1 ({c2[:12]}). "
+             "A calibration runs one version: its finished trials are kept; run the calibration again to fit the new files")
+    later25 = trials25[k25 + 1:] if k25 is not None else []
+    ok(trials25 and trials25[k25 or 0].get("error_source") == "files_changed" and later25
+       and all(r["status"] == "refused" and r.get("refusal") == "other_version" and r["error"] == one25 and r["instrument_hash"] == c2 and "values" not in r and "log" not in r for r in later25),
+       f"the trial that ran across the change is failed; every one of the {len(later25)} later trials is refused before it starts, naming both versions: " + one25)
+    ok(trials25 and not any(r["status"] == "ok" and r["instrument_hash"] != c1 for r in trials25) and all(r["instrument_hash"] in (c1, c2) for r in trials25),
+       "no trial of the calibration ran on 1.0.1: every finished trial is 1.0.0's")
+    warns25 = full25.get("values", {}).get("warnings", [])
+    ok(full25.get("status") == "ok" and full25.get("calibrated_version") == "1.0.0" and full25.get("calibrated_instrument_hash") == c1
+       and any(w.startswith(f"{len(later25)} of its trials were refused because the instrument's files changed during the calibration (first: {later25[0]['id'] if later25 else '?'}): "
+                            f"this calibration started on cv 1.0.0 ({c1[:12]}); its files are now 1.0.1 ({c2[:12]}). A calibration runs one version") for w in warns25),
+       f"the calibration's record keeps the version and fingerprint it started on (1.0.0) and says how many trials were refused for another version ({full25.get('status')}, {len(warns25)} warnings)")
 finally:
     proc.stdin.close()
     proc.wait(timeout=10)
