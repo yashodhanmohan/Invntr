@@ -324,6 +324,7 @@ try:
     ok("notifications/tools/list_changed" in notes, "client was told the tool list changed")
     body, err, _ = call("run_pendulum", amplitude=30)
     ok(err and body["status"] == "refused", "new instrument is refused until its selftest")
+    pend_refused = body
     body, err, _ = call("invntr_selftest", instrument="pendulum")
     ok(not err and body["admitted"], "pendulum passes its selftest")
     cli = subprocess.run([BIN, "admit", "pendulum", "--summary"], capture_output=True, text=True, env={**os.environ, "BENCH_LAB": lab, "BENCH_INSTRUMENTS": inst})
@@ -332,6 +333,11 @@ try:
        "admit --summary prints the count and what was not admitted, not every case")
     pend, err, _ = call("run_pendulum", amplitude=60)
     ok(not err and abs(pend["values"]["ratio"] - 1.07318) < 1e-4, "pendulum at 60 degrees: T/T0 = 1.07318")
+    # Issue #11, step 5: a script's source hash is its fingerprint, in a run and in a refusal.
+    pend_rec, _, _ = call("invntr_show", run=pend["run"])
+    pend_refused, _, _ = call("invntr_show", run=pend_refused["run"])
+    ok(all(len(r.get("source_hash") or "") == 64 and r.get("source_hash") == r.get("instrument_hash") for r in (pend_rec, pend_refused)),
+       f"a script's run record and its refusal both carry source_hash, equal to instrument_hash ({(pend_rec.get('source_hash') or '')[:12]})")
 
     # 5. Change the instrument: admission is revoked.
     with open(os.path.join(inst, "pendulum", "run.py"), "a") as fh:
@@ -1205,6 +1211,10 @@ fn main() {
        and "-disable-fp-call-folding" in fp.get("rustflags", "") and "<build folder>" in fp.get("rustflags", "") and os.path.expanduser("~") not in fp.get("rustflags", "")
        and fp.get("libm") == ["0.2.15"] and fp.get("profile", {}).get("name") == "release" and fp.get("sha256") and fp.get("built_by") == "invntr build",
        f"a run record shows compiler ({fp.get('compiler')}), target ({fp.get('target')}), {len(fp.get('target_features') or [])} target features, the flags cargo used (paths hidden), the profile and libm {fp.get('libm')}")
+    # Issue #11, step 5: the run record's source hash is the one invntr admit reports, and the
+    # fingerprint is not (it adds the program this machine built).
+    ok(len(rec.get("source_hash") or "") == 64 and rec.get("source_hash") == adm_j.get("source_hash") and rec.get("source_hash") != rec.get("instrument_hash"),
+       f"a source package's run record carries source_hash, equal to invntr admit's ({(rec.get('source_hash') or '')[:12]}), apart from instrument_hash ({(rec.get('instrument_hash') or '')[:12]})")
     nr = rec.get("build", {}).get("not_recorded", {})
     fpc = rec.get("build", {}).get("floating_point_check", {})
     ok(set(nr) == {"rounding_mode", "subnormals", "fused_multiply_add", "nan_payloads"} and all(len(v) > 20 for v in nr.values())

@@ -61,10 +61,13 @@ pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<
         },
     };
     let version = fp.as_ref().map(|f| f.version.clone()).unwrap_or_else(|| inst.version());
-    let inst_hash = fp.map(|f| f.hash).unwrap_or_default();
+    // `source_hash` comes from the same read as `instrument_hash` (never a second look at the
+    // files), so the two always describe the same files: equal for a script, the source alone
+    // (what `invntr admit` reports) for a package built from source. Null when the hash is.
+    let (inst_hash, source_hash) = fp.map(|f| (f.hash, json!(f.source_hash))).unwrap_or((String::new(), Value::Null));
     let mut rec = json!({
         "id": id, "kind": plan.kind, "time": now(), "instrument": inst.name,
-        "version": version, "instrument_hash": if inst_hash.is_empty() { Value::Null } else { json!(inst_hash) }, "inputs": raw,
+        "version": version, "instrument_hash": if inst_hash.is_empty() { Value::Null } else { json!(inst_hash) }, "source_hash": source_hash, "inputs": raw,
     });
     if let Some(p) = &plan.parent {
         rec["parent"] = json!(p);
@@ -1050,6 +1053,47 @@ mod tests {
         Lab::open(base.join("lab"), base.join("instruments")).unwrap()
     }
 
+    /// Issue #11, step 5: every record carries `source_hash` beside `instrument_hash`, from the
+    /// same read. A script: the two are equal, in a run that is let through and in one refused at
+    /// the gate. A package built from source (its program planted, so nothing is compiled; the
+    /// gate refuses it, never admitted, before anything runs): the hash of the source alone, what
+    /// `invntr admit` reports, and not the fingerprint, which adds the built program.
+    #[test]
+    fn every_record_carries_the_source_hash_from_the_same_read() {
+        let lab = temp_lab("source-hash");
+        hold::put(&lab, "sh", "1.0.0", 3, "MARK-SH", false);
+        let inst = instrument::find(&lab.instruments, "sh").unwrap();
+        let refused = execute(&lab, &inst, &json!({"x": 2}), Plan::default()).unwrap();
+        assert_eq!(refused["status"], "refused", "{refused:#}");
+        assert!(admit(&lab, &inst).unwrap()["admitted"] == true);
+        let ran = execute(&lab, &inst, &json!({"x": 2}), Plan::default()).unwrap();
+        assert_eq!(ran["status"], "ok", "{ran:#}");
+        let h = inst.hash().unwrap();
+        for rec in [&refused, &ran] {
+            assert_eq!((rec["instrument_hash"].as_str(), rec["source_hash"].as_str()), (Some(h.as_str()), Some(h.as_str())), "{rec:#}");
+        }
+
+        let pkg = lab.instruments.join("sp");
+        fs::create_dir_all(pkg.join("src")).unwrap();
+        fs::create_dir_all(pkg.join("bin")).unwrap();
+        fs::write(pkg.join("Cargo.toml"), "[package]\nname = \"sp-probe\"\nversion = \"0.1.0\"\nedition = \"2021\"\n").unwrap();
+        fs::write(pkg.join("src/main.rs"), "fn main() {}\n").unwrap();
+        fs::write(pkg.join("bin/sp-probe"), "not really a program").unwrap();
+        fs::write(pkg.join("instrument.json"), json!({"name": "sp", "version": "0.1.0", "command": ["{dir}/bin/sp-probe"], "hash_files": ["{dir}/bin/sp-probe"],
+            "inputs": {"type": "object", "properties": {}}}).to_string()).unwrap();
+        let inst = instrument::find(&lab.instruments, "sp").unwrap();
+        let rec = execute(&lab, &inst, &json!({}), Plan::default()).unwrap();
+        assert_eq!(rec["status"], "refused", "{rec:#}");
+        let (h, src) = (inst.hash().unwrap(), inst.source_hash().unwrap());
+        assert_ne!(h, src, "the fingerprint adds the built program to the source hash");
+        assert_eq!((rec["instrument_hash"].as_str(), rec["source_hash"].as_str()), (Some(h.as_str()), Some(src.as_str())), "{rec:#}");
+        fs::write(pkg.join("bin/sp-probe"), "rebuilt, other bytes").unwrap();
+        let rebuilt = execute(&lab, &inst, &json!({}), Plan::default()).unwrap();
+        assert_ne!(rebuilt["instrument_hash"], rec["instrument_hash"], "a rebuilt program moves the fingerprint");
+        assert_eq!(rebuilt["source_hash"], rec["source_hash"], "and leaves the source hash where it was");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
     /// Issue #38. The gate passes the admitted 1.0.0 (y = 3 x); before the program has read its
     /// script, the files become 1.0.1 (y = 7 x), never admitted. The program runs 1.0.1. The run
     /// is not ok, its record keeps no reading and no file, and the store has neither; the record
@@ -1225,6 +1269,7 @@ mod tests {
     fn refused_unclosed(rec: &Value, hash: Option<&str>, code: &str, names: &[&str]) {
         assert_eq!((rec["status"].as_str(), rec["refusal"].as_str()), (Some("refused"), Some(code)), "{rec:#}");
         assert_eq!(rec["instrument_hash"].as_str(), hash, "the record keeps the fingerprint of the files (it never includes what is refused)");
+        assert_eq!(rec["source_hash"].as_str(), hash, "a script's source hash is its fingerprint, from the same read (null with it)");
         let e = rec["error"].as_str().unwrap();
         assert!(names.iter().all(|n| e.contains(n)) && e.contains(&format!("({} in all)", names.len())), "names exactly {names:?}: {e}");
         assert_eq!(rec["hint"].as_str(), Some(UNCLOSED_HINT));

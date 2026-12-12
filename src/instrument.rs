@@ -16,6 +16,10 @@ pub struct Instrument {
 /// An instrument's fingerprint and the version stated by the files it was taken from.
 pub struct Fingerprint {
     pub hash: String,
+    /// [`Instrument::source_hash`] of the same files, from the same read as `hash`: the hash of the
+    /// source alone for a package built from source (inside `hash`, before the built programs are
+    /// added), `hash` itself for anything else.
+    pub source_hash: String,
     pub version: String,
 }
 
@@ -201,9 +205,9 @@ impl Instrument {
 
     fn fingerprint_reading(&self, check: bool) -> Result<Fingerprint> {
         let mut seen = None;
-        let hash = self.hash_reading(Some(&mut seen), check)?;
+        let (hash, source_hash) = self.hashes_reading(Some(&mut seen), check)?;
         let version = seen.as_deref().and_then(|b| serde_json::from_slice::<Value>(b).ok()).map(|m| version_of(&m)).unwrap_or_else(|| "0".into());
-        Ok(Fingerprint { hash, version })
+        Ok(Fingerprint { hash, source_hash, version })
     }
 
     /// [`Instrument::hash`]; with `seen`, `instrument.json` is read whole and its bytes kept there.
@@ -212,6 +216,13 @@ impl Instrument {
     /// named outside the folder) is refused at once. Compiled Python and other left-out files are
     /// refused after the programs are found, so an instrument that is not built says so first.
     fn hash_reading(&self, seen: Option<&mut Option<Vec<u8>>>, check: bool) -> Result<String> {
+        Ok(self.hashes_reading(seen, check)?.0)
+    }
+
+    /// [`Instrument::hash_reading`], with the source fingerprint it was made from: for a package
+    /// built from source, the [`Instrument::source_hash`] that `hash` adds the built programs to;
+    /// otherwise the hash itself. One read of the files gives both.
+    fn hashes_reading(&self, seen: Option<&mut Option<Vec<u8>>>, check: bool) -> Result<(String, String)> {
         if self.is_source_package() {
             let found = self.closed_before_opening(check)?;
             let mut built = vec![];
@@ -220,7 +231,8 @@ impl Instrument {
                 built.push(crate::lab::sha256_file(&path).with_context(|| format!("{} is not built yet: run invntr build {} (or invntr admit {}, which builds it first)", self.name, self.name, self.name))?);
             }
             self.refuse(&found)?;
-            return Ok(invntr_registry_core::fingerprint::with_built(self.source_hash_reading(seen, false)?, &built));
+            let source = self.source_hash_reading(seen, false)?;
+            return Ok((invntr_registry_core::fingerprint::with_built(source.clone(), &built), source));
         }
         let found = self.closed_before_opening(check)?;
         let mut digests = vec![];
@@ -230,7 +242,8 @@ impl Instrument {
             digests.push(fh);
         }
         self.refuse(&found)?;
-        Ok(invntr_registry_core::fingerprint::combine(tree_hash_with(&self.dir, |rel| invntr_registry_core::fingerprint::in_fingerprint(rel, false), manifest_digest(seen))?, &digests))
+        let hash = invntr_registry_core::fingerprint::combine(tree_hash_with(&self.dir, |rel| invntr_registry_core::fingerprint::in_fingerprint(rel, false), manifest_digest(seen))?, &digests);
+        Ok((hash.clone(), hash))
     }
 
     /// With `check`, [`Instrument::closure`], refused at once when it holds anything that must not

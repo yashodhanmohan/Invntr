@@ -12,6 +12,15 @@ instrument's folder, every program named in the manifest's `hash_files`
 for a package built from source, the programs this machine built. `version` is read from the same
 bytes of `instrument.json` that went into the hash, at the same moment.
 
+Every run record also has `source_hash`, from the same read of the files. For a script it is
+`instrument_hash`. For a package built from source it is the hash of the source alone, without the
+programs this machine built: the `source_hash` that `invntr admit` reports and the registry signs.
+A rebuilt program with other bytes changes `instrument_hash` and leaves `source_hash` alone.
+For a compiled pack outside a source package (its programs named in `hash_files`), `source_hash` is
+`instrument_hash` and so differs between machines. A refused record carries both, or both as `null` when no fingerprint could be taken. Records
+made before this have no `source_hash`; the record of a sweep or a calibration as a whole does not
+have it yet, only its runs.
+
 Left out of the fingerprint, inside the folder: `__pycache__/` folders and `*.pyc` files,
 `.DS_Store`, and, for a package built from source, everything under `bin/` and `target/` except
 the programs the package names (`crates/registry-core/src/fingerprint.rs`). Python would load the
@@ -466,7 +475,7 @@ size, times and inode. Measured on a Mac (arm64), with `solid`:
   `registry-core` the rules and that a package with compiled Python or a zip is refused.
   `tests/e2e.py`, section 23, does the same through the command line, sweeps, `registry submit
   --dry-run` and MCP, prints for each shape whether this machine's `python3` loads it, and checks
-  that no planted answer or output reaches a record or the store. Section 24 renames `pendulum`'s folder to `pendulum{bench_bin}` and plants a script where the old expansion pointed (the third review's finding 1); the run must read the folder's own `run.py` or be refused. Section 3 plants `bin/._<program>` with the AppleDouble header beside a built program (let through) and the same bytes as `bin/._fake` (refused). The acceptance test has 324 checks. On the Mac the new kernel passes all 324; `main`'s kernel fails 32 (`._fake` and the zip archive behind the header in section 3, 28 in section 23, 2 in section 24); the kernel the fourth review looked at fails 1 (the zip archive: a package whose command is `python3` on `bin/._<program>`, which that kernel admitted). With 323 checks, the kernel the third review looked at failed 3 (the AppleDouble file in section 3 and the 2 in section 24). With 318 checks (before section 24), on the Mac and on Linux, `main`'s kernel failed 28 and the kernel the second review looked at failed 12: at least one for each of the six findings of that review, three link checks whose message changed, and the check that no planted answer reached a record. A pipe check that an older kernel waits on fails at its deadline instead of hanging the test.
+  that no planted answer or output reaches a record or the store. Section 24 renames `pendulum`'s folder to `pendulum{bench_bin}` and plants a script where the old expansion pointed (the third review's finding 1); the run must read the folder's own `run.py` or be refused. Section 3 plants `bin/._<program>` with the AppleDouble header beside a built program (let through) and the same bytes as `bin/._fake` (refused). The acceptance test had 324 checks when issue #42 was fixed (326 since issue #11 step 5). On the Mac that kernel passed all 324; `main`'s kernel fails 32 (`._fake` and the zip archive behind the header in section 3, 28 in section 23, 2 in section 24); the kernel the fourth review looked at fails 1 (the zip archive: a package whose command is `python3` on `bin/._<program>`, which that kernel admitted). With 323 checks, the kernel the third review looked at failed 3 (the AppleDouble file in section 3 and the 2 in section 24). With 318 checks (before section 24), on the Mac and on Linux, `main`'s kernel failed 28 and the kernel the second review looked at failed 12: at least one for each of the six findings of that review, three link checks whose message changed, and the check that no planted answer reached a record. A pipe check that an older kernel waits on fails at its deadline instead of hanging the test.
   A mount point inside an instrument's folder was tried by hand on the Mac (a disk image attached
   there): refused, and the instrument ran again once it was detached. The unit tests use the new
   refusal reasons, so they do not build against an older kernel.
@@ -475,3 +484,9 @@ size, times and inode. Measured on a Mac (arm64), with `solid`:
   change, in its first setting (invite-only sign-up); its second and third settings were not run.
   The bubblewrap sandbox was not tested (neither machine has a working one). The acceptance test
   was not run with Apple's `/usr/bin/python3` as `python3`; the unit tests were, and pass.
+- `source_hash` (issue #11). `cargo test`: `run::tests` checks that a script's run and its refusal
+  at the gate carry `source_hash` equal to `instrument_hash`, and that a package built from source
+  (its program planted, so nothing is compiled) carries the hash of its source, apart from
+  `instrument_hash`, and kept when the program is rebuilt. `tests/e2e.py` checks the same for
+  `pendulum` in section 4 and, in section 17, that a built package's run record has the
+  `source_hash` that `invntr admit` reports. The acceptance test now has 326 checks.
