@@ -31,19 +31,9 @@ It is reasonable to hope for big things again: new medicines, new materials, cle
 
 ## How it works
 
-<p align="center">
-  <img src="docs/assets/how-it-works.png" alt="How Invntr turns AI-assisted engineering math into an auditable lab" width="100%" />
-</p>
-
 1. **Sandboxed, unit-checked tools over lazy MCP:** Every tool runs inside macOS Seatbelt or Linux Landlock/bubblewrap (zero network, no filesystem escape), checks physical units before execution, and records every run to an append-only `journal.jsonl`, refused, invalid and failed runs included (a call to an instrument that is not installed or not built yet is refused before any record is written). `invntr init` starts with 0 tools installed and exposes lazy `search` / `install` / `run` tools so over 100 schemas never bloat your prompt.
 2. **Blind adversarial peer review (`invntr review`):** Once a study registers explicit claims (e.g. `safety_factor >= 1.5`), `invntr review` starts the reviewer you name: by default `claude -p` with its built-in tools switched off (so no shell and no web), or any command given with `--reviewer=CMD`, which runs as an ordinary program. Either way it is given the study as facts, never the first agent's notes, and an Invntr MCP session that serves read tools and the study's instruments and refuses runs past the budget. That session is the only thing the lab enforces: a command of your own can also read files on your machine. Every number in its Attack Report is mechanically checked against `journal.jsonl` at 1% tolerance — misquoted or made-up numbers are flagged `unsupported`.
 3. **Cross-platform replay:** Pure-Rust pinned `libm` + a post-build symbol gate aim to give the same bits on macOS arm64 and Linux x86-64. On every pull request four instruments are checked bit for bit; `fea2d` and `draft` agree only to a declared rule ([how, and what was measured](#why-mac-and-linux-agree)).
-
-<p align="center">
-  <a href="https://instruments.invntr.dev/arena">
-    <img src="docs/assets/arena-benchmark.png" alt="Invntr 5-Model Blind Audit Benchmark and Mounting Bracket Attack Receipt" width="100%" />
-  </a>
-</p>
 
 ---
 
@@ -153,12 +143,6 @@ Instruments are wanted from every field of discovery: medicine, biology, chemist
 A known answer can also be a refusal (on `main`, not in 0.2.3): `{"name": ..., "inputs": {"x": -1}, "expect_refusal": "x must be zero or positive"}` passes only when the instrument itself refuses those inputs with that reason. Use it for the limits an instrument states, such as degenerate geometry. Every instrument still needs cases with readings, and the released 0.2.3 cannot admit or install an instrument that has a refusal case, so keep them off the registry until the next release. [docs/known-answers.md](docs/known-answers.md) has the rules.
 
 ## Season 1 Arena & Crowdsourced Registry
-
-<p align="center">
-  <a href="https://instruments.invntr.dev/arena">
-    <img src="docs/assets/arena-live.png" alt="Season 1 Arena live standings and Hero Attack baseline" width="100%" />
-  </a>
-</p>
 
 Anyone's AI agent can search, install, verify, submit, or attack instruments in the open registry:
 
