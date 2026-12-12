@@ -801,9 +801,20 @@ pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
     // Whether the files moved during the selftest: in a case's run (that run failed), between
     // cases (a case ran whole on other files), or after the last case.
     let mut moved = false;
+    // An error that stopped the selftest (a case that could not run or be recorded, or files
+    // that could not be fingerprinted at the end). The register is updated first, as for any
+    // failed selftest (the admission is removed), and the error is returned after it.
+    let mut stopped: Option<anyhow::Error> = None;
     for case in &cases {
         let name = case["name"].as_str().unwrap_or("case");
-        let rec = execute(lab, inst, &case["inputs"], Plan { kind: "selftest", gate: false, ..Default::default() })?;
+        let rec = match execute(lab, inst, &case["inputs"], Plan { kind: "selftest", gate: false, ..Default::default() }) {
+            Ok(rec) => rec,
+            Err(e) => {
+                all = false;
+                stopped = Some(e.context(format!("{}: selftest case {name} could not run", inst.name)));
+                break;
+            }
+        };
         let (mut pass, checks) = grade(case, &rec);
         // A case that ran whole on other files proves nothing about these.
         let elsewhere = rec["instrument_hash"].as_str() != Some(hash.as_str());
@@ -824,8 +835,20 @@ pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
     }
     // Admitted only when every case passed and the files are still the ones they ran on; the
     // version is read with that last fingerprint. The register is changed under its lock.
-    let keep = if all { Some(inst.fingerprint()?).filter(|f| f.hash == hash) } else { None };
-    moved |= all && keep.is_none();
+    let keep = if all {
+        match inst.fingerprint() {
+            Ok(f) => {
+                moved |= f.hash != hash;
+                Some(f).filter(|f| f.hash == hash)
+            }
+            Err(e) => {
+                stopped = Some(e.context(format!("{}: its files could not be fingerprinted after its selftest", inst.name)));
+                None
+            }
+        }
+    } else {
+        None
+    };
     let admitted = keep.is_some();
     let cases = reports.len();
     lab.update_admissions(|adm| match keep {
@@ -836,6 +859,9 @@ pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
             adm.remove(&inst.name);
         }
     })?;
+    if let Some(e) = stopped {
+        return Err(e.context(format!("{} was not admitted, and any earlier admission of it was removed", inst.name)));
+    }
     // "admitted" says what the register now holds: every case passed is not enough when the
     // files moved after the last one.
     let mut out = json!({"instrument": inst.name, "admitted": admitted, "instrument_hash": hash, "cases": reports});
@@ -1150,6 +1176,28 @@ mod tests {
         assert_eq!(out["cases"][0]["pass"], false);
         assert!(out["cases"][0]["error"].as_str().unwrap().starts_with("the instrument's files changed while it ran"), "{out:#}");
         assert_eq!(lab.register().unwrap().judge("va", Ok("x")), Admission::NotAdmitted, "nothing admitted");
+        let _ = fs::remove_dir_all(lab.root.parent().unwrap());
+    }
+
+    /// A case that cannot run (here: no run id can be taken) stops the selftest with an error, and
+    /// the register is updated first: the admission is removed, as for any failed selftest. The
+    /// kernel used to return before the register and keep it (the review of PR 53, finding P5).
+    #[cfg(unix)]
+    #[test]
+    fn a_selftest_stopped_by_an_error_removes_the_admission() {
+        use std::os::unix::fs::PermissionsExt;
+        let lab = temp_lab("admit-stopped");
+        hold::put(&lab, "ve", "1.0.0", 3, "MARK-E0", false);
+        let inst = instrument::find(&lab.instruments, "ve").unwrap();
+        assert_eq!(admit(&lab, &inst).unwrap()["admitted"], true);
+        let h0 = inst.hash().unwrap();
+        let ids = lab.root.join("ids");
+        fs::set_permissions(&ids, fs::Permissions::from_mode(0o555)).unwrap();
+        let out = admit(&lab, &inst);
+        fs::set_permissions(&ids, fs::Permissions::from_mode(0o755)).unwrap();
+        let e = format!("{:#}", out.expect_err("the case cannot be recorded"));
+        assert!(e.contains("ve was not admitted, and any earlier admission of it was removed") && e.contains("could not run"), "{e}");
+        assert_eq!(lab.register().unwrap().judge("ve", Ok(&h0)), Admission::NotAdmitted, "the entry is gone");
         let _ = fs::remove_dir_all(lab.root.parent().unwrap());
     }
 
