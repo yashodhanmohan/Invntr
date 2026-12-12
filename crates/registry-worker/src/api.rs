@@ -1193,6 +1193,7 @@ pub async fn arena_data(c: &Ctx) -> Result<Value> {
         )
         .await?;
     let external_households = households.iter().filter(|h| h["role"].as_str() != Some("admin")).count();
+    let listed = c.one("SELECT COUNT(*) AS k FROM instruments WHERE status = 'listed'", &[]).await?.and_then(|v| v["k"].as_i64()).unwrap_or(0);
 
     let pinned_studies = json!([
         {
@@ -1201,7 +1202,6 @@ pub async fn arena_data(c: &Ctx) -> Result<Value> {
             "recipe": "examples/arena/mount-audit.json",
             "instruments": ["beam", "fatigue", "bolt_joint", "fea2d"],
             "steps": 3,
-            "cross_arch": "macOS arm64 + Linux x86-64 (3/3 exact)",
             "attack_summary": "Goodman fatigue 2.20 -> 0.71 [COLLAPSED] via fea2d Kirsch hole Kt; bolt separation 2.12 -> 1.41 [WEAKENED] via K=0.18..0.30 sweep"
         },
         {
@@ -1210,7 +1210,6 @@ pub async fn arena_data(c: &Ctx) -> Result<Value> {
             "recipe": "examples/harvester/harvester_core.json",
             "instruments": ["transducer", "dynamics", "material", "fatigue"],
             "steps": 10,
-            "cross_arch": "macOS arm64 + Linux x86-64 (10/10 exact)",
             "attack_summary": "10-step pure-Rust Tier-0 core from the flagship acoustic harvester study"
         },
         {
@@ -1219,7 +1218,6 @@ pub async fn arena_data(c: &Ctx) -> Result<Value> {
             "recipe": "examples/arena/steam-hx-audit.json",
             "instruments": ["steam_if97", "heat_exchanger", "chem_equil_gibbs"],
             "steps": 3,
-            "cross_arch": "macOS arm64 + Linux x86-64 (3/3 exact)",
             "attack_summary": "IAPWS-IF97 superheated steam state coupled to epsilon-NTU exchanger and WGS Gibbs equilibrium"
         },
         {
@@ -1228,7 +1226,6 @@ pub async fn arena_data(c: &Ctx) -> Result<Value> {
             "recipe": "examples/arena/rf-lna-audit.json",
             "instruments": ["transmission_line", "rf_sparam_network"],
             "steps": 2,
-            "cross_arch": "macOS arm64 + Linux x86-64 (2/2 exact)",
             "attack_summary": "50-ohm microstrip line geometry coupled to 2-port LNA Rollett K stability and MAG"
         },
         {
@@ -1237,7 +1234,6 @@ pub async fn arena_data(c: &Ctx) -> Result<Value> {
             "recipe": "examples/arena/xrd-ms-audit.json",
             "instruments": ["xrd_powder", "isotope_pattern"],
             "steps": 2,
-            "cross_arch": "macOS arm64 + Linux x86-64 (2/2 exact)",
             "attack_summary": "Cu K-alpha silicon powder diffraction paired with high-resolution peptide isotope envelope"
         }
     ]);
@@ -1251,6 +1247,7 @@ pub async fn arena_data(c: &Ctx) -> Result<Value> {
         "runs_used": 6,
         "max_runs": 12,
         "duration_s": 5.186,
+        "reviewer": "a custom command",
         "claims": [
             {
                 "id": "r0103",
@@ -1291,7 +1288,7 @@ pub async fn arena_data(c: &Ctx) -> Result<Value> {
             "external_households": external_households
         },
         "lane_a": {
-            "label": "Hosted Eval (Invntr-Attested)",
+            "label": "Hosted Eval (recorded)",
             "eval_matrix_status": "completed",
             "eval_date": eval["date"],
             "budget_per_study": eval["budget_per_study"],
@@ -1307,7 +1304,7 @@ pub async fn arena_data(c: &Ctx) -> Result<Value> {
         "challenges": {
             "rewards": "Permanent Founding Verifier rank in the public log, CVE-style bug-kill attribution, +10 submission credits, and Maintainer merge track",
             "tracks": [
-                {"name": "Seed Bug Kills (Hall of Fame + 10 credits)", "summary": "Reproducible physics bug, loosened selftest, or cross-arch discrepancy in any of the 110 seed instruments (13 bio/chem tools currently have only 1 selftest — prime targets)"},
+                {"name": "Seed Bug Kills (Hall of Fame + 10 credits)", "summary": format!("Reproducible physics bug, loosened selftest, or cross-arch discrepancy in any of the {listed} listed instruments")},
                 {"name": "Community Eval Spotlight", "summary": "Beat our 5-model baseline on the 5 pinned studies with your own model or agent harness (0 unsupported findings, reproducible journal receipts) to be featured on /arena"},
                 {"name": "Founding Maintainer Track (Clean-Room Solvers)", "summary": "Ship MIT/Apache-2.0 instruments (e.g. clean-room rna_fold, ngspice/calculix/rdkit wrappers) through cross-platform quorum to earn Founding Maintainer governance rights"}
             ]

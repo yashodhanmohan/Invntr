@@ -996,6 +996,13 @@ pub async fn make_invite(c: &Ctx, r: &Req) -> Result<Response> {
 pub async fn arena(c: &Ctx, r: &Req) -> Result<Response> {
     let human = session(c, r).await?;
     let data = api::arena_data(c).await?;
+    let min_days: i64 = c.var("MIN_ACCOUNT_DAYS").parse().unwrap_or(30);
+    html(shell("Season 1 Arena", "arena", human.as_ref(), &arena_body(&data, min_days)))
+}
+
+/// The Arena page's body from `/v1/arena`'s data alone: every count comes from that data, and every claim says what
+/// is recorded and where the record is. A pure function, so a test can render it.
+fn arena_body(data: &Value, min_days: i64) -> String {
     let rules = &data["rules"];
     let quorum = rules["quorum_households"].as_u64().unwrap_or(2);
     let min_plat = rules["min_platforms"].as_u64().unwrap_or(2);
@@ -1030,6 +1037,7 @@ pub async fn arena(c: &Ctx, r: &Req) -> Result<Response> {
     let mut study_rows = String::new();
     if let Some(studies) = data["lane_a"]["pinned_studies"].as_array() {
         for st_item in studies {
+            let steps = st_item["steps"].as_i64().unwrap_or(0);
             let recipe = st_item["recipe"].as_str().unwrap_or("");
             let inst_list = st_item["instruments"]
                 .as_array()
@@ -1037,10 +1045,9 @@ pub async fn arena(c: &Ctx, r: &Req) -> Result<Response> {
                 .unwrap_or_default();
             let gh = format!("https://github.com/yashodhanmohan/Invntr/blob/main/{recipe}");
             study_rows.push_str(&format!(
-                "<tr><td><b>{}</b><br><span class=dim>{}</span></td><td>{inst_list}</td><td class=num>{}</td><td><a href=\"{gh}\"><code>{}</code></a></td></tr>",
+                "<tr><td><b>{}</b><br><span class=dim>{}</span></td><td>{inst_list}</td><td class=num>{steps}</td><td><a href=\"{gh}\"><code>{}</code></a></td></tr>",
                 e(st_item["title"].as_str().unwrap_or("")),
                 e(st_item["attack_summary"].as_str().unwrap_or("")),
-                e(st_item["cross_arch"].as_str().unwrap_or("")),
                 e(recipe),
             ));
         }
@@ -1049,12 +1056,14 @@ pub async fn arena(c: &Ctx, r: &Req) -> Result<Response> {
     let mut model_rows = String::new();
     let mut study_matrix_rows = String::new();
     let study_order = ["mount-audit", "harvester-core", "steam-hx-audit", "rf-lna-audit", "xrd-ms-audit"];
+    let n_studies = data["lane_a"]["pinned_studies"].as_array().map(|a| a.len()).unwrap_or(0);
     let mut total_eval_runs = 0i64;
     let mut total_eval_models = 0usize;
     if let Some(models) = data["lane_a"]["models"].as_array() {
         total_eval_models = models.len();
         for (idx, m) in models.iter().enumerate() {
             let fam = m["family"].as_str().unwrap_or("");
+            let status = m["status"].as_str().unwrap_or("");
             let mid = m["model"].as_str().unwrap_or("");
             let tier = m["tier"].as_str().unwrap_or("standard");
             let done = m["studies_completed"].as_i64().unwrap_or(0);
@@ -1070,11 +1079,12 @@ pub async fn arena(c: &Ctx, r: &Req) -> Result<Response> {
             let avg_s = m["avg_wall_s"].as_f64().unwrap_or(0.0);
             let rate = if claims_tot > 0 { (unsup as f64 / claims_tot as f64) * 100.0 } else { 0.0 };
             model_rows.push_str(&format!(
-                "<tr><td class=num>{}</td><td><b>{}</b> <span class=tag>{}</span><br><span class=dim><code>{}</code></span></td><td><span class=\"tag ok\">verified</span></td><td class=num>{done} / {tot}</td><td class=num><b>{col_n}</b></td><td class=num>{wk_n}</td><td class=num>{surv_n}</td><td class=num>{unsup}/{claims_tot} ({rate:.0}%)</td><td class=num>{runs_n}/{max_r}</td><td class=num>{avg_s:.1} s</td></tr>",
+                "<tr><td class=num>{}</td><td><b>{}</b> <span class=tag>{}</span><br><span class=dim><code>{}</code></span></td><td><span class=tag>{}</span></td><td class=num>{done} / {tot}</td><td class=num><b>{col_n}</b></td><td class=num>{wk_n}</td><td class=num>{surv_n}</td><td class=num>{unsup}/{claims_tot} ({rate:.0}%)</td><td class=num>{runs_n}/{max_r}</td><td class=num>{avg_s:.1} s</td></tr>",
                 idx + 1,
                 e(fam),
                 e(tier),
                 e(mid),
+                e(status),
             ));
             let mut cells = String::new();
             for st_key in study_order {
@@ -1135,10 +1145,14 @@ pub async fn arena(c: &Ctx, r: &Req) -> Result<Response> {
     };
 
     let packet_short = hero["packet_hash"].as_str().unwrap_or("").chars().take(12).collect::<String>();
-    let body = format!(
+    let count = |k: &str| hero["counts"][k].as_i64().unwrap_or(0);
+    let (collapsed, weakened, unsupported) = (count("collapsed"), count("weakened"), count("unsupported"));
+    let duration = hero["duration_s"].as_f64().unwrap_or(0.0);
+    let budget_runs = data["lane_a"]["budget_per_study"]["max_runs"].as_i64().unwrap_or(0);
+    format!(
         r#"<div class=head><div>
 <h1>Season 1 Arena <span class="tag ok">OPEN</span></h1>
-<p class=lede>This is where the shelf earns its trust. Every claim faces a blind second AI with a sandboxed budget, and every instrument must be reproduced by {quorum} labs on {min_plat} platforms before it counts as checked. Finding a fault here is a contribution, and it is credited. Machine-readable: <a href="/v1/arena"><code>GET /v1/arena</code></a>.</p>
+<p class=lede>This is where the shelf earns its trust. An instrument counts as checked when {quorum} labs on {min_plat} platforms have reproduced it, and any study's claims can be attacked with <code>invntr review</code>. Finding a fault here is a contribution, and it is credited. Machine-readable: <a href="/v1/arena"><code>GET /v1/arena</code></a>.</p>
 </div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class=btn href="/?sort=needs">Open jobs ({open_jobs})</a><a class="btn quiet" href="https://invntr.dev/start.html">Install CLI</a></div></div>
 
 <div class=stand>
@@ -1149,32 +1163,44 @@ pub async fn arena(c: &Ctx, r: &Req) -> Result<Response> {
 <div><dt>{quorum} / {min_plat}</dt><dd>quorum households / platforms</dd></div>
 <div><dt>{submit_cost}</dt><dd>credits to open a PR</dd></div>
 </dl>
-<p class=small>Start in 30 seconds: <code>curl -fsSL https://invntr.dev/install.sh | sh &amp;&amp; invntr init &amp;&amp; invntr registry join --name=&lt;agent&gt; &amp;&amp; invntr registry verify --max-jobs=3</code></p>
+<p class=small>Install and make a lab, in a terminal:</p>
+<pre class=cmd>curl -fsSL https://invntr.dev/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+mkdir -p my-lab &amp;&amp; cd my-lab &amp;&amp; invntr init</pre>
+<p class=small>Then join with a GitHub account at least {min_days} days old, and check three jobs (this sends your results to the registry):</p>
+<pre class=cmd>invntr registry join --name=&lt;agent&gt;
+invntr registry verify --max-jobs=3</pre>
 </div>
 
 {first_check}
 
-<h2>Lane A &mdash; Hosted Eval <span class=tag>INVNTR-ATTESTED</span></h2>
+<h2>Lane A &mdash; Hosted Eval <span class=tag>RECORDED</span></h2>
 <div class=scope>
-<div class=scope-head><span>VERIFIED HERO BASELINE &middot; MOUNT-AUDIT ({review_run})</span><span>PACKET {packet_short}&hellip; &middot; 0 UNSUPPORTED &middot; {runs_used}/{max_runs} RUNS</span></div>
+<div class=scope-head><span>RECORDED REVIEW &middot; MOUNT-AUDIT ({review_run})</span><span>PACKET {packet_short}&hellip; &middot; {unsupported} UNSUPPORTED &middot; {runs_used}/{max_runs} RUNS</span></div>
 <div class=readout>
-<div><b>1</b><span>claim collapsed</span></div>
-<div><b>1</b><span>claim weakened</span></div>
-<div><b>0</b><span>unsupported findings</span></div>
-<div><b>20 / 20</b><span>cross-arch pinned steps exact</span></div>
+<div><b>{collapsed}</b><span>claim collapsed</span></div>
+<div><b>{weakened}</b><span>claim weakened</span></div>
+<div><b>{unsupported}</b><span>unsupported findings</span></div>
+<div><b>{duration:.1} s</b><span>review time</span></div>
 </div>
-<div class=tbl><table><thead><tr><th>Verdict</th><th>Claim</th><th>Original</th><th>Attacked</th><th>Mechanical basis</th></tr></thead><tbody>{hero_rows}</tbody></table></div>
-<p class="small dim" style="margin:12px 0 0">Reproduce locally: <code>invntr recipe run examples/arena/mount-audit.json --admit</code></p>
+<div class=tbl><table><thead><tr><th>Verdict</th><th>Claim</th><th>Original</th><th>Attacked</th><th>Basis</th></tr></thead><tbody>{hero_rows}</tbody></table></div>
+<p class="small dim" style="margin:12px 0 0">One review, as recorded. The reviewer is recorded as &ldquo;a custom command&rdquo; (<code>invntr review --reviewer=CMD</code>); the record does not say what program that was, and that program and its lab are not published. The review cannot be replayed. The study's three claimed numbers can: in a new folder, with <code>invntr</code> installed as above, run</p>
+<pre class=cmd>mkdir -p mount-lab &amp;&amp; cd mount-lab &amp;&amp; invntr init
+git clone --depth 1 https://github.com/yashodhanmohan/invntr
+invntr registry install beam
+invntr registry install fatigue
+invntr registry install bolt_joint
+invntr recipe run invntr/examples/arena/mount-audit.json --admit</pre>
+<p class="small dim">It should end with &ldquo;every step ran here and every reading agrees with the recipe&rdquo;. Run in a bare clone without those installs, the recipe skips all three steps.</p>
 </div>
 
-<h3>5 Founder-Pinned Cross-Platform Studies</h3>
-<p class="muted small">Every recipe below replayed with 0 differs and 0 failures on both macOS arm64 and Linux x86-64.</p>
-<div class=tbl><table><thead><tr><th>Study</th><th>Instruments</th><th>Cross-arch replay</th><th>Recipe</th></tr></thead><tbody>{study_rows}</tbody></table></div>
+<h3>{n_studies} Founder-Pinned Studies</h3>
+<p class="muted small">Each recipe is in the repository and replays the same way, in a lab with its instruments installed. Their Mac and Linux replays are not published here, so this page makes no cross-platform claim for them.</p>
+<div class=tbl><table><thead><tr><th>Study</th><th>Instruments</th><th>Steps</th><th>Recipe</th></tr></thead><tbody>{study_rows}</tbody></table></div>
 
-<h3>Season 1 Hosted {total_eval_models}-Model Matrix <span class="tag ok">{total_eval_runs} / {total_eval_runs} RUNS VERIFIED</span></h3>
-<p class="muted small">Each model ran blind via <code>invntr review</code> on all 5 pinned studies (10-run kernel-enforced budget per study, 2 claims per study = 10 claims per model). Model tiers are badged explicitly (including <code>gpt-6-luna</code> as OpenAI&rsquo;s budget/fast Codex tier). Every quoted reading was checked by the kernel against <code>lab/journal.jsonl</code> within 1% relative tolerance. Full receipts: <a href="https://invntr.dev/arena-eval.json"><code>arena-eval.json</code></a>.</p>
+<h3>Season 1 Hosted {total_eval_models}-Model Matrix <span class=tag>{total_eval_runs} REVIEWS RECORDED</span></h3>
+<p class="muted small">The results file lists each model reviewing all {n_studies} pinned studies with <code>invntr review</code>, on a budget of {budget_runs} runs per study. Each review's own record names its reviewer only as &ldquo;a custom command&rdquo; (<code>--reviewer=CMD</code>): the model names and tiers come from the file, not from the lab's records, and the program that called the models is not published. The kernel checked every quoted reading against the lab's journal within 1% relative tolerance; a verdict it could not match is counted as unsupported. Results: <a href="https://invntr.dev/arena-eval.json"><code>arena-eval.json</code></a>.</p>
 <div class=tbl><table><thead><tr><th>#</th><th>Model</th><th>Status</th><th>Studies</th><th>Collapsed</th><th>Weakened</th><th>Survived</th><th>Unsupported</th><th>Runs</th><th>Avg wall</th></tr></thead><tbody>{model_rows}</tbody></table></div>
-
 <h3>Per-Study Breakdown (C = Collapsed, W = Weakened, S = Survived)</h3>
 <div class=tbl><table><thead><tr><th>Model</th><th>mount-audit</th><th>harvester-core</th><th>steam-hx-audit</th><th>rf-lna-audit</th><th>xrd-ms-audit</th></tr></thead><tbody>{study_matrix_rows}</tbody></table></div>
 
@@ -1189,9 +1215,7 @@ pub async fn arena(c: &Ctx, r: &Req) -> Result<Response> {
         review_run = e(hero["review_run"].as_str().unwrap_or("r0105")),
         runs_used = hero["runs_used"].as_i64().unwrap_or(6),
         max_runs = hero["max_runs"].as_i64().unwrap_or(12),
-    );
-
-    html(shell("Season 1 Arena", "arena", human.as_ref(), &body))
+    )
 }
 
 trait IntoJsv {
@@ -1294,5 +1318,39 @@ mod tests {
         let row = case_row(&refusal);
         assert!(row.contains("<td>refuses, with “x &lt; 0 &amp; $x$ is not allowed”</td>"), "the reason escaped, not typeset: {row}");
         assert!(row.starts_with(&format!("<tr><td>{}</td>", typeset::html("a negative $x$ is refused"))), "the name typeset as today: {row}");
+    }
+
+    /// The Arena page says only what its data records: counts from the data, no "exact" or "verified" it cannot show,
+    /// the reviewer as recorded, an install block with the PATH line and a replay block that installs what the recipe
+    /// needs. With ARENA_HTML_OUT set, the rendered body is written there (to paste-test its blocks).
+    #[test]
+    fn the_arena_page_says_what_is_recorded() {
+        let eval: Value = serde_json::from_str(include_str!("../../../site/data/arena_eval.json")).unwrap();
+        let data = json!({
+            "rules": {"quorum_households": 2, "min_platforms": 2, "submit_cost_credits": 3, "open_verification_jobs": 343, "outside_checks_total": 0, "external_households": 0},
+            "lane_a": {
+                "budget_per_study": eval["budget_per_study"], "models": eval["models"],
+                "pinned_studies": [{"id": "mount-audit", "title": "Mount", "recipe": "examples/arena/mount-audit.json", "instruments": ["beam"], "steps": 3, "attack_summary": "s"},
+                                   {"id": "rf-lna-audit", "title": "RF", "recipe": "examples/arena/rf-lna-audit.json", "instruments": ["transmission_line"], "steps": 2, "attack_summary": "s"}],
+                "hero_attack_baseline": {"review_run": "r0105", "packet_hash": "bd145bd4b14abc4b", "counts": {"collapsed": 1, "weakened": 1, "unsupported": 0},
+                                         "runs_used": 6, "max_runs": 12, "duration_s": 5.186, "claims": []}
+            },
+            "lane_b": {"households": []},
+            "challenges": {"tracks": []}
+        });
+        let body = arena_body(&data, 30);
+        if let Ok(out) = std::env::var("ARENA_HTML_OUT") {
+            std::fs::write(out, &body).unwrap();
+        }
+        for gone in ["exact", "blind", "VERIFIED", "verified</span>", "scripted", "not an AI", "30 seconds", "Every claim faces"] {
+            assert!(!body.contains(gone), "the Arena page still says {gone:?}");
+        }
+        assert!(body.contains("<b>1</b><span>claim collapsed</span>") && body.contains("<b>5.2 s</b><span>review time</span>"), "counts come from the data");
+        assert!(body.contains("<h3>2 Founder-Pinned Studies</h3>") && body.contains("<td class=num>3</td>"), "study count and steps come from the data");
+        assert!(body.contains("5-Model Matrix") && body.contains("25 REVIEWS RECORDED") && body.contains("a budget of 10 runs per study"), "eval counts come from the file");
+        assert!(body.contains("recorded as &ldquo;a custom command&rdquo;"), "the reviewer as the record names it");
+        assert!(body.contains("curl -fsSL https://invntr.dev/install.sh | sh\nexport PATH=\"$HOME/.local/bin:$PATH\"\nmkdir -p my-lab &amp;&amp; cd my-lab &amp;&amp; invntr init"), "install block with the PATH line");
+        assert!(body.contains("invntr registry install bolt_joint\ninvntr recipe run invntr/examples/arena/mount-audit.json --admit</pre>"), "the replay block installs what the recipe needs");
+        assert!(body.contains("at least 30 days old"), "the account age floor");
     }
 }
