@@ -717,8 +717,11 @@ mod tests {
         let other = OpenOptions::new().write(true).open(lab.root.join("admissions.lock")).unwrap();
         assert!(matches!(other.try_lock(), Err(std::fs::TryLockError::WouldBlock)));
         // ...and gets it once the holder's file is closed, as the system closes a dead process's files.
+        // A blocking `lock`, not `try_lock`: a program another test is starting at that moment can
+        // hold a copy of this file's handle for an instant (made before close-on-exec), and the
+        // lock is freed when that copy closes too. The point is that the lock is freed, not when.
         drop(lock);
-        other.try_lock().unwrap();
+        other.lock().unwrap();
         drop(other);
         admit_as(&lab, "beam", "h");
         assert!(lab.register().unwrap().entry("beam").is_some());
