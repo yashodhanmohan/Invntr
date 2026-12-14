@@ -8,7 +8,7 @@
     "url": "https://github.com/yashodhanmohan/Invntr",
     "source": "github"
   },
-  "version": "0.2.3",
+  "version": "0.2.4",
   "icons": [
     {
       "src": "https://invntr.dev/favicon.svg",
@@ -25,16 +25,16 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/yashodhanmohan/Invntr/releases/download/v0.2.3/invntr-macos-arm64.mcpb",
-      "fileSha256": "d2ec9492e5c3e9258589197245bcb9f34dad1bcb17d56e0ed81b70e4420e4880",
+      "identifier": "https://github.com/yashodhanmohan/Invntr/releases/download/v0.2.4/invntr-macos-arm64.mcpb",
+      "fileSha256": "be61a1042d8bcfa29d7538bf3376f0cc1d259683892f7b6b5c708c1fdc649e6a",
       "transport": {
         "type": "stdio"
       }
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/yashodhanmohan/Invntr/releases/download/v0.2.3/invntr-linux-x86_64.mcpb",
-      "fileSha256": "eaf4a8b226712c0bcf10b64ee88b6e4b51dc6754f776817da765e1668e28ea32",
+      "identifier": "https://github.com/yashodhanmohan/Invntr/releases/download/v0.2.4/invntr-linux-x86_64.mcpb",
+      "fileSha256": "3699b62b1d53272c6480fc17d7211113846b36a54406c691f55c50710c232ede",
       "transport": {
         "type": "stdio"
       }
