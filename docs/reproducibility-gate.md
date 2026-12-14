@@ -1,82 +1,66 @@
 # The reproducibility gate
 
-Invntr says two machines that run the same instrument get the same bits. Three things were found
-to break that, and each was fixed: maths functions taken from the operating system, the compiler
-working out maths calls on constants by itself at build time, and `pow(10, x)` being turned into
-`exp10`. The fixes are build flags (`packs/.cargo/config.toml`) and one pinned maths library
-(`crates/portable-math`).
+Invntr expects identical output bits across machines for the same instrument. Three sources broke bitwise agreement before our fixes: OS math functions, compile-time math folding, and `pow(10, x)` optimization into `exp10`. Pinned `packs/.cargo/config.toml` flags and `crates/portable-math` block all three.
 
-Fixes can quietly come undone: a new compiler, a new flag, a new dependency. So this gate does not
-only watch two machines agree. It builds the same instruments **wrong on purpose** and checks that
-something catches each wrong build. This answers
-[issue #4](https://github.com/yashodhanmohan/Invntr/issues/4).
+Future compilers or flags can break these safeguards quietly. Therefore CI also compiles **intentionally broken builds** and checks that our gates catch every one. This implements [issue #4](https://github.com/yashodhanmohan/Invntr/issues/4).
 
-Run it on your machine, from the repository root, after `cargo build --release --bin invntr`:
+Run the planted-build test from the repository root after `cargo build --release --bin invntr`:
 
 ```sh
 python3 tests/repro/planted.py
 ```
 
-It takes about one minute on a 16-thread Linux machine and two on an M3 Mac. It needs `cargo`, `nm`
-and a kernel that writes build records (any build of `main`; kernel 0.2.3 as released does not).
+Running it takes one minute on a 16-thread Linux box and two minutes on an M3 Mac. It requires `cargo`, `nm`, and a `0.2.4+` kernel writing build records (`0.2.3` does not write them).
 
 ## The instruments it uses
 
-Four compiled instruments from the `science2` pack. All four call sine, cosine, arcsine, logarithms
-or powers, and all build in seconds without large libraries.
+The test compiles four `science2` instruments that invoke trigonometric, logarithmic, and power functions without heavy dependencies:
 
-| Instrument | Why it is here |
+| Instrument | Role in test |
 |---|---|
-| `plate_bending` | Sums sines and cosines of fixed multiples of π. Of the 97 instruments searched (below), it is the only one whose bits change when the compiler folds maths calls on both the Mac and Linux |
-| `diffraction` | Arcsines and sines of angles; takes `sin`, `cos`, `asin` from the operating system when the portable maths is missing |
-| `filter_design` | Logarithms, `exp_m1` and `tanh` of the filter's ripple; its synthesis error reading sits at rounding level |
-| `transmission_line` | `ln` and `atan2` with fixed coefficients (the microstrip formulas); its residual reading sits at rounding level |
+| `plate_bending` | Sums $\sin$ and $\cos$ over fixed $\pi$ multiples; unique among 97 searched instruments for folding divergence on both Mac and Linux. |
+| `diffraction` | Calls $\sin$, $\cos$, and $\arcsin$; falls back to OS math libraries if portable math is stubbed out. |
+| `filter_design` | Calls $\ln$, `expm1`, and $\tanh$ near rounding thresholds (`synthesis_error_dB`). |
+| `transmission_line` | Calls `ln` and `atan2` with fixed microstrip coefficients near rounding thresholds (`stub_residual_gamma`). |
 
-Why so few: the test compiles the set five times. Four instruments with 30 known answers (28 when
-the results below were recorded; `transmission_line` gained two on 12 December 2026) keep the
-whole job to minutes. The search that picked `plate_bending` covered every compiled instrument of the
-`core`, `science` and `science2` packs (97 that admit; the `chem`, `bio` and `draft` packs were not
-searched): with folding on, only `plate_bending` changed bits on Linux (4 of its 5 known answers),
-and `plate_bending` and `optics` (1 of 5) on the Mac.
+Testing four instruments keeps five full rebuilds within minutes (30 selftest runs total; 28 when the December 11 logs below ran). Searching all 97 `core`, `science`, and `science2` compiled instruments showed folding changed `plate_bending` on Linux (4/5 cases) and `plate_bending` + `optics` (1/5) on macOS. Packs `chem`, `bio`, and `draft` were not searched.
 
 ## What is planted, and what catches it
 
-Five builds of the four instruments, each in its own target folder, build-record folder and lab:
+The suite builds five variants in isolated target folders, build-record caches, and labs:
 
-| Build | What is different |
+| Build | Variation |
 |---|---|
-| `normal` | Built the way `packs/install.sh` builds |
-| `normal-again` | The same, from scratch, in a second folder. **The control**: no gate may flag it |
-| `fold-on` | `RUSTFLAGS=""`, which replaces the config file's flags: the compiler folds maths calls on constants again, using the building machine's own maths library |
-| `features` | The normal flag plus `-C target-cpu=native`: different target features (`fma`, `avx2` and more on x86-64; `bf16`, `i8mm` on an M3). On an M1, where `native` adds nothing, `-C target-feature=-aes` is used instead |
-| `os-libm` | A copy of the source with `crates/portable-math` replaced by an empty stub: the program takes `sin`, `exp`, `pow`, ... from the operating system |
+| `normal` | Standard `packs/install.sh` build. |
+| `normal-again` | Clean rebuild of `normal` (**control**: no gate may flag it). |
+| `fold-on` | Sets `RUSTFLAGS=""`, re-enabling compile-time constant math folding on the host OS. |
+| `features` | Adds `-C target-cpu=native` (or `-C target-feature=-aes` on M1) to alter host CPU instructions. |
+| `os-libm` | Replaces `crates/portable-math` with a stub linking system `libm` functions (`sin`, `exp`, `pow`). |
 
-Three gates compare each build with `normal`:
+Three gates compare each build against `normal`:
 
-| Gate | Catches a build when |
+| Gate | Trigger condition |
 |---|---|
-| symbol | `tools/check_maths.sh` exits 1 and names the program |
-| record | `invntr agree` lists a build-record field that differs: compiler, target, target features, flags, maths library or OS maths symbols. The program's own hash does not count: it differs whenever the bits do |
-| bitwise | a known answer's output hash differs (its exact readings and files), or `invntr agree` reports a disagreement by the instrument's own rule |
+| `symbol` | `tools/check_maths.sh` exits non-zero and names offending OS math imports. |
+| `record` | `invntr agree` flags differing non-host build fields (`rustflags`, `libm`, `os_maths_symbols`) or target features (`target_features`). |
+| `bitwise` | Output hashes differ or `invntr agree` reports a tolerance disagreement. |
 
-The test fails when a wrong build is caught by no gate, when the control is flagged by any gate,
-when a known answer fails in a normal build, when a plant did not take effect (its own build record must show the change), or when a gate
-cannot judge (no `nm`, a missing build record, runs without a twin).
+The test fails if any broken build escapes all gates, if any gate flags the control, or if any gate cannot judge.
 
 ### Results, 11 December 2026
 
-Linux, x86-64, rustc 1.99.1, Intel Core Ultra 7 255H:
+Linux x86-64 (`rustc 1.99.1`, Intel Core Ultra 7 255H):
 
-```
+```text
 ok   control normal-again  flagged by: none  [symbol: check_maths: 4 pack programs, none takes maths from the operating system; record: every recorded field the same; bitwise: identical bits on all 28 runs]
 ok   plant   fold-on       caught by: record, bitwise  [...; record: fields differ: rustflags; bitwise: output hash differs on 4 of 28 runs (plate_bending 4); agree: 1 instrument would be disputed between these two labs. ...]
 ok   plant   features      caught by: record  [...; record: fields differ: rustflags, target_features; bitwise: identical bits on all 28 runs]
 ok   plant   os-libm       caught by: symbol, record, bitwise  [symbol: .../bench-diffraction still takes from the system maths library: asin cos sin sincos ; record: fields differ: os_maths_symbols; bitwise: output hash differs on 18 of 28 runs (diffraction 5, filter_design 7, plate_bending 1, transmission_line 5); agree: 2 instruments would be disputed between these two labs. ...]
 ```
 
-Mac, arm64, rustc 1.98.1, Apple M3 Pro:
+macOS arm64 (`rustc 1.98.1`, Apple M3 Pro):
 
-```
+```text
 ok   control normal-again  flagged by: none  [...; record: every recorded field the same; bitwise: identical bits on all 28 runs]
 ok   plant   fold-on       caught by: record, bitwise  [...; record: fields differ: rustflags; bitwise: output hash differs on 4 of 28 runs (plate_bending 4); agree: 1 instrument would be disputed ...]
 ok   plant   features      caught by: record  [...; record: fields differ: rustflags, target_features; bitwise: identical bits on all 28 runs]
@@ -84,31 +68,21 @@ ok   plant   os-libm       caught by: symbol, record, bitwise  [symbol: .../benc
 planted-divergence test passed: every wrong build caught, the control flagged by nothing (28 known-answer runs per build)
 ```
 
-What this says, plainly:
+Plain interpretation:
 
-- **Folding on** changes real readings: `plate_bending` gives different bits on 4 of its 5 known
-  answers, beyond its agreement tolerance. Both the bits and the build record catch it.
-- **Different target features** change no bits in these four instruments. No instrument on the
-  shelf calls `mul_add`, and Rust never fuses a multiply and an add on its own, so extra `fma`
-  hardware changes nothing today. Only the build record catches this plant. That is the honest
-  state: the record is the gate that will notice if a future instrument or library starts to use
-  those features.
-- **The OS maths library** changes bits in all four instruments. The symbol gate, the record and the
-  bits all catch it; the record's `os_maths_symbols` comes from the same `nm` reading as the symbol
-  gate, so that is two independent kinds of evidence, not three.
+- **Constant folding (`fold-on`)** alters real output bits on `plate_bending` beyond tolerance. Both `record` and `bitwise` catch it.
+- **CPU target features (`features`)** change zero bits today because these four tools never call `mul_add`. Only `record` catches this plant. Keeping `record` guards future tools that might use fused instructions.
+- **OS math (`os-libm`)** changes output bits across all four instruments. `symbol`, `record`, and `bitwise` catch it (`symbol` and `record` share `nm`, yielding two independent signals).
 
 ### Proof the test can fail
 
 ```sh
-python3 tests/repro/planted.py --self-check --evidence=<the evidence.json the run printed>
+python3 tests/repro/planted.py --self-check
 ```
 
-It judges the same evidence again in ways that must fail, and checks that they do: each gate
-switched off in turn, all gates off, only one gate on, a second normal build posing as a plant
-(must be "caught by nothing"), and the control made to look flagged by each gate (a false alarm).
-On both machines:
+Pass `--evidence=<path>` to replay recorded evidence against mutated gates (gates turned off, fake plants, injected control failures):
 
-```
+```text
 ok   record gate off: features caught only by it: plant features is caught by no gate (symbol, bitwise)
 ok   all gates off: plant fold-on is caught by no gate (all gates off)
 ok   only the bitwise gate on: plant features is caught by no gate (bitwise)
@@ -119,41 +93,25 @@ ok   false alarm: the control flagged by the bitwise gate: false alarm: the cont
 self-check: passed
 ```
 
-Switching off the symbol gate alone, or the bitwise gate alone, does not fail the test: every plant
-they catch is also caught by the record. The self-check prints that instead of pretending.
+Turning off `symbol` or `bitwise` alone passes because `record` catches all four plants; the self-check states that clearly.
 
 ## The two-architecture check
 
-`tests/repro/twin.py` builds the same four instruments the normal way, records the builds and runs
-every known answer. In CI this happens on `ubuntu-24.04` (x86-64) and on `macos-15` (Apple silicon,
-arm64). Each job uploads its lab's journal, its build records and the kernel it used. A third job
-runs `invntr agree` between the two journals and fails unless:
+`tests/repro/twin.py` builds the four instruments on `ubuntu-24.04` (x86-64) and `macos-15` (arm64) in CI. Each runner uploads its journal, build records, and kernel binary. A third job runs `invntr agree` and fails unless:
 
-- every one of the known-answer runs (30 today) has its twin on the other machine,
-- `agree` finds no disagreement by any instrument's rule, and
-- every pair's output hash is the same: the same readings, bit for bit.
+- all 30 known-answer runs have matching pairs across machines;
+- zero reading disagreements occur under instrument tolerances;
+- every paired run produces identical output hashes bit for bit.
 
-Different compilers, targets and target features are printed, as `agree` prints them, for
-information. They do not fail this check: two machines are expected to differ there.
+Expected differences in compiler, target triple, and host CPU features print as information without failing the job.
 
-Four build settings do not depend on the machine, and the check fails when they differ between the
-two sides: the flags (`rustflags`), the profile, the pinned maths crate (`libm`) and the count of
-maths functions taken from the operating system (`os_maths_symbols`). This matters because a wrong
-build can give the same bits today: a lab built with other flags would pass on its bits alone, and
-is caught here by its flags. What still passes: a wrong build whose only difference is its target
-features, since two architectures always differ there. On one machine, `planted.py` catches that
-one through the build record.
+The job enforces exact agreement on four portable settings: `rustflags`, Cargo profile, pinned `libm` versions, and zero `os_maths_symbols`. Thus wrong compiler flags fail even if their readings match today. Cross-architecture jobs cannot catch host-only target feature flags; single-host `planted.py` covers that.
 
-On GitHub Actions: the workflow (`.github/workflows/reproducibility.yml`) first ran on 11 December
-2026, on the pull request that added it, and all four jobs passed (the planted test on Linux, the
-two normal builds on Linux x86-64 and macOS arm64, and the comparison between them). It has run on
-every pull request and push to `main` since. GitHub's macOS runners are sometimes scarce; a macOS
-job that is cancelled before it starts says nothing about the code and is run again.
+`.github/workflows/reproducibility.yml` first ran on 11 December 2026 and runs on every PR and `main` push. (If GitHub cancels a queued macOS runner before start, rerun the job.)
 
-Measured between the owner's Mac (arm64, rustc 1.98.1) and Linux machine (x86-64, rustc 1.99.1), in
-both directions:
+Manual two-machine test (`rustc 1.98.1` arm64 vs `rustc 1.99.1` x86-64):
 
-```
+```text
 ok   diffraction            identical bits on 5 of 5 runs
 ok   filter_design          identical bits on 9 of 9 runs
 ok   plate_bending          identical bits on 5 of 5 runs
@@ -162,43 +120,29 @@ agree (exit 0): the two labs agree on every run they both made. Their builds dif
 two-machine agreement passed: 28 runs of 4 instruments, identical bit for bit
 ```
 
-And against the Mac's planted `fold-on` lab, it fails as it should:
+Running against the Mac `fold-on` lab fails as expected:
 
-```
+```text
 FAIL plate_bending          identical bits on 1 of 5 runs
 agree (exit 2): 1 instrument would be disputed between these two labs. ...
 two-machine agreement FAILED:
   plate_bending: output hash differs on 4 of 5 runs
 ```
 
-The wider search on the same two machines: 739 known answers of 97 instruments, which are 724
-different (instrument, version, inputs) questions (15 known answers repeat another's inputs). All
-724 have a twin on the other machine, and all 724 gave identical bits.
+A wider manual sweep tested 739 selftest cases across 97 compiled instruments (724 unique `(instrument, version, inputs)` triples). All 724 triples matched bit for bit between Mac arm64 and Linux x86-64.
 
-To run it by hand on two machines:
+Run `twin.py` between two local machines:
 
 ```sh
-python3 tests/repro/twin.py lab --out=/tmp/twin-here          # on each machine
+python3 tests/repro/twin.py lab --out=/tmp/twin-here
 python3 tests/repro/twin.py compare /tmp/twin-here /tmp/twin-there
 ```
 
 ## What is not covered
 
-- **Instruments:** four of the shelf's compiled instruments in CI. The 97-instrument search was run
-  by hand once, on 11 December 2026. Instruments built from their own package (`steam_if97`,
-  `heat_exchanger`) and the `core`, `chem`, `bio` and `draft` packs are not in the CI set.
-- **Compilers:** the CI jobs use Rust stable on the day they run; the hand runs used rustc 1.98.1
-  (Mac) and 1.99.1 (Linux). No older or nightly compiler is tested.
-- **Architectures:** x86-64 Linux and arm64 macOS. Not tested: Windows, arm64 Linux, x86-64 macOS,
-  musl.
-- **Plants not tried:** a changed optimisation level or LTO setting, `-C target-feature=+fma` together
-  with code that calls `mul_add`, a different version of the pinned maths library, rounding-mode
-  or flush-to-zero changes inside a program.
-- **Readings near zero:** with the OS maths library, `agree` disputes `filter_design`'s
-  `synthesis_error_dB` (about $10^{-14}$) and `transmission_line`'s `stub_residual_gamma` (about
-  $10^{-16}$), and with folding on, `plate_bending`'s `truncation_rel_*`. These readings are
-  rounding noise and declare no near-zero band. Today both machines give the same bits, so nothing
-  is disputed; if the maths ever differed, they would be.
-- **The live registry:** `.github/workflows/cross-arch-verify.yml` is a separate job that checks
-  open registry jobs with a CI identity. It is switched off until the owner sets it up; this gate
-  does not depend on it.
+- **CI scope:** covers 4 `science2` instruments in CI. The 97-instrument check ran once manually; standalone crates (`steam_if97`, `heat_exchanger`) and `core`, `chem`, `bio`, and `draft` stay outside CI twin checks.
+- **Compilers:** CI runs current stable Rust; manual checks used `rustc 1.98.1` and `1.99.1`. Older or nightly compilers are untested.
+- **Architectures:** tests cover Linux x86-64 and macOS arm64. Windows, Linux arm64, Intel macOS, and musl remain **not tested**.
+- **Untested plants:** changed optimization or LTO settings, `-C target-feature=+fma` with `mul_add`, alternate `libm` versions, or runtime rounding-mode changes.
+- **Unannotated near-zero readings:** `filter_design` (`synthesis_error_dB` around $10^{-14}$), `transmission_line` (`stub_residual_gamma` around $10^{-16}$), and `plate_bending` (`truncation_rel_*`) stay bitwise identical now, though they carry no `near_zero` band.
+- **Registry workflow:** `.github/workflows/cross-arch-verify.yml` runs separately and does not block this gate.

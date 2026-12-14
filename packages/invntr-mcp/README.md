@@ -1,10 +1,10 @@
 # invntr-mcp
 
-One-line `npx` launcher for **[Invntr](https://invntr.dev)** — the sandboxed, tamper-evident scientific & engineering verification lab over MCP (110 compiled Rust tools, macOS Seatbelt / Linux Landlock isolation, unit-checked chaining, blind adversarial peer review, and lazy `--max-inline-tools=20` schema loading).
+`invntr-mcp` launches **[Invntr](https://invntr.dev)** over MCP in one `npx` command. It runs sandboxed instruments under macOS Seatbelt or Linux Landlock with unit-checked chaining, adversarial review, and lazy `--max-inline-tools=20` loading.
 
 ## Quickstart (Zero Setup)
 
-Add to Claude Code, Cursor, Codex, OpenClaw, or any MCP client:
+Add this entry to Claude Code, Cursor, Codex, OpenClaw, or another MCP client:
 
 ```json
 {
@@ -17,7 +17,7 @@ Add to Claude Code, Cursor, Codex, OpenClaw, or any MCP client:
 }
 ```
 
-On first launch, `invntr-mcp` downloads the prebuilt `invntr` binary (`v0.2.3`) for macOS arm64 or Linux x86-64 from [GitHub Releases](https://github.com/yashodhanmohan/Invntr/releases/tag/v0.2.3), verifies its pinned SHA-256 checksum, caches it locally, initializes a zero-bloat lab if none is present, and serves MCP over stdio (`invntr mcp --max-inline-tools=20`).
+On first launch, `invntr-mcp` downloads the prebuilt `invntr` `v0.2.4` binary for macOS arm64 or Linux x86-64 from [GitHub Releases](https://github.com/yashodhanmohan/Invntr/releases/tag/v0.2.4). It checks the pinned SHA-256 hash and caches the binary locally. Next, it initializes a zero-bloat lab if missing and starts `invntr mcp --max-inline-tools=20`.
 
 ## Links
 

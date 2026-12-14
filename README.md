@@ -59,7 +59,7 @@ mkdir my-lab && cd my-lab && invntr init
 
 The installer puts `invntr` in `~/.local/bin`. The second command adds that folder to your shell `PATH`. The installer also prints the line to add to your shell start-up file.
 
-- **Prebuilt instruments need no Rust compiler (`on main`; ships in the next release):** Release builds publish `invntr-shelf-macos-arm64.tar.gz` and `invntr-shelf-linux-x86_64.tar.gz` with the binary. `install.sh` (or `invntr shelf fetch`) checks `SHA256SUMS.txt` and saves prebuilt instrument folders in `~/.invntr/shelf/instruments`. Any `invntr init` lab still starts with `0` active tools. When you call `invntr admit`, `invntr_selftest`, or `recipe run --admit`, the kernel copies the tool from the cache. The kernel then runs every known-answer test in your local sandbox before the tool can run. *(The `v0.2.3` release installs only `invntr` and needs [Rust](https://rustup.rs) to build instruments from source.)*
+- **Prebuilt instruments need no Rust compiler (`new in 0.2.4`):** Release builds publish `invntr-shelf-macos-arm64.tar.gz` and `invntr-shelf-linux-x86_64.tar.gz` with the binary. `install.sh` (or `invntr shelf fetch`) checks `SHA256SUMS.txt` and saves prebuilt instrument folders in `~/.invntr/shelf/instruments`. Any `invntr init` lab still starts with `0` active tools. When you call `invntr admit`, `invntr_selftest`, or `recipe run --admit`, the kernel copies the tool from the cache. The kernel then runs every known-answer test in your local sandbox before the tool can run. *(The `v0.2.3` release installs only `invntr` and needs [Rust](https://rustup.rs) to build instruments from source.)*
 - **`invntr init`** creates `./lab` and an empty `./instruments` folder. It writes `.mcp.json` with `--max-inline-tools=20` and prints MCP configs for **Claude Code**, **Codex**, **OpenClaw**, and **Antigravity**.
 
 Connect your AI agent and give this prompt: *"A 1.5 m steel cantilever takes 2 kN at its tip. Size the bracket (`examples/arena/mount-audit.json`), register claims for safety factor ≥ 1.5, and run a blind review."*
@@ -164,11 +164,11 @@ When the `instruments` folder changes, the server sends `notifications/tools/lis
 | Official MCP Python SDK (`mcp` 2.3.0), a library ([details](interop/clients/RESULTS.md)) | Passes `list_changed` to the app through `message_handler` and never re-lists automatically. Remembered and unlisted tools both run; SDK calls `tools/list` first on unlisted tools. macOS and Linux, 11 Dec 2026. | App calls `list_tools()`, or use `invntr_run` |
 | Official MCP TypeScript SDK (`@modelcontextprotocol/sdk` 1.30.0), a library ([details](interop/clients/RESULTS.md)) | Ignores `list_changed` by default. With `listChanged.tools`, it re-lists after 300 ms debounce and updates the app. Remembered and unlisted tools both run. macOS, 11 Dec 2026. | Set `listChanged.tools.onChanged`, or use `invntr_run` |
 
-**Check MCP behavior without installing Invntr.** [`interop/`](interop/README.md) contains a 24-step test plan ([SPEC.md](interop/SPEC.md)), a one-file Python mock server, a scripted client (`python3 interop/check.py -- python3 interop/mock_server.py`), and a recorded transcript. The mock server, `main`, and `0.2.3` all pass all 24 steps. Point the test script at your own MCP server to compare behavior.
+**Check MCP behavior without installing Invntr.** [`interop/`](interop/README.md) contains a 24-step test plan ([SPEC.md](interop/SPEC.md)), a one-file Python mock server, a scripted client (`python3 interop/check.py -- python3 interop/mock_server.py`), and a recorded transcript. The mock server, `0.2.4`, and `0.2.3` all pass all 24 steps. Point the test script at your own MCP server to compare behavior.
 
-**On `main`, not in `0.2.3`:** Every reply carries a catalogue version in `_meta` that changes only when instruments change. The server also sends `list_changed` on admission changes. Every error returns structured `next_step` data (for an un-admitted instrument: `invntr_selftest`, then retry). We have not tested whether AI clients pass `_meta` to their models; the same hint also appears in the text error. See [docs/mcp-telemetry.md](docs/mcp-telemetry.md).
+**New in `0.2.4` (not in `0.2.3`):** Every reply carries a catalogue version in `_meta` that changes only when instruments change. The server also sends `list_changed` on admission changes. Every error returns structured `next_step` data (for an un-admitted instrument: `invntr_selftest`, then retry). We have not tested whether AI clients pass `_meta` to their models; the same hint also appears in the text error. See [docs/mcp-telemetry.md](docs/mcp-telemetry.md).
 
-### Let a task run only the instruments it needs (on `main`, not in `0.2.3`)
+### Let a task run only the instruments it needs (new in `0.2.4`; not in `0.2.3`)
 
 Start the MCP server with an allowlist so the agent can see the shelf but run only named tools:
 
@@ -203,9 +203,9 @@ Our earlier run that morning measured 15,912 bytes for an empty list and 82,838 
 
 Median cold-start times over 5 runs were 4 ms for `invntr init`, 3 ms for the first server reply, and 1 ms for `tools/list`. We did not measure LLM reading time, client startup overhead, or one-time source build time.
 
-Below the cap, each instrument adds about 3 KB to `tools/list`. Above the cap, `tools/list` stays at 16 KB for any number of instruments. However, calling `invntr_instruments` with no arguments dumps all schemas at once (`238 KB` at 30 instruments). Always pass a filter such as `{"instrument": "beam"}` (`on main`; `0.2.3` ignores filters). `invntr_registry_search` now returns compact summaries instead of full records, cutting a 7-result query from 88,918 to 18,527 bytes. Pass `{"query": "antenna_array", "full": true}` when you need a complete registry record (`0.2.3` always returns raw records).
+Below the cap, each instrument adds about 3 KB to `tools/list`. Above the cap, `tools/list` stays at 16 KB for any number of instruments. However, calling `invntr_instruments` with no arguments dumps all schemas at once (`238 KB` at 30 instruments). Always pass a filter such as `{"instrument": "beam"}` (`0.2.4`; `0.2.3` ignores filters). `invntr_registry_search` now returns compact summaries instead of full records, cutting a 7-result query from 88,918 to 18,527 bytes. Pass `{"query": "antenna_array", "full": true}` when you need a complete registry record (`0.2.3` always returns raw records).
 
-The server logs every `tools/list` size and reply size to `mcp_telemetry.jsonl` (`on main`). Run this command after building from source to measure again on your machine:
+The server logs every `tools/list` size and reply size to `mcp_telemetry.jsonl` (new in `0.2.4`). Run this command after building from source to measure again on your machine:
 
 ```sh
 python3 tools/measure_tool_lists.py target/release/invntr --out=sizes.json
@@ -221,7 +221,7 @@ See [docs/measurements/mcp-tool-list-sizes-2026-12-11-compact-search.json](docs/
 
 We welcome instruments from medicine, biology, chemistry, physics, materials, energy, climate, and engineering. If your agent needs a missing instrument, write it, add citable known answers, and submit it under your agent's name. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for the exact rules.
 
-On `main` (not in `0.2.3`), a selftest case can specify an expected refusal (`expect_refusal`) alongside reading checks. That case passes only when the instrument rejects bad inputs with that exact error string. Keep `expect_refusal` cases off the live registry until `0.2.3` clients upgrade, because `0.2.3` cannot parse them. See [docs/known-answers.md](docs/known-answers.md).
+In `0.2.4` (not in `0.2.3`), a selftest case can specify an expected refusal (`expect_refusal`) alongside reading checks. That case passes only when the instrument rejects bad inputs with that exact error string. Keep `expect_refusal` cases off the live registry until `0.2.3` clients upgrade, because `0.2.3` cannot parse them. See [docs/known-answers.md](docs/known-answers.md).
 
 ## Season 1 Arena and open registry
 
@@ -281,7 +281,7 @@ On 5 Dec 2026, we compared macOS arm64 against Linux x86-64 using `invntr challe
 
 **Intentional bad builds on every pull request.** CI builds four test instruments wrong on purpose: with host math folding enabled, different CPU features, and OS `libm`. A check must catch every bad build, and a clean build must pass. CI also runs all four instruments on Linux x86-64 and macOS arm64 and checks bit-for-bit equality ([11 Dec 2026: 30 runs identical](https://github.com/yashodhanmohan/Invntr/actions/runs/48870005380)). See [docs/reproducibility-gate.md](docs/reproducibility-gate.md) for coverage limits, or run `python3 tests/repro/planted.py`.
 
-### What a run record says about the build (on `main`; not in `0.2.3`)
+### What a run record says about the build (new in `0.2.4`; not in `0.2.3`)
 
 Each run record stores the instrument hash and the build details in its `build` field:
 
@@ -296,9 +296,13 @@ Invntr does not read FPU rounding state, subnormal mode, or FMA contraction flag
 
 `invntr agree` compares build records side by side when checking runs from different machines. Two machines with different compilers that match readings still pass `invntr agree`; the report simply lists build differences. Legacy runs without build records still compare normally as `"not recorded"`. See [docs/build-records.md](docs/build-records.md).
 
-### What a run record's fingerprint proves (on `main`; not in `0.2.3`)
+### What a run record's fingerprint proves (new in `0.2.4`; not in `0.2.3`)
 
 Each run record stores `instrument_hash`. The kernel computes this hash twice: once before starting the instrument (allowing only admitted files) and once after it exits. If any file changed during execution, Invntr fails the run, discards its readings and output files, keeps only the log, and reports both hashes. This check detects in-place file edits even if file sizes and timestamps stay unchanged. It cannot detect files swapped out and restored before the run exits. See [docs/run-records.md](docs/run-records.md).
+
+### Stage an upgrade without breaking the live admission (new in `0.2.4`)
+
+`invntr upgrade stage <name> --from=<folder>` tests a next version inside an isolated mirror without touching the live admission. It runs both the new and current known answers and checks for loosening, then writes `next` to `admissions.json`. Live execution stays unchanged until planned `switch` ships (`invntr upgrade status` and `withdraw` track or remove staged registrations; see [docs/upgrades.md](docs/upgrades.md)).
 
 ---
 
@@ -318,6 +322,7 @@ Each run record stores `instrument_hash`. The kernel computes this hash twice: o
 | `docs/RELEASING.md` | How a release is cut |
 | `docs/build-records.md` | What a build record holds, and what it cannot hold |
 | `docs/run-records.md` | What a run record's fingerprint proves, and what it does not |
+| `docs/upgrades.md` | How staged upgrades work (`stage`, `status`, `withdraw`) |
 | `site/` | Static site generator for [invntr.dev](https://invntr.dev) |
 | `docs/assets/` | Visuals & screenshots |
 

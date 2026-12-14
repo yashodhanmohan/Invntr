@@ -134,7 +134,7 @@ def notice(rep, href, mark=None, notes=None):
     link = f'<a href="{E(href)}">{E(href.rsplit("/", 1)[-1])}</a>'
     if rep["receipts_current"]:
         return (f'<p class="fine" id="receipt-versions" data-versions="current">Receipts current as of {day}, when this site was built: '
-                f"no instrument in the recipe behind them has a newer version in the repository. The versions as data: {link}.</p>")
+                f"no recipe instrument has a newer version in the repository. Version data: {link}.</p>")
     items = []
     for r in rep["instruments"]:
         n, s = r["name"], r["status"]
@@ -148,9 +148,9 @@ def notice(rep, href, mark=None, notes=None):
         else:
             items.append(f"<li><code>{E(n)}</code>: the recipe used {used(n, r['recipe_version'])}; the repository has {cur(n, r['repository_version'])}, which is not newer.</li>")
     return f"""<div class="paper-note-strip" id="receipt-versions" data-versions="newer">
-      <p><strong>Newer instrument versions in the repository.</strong> The receipts on this page were made with the instrument versions below, and the repository now has newer ones. The receipts do not show those versions{" (a line below says where one of them was tried)" if notes else ""}. That does not mean the numbers on this page are wrong; it means the receipts are not evidence for the newer versions. Checked when this site was built, on {day}.</p>
+      <p><strong>Newer instrument versions in the repository.</strong> The repository now has newer versions than the ones behind these receipts. The receipts do not show those versions{" (a line below notes a trial of one)" if notes else ""}. That does not mean the numbers on this page are wrong. It means the receipts give no evidence for newer versions. Checked on build date {day}.</p>
       <ul class="essay-list">{''.join(items)}</ul>
-      <p>To run the recipe again with the newest versions the registry has, and see which readings still agree, run the commands below. A version that is in the repository but not yet released is not on the registry until it is. The list as data: {link}.</p>
+      <p>Run the commands below to replay the recipe against the newest registry versions. An unreleased repository version is absent from the registry until release. Version data: {link}.</p>
       <figure class="code" data-copy="shell">{RUST_NOTE}<pre><code><!--email_off-->{E(rep['replay'])}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
     </div>"""
 

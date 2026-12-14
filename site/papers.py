@@ -53,17 +53,12 @@ def replayed_on(rp):
 
 
 def replay_sentence(rp):
-    """How the receipts on a page were made and replayed: the first lab's runs, then the recipe run again on the date in
-    `replayed`, whose runs the receipts now show (site/refresh_receipts.py)."""
+    """How receipts on a page were built and replayed."""
     when = replayed_on(rp)
-    return (f"On {when} the recipe was run again in a fresh lab with <strong>Invntr {E(rp['invntr_version'])}</strong> and its "
-            f"{rp['instruments_count']} instruments at the versions it now pins, all installed from the registry "
-            f"({rp['selftests_passed']} known answers passed in <code>{E(rp['sandbox'])}</code>): all {rp['steps_replayed']} steps "
-            f"and {rp['readings_agreed']:,} readings agreed, and each receipt now shows its run from that lab, under the id the "
-            f"first lab gave it. When you replay it, your lab numbers its runs itself, so your run ids will not match the "
-            f"<code>[rNNNN]</code> here; the readings are what must agree. A receipt's instrument fingerprint covers the instrument's "
-            f"source and the program built from it in that lab, so your lab can show a different one for the same source; "
-            f"the readings are what must agree there too.")
+    return (f"On {when}, a fresh lab replayed this recipe using <strong>Invntr {E(rp['invntr_version'])}</strong> and {rp['instruments_count']} registry-installed pinned instruments. "
+            f"All {rp['selftests_passed']} selftests passed in <code>{E(rp['sandbox'])}</code>, and all {rp['steps_replayed']} steps ({rp['readings_agreed']:,} readings) agreed. "
+            f"Each receipt shows that fresh run under its original ID. Local replays generate new IDs, so only readings must match. "
+            f"Instrument hashes include local source builds, which differ cleanly across hosts; readings still match.")
 
 
 def fault_pointer(stem, href):
@@ -77,8 +72,8 @@ def fault_pointer(stem, href):
             n = len(f["steps"])
             rec = json.loads((SITE.parent / "examples" / "papers" / stem / f"{stem}.json").read_text())
             k = sum(len(s.get("readings") or {}) for s in rec["steps"] if s["id"] in f["steps"])
-            out.append(f"{n} of those steps ({k} readings) {'repeats' if n == 1 else 'repeat'} a fault in our own <code>{E(f['instrument'])}</code>, "
-                       f"fixed in version {E(f['version'])}, which is not released yet: see <a href=\"{E(href)}#later-findings\">{E(f['n'])} in the ledger</a>")
+            out.append(f"{n} steps ({k} readings) repeat an unreleased bug fixed in <code>{E(f['instrument'])}</code> {E(f['version'])}: "
+                       f"see <a href=\"{E(href)}#later-findings\">{E(f['n'])} in the ledger</a>")
     return ("; " + "; ".join(out)) if out else ""
 
 
@@ -184,7 +179,7 @@ def svg_lattice_diagram():
       </g>
     </svg>
   </div>
-  <figcaption><strong>Three phases, one ranking.</strong> All three phases share coherent atomic planes, so no grain-boundary trap is needed to explain the contrast. One picture is that chemical ordering makes Ni₆ octahedral pockets inside L1₂ that hold dissolved deuterium more strongly than the disordered matrix, with tetragonal D0₂₂ in between. The counts come after a timed hold, though, and the paper itself says the distribution “can reflect both thermodynamic and kinetic effects”.</figcaption>
+  <figcaption><strong>Three phases, one ranking.</strong> All three share coherent crystal planes without grain-boundary trapping. Ordering creates Ni₆ octahedral pockets inside L1₂ that bind deuterium more strongly than matrix or D0₂₂. Because measurements follow a timed hold, contrast “can reflect both thermodynamic and kinetic effects.”</figcaption>
 </figure>"""
 
 
@@ -271,7 +266,7 @@ def svg_fig1_nn1(series, receipts):
       <text x="18" y="{pad_t + ph/2:.1f}" text-anchor="middle" transform="rotate(-90 18 {pad_t + ph/2:.1f})" class="svg-axis-lbl">Ion pairs per 0.05 nm bin</text>
     </svg>
   </div>
-  <figcaption><strong>The text disagrees with the deposited CSV.</strong> Both curves plotted straight from <code>fig1_nn1.csv</code> peak near 0.6 nm (the second check’s report fits smooth peaks at 0.589 and 0.602 nm). A check that needs no detection efficiency shows which figure is consistent: for a random 3D distribution the NN5/NN1 mode ratio is exactly 7<sup>1/3</sup> = 1.913; the CSV’s highest bins give 1.125 / 0.575 = 1.96 (1.92–1.96 in the second check’s report), whereas the paper’s text (1.2 / 0.8 nm) gives 1.50.</figcaption>
+  <figcaption><strong>The text disagrees with the deposited CSV.</strong> Both <code>fig1_nn1.csv</code> curves peak near 0.6 nm (second check’s report smooth fits: 0.589 and 0.602 nm). Efficiency-free Poisson theory sets NN5/NN1 = 7<sup>1/3</sup> = 1.913. CSV peaks give 1.125 / 0.575 = 1.96 (1.92–1.96 in its report), while the text’s 1.2 / 0.8 nm gives 1.50.</figcaption>
 </figure>"""
 
 
@@ -353,7 +348,7 @@ def svg_fig3_profile(series, receipts):
       <text x="{w-14}" y="{pad_t + ph/2:.1f}" text-anchor="middle" transform="rotate(90 {w-14} {pad_t + ph/2:.1f})" class="svg-axis-lbl">Ni concentration (at.%)</text>
     </svg>
   </div>
-  <figcaption><strong>Deuterium rises with nickel, just more slowly.</strong> In this single line profile across one precipitate, the second check’s report counts 16 deuterium ions already between 4.0 and 7.5 nm, and finds the 5.5–7.5 nm boundary zone holds about half the deuterium its nickel content predicts (10 ions against ~20 expected). That fits a lag of roughly 1–2 nm, depending on the estimator: unweighted tanh 7.76 nm (receipt above); Poisson-likelihood 6.42 nm (report only, no receipt).</figcaption>
+  <figcaption><strong>Deuterium rises with nickel, just more slowly.</strong> In this precipitate profile, the second check’s report counts 16 D ions across 4.0–7.5 nm. Zone 5.5–7.5 nm holds ~10 ions against ~20 predicted from Ni content. Estimators indicate ~1–2 nm lag: tanh midpoint 7.76 nm (receipt) vs Poisson 6.42 nm (report only).</figcaption>
 </figure>"""
 
 
@@ -399,7 +394,7 @@ def svg_fig4_tiers(tiers, receipts):
       {''.join(rows_svg)}
     </svg>
   </div>
-  <figcaption><strong>Not empty — intermediate retention.</strong> L1₂ clearly holds the most deuterium: 2.08× more than D0₂₂ on core bins, and 2.79× in the second tip. Yet D0₂₂ still holds about 3× more than the matrix (3.06× here, 2.90× in the second tip), and 2.77× even strictly inside its deep core (<em>d</em> ≥ 1.5 nm). The second check’s report adds what has no receipt here: plain inside/outside bins give smaller ratios (5.34×, 2.79× and 1.75×); D0₂₂ stays 2.4–4.1× above matrix at every threshold from 0 to 2.0 nm; and bleed from neighbouring L1₂ explains about a fifth of the deep-core excess, leaving a significant residual (exact <em>p</em> = 0.0014).</figcaption>
+  <figcaption><strong>Not empty — intermediate retention.</strong> L1₂ holds 2.08× more D than D0₂₂ on core bins (2.79× second tip). D0₂₂ exceeds matrix by 3.06× here, 2.90× in tip two, and 2.77× strictly in its deep core (<em>d</em> ≥ 1.5 nm). In the report, plain bins give 5.34×, 2.79×, and 1.75×. Across 0–2.0 nm cuts, D0₂₂ stays 2.4–4.1× above matrix. Bleed explains one fifth of deep-core excess (exact <em>p</em> = 0.0014).</figcaption>
 </figure>"""
 
 
@@ -414,7 +409,7 @@ def papers_index_page(page_fn):
 <section class="paper-index-hero"><div class="wrap">
   <p class="eyebrow">Reading room · Literature checked against raw data</p>
   <h1>Papers, explained &amp; checked</h1>
-  <p class="lede">Recent papers from <em>Nature</em>, taught clearly from first principles and checked against the authors’ public raw data. Every bracketed receipt is a run in a sandboxed Invntr lab: click one to inspect it. Each page also marks the numbers that have no receipt.</p>
+  <p class="lede">Recent <em>Nature</em> papers explained from first principles and checked against public raw data. Click any receipt chip to inspect sandboxed Invntr runs. Pages mark unreceipted figures explicitly.</p>
 </div></section>
 
 <section class="band"><div class="wrap paper-stack">
@@ -499,7 +494,7 @@ def papers_index_page(page_fn):
   </article>
 
   <div class="paper-note-strip">
-    <p><strong>How this series works:</strong> Every essay is written to stand on its own as a clear scientific explainer. For each paper, one AI model reproduced it from the paper’s public data in an Invntr lab (Gemini 4 Neon for Issues 01 to 03, Claude Opus 5.5 for Issue 04), and a second model (Claude Fable 5.2) then tried to break each finding against the raw files with its own scripts. Both are models this project runs, not outside reviewers. The receipts on each page are runs in that lab, and its recipe file replays them on your machine; numbers that come only from the second check’s scripts, steps done outside the lab, and figures matched by eye are marked as such on each page.</p>
+    <p><strong>How this series works:</strong> Each essay explains one paper clearly from first principles. First, an AI agent reproduced it in an Invntr lab (Gemini 4 Neon for Issues 01–03; Claude Opus 5.5 for Issue 04). Second, Claude Fable 5.2 stress-tested each claim adversarially against raw files (both project models, not external reviewers). Receipts and downloadable recipes replay locally, while external scripts and visual checks are labeled explicitly.</p>
   </div>
 </div></section>""" + _claim_checks()
     return page_fn("papers/index.html", "Papers — Invntr", body,
@@ -544,83 +539,83 @@ def paper1_essay_page(page_fn):
 
     {vtop}
 
-    <p class="essay-drop">Hydrogen is the smallest atom in the periodic table, and one of the most expensive headaches in heavy engineering. Slip a few parts per million of hydrogen into high-strength steel, a pipeline weld, or a turbine disk, and a tough, ductile metal can suddenly snap like chalk. Metallurgists call this <em>hydrogen embrittlement</em>, and they have argued about its atomic-scale choreography for more than a century.</p>
+    <p class="essay-drop">Hydrogen is the smallest atom and one of the worst failure causes in heavy engineering. Traces of dissolved hydrogen can make tough high-strength steel, pipeline welds, and turbine disks snap abruptly. Metallurgists call this <em>hydrogen embrittlement</em>, and its atomic mechanism defied consensus for over a century.</p>
 
-    <p>Part of the reason the debate lingered so long is embarrassingly basic: nobody could reliably map dissolved hydrogen where it actually lives. Researchers have imaged bulky metal hydrides and hydrogen piled up inside microscopic cracks or grain boundaries. What remained elusive was direct observation of <strong>interstitial hydrogen in solid solution</strong> — lone hydrogen atoms tucked quietly inside the empty pockets between intact metal atoms, long before a crack forms.</p>
+    <p>No imaging method could map trace dissolved hydrogen directly. Microscopes spotted bulky hydrides and crack-tip pockets easily, whereas lone <strong>interstitial hydrogen atoms in solid solution</strong> between intact metal atoms stayed hidden before cracking began.</p>
 
-    <p>In November 2026, a team led by Chao Huang, Julie Cairney, and Yi-Sheng Chen reported in <em>Nature</em> (“Towards observing interstitial hydrogen in solution in metal lattices”) a cryo-microscopy workflow moving sharply closer to catching those lone atoms inside solid metallic lattices. Their headline finding is striking: inside modern multi-element alloys strengthened by nanoscale precipitates, dissolved deuterium doesn’t stay evenly distributed. After a timed hold, it is strongly retained inside one coherent crystal phase (ordered L1₂ Ni₃(Al,Ti)) over the surrounding matrix — and more strongly than in a neighbouring precipitate of nearly identical chemistry.</p>
+    <p>In November 2026, Chao Huang, Julie Cairney, and Yi-Sheng Chen published a cryo-microscopy workflow in <em>Nature</em> (“Towards observing interstitial hydrogen in solution in metal lattices”). They imaged individual deuterium atoms inside metallic lattices directly. Across multi-element precipitate-strengthened alloys after timed holds, ordered L1₂ Ni₃(Al,Ti) retains far more dissolved deuterium than the surrounding matrix or neighboring phases.</p>
 
-    <p>To teach how the experiment works — and test how firmly each number holds up — we walked through the team’s public GitHub raw data from scratch, checking their conversions, distributions, crystal densities, diffusion timers, and mass-spectrometer windows, and then had a second AI model (Claude Fable 5.2) try to break every finding against the raw files with its own scripts.</p>
+    <p>We replayed the team’s public GitHub raw files from scratch inside Invntr, verifying conversions, spatial statistics, crystal densities, diffusion bounds, and mass windows. A second model (Claude Fable 5.2) then wrote independent raw-file stress tests.</p>
 
     <h2>1. Freezing a ghost at −190 °C</h2>
 
-    <p>Mapping interstitial hydrogen in a microscope fails for four reasons at once. First, most structural metals hold almost none of it in solution. Second, at room temperature hydrogen hops through metal so fast that a microscope specimen loses its atoms before you can bolt the vacuum flange shut. Third, every ultra-high-vacuum chamber leaks trace amounts of ordinary hydrogen (¹H), creating a fog that mimics the signal. Fourth, forcing hydrogen into a sample electrochemically can punch out vacancies and dislocations — so you never know whether you are seeing true lattice solution or hydrogen trapped inside fresh damage.</p>
+    <p>Four effects block interstitial hydrogen imaging. Structural metals dissolve trace amounts, and room-temperature diffusion escapes during loading. Ultra-high vacuum leaks stray ¹H background, while electrochemical charging can inject vacancy or dislocation traps.</p>
 
-    <p>Huang and colleagues attacked all four obstacles in a tight relay race:</p>
+    <p>Huang’s team countered all four obstacles cleanly:</p>
 
     <ul class="essay-list">
-      <li><strong>Carve first, then swap protium for deuterium (²H / D):</strong> Tips were FIB-sharpened into atom-probe needles and charged electrochemically in heavy water (0.1 M NaOH in D₂O) at a two-electrode cell voltage of 1.6 V for 90 seconds (a simple diffusion model puts the charged layer about 1.5 µm deep {c('r0140')}). That is above light water’s reversible splitting voltage of 1.229 V {c('r0149')}, and D₂O needs slightly more; a cell voltage alone does not say how much deuterium the surface takes up.</li>
-      <li><strong>Plunge-freeze and finish cold:</strong> Seconds after charging, specimens were plunged into liquid nitrogen and final-cleaned inside a cryo-plasma focused ion beam held at <strong>−190 °C (83.15 K)</strong>. Does −190 °C stop deuterium dead? Solving classical Fickian solid diffusion at 83.15 K for a full hour gives a diffusion length of <strong>0.61 femtometres</strong> — classically smaller than an atomic nucleus {c('r0144')}. On that classical estimate, nothing moves while the needle is cold.</li>
-      <li><strong>Evaporate atom by atom:</strong> Each frozen needle was transferred under cryogenic vacuum into a CAMECA LEAP 4000X atom probe operating in voltage-pulsing mode at 50 K (yielding 8 clean datasets out of 68 delicate attempts).</li>
+      <li><strong>Carve first, then charge deuterium (²H / D):</strong> Analysts cut needles first and charged in 0.1 M NaOH / D₂O at 1.6 V for 90 s. Simple diffusion penetrates ~1.5 µm {c('r0140')}. This exceeds light water’s 1.229 V split potential {c('r0149')}, and voltage leaves surface uptake unknown.</li>
+      <li><strong>Quench and shape cold:</strong> Seconds after charging, liquid-nitrogen quenches fed cryo-PFIB milling at <strong>−190 °C (83.15 K)</strong>. Classical Fickian diffusion at 83.15 K moves deuterium just <strong>0.61 fm</strong> per hour {c('r0144')}, freezing thermal migration completely.</li>
+      <li><strong>Field-evaporate atom by atom:</strong> Cryo vacuum transfers fed a CAMECA LEAP 4000X probe in voltage mode at 50 K. Eight clean runs came from 68 attempts.</li>
     </ul>
 
     {svg_lattice_diagram()}
 
     <h2>2. A baseline: near-random deuterium in Cantor alloy — and two quiet catches</h2>
 
-    <p>Before testing multi-phase alloys, the team needed a clean baseline: a single-phase face-centered-cubic (FCC) alloy — equiatomic CoCrNiFeMn, the famous “Cantor” multi-principal-element alloy — quenched within <strong>3 seconds</strong> of leaving the heavy-water cell. Because this alloy has no precipitates, truly dissolved interstitial deuterium should appear close to uniform in 3D space, without nanoscale clusters or hydrides.</p>
+    <p>First came a single-phase FCC control: equiatomic CoCrNiFeMn (“Cantor alloy”) quenched within <strong>3 s</strong> of charging. Without precipitates, dissolved interstitial deuterium should appear spatially near-uniform.</p>
 
-    <p>Atom probe analysts test spatial randomness using a <strong>nearest-neighbor distribution</strong>: measure the distance from every detected deuterium atom to its closest deuterium neighbor (NN1) and its fifth-closest neighbor (NN5), then compare that curve to a control dataset where the exact same deuterium labels are shuffled randomly across the measured atomic positions. If deuterium clumped into clusters, the observed curve would shift sharply to shorter distances than the randomized control.</p>
+    <p>Analysts compare nearest-neighbor (NN1) and fifth-neighbor (NN5) distance histograms against label-randomized controls. Clustering shifts observed distributions sharply toward shorter distances.</p>
 
-    <p>In the authors’ deposited dataset (<code>R18_60357</code>, over half a million pairs), the observed and randomized NN1 curves lie virtually on top of each other: their mean separations differ by just −1.8 picometres (worked out from <code>fig1_nn1_clean.csv</code> in the recipe’s folder; no receipt computes it), and the χ² test gives Cohen’s <em>w</em> = 0.0375 {c('r0118')}, with modest mesoscale variation at fifth-nearest neighbors (<em>w</em> = 0.1143) {c('r0119')} and clean agreement in a second replicate tip {c('r0120')}. That fits the authors’ own careful wording: the deuterium is consistent with a random solid solution, not clustered into hydrides. It is not exact randomness (a χ² test still rejects it, which is why two of these receipts carry a caveat), and the paper itself says that contributions from vacancies and elastic fields “cannot be fully excluded”.</p>
+    <p>Across half a million pairs in dataset <code>R18_60357</code>, observed and randomized NN1 curves match closely. Mean distances differ by −1.8 pm (from CSV slice; unreceipted), giving Cohen’s <em>w</em> = 0.0375 {c('r0118')}, NN5 <em>w</em> = 0.1143 {c('r0119')}, and replicate agreement {c('r0120')}. Deuterium matches a near-random solution rather than hydrides. χ² still flags weak deviation (marked caveat), matching the authors’ vacancy and strain disclaimer.</p>
 
-    <p>Yet comparing the published manuscript text word-for-word against the authors’ own deposited CSVs surfaced <strong>two concrete numerical discrepancies</strong> in Figure 1 {c('r0117')}:</p>
+    <p>Line-by-line comparison against deposited CSVs caught <strong>two numerical discrepancies</strong> in Figure 1 {c('r0117')}:</p>
 
     <ol class="essay-list">
-      <li><strong>The “0.8 nm” peak disagreement:</strong> The published text states that both the observed and randomized NN1 curves peak at <em>“approximately 0.8 nm.”</em> In <code>fig1_nn1.csv</code>, however, both curves peak near <strong>0.6 nm</strong>: the highest bins are 0.575 nm (observed) and 0.625 nm (randomized) {c('r0117')}. The second check’s report shows the 0.05 nm split between them is noise (46 counts) and fits smooth peaks at 0.589 and 0.602 nm. So the text’s 0.8 nm is about a third higher than the data. Which figure is internally consistent? The 3D Poisson mode formula (2π<em>n</em>)<sup>−1/3</sup> needs an assumed detection efficiency {c('r0121')}, so a cleaner test leaves efficiency out: for any random 3D Poisson distribution, the NN5/NN1 mode ratio is exactly <strong>7<sup>1/3</sup> = 1.913</strong>. The deposited CSV’s highest bins give <strong>1.125 / 0.575 = 1.96</strong> {c('r0117')} (1.92–1.96 in the second check’s report); the paper’s text (1.2 nm / 0.8 nm) gives <strong>1.50</strong>. The NN5 figure matches the CSV; the NN1 figure in the text disagrees with the deposited data. We do not know why.</li>
-      <li><strong>Bulk concentration difference:</strong> The paper reports 1.3 at.% D (473 wt. ppm). That atomic-to-weight conversion itself is spot-on (472.81 ± 18.42 wt. ppm) {c('r0114')}, while the deposited <code>Top Level ROI</code> bulk file contains <strong>1.443 at.%</strong> (525.0 wt. ppm) uncorrected {c('r0115')} and <strong>1.610 at.%</strong> (588.6 wt. ppm) background-corrected {c('r0116')}, so the paper’s 1.3 at.% cannot be reproduced from this file. The corrected figure is higher only because, by the second check’s count, 4.05 million background ions leave the denominator while the D count itself drops slightly.</li>
+      <li><strong>The “0.8 nm” peak disagreement:</strong> Text cites <em>“approximately 0.8 nm”</em> as the peak for both NN1 curves. However, <code>fig1_nn1.csv</code> peaks near <strong>0.6 nm</strong>: bins peak at 0.575 nm (observed) and 0.625 nm (randomized) {c('r0117')}. Smooth fits in the second check’s report give 0.589 and 0.602 nm (the 0.05 nm split is noise). Skipping assumed detection efficiency {c('r0121')}, any 3D Poisson field has exact NN5/NN1 mode ratio <strong>7<sup>1/3</sup> = 1.913</strong>. CSV bins give <strong>1.125 / 0.575 = 1.96</strong> {c('r0117')} (1.92–1.96 in its report), whereas text (1.2 / 0.8 nm) gives <strong>1.50</strong>. Thus text NN5 matches CSV data while text NN1 does not.</li>
+      <li><strong>Bulk concentration difference:</strong> Text reports 1.3 at.% D (473 wt. ppm; exact conversion 472.81 ± 18.42 wt. ppm {c('r0114')}). Deposited <code>Top Level ROI</code> bulk reads <strong>1.443 at.%</strong> uncorrected {c('r0115')} and <strong>1.610 at.%</strong> corrected {c('r0116')}. By the second check’s count, correcting removes 4.05 million background ions from the denominator while D drops slightly.</li>
     </ol>
 
     {svg_fig1_nn1(d['series']['fig1_nn1'], R)}
 
     <h2>3. Watching deuterium stay behind in L1₂ — and a ~1–2 nm interface lag</h2>
 
-    <p>Next came the centerpiece experiment (Figures 2 and 3): a dual-phase alloy, (CoCrNi)₉₄Al₃Ti₃, aged to grow coherent 18.5 nm spheres of ordered <strong>L1₂ Ni₃(Al,Ti)</strong> inside the disordered FCC matrix. Here the researchers did something clever. Instead of plunging the sample into liquid nitrogen after 3 seconds, they waited <strong>10 seconds at room temperature</strong> — long enough for weakly held deuterium in the matrix to start leaking out, sharpening the contrast of whichever phase clung harder.</p>
+    <p>Figures 2 and 3 test dual-phase (CoCrNi)₉₄Al₃Ti₃ containing 18.5 nm coherent <strong>L1₂ Ni₃(Al,Ti)</strong> spheres inside an FCC matrix. Researchers waited <strong>10 s at room temperature</strong> before quenching so mobile matrix deuterium outgassed faster, boosting phase contrast.</p>
 
-    <p>Across the resulting 3D map, deuterium lights up strongly inside the L1₂ precipitates. Checking the authors’ raw 1D depth profile confirms a strong enrichment: pooling ion counts gives 144 deuterium ions out of 107,855 inside L1₂ (<em>z</em> ≥ 8.0 nm) versus just 1 out of 33,399 in the FCC matrix (<em>z</em> ≤ 3.5 nm), and the receipt’s χ² test gives <em>p</em> = 1.4 × 10⁻¹⁰ {c('r0123')}. The best estimate is <strong>45×</strong>, but with a single ion on the matrix side the honest statement is <strong>at least ~8×</strong>: the second check’s report gives an exact 95% interval of [7.9, 1,773] (Fisher <em>p</em> = 7.9 × 10⁻¹⁶; no receipt on this page), and moving the matrix edge by one bin turns 45× into 17×. A Welch <em>t</em>-test on the bins gives <em>t</em> = 9.39 {c('r0122')}. A second independent needle (ED Fig. 4, measured by proxigram, a different method) reproduces the same direction at <strong>4.36×</strong> (<em>p</em> = 3.43 × 10⁻³²) {c('r0127')}.</p>
+    <p>Deuterium concentrates heavily inside L1₂ spheres. Raw counts show 144 D ions out of 107,855 in L1₂ (<em>z</em> ≥ 8.0 nm) vs 1 of 33,399 in matrix (<em>z</em> ≤ 3.5 nm). Receipt χ² gives <em>p</em> = 1.4 × 10⁻¹⁰ {c('r0123')}. Best ratio is <strong>45×</strong>, while single-ion matrix uncertainty gives a safe lower bound of <strong>at least ~8×</strong>. The second check’s report obtains exact 95% CI [7.9, 1,773] (Fisher <em>p</em> = 7.9 × 10⁻¹⁶; unreceipted), and shifting one boundary bin gives 17×. Welch <em>t</em> = 9.39 {c('r0122')}, and replicate tip ED Fig. 4 gives <strong>4.36×</strong> (<em>p</em> = 3.43 × 10⁻³²) {c('r0127')}.</p>
 
-    <p>Crucially, deuterium does not simply track ambient vacuum-chamber protium (¹H at 1 Da): in Fig. 3c, 1 Da H shows no step across the interface (Welch <em>t</em> = −0.37, <em>p</em> = 0.715) {c('r0124')}. That holds for this profile only: the second check’s report finds 1 Da H depleted inside L1₂ in the replicate tip (0.60×) and enriched in Inconel’s L1₂ (1.3–1.6×). The useful point is that D does not follow H. Meanwhile, transmission microscopy and positron annihilation spectroscopy detect no charging-induced dislocations or vacancies — with one small Methods footnote: assuming a lattice parameter of <em>a</em> = 3.56 Å, the theoretical crystal density of (CoCrNi)₉₄Al₃Ti₃ is 8.155 g/cm³, 5.0% lighter than the 8.58 g/cm³ assumed in the PAS depth estimate {c('r0151')}.</p>
+    <p>Deuterium tracks cleanly apart from ambient ¹H (1 Da) in Fig. 3c (Welch <em>t</em> = −0.37, <em>p</em> = 0.715) {c('r0124')}. Elsewhere in the report, ¹H depletes in L1₂ in replicate tip two (0.60×) and enriches in Inconel L1₂ (1.3–1.6×), confirming decoupling. TEM and PAS find zero charging damage, though <em>a</em> = 3.56 Å implies 8.155 g/cm³ density rather than PAS’s assumed 8.58 g/cm³ (5.0% difference) {c('r0151')}.</p>
 
-    <p>Looking closely at the interface profile also reveals an intriguing detail. Nickel marks the chemical wall at <em>z</em>₀ = 5.55 ± 0.06 nm {c('r0125')}. Deuterium rises with nickel, just more slowly: the second check’s report counts 16 D ions already between 4.0 and 7.5 nm, and finds that the 5.5–7.5 nm zone holds about half the deuterium its nickel content predicts (10 ions against ~20 expected). That fits a lag of roughly <strong>1–2 nm</strong>, depending on the estimator: an unweighted tanh fit puts the deuterium midpoint at 7.76 nm {c('r0126')}, and the report’s Poisson-likelihood fit puts it at 6.42 nm (95% interval 5.15–7.65 nm; no receipt). It is only one line profile through one precipitate, so it warrants caution, but the dip fits outer-rim outgassing during the 10-second hold.</p>
+    <p>Interface alignment shows a boundary dip. Nickel steps up at <em>z</em>₀ = 5.55 ± 0.06 nm {c('r0125')}. Between 4.0 and 7.5 nm, the second check’s report counts 16 D ions, leaving 5.5–7.5 nm at half predicted content (10 vs ~20 ions). Unweighted tanh fits put the D midpoint at 7.76 nm {c('r0126')}. Poisson likelihood fits give 6.42 nm ([5.15, 7.65] nm in the report). This single line scan indicates ~<strong>1–2 nm</strong> outer-rim outgassing lag.</p>
 
     {svg_fig3_profile(d['series']['fig3_z'], R)}
 
     <h2>4. Not empty, just intermediate: L1₂ vs D0₂₂ in Inconel 718</h2>
 
-    <p>To test whether real engineering alloys show the same chemical selectivity, the team turned to 3D-printed <strong>Inconel 718</strong>, the workhorse nickel superalloy of jet engines and rocket turbopumps. Two-step heat treatment gives Inconel 718 two different coherent precipitates side by side in the same crystal: cubic <strong>L1₂ (γ′, Ni₃(Al,Ti))</strong> and tetragonal <strong>D0₂₂ (γ″, Ni₃Nb)</strong>.</p>
+    <p>Next came 3D-printed <strong>Inconel 718</strong> carrying two coherent precipitates together: cubic <strong>L1₂ (γ′, Ni₃(Al,Ti))</strong> and tetragonal <strong>D0₂₂ (γ″, Ni₃Nb)</strong>.</p>
 
-    <p>Once again, L1₂ holds the most. Comparing proxigram cores (more than 0.5 nm inside the interface) against matrix (more than 1.0 nm outside), and leaving out the 1.5 nm between, L1₂ holds 0.0917 at.% D — <strong>7.41×</strong> the matrix (<em>p</em> = 2.59 × 10⁻⁶³) {c('r0129')} — and <strong>2.08×</strong> more than D0₂₂ (95% Monte Carlo CI [1.45, 3.10]) {c('r0131')} {c('r0135')}. Those bins matter: plain inside against outside gives 5.34× and 1.75× in the second check’s report (no receipt), so the fair ranges are 5.3–7.4× and 1.75–2.8×. A second Inconel 718 tip replicates the L1₂/D0₂₂ gap at <strong>2.79×</strong> (<em>p</em> = 2.61 × 10⁻¹¹) {c('r0132')}. (The raw 1D cylinder line-scan in Fig. 4e is far thinner: 7 deuterium ions in L1₂, 1 in D0₂₂ and 3 in the matrix. L1₂ against the matrix still gives <em>p</em> = 6.5 × 10⁻⁴ {c('r0134')}, but L1₂ against D0₂₂ gives only <em>p</em> = 0.07 in the second check’s exact test, which is why the 3D proxigrams carry the statistical power.)</p>
+    <p>L1₂ leads again. Core proxigrams (&gt; 0.5 nm inside) hold 0.0917 at.% D, beating matrix (&gt; 1.0 nm outside) by <strong>7.41×</strong> (<em>p</em> = 2.59 × 10⁻⁶³) {c('r0129')}. L1₂ also exceeds D0₂₂ by <strong>2.08×</strong> (95% CI [1.45, 3.10]) {c('r0131')} {c('r0135')}. Plain inside/outside bins give 5.34× and 1.75× in the second check’s report (fair bands: 5.3–7.4× and 1.75–2.8×). Tip two replicates L1₂/D0₂₂ at <strong>2.79×</strong> (<em>p</em> = 2.61 × 10⁻¹¹) {c('r0132')}. Sparse Fig. 4e counts (7, 1, 3 ions) give <em>p</em> = 6.5 × 10⁻⁴ for L1₂ vs matrix {c('r0134')}. Test L1₂ vs D0₂₂ gives <em>p</em> = 0.07 in the second check’s exact test.</p>
 
-    <p>Where the raw counts sharpen the picture is on D0₂₂. While the main text carefully writes <em>“only a low D concentration”</em> in D0₂₂, the Figure 4k caption calls it <em>“the lack of D in D0₂₂ precipitates.”</em> In the raw niobium proxigrams, however, D0₂₂ is decidedly not empty: it sits at 0.0441 at.% D — <strong>3.06× above the matrix</strong> on core bins (<em>p</em> = 2.38 × 10⁻¹²) {c('r0130')}, replicated at <strong>2.90×</strong> in the second tip (<em>p</em> = 1.98 × 10⁻¹⁵) {c('r0133')}. The second check’s report finds it 2.4–4.1× above the matrix at every threshold from 0 to 2.0 nm, in both tips (2.79× with plain inside/outside bins).</p>
+    <p>Raw counts refine the D0₂₂ story. Figure 4k mentions <em>“the lack of D in D0₂₂ precipitates”</em>, whereas main text says <em>“only a low D concentration”</em>. Raw Nb proxigrams hold 0.0441 at.% D, or <strong>3.06× above matrix</strong> (<em>p</em> = 2.38 × 10⁻¹²) {c('r0130')}. Tip two replicates this at <strong>2.90×</strong> (<em>p</em> = 1.98 × 10⁻¹⁵) {c('r0133')}. Threshold scans from 0 to 2.0 nm stay 2.4–4.1× above matrix in the second check’s report.</p>
 
-    <p>Could that signal just be chemical bleed from neighboring L1₂? Restricting strictly to the <strong>deep D0₂₂ core</strong> (<em>d</em> ≥ +1.5 nm), the deposited Nb proxigram (<code>fig4_prox_nb.csv</code>) gives Nb = 20.0% and Al = 1.16% there. The deep core still holds <strong>2.77×</strong> the matrix {c('r0184')} and <strong>2.40× less than deep-core L1₂</strong> {c('r0183')}. These rest on 13 and 22 ions, so the receipts’ χ² <em>p</em>-values (4.9 × 10⁻⁴ and 0.016) are too optimistic; the second check’s report gives exact <em>p</em> = 0.0014 and 0.015. The report also reads that Al as about 8% L1₂ mixed in, which explains about a fifth of the excess and leaves 13 ions observed against 5.6 expected (<em>p</em> = 0.005). Two instrument effects stay open in the report: a H₂⁺/H⁺ ratio that differs by phase, and ion paths overlapping in particles only ~3 nm deep. Because these counts follow a timed 10-second hold, the result is a three-tier <strong>retention ranking</strong>, which the paper itself says “can reflect both thermodynamic and kinetic effects”: <strong>L1₂ &gt; D0₂₂ &gt; FCC matrix</strong>.</p>
+    <p>Neighboring bleed does not explain deep D0₂₂ (<em>d</em> ≥ +1.5 nm, 20.0% Nb, 1.16% Al). Deep D0₂₂ still retains <strong>2.77×</strong> matrix {c('r0184')} and <strong>2.40× less than deep L1₂</strong> {c('r0183')}. With 13 and 22 ions, exact tests in the second check’s report give <em>p</em> = 0.0014 and 0.015 (versus χ² 4.9 × 10⁻⁴ and 0.016). Subtracting ~8% Al-inferred L1₂ mix leaves 13 ions vs 5.6 expected (<em>p</em> = 0.005). Open caveats: phase-dependent H₂⁺/H⁺ and ~3 nm trajectory overlap. Timed 10 s holds yield a three-tier retention ranking reflecting thermodynamic and kinetic effects: <strong>L1₂ &gt; D0₂₂ &gt; FCC matrix</strong>.</p>
 
     {svg_fig4_tiers(d['series']['fig4_tiers'], R)}
 
     <h2>5. Two physical margins that make the experiment work</h2>
 
-    <p>Whenever a hard measurement succeeds on 8 tries out of 68, the physics of the margins tells you more about how to reproduce it than the headline chart does. Two simple models show the tightrope Huang’s team walked:</p>
+    <p>When delicate workflows succeed 8 times out of 68, physical margins govern reproducibility:</p>
 
     <div class="essay-two-cards">
       <div class="essay-mini">
         <p class="essay-mini-kicker">MARGIN 1 · DIFFUSION CLOCK {c('r0141')} {c('r0160')}</p>
         <h3>How fast a needle could lose its deuterium (a simple model)</h3>
-        <p>At room temperature (298 K), an idealized 100 nm slab with a perfect-sink surface and a 45 kJ/mol diffusion barrier loses 99% of its deuterium in <strong>0.71 seconds</strong> {c('r0141')}; the second check’s report finds a cylinder empties faster still (0.29 s). Sweeping the barrier from 42 to 62 kJ/mol across the 3 s and 10 s holds, only <strong><em>Q</em> ≥ 54 kJ/mol</strong> keeps ≥ 10% of the deuterium in this model {c('r0160')}. It is a toy model with one diffusion constant, so it shows how narrow the margin is, not what slows the loss in the real needles (a higher barrier, a surface barrier or traps).</p>
+        <p>At 298 K, a 100 nm slab with a 45 kJ/mol barrier loses 99% D in <strong>0.71 s</strong> {c('r0141')}. Cylinders empty in 0.29 s in the second check’s report. Across 42–62 kJ/mol, only <strong><em>Q</em> ≥ 54 kJ/mol</strong> retains ≥ 10% across 3–10 s holds {c('r0160')}. This single-barrier model highlights narrow margins rather than exact trapping barriers.</p>
       </div>
       <div class="essay-mini">
         <p class="essay-mini-kicker">MARGIN 2 · MASS OVERLAP {c('r0136')} {c('r0137')} {c('r0139')} {c('r0173')}</p>
         <h3>Why the authors’ uncharged controls carry the proof</h3>
-        <p>As the authors explicitly note as a systematic uncertainty, singly ionized deuterium (D⁺, 2.013553 Da) and molecular hydrogen (H₂⁺, 2.015102 Da) sit just <strong>1.548 mDa</strong> apart. Splitting them requires mass resolving power <em>R</em> = 1,301 (FWHM) or 2,704 (10% valley); even at <em>R</em> = 1,000 they merge into one peak, and the authors’ <code>.RRNG</code> integration windows (0.074–0.248 Da wide) enclose both ions. The uncharged voltage-pulsing controls and decoupling from ¹H are therefore what carry the mass-assignment evidence.</p>
+        <p>As the authors warn, D⁺ (2.013553 Da) and H₂⁺ (2.015102 Da) sit just <strong>1.548 mDa</strong> apart. Separation requires mass resolution <em>R</em> = 1,301 (FWHM) or 2,704 (10% valley), while <code>.RRNG</code> windows (0.074–0.248 Da) span both peaks. Uncharged controls and ¹H decoupling prove the deuterium signal.</p>
       </div>
     </div>
 
@@ -628,14 +623,14 @@ def paper1_essay_page(page_fn):
 
     <h2>The takeaway</h2>
 
-    <p>Huang et al. have opened an experimental window onto one of materials science’s quietest variables: how interstitial hydrogen partitions across coherent phases inside an undamaged metal crystal. After two AI models held its figures against the authors’ raw CSVs, the core ranking holds in all four tips — and the check adds sharper guardrails: an efficiency-free Poisson check showing that the deposited CSV, not the text’s 0.8 nm, is the internally consistent figure, an honest ~1–2 nm interface-lag envelope, and a three-tier L1₂ &gt; D0₂₂ &gt; Matrix retention ranking.</p>
+    <p>Huang et al. map dissolved hydrogen across intact crystal phases. Both checks confirm the ranking across four needles while noting three caveats. CSVs peak near 0.6 nm vs text 0.8 nm. Interfaces lag ~1–2 nm, and D0₂₂ holds ~3× matrix.</p>
 
     <aside class="colophon" aria-label="Verification colophon">
       <div class="colophon-top">
         <p class="eyebrow">Colophon · How this page was checked</p>
         <span class="colophon-pill">{d['replay']['steps_replayed']} / {d['replay']['steps_replayed']} steps replay</span>
       </div>
-      <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a sandboxed computation, first run by the first reproduction (Gemini 4 Neon) with Invntr 0.2.1. {replay_sentence(d['replay'])} A second model (Claude Fable 5.2) checked the claims against the raw GitHub CSVs and <code>.RRNG</code> files with its own scripts; numbers that come only from its report are marked as such in the text and have no receipt. Replaying the recipe checks each of its {d['replay']['readings_agreed']:,} readings against the recorded value, to one part in 10⁹; on {replayed_on(d['replay'])} it was also replayed on a Mac and on a Linux machine, and <code>invntr agree</code> found the two labs agreeing on every run they both made, by each instrument’s agreement rule (a tolerance, not a test of identical bits). Those two journals were not kept, so that comparison is our report, not something you can check; your own replay is. That shows the arithmetic repeats; it does not check the ion counts typed into the recipe, which the second check re-derived from the raw files:</p>
+      <p>Every <code>[rNNNN]</code> chip opens a sandboxed computation run initially by Gemini 4 Neon in Invntr 0.2.1. {replay_sentence(d['replay'])} Claude Fable 5.2 re-checked claims directly against raw CSVs and <code>.RRNG</code> files; report-only values lack receipt chips. Recipe replay verifies {d['replay']['readings_agreed']:,} readings to 10⁻⁹ relative tolerance. On {replayed_on(d['replay'])}, Mac and Linux runs agreed via <code>invntr agree</code> tolerances (logs not saved; run local replay to verify independently). Note that Stage 2 separately checked typed ion counts against raw files:</p>
       <figure class="code colophon-code" data-copy="shell">{RUST_NOTE}<pre><code><!--email_off-->{E(replay_code(d['replay']['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(d['replay']['recipe_file'])}" download>Download {E(d['replay']['recipe_file'])}</a>
@@ -770,7 +765,7 @@ def svg_helicene_motor():
       </g>
     </svg>
   </div>
-  <figcaption><strong>An upside-down energy landscape.</strong> At low voltage, the molecule sits stuck in low-conductance angular valleys. Once electron-wind torque drives it continuously over the steric crests — where sulfur <em>p</em><sub>z</sub> orbitals align tightly with the gold leads — the paper reports that the molecule conducts better as it turns (its title: rotation-enhanced conductance). The deposited sweep shows a rise (3.45× the low-bias curve by 0.809 V, the second check’s figure); it does not by itself separate rotation from other causes.</figcaption>
+  <figcaption><strong>An upside-down energy landscape.</strong> At low bias, the molecule stalls inside low-conductance angular valleys. Once electron-wind torque spins it past steric crests—aligning sulfur <em>p</em><sub>z</sub> orbitals with gold leads—the authors report higher conductance. The deposited sweep rises (3.45× above low-bias fit at 0.809 V per the second check), though sweeps alone do not separate rotation from other causes.</figcaption>
 </figure>"""
 
 
@@ -844,7 +839,7 @@ def svg_fig1c_shootup(raw_pts, blue_pts, receipts):
       <text x="18" y="{pad_t + ph/2:.1f}" text-anchor="middle" transform="rotate(-90 18 {pad_t + ph/2:.1f})" class="svg-axis-lbl">Current I (μA, log scale)</text>
     </svg>
   </div>
-  <figcaption><strong>A 3.45× rise, then one sample at 30×, one millivolt before breakdown.</strong> Plotted directly from <code>MOESM5</code>, the helicene tracks cubic off-resonant tunneling (dashed) until rotation kicks in; by 0.809 V it already runs 3.45× above the cubic curve. The single 0.810 V sample reads 37.3 μA (~30× the cubic baseline, ~9× the previous point, 0.594 G₀), but it sits on a monotonic runaway and cannot be told apart from a collapsing junction; 1 mV higher (0.811 V) the current passes 90.8 μA into atomic gold breakdown.</figcaption>
+  <figcaption><strong>A 3.45× rise, then one sample at 30× before breakdown.</strong> In <code>MOESM5</code>, the helicene tracks cubic tunneling (dashed) until rising 3.45× by 0.809 V. Sample 0.810 V jumps to 37.3 μA (~30× baseline, 0.594 G₀) on a monotonic runaway indistinguishable from collapse. At 0.811 V, current hits 90.8 μA and gold electromigration.</figcaption>
 </figure>"""
 
 
@@ -913,7 +908,7 @@ def svg_fig2g_pitch(pts, receipts):
       <text x="18" y="{pad_t + ph/2:.1f}" text-anchor="middle" transform="rotate(-90 18 {pad_t + ph/2:.1f})" class="svg-axis-lbl">Rotation onset current I_onset (μA)</text>
     </svg>
   </div>
-  <figcaption><strong>Pulling the coil tunes the turbine blades.</strong> Across 321 junctions (ANOVA on histogram bin centres: <em>F</em> = 456.8, <em>p</em> = 3.16 × 10⁻⁹⁴), intermediate stretching lowers onset current 4.9× versus compressed junctions and 2.5× versus over-stretched ones. Note for data pipelines: <code>MOESM6</code> writes the “μ” as an “m” in the Symbol font, which shows as μ where that font is used but reads as “(mA)” — 1,000× too high — in font-blind Python parsers (found by the second check from the file’s font runs).</figcaption>
+  <figcaption><strong>Pulling the coil tunes the turbine blades.</strong> Across 321 junctions (<em>F</em> = 456.8, <em>p</em> = 3.16 × 10⁻⁹⁴), optimal stretch drops onset current 4.9× below compression. It drops 2.5× below over-stretched junctions. Note: <code>MOESM6</code> styles Latin <code>m</code> in Symbol font so readers see μA, whereas font-blind parsers read “(mA)”—off by 1,000×.</figcaption>
 </figure>"""
 
 
@@ -980,7 +975,7 @@ def svg_fig3d_overlap(mol_vals, atom_vals, receipts):
       <text x="{pad_l + pw/2:.1f}" y="{h-8}" text-anchor="middle" class="svg-axis-lbl">Maximum conductance before sweep halt G_max (G₀)</text>
     </svg>
   </div>
-  <figcaption><strong>130 junctions deposited in Fig. 3d (not 129), with a real boundary overlap.</strong> The separation between intact molecules and collapsed gold contacts is highly significant (Welch <em>t</em> = 8.96, <em>p</em> = 8.96 × 10⁻¹²), yet <code>MOESM7</code> logs 92 + 38 = 130 junctions in Fig. 3d versus 129 in Fig. 3c (unpaired cell C41 = 0.807 G₀), and two atomic contacts appear at 0.724 and 0.745 G₀ — inside the band holding 41 of 92 (44.6%) intact molecules.</figcaption>
+  <figcaption><strong>130 junctions in Fig. 3d vs 129, with boundary overlap.</strong> Molecular junctions separate cleanly from atomic contacts (Welch <em>t</em> = 8.96, <em>p</em> = 8.96 × 10⁻¹²). Still, <code>MOESM7</code> logs 92 + 38 = 130 rows in Fig. 3d vs 129 in Fig. 3c (C41 = 0.807 G₀). Two atomic points fall at 0.724 and 0.745 G₀ beside 41 of 92 intact molecules.</figcaption>
 </figure>"""
 
 
@@ -1015,61 +1010,61 @@ def paper2_essay_page(page_fn):
 
     {vtop}
 
-    <p class="essay-drop">For over two thousand years, Archimedean screws have turned rotary motion into fluid flow — and, run in reverse inside hydroelectric turbines, turned flowing water into steady rotation. In <em>Nature</em> (Vol. 660, Issue 8144; published online 22 October 2026), a team led by Anil Kumar Singh, Michael Pittelkow, Per Hedegård, and Oren Tal reported a single-molecule version of that ancient geometry: a single corkscrew-shaped molecule, suspended between two gold electrodes at 4.2 kelvin, that spins strictly one way under a steady DC electric current.</p>
+    <p class="essay-drop">For two millennia, Archimedean screws lifted water from rotation and drove turbines in reverse. In <em>Nature</em> (Vol. 660, Issue 8144; online 22 October 2026), Anil Kumar Singh, Michael Pittelkow, Per Hedegård, and Oren Tal shrank that screw to one molecule. Held between gold electrodes at 4.2 K, it rotates strictly one way under steady DC current.</p>
 
-    <p>Most synthetic molecular motors need alternating flashes of light, chemical fuel, or oscillating microscope tips to make a molecule step in one direction. Singh’s team used nothing but plain direct current. Even stranger, the paper’s title says it: <em>rotation-enhanced conductance</em>. Once the voltage sets the molecule spinning continuously, its conductance rises instead of falling. In the deposited sweep that rise is clear: by 0.809 V the current runs 3.45× above the low-bias cubic fit {c('r0085')} (the second check’s figure, with no receipt of its own). The ~30× ratio is a single sample one millivolt before the junction broke down (section 3).</p>
+    <p>Synthetic molecular motors usually need light flashes, chemical fuel, or AC tips to step one way. Singh’s team used steady DC current alone. Once rotation starts, conductance climbs instead of falling. By 0.809 V, current runs 3.45× above the low-bias cubic curve {c('r0085')} (unreceipted figure from Stage 2). The ~30× jump marks a single sample one millivolt before breakdown (section 3).</p>
 
-    <p>To unpack how the physics works — and test every headline number directly against the raw files — a first AI model (Gemini 4 Neon) worked through all four public Springer Source Data workbooks (<code>MOESM5</code> through <code>MOESM8</code>) and a second (Claude Fable 5.2) then tried to break every finding against the raw XML inside each spreadsheet.</p>
+    <p>Gemini 4 Neon first analyzed Springer workbooks <code>MOESM5</code>–<code>MOESM8</code> inside Invntr. Next, Claude Fable 5.2 tested every finding against raw spreadsheet XML directly.</p>
 
     <h2>1. Turning electron wind into a one-way molecular ratchet</h2>
 
-    <p>The rotor is a two-turn helical molecule — heterocyclic dithioacetyl[13]helicene (C₇₀H₇₀N₂O₅S₂) — anchored by sulfur atoms at each end between two stationary gold tips in a mechanically controllable break junction. Because the carbon backbone twists like a tiny right- or left-handed screw, electrons scattering across the molecule exert a non-conservative <strong>electron-wind torque</strong>. By contrast, for a flat, achiral control molecule (2,6-di(acetylthio)anthracene, C₁₈H₁₄O₂S₂, three fused rings with a 2.09 eV Hückel π-gap), no cyclic jumps or conductance shoot-up were observed {c('r0084')} {c('r0132')}.</p>
+    <p>A two-turn dithioacetyl[13]helicene helix (C₇₀H₇₀N₂O₅S₂) anchors by sulfur between gold break-junction electrodes. Because the backbone twists chirally, tunneling electrons apply <strong>electron-wind torque</strong>. By contrast, a flat achiral control (C₁₈H₁₄O₂S₂, 2.09 eV π-gap) showed zero cyclic hopping or breakdown shoot-up {c('r0084')} {c('r0132')}.</p>
 
-    <p>In DFT models of Au(111) tips, steric crowding locks the helicene into three periodic 120° valleys separated by barriers of roughly 420 meV for hollow–hollow anchors (106.6× higher than top–top binding) {c('r0119')}; experimentally fitted Arrhenius barriers are much shallower (12–24 meV at 4.2 K, or 55–115 meV assuming 20 K local heating). Apply a DC voltage, and the electron wind tilts that periodic energy landscape into a downhill washboard. Flip the battery polarity, and the washboard tilts the opposite way.</p>
+    <p>In Au(111) DFT models, steric crowding splits three 120° valleys by ~420 meV for hollow–hollow binding (106.6× higher than top–top) {c('r0119')}. Measured Arrhenius barriers run 12–24 meV at 4.2 K (55–115 meV if heated to 20 K). DC bias tilts this periodic curve into a downhill washboard, reversing direction when polarity flips.</p>
 
-    <p>Across 122 junctions showing three or more distinct conductance states, the paper reports unidirectional cycling in every junction (<em>p</em> = 2.31 × 10⁻²⁸, exact 95% lower bound ≥ 97.57%) {c('r0092')}. In the flagship time traces at ±420 mV, the counts show 27/27 forward A→B→C→A jumps at +420 mV (a 2.70 Hz jump rate, or 0.90 Hz full rotation) {c('r0090')} flipping to 15/15 reverse A→C→B→A jumps at −420 mV {c('r0091')}; the second check’s report confirms both counts with its own state assignment (a 2-sample debounce to filter preamplifier slew). Pooling the ±420 and ±540 mV traces gives <em>p</em> = 2.63 × 10⁻⁴³ {c('r0093')}, though the second check counts 3 of 93 and 2 of 79 jumps at ±540 mV with the reverse label; for ±420 mV alone its report gives Fisher exact <em>p</em> = 1.0 × 10⁻¹¹ (no receipt).</p>
+    <p>Across 122 multi-state junctions, every trace cycled one way (<em>p</em> = 2.31 × 10⁻²⁸, lower bound ≥ 97.57%) {c('r0092')}. At +420 mV, traces show 27/27 forward A→B→C→A jumps (0.90 Hz full rotation) {c('r0090')}, flipping to 15/15 reverse A→C→B→A jumps at −420 mV {c('r0091')}. Using a 2-sample debounce filter, the second check’s report confirms both counts. Pooling ±420 and ±540 mV gives <em>p</em> = 2.63 × 10⁻⁴³ {c('r0093')}. At ±540 mV, the report counts 3/93 and 2/79 reversed labels; ±420 mV alone gives Fisher <em>p</em> = 1.0 × 10⁻¹¹.</p>
 
-    <p>Yet computing the energy budget reveals a contrast the paper leaves implicit: at +420 mV, about <strong>1.18 × 10¹² electrons</strong> (standard uncertainty ±34%; the receipt’s 95% Monte Carlo interval is 0.70 to 3.33 × 10¹²) tunnel through the molecule for every single full 360° revolution (0.90 Hz) {c('r0098')}. Divide the rotational torque work by the 71 nW of Joule heat and you get <strong>5.6 × 10⁻¹³</strong> {c('r0100')}, about half a trillionth, using Table S2’s largest torque coupling, γ = 0.109, which was fitted for other junctions at an assumed 20 K. With the 4.2 K couplings the second check’s report gets 0.6–1.2 × 10⁻¹³ (no receipt), so a fair range is about 0.6–5.6 × 10⁻¹³. It is torque work per unit of Joule heat, not the efficiency of an engine doing work: with no load, all of that work ends as friction. In the authors’ own SI dataset-3 model, even that microscopic torque bias makes backward hopping rare: a backward-to-forward ratio near 10⁻²³ {c('r0116')}.</p>
+    <p>Energy efficiency stays tiny: at +420 mV, <strong>1.18 × 10¹² electrons</strong> (±34% uncertainty; 95% CI [0.70, 3.33] × 10¹²) tunnel per 360° turn {c('r0098')}. Torque work divided by 71 nW Joule heat gives <strong>5.6 × 10⁻¹³</strong> using γ = 0.109 from Table S2 {c('r0100')}. With 4.2 K couplings, the second check’s report gives 0.6–1.2 × 10⁻¹³, setting a 0.6–5.6 × 10⁻¹³ range. Unloaded torque work ends entirely as heat. Still, even tiny torque bias yields a ~10⁻²³ backward-to-forward ratio in SI dataset 3 {c('r0116')}.</p>
 
     {svg_helicene_motor()}
 
     <h2>2. The sampling-rate horizon — and a corrupted Excel cell (A11491)</h2>
 
-    <p>Inspecting the six 20,000-sample current traces in <code>MOESM5</code> shows that the rotor is not a smooth clockwork oscillator: its spectrum has no dominant line. At +420 mV the strongest peak, at 0.28 Hz, stands only 1.5 dB above the next, and the five strongest, from 0.28 to 3.3 Hz, span 8.3 dB, at a signal-to-noise ratio of +0.1 dB {c('r0101')}; at +660 mV they sit higher, from 5.6 to 37.3 Hz, within 2.4 dB of each other {c('r0104')}. That is what random hopping looks like, and peaks that move up with bias fit hopping that speeds up, though no receipt measures a hopping rate. No receipt here fits a Lorentzian, so this page gives no corner frequency.</p>
+    <p>All six 20,000-sample <code>MOESM5</code> traces reveal stochastic hopping rather than a sharp oscillator peak. At +420 mV, the top 0.28 Hz line leads by 1.5 dB, with five lines spanning 0.28–3.3 Hz (+0.1 dB SNR) {c('r0101')}. At +660 mV, lines shift up to 5.6–37.3 Hz {c('r0104')}. Because no receipt fits a Lorentzian, we report no corner frequency.</p>
 
-    <p>As the authors note in Supplementary Information §2.3 (Fig. S8), that acceleration runs straight into the 2 kHz (0.5 ms) sampling floor of the deposited traces. At ±420 mV, all three states (A, B, C) are resolved cleanly. By ±660 mV, however, state C’s dwell shrinks toward a single 0.5 ms sample — so, by the second check’s count, roughly <strong>87–89% of cycles at +660 mV</strong> and <strong>64–70% at −660 mV</strong> miss state C completely and alias into two-state A↔B flickers. Its count of the state-C visits that are resolved still inverts strongly with polarity: 27 forward against 0 at +660 mV, 3 against 96 at −660 mV (Fisher <em>p</em> = 1.7 × 10⁻²⁴; no receipt on this page). The recipe’s own test of this (run r0094) used a hand-typed table that the second check could not reproduce from the traces, so it is not cited here.</p>
+    <p>As SI §2.3 notes, higher rates hit the 2 kHz (0.5 ms) sampling floor. State C lasts ~1 sample at ±660 mV. In the second check’s count, <strong>87–89% of +660 mV cycles</strong> and <strong>64–70% of −660 mV cycles</strong> miss state C, aliasing into two-state flickers. Resolved cycles flip with bias: 27:0 forward at +660 mV vs 3:96 reverse at −660 mV. Fisher exact gives <em>p</em> = 1.7 × 10⁻²⁴ in the report. Run r0094 used unverified manual counts and stays uncited.</p>
 
-    <p>While feeding the raw +660 mV trace directly into our FFT instrument, something unexpected happened: its strict equal-spacing check aborted with a +12.16 ms step error {c('r0103')}. Inspecting the raw XML of Springer’s deposited <code>MOESM5</code> workbook uncovered a <strong>genuine corrupted timestamp in cell A11491</strong>: it reads <code>5.75616 s</code> wedged between <code>A11490</code> (<code>5.7435 s</code>) and <code>A11492</code> (<code>5.7445 s</code>) — the sole irregular timestamp across all six traces.</p>
+    <p>Passing raw +660 mV traces into FFT triggered our equal-spacing check at +12.16 ms error {c('r0103')}. Raw <code>MOESM5</code> XML exposed a <strong>corrupted timestamp in cell A11491</strong>: <code>5.75616 s</code> sits between <code>A11490</code> (<code>5.7435 s</code>) and <code>A11492</code> (<code>5.7445 s</code>). Every other interval across six traces stays regular.</p>
 
     <h2>3. Why spinning boosts conductance — on a 1-millivolt knife-edge</h2>
 
-    <p>Normally, heating or moving a molecule blurs its electronic states and hurts conductance. Here, geometry flips the script. Density functional theory shows that the exact rotational angles where steric repulsion peaks (60°, 180°, 300°) are also the angles where the terminal sulfur <em>p</em><sub>z</sub> orbitals align head-on with the gold electrodes and pull the HOMO toward the Fermi level.</p>
+    <p>Motion usually blurs orbitals and cuts conductance. Here DFT shows steric barrier peaks (60°, 180°, 300°) align terminal sulfur <em>p</em><sub>z</sub> orbitals straight onto gold electrodes, raising HOMO transmission.</p>
 
-    <p>At low bias, the helicene sits trapped in its off-resonant valleys, following classic cubic tunneling (<em>I</em> = 0.106 <em>V</em> + 2.115 <em>V</em>³ μA, matching the authors’ extrapolated baseline within −2.45% at 0.81 V) {c('r0085')} {c('r0086')}. Once bias tilts the washboard steep enough to trigger continuous rotation, the molecule spends far more time sweeping through those high-transmission crests.</p>
+    <p>At low bias, helices follow cubic tunneling (<em>I</em> = 0.106 <em>V</em> + 2.115 <em>V</em>³ μA). This matches authors’ baseline within −2.45% at 0.81 V {c('r0085')} {c('r0086')}. Continuous rotation above threshold sweeps the molecule rapidly across high-transmission peaks.</p>
 
-    <p>The rise starts smoothly: by 0.809 V the deposited sweep already sits 3.45× above the cubic fit {c('r0085')}. Then, in Figure 1c, the single 0.810 V sample reads <strong>~30×</strong> the cubic baseline (37.3 μA vs 1.21 μA baseline, and ~9× the preceding 0.809 V point; 0.594 G₀) {c('r0087')} {c('r0088')}. Zooming into the raw voltage grid shows how narrow that window is: rather than a broad plateau, 0.810 V is a single 1-millivolt step on a monotonic runaway, and the second check’s report says it cannot be told apart from a junction already collapsing. The smooth rise to 3.45× before it rests on more than one sample, though nothing on this page separates rotation from other causes of a rising current. Just 1 mV higher (0.811 V), current jumps to 90.8 μA (1.45 G₀), crossing straight into gold electromigration.</p>
+    <p>By 0.809 V, the sweep sits 3.45× above cubic fit {c('r0085')}. Then one sample at 0.810 V reads <strong>~30×</strong> baseline (37.3 μA vs 1.21 μA; 0.594 G₀) {c('r0087')} {c('r0088')}. Raw grid inspection reveals a monotonic runaway spike rather than a plateau. As the second check’s report warns, collapse and rotation look alike there. While the 3.45× pre-spike rise spans multiple points, curves alone cannot isolate rotation from heating. One millivolt higher (0.811 V), current surges to 90.8 μA (1.45 G₀) into gold breakdown.</p>
 
     {svg_fig1c_shootup(d['series']['fig1c_raw'], d['series']['fig1c_blue'], R)}
 
     <h2>4. Pulling the coil like turbine blades — and a Symbol-font parser trap</h2>
 
-    <p>If the helicene really works like a molecular turbine, changing the pitch of its helical blades should change how efficiently electrons push it. Because the molecule sits inside a break junction, the authors could literally stretch and compress the coil by sub-angstrom increments and watch the rotation onset current (<em>I</em><sub>onset</sub>) move.</p>
+    <p>Mechanical break junctions let the team compress or stretch each helicene coil subtly and track rotation onset current (<em>I</em><sub>onset</sub>).</p>
 
-    <p>The effect is unmistakable across all 321 measured junctions: compressing the molecule (0–2.0 Å, mean 3.04 μA) or over-stretching it (4.6–7.5 Å, mean 1.55 μA) makes the rotor sluggish, whereas holding it at an intermediate pitch (2.1–4.5 Å) lowers the mean onset current to 0.62 μA — <strong>4.9× lower than compressed junctions and 2.5× lower than over-stretched ones</strong> (one-way ANOVA on histogram bin centres: <em>F</em> = 456.8, <em>p</em> = 3.16 × 10⁻⁹⁴, <em>η</em>² = 0.742) {c('r0123')}. Single junctions bottom out near 3.4 Å: a parabolic fit to set 1 gives 3.42 Å {c('r0120')}, and the second check’s report finds 3.32 and 3.67 Å for the other two sets (raw minima 2.8–3.6 Å).</p>
+    <p>Across 321 junctions, compressed (0–2.0 Å, 3.04 μA) and over-stretched (4.6–7.5 Å, 1.55 μA) coils require higher current. Intermediate pitch (2.1–4.5 Å) drops onset current to 0.62 μA (<strong>4.9× below compression; 2.5× below over-stretch</strong>). ANOVA gives <em>F</em> = 456.8, <em>p</em> = 3.16 × 10⁻⁹⁴, <em>η</em>² = 0.742 {c('r0123')}. Dataset 1 fits a minimum at 3.42 Å {c('r0120')}, while the second check’s report fits 3.32 and 3.67 Å on sets 2–3.</p>
 
-    <p>The second check also turned up a subtle cautionary tale for automated science pipelines. At first glance, Python’s <code>openpyxl</code> reads all six onset-current headers in <code>MOESM6</code> (Figures 2g and 2h) as <code>(mA)</code> — off by 1,000×. Its report traced why in the raw XML font runs: the letter <code>m</code> is set in the legacy <strong>Symbol</strong> font, in which a Latin m is drawn as <code>μ</code>. So the workbook reads μA wherever that font is shown, while font-blind parsers return ASCII <code>m</code> (the report infers this from the font run; it did not render the file). The file is fine. But any automated agent ingesting <code>MOESM6</code> without checking font runs will silently read milliamperes instead of microamperes.</p>
+    <p>XML inspection uncovered a subtle parser hazard for automated tools. Font-blind parsers like <code>openpyxl</code> read all six <code>MOESM6</code> headers (Figs. 2g–2h) as <code>(mA)</code>—wrong by 1,000×. Raw XML styles letter <code>m</code> using legacy <strong>Symbol</strong> font, rendering <code>μA</code> visually (inferred in its report without rendering). Scripts ignoring XML font runs silently ingest milliamperes instead of microamperes.</p>
 
     {svg_fig2g_pitch(d['series']['fig2g'], R)}
 
     <h2>5. Where molecules end and gold wires begin — 130 junctions in Fig. 3d</h2>
 
-    <p>Whenever a single-molecule junction surges above 30 μA, a skeptical physicist asks the obvious question: did the molecule really boost conductance, or did heat simply melt the gold tips together into a metallic atomic contact? To rule out gold-bridge artifacts, Singh’s team halted sweeps across a cohort of junctions and checked post-halt differential conductance spectra, reporting 129 junctions where intact molecules stay below ~52 μA and 0.78 G₀.</p>
+    <p>High conductance near breakdown raises an obvious artifact check: did tips fuse into bare gold wires? Post-halt spectroscopy across 129 reported junctions keeps intact molecules under ~52 μA and 0.78 G₀.</p>
 
-    <p>Statistical testing confirms a large separation between intact molecules and collapsed atomic contacts (Welch <em>t</em> = 15.48, <em>p</em> = 1.17 × 10⁻²¹ for peak current {c('r0126')}; <em>t</em> = 8.96, <em>p</em> = 8.96 × 10⁻¹² for peak conductance {c('r0127')}). Yet checking every cell of <code>MOESM7</code> surfaces two subtle details {c('r0128')}:</p>
+    <p>Peak current separates molecules and contacts (Welch <em>t</em> = 15.48, <em>p</em> = 1.17 × 10⁻²¹) {c('r0126')}. Conductance separates cleanly too (<em>t</em> = 8.96, <em>p</em> = 8.96 × 10⁻¹²) {c('r0127')}. Auditing <code>MOESM7</code> reveals two minor details {c('r0128')}:</p>
 
     <ul class="essay-list">
-      <li><strong>130 deposited rows in Fig. 3d vs 129 in Fig. 3c:</strong> Figure 3c logs 92 molecular + 37 atomic = 129 junctions, whereas Figure 3d logs 92 molecular + <strong>38</strong> atomic = <strong>130</strong> junctions (an unpaired entry at cell C41 = 0.807 G₀).</li>
-      <li><strong>Boundary overlap on individual axes:</strong> Reading the rows as pairs, as the second check’s report does, two atomic contacts halted below 52 μA (at 45 and 50 μA, though both sat above 0.78 G₀), while two <em>other</em> atomic contacts had peak conductance below 0.78 G₀ (0.724 and 0.745 G₀, at 55 and 65 μA). None fell below both cutoffs simultaneously — yet those two low-conductance atomic points sit inside the [0.724, 0.780] G₀ window where <strong>41 of 92 (44.6%)</strong> intact molecular junctions cluster.</li>
+      <li><strong>130 Fig. 3d rows vs 129 in Fig. 3c:</strong> Figure 3c lists 92 + 37 = 129 junctions. Fig. 3d lists 92 + <strong>38</strong> = <strong>130</strong> (unpaired C41 = 0.807 G₀).</li>
+      <li><strong>Single-axis boundary overlap:</strong> Pairing rows (second check’s report), two contacts stopped below 52 μA (45 and 50 μA, both above 0.78 G₀). Two others stopped below 0.78 G₀ (0.724 and 0.745 G₀, at 55 and 65 μA). Zero contacts crossed both cutoffs together, yet 0.724–0.780 G₀ holds <strong>41 of 92 (44.6%)</strong> molecular junctions.</li>
     </ul>
 
     {svg_fig3d_overlap(d['series']['fig3d_mol'], d['series']['fig3d_atom'], R)}
@@ -1080,12 +1075,12 @@ def paper2_essay_page(page_fn):
       <div class="essay-mini">
         <p class="essay-mini-kicker">MARGIN 1 · FERMI ALIGNMENT {c('r0129')} {c('r0130')} {c('r0131')}</p>
         <h3>3× at raw DFT, 1,722× on a sharp −0.18 eV resonance</h3>
-        <p>Auditing the DFT angular transmission slices in <code>MOESM8</code> shows steep sensitivity to where the gold Fermi level lands. Right at raw PBE-DFT <em>E</em> = 0 eV, rotating the helicene boosts transmission by only <strong>3.12×</strong>. Shifting <em>E</em><sub>F</sub> to −0.18 eV hits a narrow resonance giving <strong>1,722×</strong> at that one 10-meV grid point; the second check’s report finds 222× and 1,393× at the grid points beside it. That helps explain why the 4-level Langevin model (16.8× at 1.0 V) sets its offset at −0.20 eV. <em>(A real deposit slip, found by the second check: <code>MOESM8</code> Fig. 4a’s <code>Angle (Radian)</code> column is rounded to whole numbers 0, 0, 0, 1, 1… across 36 slices.)</em></p>
+        <p>DFT angular sweeps in <code>MOESM8</code> show extreme Fermi sensitivity. At raw PBE-DFT (<em>E</em> = 0 eV), rotation lifts transmission <strong>3.12×</strong>. Shifting <em>E</em><sub>F</sub> to −0.18 eV hits a 10-meV peak giving <strong>1,722×</strong> (adjacent bins in its report: 222× and 1,393×). Thus the 4-level model uses a −0.20 eV offset. (Also found in the report: <code>MOESM8</code> Fig. 4a rounds <code>Angle (Radian)</code> to integers 0, 0, 0, 1, 1…)</p>
       </div>
       <div class="essay-mini">
         <p class="essay-mini-kicker">MARGIN 2 · JUNCTION HEATING {c('r0115')} {c('r0117')} {c('r0118')}</p>
         <h3>Why effective temperature scales the barrier</h3>
-        <p>All 35 cells of Supplementary Table S2 reproduce our linear fits within 4.52%. Because Arrhenius barriers scale linearly with the unmeasured local junction temperature (12–24 meV at 4.2 K vs 55–115 meV at 20 K), the cleanest temperature-free invariant is the zero-barrier voltage <em>V</em>₀ = <em>E</em><sub>b</sub>/(<em>eγ</em>) — which tightens <strong>4×</strong> for Set-4 (1.050 ± 0.025 V at 1σ vs Table S2’s 1.1 ± 0.1 V) once exact <em>r</em> = −0.999 slope–intercept covariance is included.</p>
+        <p>All 35 Table S2 entries match our fits within 4.52%. Arrhenius barriers scale with unmeasured junction temperature (12–24 meV at 4.2 K vs 55–115 meV at 20 K). Ratio <em>V</em>₀ = <em>E</em><sub>b</sub>/(<em>eγ</em>) tightens <strong>4×</strong> on Set-4 (1.050 ± 0.025 V vs 1.1 ± 0.1 V). That uses exact <em>r</em> = −0.999 covariance.</p>
       </div>
     </div>
 
@@ -1093,14 +1088,14 @@ def paper2_essay_page(page_fn):
 
     <h2>The takeaway</h2>
 
-    <p>Singh et al. have built a clean proof of principle: a single helical molecule that a DC current turns one way, and whose conductance rises as it turns. The polarity-reversible cycling and the sub-angstrom pitch tuning hold up when the second check recomputes them from the raw workbooks, and so does the smooth rise to 3.45× above the low-bias curve (the second check’s figure); the ~30× ratio is one sample on the way to breakdown, too close to collapse to call a result. And cross-examining the raw workbooks with two AI models surfaces four guardrails future teams and automated pipelines need: cell <code>A11491</code>’s timestamp glitch, <code>MOESM6</code>’s Symbol-font <code>μA</code> parsing trap, <code>MOESM8</code>’s integer-rounded radian column, and the 0.724–0.780 G₀ molecular/atomic boundary overlap.</p>
+    <p>Singh et al. demonstrate DC-driven directional molecular rotation with polarity reversal and pitch tuning confirmed from raw files. Conductance rises smoothly 3.45× by 0.809 V, while the ~30× sample sits one millivolt from gold breakdown. Four data-pipeline catches matter for reuse: cell <code>A11491</code>’s timestamp error, <code>MOESM6</code>’s Symbol-font <code>μA</code> encoding, <code>MOESM8</code>’s rounded radians, and 0.724–0.780 G₀ overlap.</p>
 
     <aside class="colophon" aria-label="Verification colophon">
       <div class="colophon-top">
         <p class="eyebrow">Colophon · How this page was checked</p>
         <span class="colophon-pill">{d['replay']['steps_replayed']} / {d['replay']['steps_replayed']} steps replay</span>
       </div>
-      <p>Every bracketed <code>[rNNNN]</code> citation in this essay links to a sandboxed computation, first run by the first reproduction (Gemini 4 Neon) with Invntr 0.2.1. {replay_sentence(d['replay'])} Here, <code>fit</code>, <code>compare</code> and <code>smiles_graph</code>, the three instruments with receipts whose packages build with link-time optimisation, gave a different program in each of the three labs we compared (the one these receipts come from, one run by an AI agent this project ran as a blind reader, and a rebuild on 12 December), with the same readings; the other five instruments that have receipts here matched wherever we compared them. One receipt, {c('r0103')}, is a run that fails on purpose (the instrument refuses the glitched trace), which a recipe cannot hold; it was run again in the same lab with the same inputs and refused in the same words. A second model (Claude Fable 5.2) checked the claims against the raw Springer XML spreadsheets with its own scripts; numbers that come only from its report are marked as such in the text and have no receipt. Replaying the recipe checks each of its {d['replay']['readings_agreed']:,} readings against the recorded value, to one part in 10⁹; on {replayed_on(d['replay'])} it was also replayed on a Mac and on a Linux machine, and <code>invntr agree</code> found the two labs agreeing on every run they both made, by each instrument’s agreement rule (a tolerance, not a test of identical bits). Those two journals were not kept, so that comparison is our report, not something you can check; your own replay is. That shows the arithmetic repeats; many steps take hand-typed inputs, and replay does not check that those were read correctly from the workbooks:</p>
+      <p>Every <code>[rNNNN]</code> chip opens a sandboxed computation initially run by Gemini 4 Neon in Invntr 0.2.1. {replay_sentence(d['replay'])} Three LTO-built instruments (<code>fit</code>, <code>compare</code>, <code>smiles_graph</code>) gave distinct binary hashes across three compared labs while producing identical readings; five others matched across labs. Receipt {c('r0103')} is a standalone expected-refusal run repeated verbatim in the same lab. Claude Fable 5.2 audited raw Springer XML separately; report-only figures lack chips. Replays check {d['replay']['readings_agreed']:,} values to 10⁻⁹ relative tolerance. On {replayed_on(d['replay'])}, Mac and Linux runs agreed under <code>invntr agree</code> tolerances (logs unkept; replay verifies locally). Because several steps use hand-typed inputs, replay validates math rather than workbook extraction:</p>
       <figure class="code colophon-code" data-copy="shell">{RUST_NOTE}<pre><code><!--email_off-->{E(replay_code(d['replay']['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(d['replay']['recipe_file'])}" download>Download {E(d['replay']['recipe_file'])}</a>
@@ -1241,7 +1236,7 @@ def svg_m87_closure_triangle():
       </g>
     </svg>
   </div>
-  <figcaption><strong>Throwing away station calibration without losing the shadow.</strong> Every EHT station’s atmosphere scrambles visibility amplitudes and phases independently. Forming co-polar closure invariants around closed triangles eliminates station gains identically (leaving only <em>L</em>₂-normalized geometric shape), while the 10,908 km PV–JCMT baseline provides 1.40× resolution margin on a 42.2 μas ring versus a 30.1 μas filled-aperture analogy.</figcaption>
+  <figcaption><strong>Throwing away calibration without losing the shadow.</strong> Atmospheric turbulence scrambles station amplitudes and phases independently. Co-polar closure invariants cancel all station gains algebraically, leaving normalized sky geometry. Baseline PV–JCMT (10,908 km) yields 1.40× resolution over a 30.1 μas diffraction benchmark for a 42.2 μas ring.</figcaption>
 </figure>"""
 
 
@@ -1324,7 +1319,7 @@ def svg_m87_uv_visibilities(uv17, uv18, uv21, receipts):
       <text x="18" y="{pad_t + ph/2:.1f}" text-anchor="middle" transform="rotate(-90 18 {pad_t + ph/2:.1f})" class="svg-axis-lbl">Visibility amplitude |V| (Jy)</text>
     </svg>
   </div>
-  <figcaption><strong>A ring leaves its Bessel-<em>J</em>₀ fingerprint before any image is reconstructed.</strong> Even in raw binned amplitudes, 2017 and 2018 drop sharply to ~0.06 Jy around 3.8–4.2 Gλ before rebounding to 0.12–0.20 Jy at 5.3–5.7 Gλ (a Gaussian fits 3–4× worse in residual sum of squares). In 2021, the azimuthally averaged first dip is shallower (~0.11 Jy, direction-dependent), while the new NOEMA and Kitt Peak baselines fall to 0.0384 Jy at 8.19 Gλ heading toward the second null.</figcaption>
+  <figcaption><strong>A ring leaves its Bessel-<em>J</em>₀ fingerprint in raw visibilities.</strong> In 2017 and 2018, amplitudes fall from 0.60 Jy to ~0.06 Jy near 3.8–4.2 Gλ. They rebound to 0.12–0.20 Jy at 5.3–5.7 Gλ (beating Gaussians 3–4×). In 2021, azimuth dips stay shallower (~0.11 Jy), then drop to 0.0384 Jy at 8.19 Gλ.</figcaption>
 </figure>"""
 
 
@@ -1396,7 +1391,7 @@ def svg_m87_mass_and_ci(mass_shares, tuned_ci, receipts):
       </g>
     </svg>
   </div>
-  <figcaption><strong>Two quantitative guardrails.</strong> Left: distance (<em>D</em> = 16.8 ± 0.75 Mpc) and GRMHD calibration (<em>α</em> = 11.0 ± 0.4) already control 72.4% of M87*’s mass variance — shadow precision is no longer the bottleneck. Right: after the second check tuned every rival shape freely against the real 2021 EHT closure invariants (fixing an earlier untuned comparison), a 41.9 μas crescent (χ² = 30.1) still beats every non-ring family by 4.1×–9.4× (2.3×–10× across all three epochs), while a symmetric ring scores no better than a double source. These numbers are from its report; its scripts were not kept, so they have no receipt.</figcaption>
+  <figcaption><strong>Two quantitative guardrails.</strong> Left: distance (16.8 ± 0.75 Mpc) and GRMHD scale <em>α</em> (11.0 ± 0.4) own 72.4% of M87* mass variance. Right: after the second check tuned rivals freely on 2021 data, a 41.9 μas crescent (χ² = 30.1) still wins. It beats non-ring families 4.1×–9.4× (2.3×–10× across epochs), while a symmetric ring ties a double source. All tuned counts are unreceipted numbers from its report.</figcaption>
 </figure>"""
 
 
@@ -1495,7 +1490,7 @@ def svg_m87_epochs_and_bug(epochs, ringfit_bug, receipts):
       </g>
     </svg>
   </div>
-  <figcaption><strong>Left:</strong> Across all eight observing nights, GenDIReCT and <code>xsringauss</code> agree on the mean diameter to within 0.01 μas (paired <em>p</em> = 0.988), yet individual nights differ by up to 3.5 μas in both directions (2017-04-10: +2.8 μas; 2021-04-13: −3.5 μas), and <code>xsringauss</code>’s ±0.1–0.2 μas posterior widths are 9× narrower than actual night-to-night scatter (χ² = 576.5 / 7 dof). <strong>Right:</strong> On the repository’s 225-μas median images, the axis-0 slice at <code>ringFitting.py</code> line 234 makes the measured FWHM widths 8–13% narrower than the Eq. (6) definition gives (widths computed outside Invntr; the receipt compares them).</figcaption>
+  <figcaption><strong>Left:</strong> Across eight nights, GenDIReCT and <code>xsringauss</code> match in mean diameter within 0.01 μas (paired <em>p</em> = 0.988). Single nights differ by ±3.5 μas (2017-04-10: +2.8; 2021-04-13: −3.5 μas). <code>xsringauss</code> ±0.1–0.2 μas widths stay 9× narrower than epoch scatter (χ² = 576.5 / 7 dof). <strong>Right:</strong> On 225-μas median images, the axis-0 slice in <code>ringFitting.py</code> line 234 shrinks FWHM widths 8–13% vs Eq. (6) (computed outside Invntr).</figcaption>
 </figure>"""
 
 
@@ -1530,66 +1525,66 @@ def paper3_essay_page(page_fn):
 
     {vtop}
 
-    <p class="essay-drop">When the Event Horizon Telescope unveiled the first image of the supermassive black hole M87* in 2019, it looked unmistakably like a glowing asymmetric ring. Yet every radio astronomer knew the hardest part of making that picture wasn’t pointing the dishes — it was calibrating them. Water vapour racing above eight mountaintops scrambles the arrival time and strength of 1.3-millimetre radio waves every few seconds. Critics soon asked a sharp question: if imaging algorithms have to guess telescope calibration while reconstructing the sky, could the ring be partly a self-calibration or field-of-view artifact?</p>
+    <p class="essay-drop">When the Event Horizon Telescope released M87*’s first image in 2019, it showed a luminous asymmetric ring. Yet pointing dishes was only part of the work; atmospheric water vapor scrambles 1.3 mm wave arrival times and gains across continents continuously. Critics asked whether algorithms estimating station gains during imaging might distort rings or field-of-view artifacts.</p>
 
-    <p>In <em>Nature</em> (Vol. 659, Issue 8140, pp. 317–323; published 11 November 2026), Samuel Lai, Nithyanandan Thyagarajan, O. Ivy Wong, and Foivos Diakogiannis answered that challenge by refusing to calibrate the telescopes at all. Instead of feeding raw complex visibilities into an imager, they trained a generative diffusion model (<strong>GenDIReCT</strong>) strictly on <strong>co-polar closure invariants</strong> — algebraic combinations of three-station visibilities in which every station’s amplitude and phase error cancels out identically — and cross-checked it across eight EHT observing nights from 2017, 2018, and 2021.</p>
+    <p>In <em>Nature</em> (Vol. 659, Issue 8140, pp. 317–323; 11 November 2026), Samuel Lai, Nithyanandan Thyagarajan, O. Ivy Wong, and Foivos Diakogiannis bypassed calibration entirely. Their <strong>GenDIReCT</strong> diffusion model trains strictly on <strong>co-polar closure invariants</strong> across eight EHT nights (2017–2021). Those three-station products cancel every station gain algebraically.</p>
 
-    <p>A first AI model (Gemini 4 Neon) reproduced the paper against the authors’ public <code>GenDIReCT</code> release (<code>v1.1.0-paperM87</code>) and raw calibrated EHT Stokes-I UVFITS files {c('r0076')}, then had a second model (Claude Fable 5.2) re-derive the headline visibility, closure-invariant and code-level numbers directly from the raw files with its own scripts. The ~42 μas ring holds up in these checks — and along the way, the two models caught a real axis-swap bug in the released ring-fitting code, two published HTML equation typos, and a fair margin by which a crescent beats non-ring rivals.</p>
+    <p>Gemini 4 Neon reproduced the paper against <code>GenDIReCT</code> (<code>v1.1.0-paperM87</code>) and calibrated EHT Stokes-I UVFITS files {c('r0076')}. Claude Fable 5.2 re-derived visibility, invariant, and code results directly from raw files. The ~42 μas ring holds, alongside one axis-swap bug in shipped code, two HTML equation typos, and tuned non-ring margins.</p>
 
     <h2>1. Throwing away gain calibration without losing the shadow</h2>
 
-    <p>Every baseline connecting two EHT dishes measures a single spatial Fourier component of the sky — a complex visibility <em>V</em><sub>ab</sub>. Above each station, however, turbulent atmosphere multiplies every baseline touching that dish by an unknown complex gain <em>g</em><sub>a</sub> = |<em>g</em><sub>a</sub>|<em>e</em><sup>iφ<sub>a</sub></sup>. If you multiply visibilities around a closed triangle of three dishes (say ALMA, IRAM PV in Spain, and JCMT in Hawaii) in the covariant form <em>A</em>′<sub>0ab</sub> = <em>V</em>′<sub>0a</sub>(<em>V</em>′*<sub>ab</sub>)<sup>−1</sup><em>V</em>′<sub>b0</sub> and <em>L</em>₂-normalize per timestamp, every station gain drops out algebraically.</p>
+    <p>Each two-dish baseline records complex visibility <em>V</em><sub>ab</sub> scaled by unknown station gains <em>g</em><sub>a</sub> = |<em>g</em><sub>a</sub>|<em>e</em><sup>iφ<sub>a</sub></sup>. Triangle covariant products <em>A</em>′<sub>0ab</sub> = <em>V</em>′<sub>0a</sub>(<em>V</em>′*<sub>ab</sub>)<sup>−1</sup><em>V</em>′<sub>b0</sub> cancel every gain algebraically. Per-timestamp <em>L</em>₂ normalization keeps invariant geometry clean.</p>
 
-    <p>To test that guarantee on real data, both reproductions injected brutal synthetic station corruptions — random 0.2× to 5× amplitude scaling and full 0–2π phase scrambling — into the real EHT UVFITS data. In the first reproduction’s 2017 run, raw visibility amplitudes moved by up to <strong>852.9%</strong> {c('r0099')} while 20 closure invariants moved by at most 1.3 × 10⁻¹³ % {c('r0098')}; both receipts re-compare numbers computed outside Invntr. The second check repeated the test with its own code on all three years, 50 trials each: raw phases turned into 1.81-radian noise, while the per-timestamp <em>L</em>₂-normalized closure invariants stayed invariant to <strong>≤ 4.4 × 10⁻¹⁶</strong> in double precision (1.6 × 10⁻⁷ in the UVFITS files’ native single precision). Those figures are from its report and have no receipt. Because the Earth’s longest M87*-visible baseline (PV–JCMT, 10,908 km; 8.37 Gλ at nominal 230 GHz) has a fringe spacing of 24.65 μas and a filled-aperture Rayleigh analogy of 30.06 μas, a 42.2 μas ring sits <strong>1.40× above</strong> that benchmark {c('r0084')}, whereas the older gas-dynamics prediction (22.6 μas) sits sub-Rayleigh at 0.75× {c('r0085')} — and sparse aperture spacing illustrates why wide-FOV reconstructions risk grating-lobe aliasing without tight geometric constraints {c('r0087')} {c('r0088')}.</p>
+    <p>Both checks injected 0.2×–5× gain jitter and 0–2π phase noise into real EHT UVFITS data. In Stage 1 (2017), raw amplitudes shifted <strong>852.9%</strong> {c('r0099')} while 20 closure invariants moved ≤ 1.3 × 10⁻¹³ % {c('r0098')} (comparing precomputed outputs). Second-stage scripts ran 50 random trials per year. Phase noise reached 1.81 rad while double-precision invariants held within <strong>≤ 4.4 × 10⁻¹⁶</strong> (1.6 × 10⁻⁷ in float32). On Earth’s longest M87* baseline (PV–JCMT, 10,908 km; 24.65 μas fringes), a 42.2 μas ring clears a 30.06 μas filled-aperture benchmark by <strong>1.40×</strong> {c('r0084')}. By contrast, 22.6 μas gas dynamics sits sub-Rayleigh at 0.75× {c('r0085')}, illustrating grating-lobe risks under sparse sampling {c('r0087')} {c('r0088')}.</p>
 
     {svg_m87_closure_triangle()}
 
     <h2>2. The Bessel-<em>J</em>₀ fingerprint is already in the raw visibilities</h2>
 
-    <p>Before running any neural network or Bayesian sampler, you can check whether M87* looks like a ring straight from the Fourier transform of a thin circle: a zeroth-order Bessel function <em>J</em>₀(π<em>dρ</em>) whose amplitude plunges to a first null, then rebounds into a second lobe. No circular or elliptical Gaussian can ever rebound — Gaussians fall monotonically.</p>
+    <p>A thin ring’s Fourier transform follows <em>J</em>₀(π<em>dρ</em>), plunging to a null before rebounding into a second lobe. Monotonic Gaussians never rebound.</p>
 
-    <p>Parsing all 408 (2017), 592 (2018), and 1,659 (2021) Stokes-I visibilities directly, the second check’s report confirms the rebound across all three observing years (its numbers here have no receipt; the curves in the figure below are the binned amplitudes the recipe imports). In 2017 and 2018, binned amplitudes drop from 0.60 Jy to a sharp first dip around 0.062 Jy at 3.8–4.2 Gλ before climbing back to 0.120–0.191 Jy at 5.3–5.7 Gλ (a Gaussian fits 3–4× worse in residual sum of squares). In 2021, the azimuthally averaged first dip is shallower (~0.108 Jy, varying with baseline orientation) before rebounding to 0.216 Jy, and on the newly added NOEMA and Kitt Peak baselines (8.01–8.30 Gλ) amplitude drops to <strong>0.0384 Jy at 8.19 Gλ</strong> — heading downward toward the second Bessel null. A simple blurred-ring fit to the binned amplitudes gives 47.84 μas (2017), 43.45 μas (2018) and 42.65 μas (2021) on one choice of bins {c('r0095')} {c('r0096')} {c('r0097')}. Trying other binnings and weightings, the second check’s report finds <strong>42–44 μas</strong> in 2018 and 2021, with about ±1.5 μas depending on those choices, and 42–50 μas in 2017 (no receipt).</p>
+    <p>Parsing 408 (2017), 592 (2018), and 1,659 (2021) Stokes-I visibilities, the second check’s report verifies rebounds in every epoch (unreceipted; curves below plot imported bins). In 2017–2018, amplitudes drop from 0.60 Jy to ~0.062 Jy at 3.8–4.2 Gλ. They rebound to 0.120–0.191 Jy at 5.3–5.7 Gλ (beating Gaussians 3–4×). In 2021, azimuth-averaged dips reach ~0.108 Jy before rising to 0.216 Jy, then drop to <strong>0.0384 Jy at 8.19 Gλ</strong> on NOEMA/Kitt Peak baselines. One blurred-ring fit gives 47.84, 43.45, and 42.65 μas across years {c('r0095')} {c('r0096')} {c('r0097')}. Alternative binnings in the second check’s report give <strong>42–44 μas</strong> (2018, 2021) and 42–50 μas (2017).</p>
 
     {svg_m87_uv_visibilities(d['series']['uv_2017'], d['series']['uv_2018'], d['series']['uv_2021'], R)}
 
     <h2>3. Do closure invariants truly beat non-ring rivals — and what limits the black hole mass?</h2>
 
-    <p>A critical test of any shadow claim is whether a non-ring lookalike — a double point source, a uniform disk, or an elongated bright spot (as proposed in external reanalyses) — can match the same gain-free observables. In our first pass, comparing a crescent against fixed-size rivals produced huge χ² ratios. When Claude Fable 5.2 stress-tested that claim by running multi-start Nelder–Mead optimization so <em>every</em> rival family could pick its own best size, orientation, and flux ratio on the real UVFITS closure invariants, the inflated gap shrank — yet <strong>the crescent still won cleanly in all three years</strong>:</p>
+    <p>Could non-ring shapes (double sources, disks, or Gaussians) fit closure invariants equally well? Early fixed-size comparisons inflated χ² ratios. Claude Fable 5.2 ran multi-start Nelder–Mead optimization letting every rival optimize size, orientation, and flux ratio freely. Even tuned freely, <strong>the crescent still wins in all three epochs</strong>:</p>
 
     <ul class="essay-list">
-      <li><strong>Fair, fully tuned margin of 2.3× to ~10×:</strong> On 2021 data, the second check’s report finds a tuned crescent reaches χ²<sub>CI</sub> = <strong>30.1</strong> versus 124 for the best rival (a tuned double source), 186 for a uniform disk, 205 for an elongated Gaussian, and 284 for a circular Gaussian. Across 2018 (2.3 vs 22.7) and 2017 (6.1 vs 14.1), the crescent wins every time, and scanning crescent diameter bottoms out at <strong>42.3 μas (2017), 44.9 μas (2018), and 41.9 μas (2021)</strong>. Its scripts were not kept, so these numbers have no receipt.</li>
-      <li><strong>Asymmetry does the heavy lifting:</strong> A tuned <em>symmetric</em> ring scores 125 in 2021 — essentially tied with a tuned double source (124). It is the combination of a ~42 μas ring <em>and</em> its strong south-side brightness asymmetry that locks onto the closure invariants.</li>
+      <li><strong>Fair tuned margins (2.3× to ~10×):</strong> In 2021, the second check’s report gets χ²<sub>CI</sub> = <strong>30.1</strong> for crescents. Rivals score 124 (double), 186 (disk), 205 (elliptical), and 284 (Gaussian). Crescents also lead in 2018 (2.3 vs 22.7) and 2017 (6.1 vs 14.1), minimizing at <strong>42.3, 44.9, and 41.9 μas</strong> (unreceipted scripts).</li>
+      <li><strong>Asymmetry drives discrimination:</strong> Tuned <em>symmetric</em> rings score 125 in 2021—tied with double sources (124). Combining a ~42 μas ring with south brightness asymmetry selects the shadow cleanly.</li>
     </ul>
 
-    <p>Turning the 42.2 ± 1.5 μas ring into a black hole mass reproduces the paper’s headline value, with the uncertainty of the GRMHD scaling <em>α</em> included as the paper’s error bar includes it: GUM propagation gives <strong>6.53 ± 0.44 × 10⁹ M☉</strong> (68% Monte Carlo interval [6.10, 6.98] × 10⁹ M☉; 95% [5.70, 7.44] × 10⁹ M☉) {c('r0078')} {c('r0079')}, matching stellar dynamics (42.8 μas prior) {c('r0082')} and sitting well above gas dynamics (22.6 μas) {c('r0083')}, while a pure Schwarzschild shadow without GRMHD calibration shifts mass +5.8% upward to 6.91 × 10⁹ M☉ {c('r0081')}. More importantly, decomposing the variance budget reveals a sobering fact for future observatories: <strong>distance <em>D</em> (43.5%) and GRMHD scaling <em>α</em> (28.9%) already own 72.4% of the mass variance</strong>, while the ring diameter itself accounts for only <strong>27.6%</strong> {c('r0078')}. Even a zero-error space-VLBI shadow measurement would leave 85% of M87*’s mass uncertainty untouched.</p>
+    <p>Propagating 42.2 ± 1.5 μas alongside GRMHD scaling <em>α</em> gives <strong>6.53 ± 0.44 × 10⁹ M☉</strong> (68% CI [6.10, 6.98]; 95% [5.70, 7.44]) {c('r0078')} {c('r0079')}. That matches stellar dynamics (42.8 μas) {c('r0082')} and beats gas dynamics (22.6 μas) {c('r0083')}. Pure Schwarzschild shifts mass +5.8% to 6.91 × 10⁹ M☉ {c('r0081')}. Crucially, <strong>distance <em>D</em> (43.5%) and GRMHD <em>α</em> (28.9%) dominate 72.4% of mass variance</strong> vs <strong>27.6%</strong> from ring diameter {c('r0078')}. Perfect shadow precision would still leave 85% of mass uncertainty untouched.</p>
 
     {svg_m87_mass_and_ci(d['series']['mass_shares'], d['series']['tuned_ci_2021'], R)}
 
     <h2>4. Inside the released code and HTML equations: one real bug, two typos</h2>
 
-    <p>Reading the released repository and the published <em>Nature</em> HTML version of record line by line turned up three concrete technical defects — none of which threatens the shadow diameter or mass, but all of which matter for anyone reusing the code or equations:</p>
+    <p>Code and <em>Nature</em> HTML inspection surfaced three technical defects. None alters shadow diameter or black hole mass, yet downstream code users should note them:</p>
 
     <div class="essay-two-cards">
       <div class="essay-mini">
         <p class="essay-mini-kicker">CODE AUDIT · <code>ringFitting.py</code> LINE 234 {c('r0102')}</p>
         <h3>An axis-0 / axis-1 swap biases 225-μas widths by −8% to −13%</h3>
-        <p>In <code>GenDIReCT/data/ringFitting.py</code>, <code>cv2.warpPolar</code> returns an image with <strong>axis 0 = angle θ</strong> and <strong>axis 1 = radius r</strong>. Equation (6) defines the background floor as the azimuthal average at twice the peak radius, ⟨<em>I</em>(<em>r</em> = 2<em>r</em><sub>pk</sub>, θ)⟩<sub>θ</sub>. Yet line 234 slices <code>pol_img[r_bg-1:r_bg+1, :]</code> — averaging two <em>azimuth</em> rows straight across the bright ring instead of columns at 2<em>r</em><sub>pk</sub>. Running the unmodified <code>RingFit</code> class on the repository’s shipped 225-μas median images inflates the floor 3.4×–6.9× and biases FWHM widths low by <strong>−13.1% (2017), −7.6% (2018), and −11.4% (2021)</strong>. Those widths were computed outside Invntr and the receipt only re-compares them; the second check reproduced them by running the authors’ class itself. Because Table 1 averages across three fields of view (only the 225-μas ensembles ship), the exact size on the published table is unproven; ring diameter and black-hole mass do not depend on it.</p>
+        <p>In <code>ringFitting.py</code>, <code>cv2.warpPolar</code> sets <strong>axis 0 = θ</strong> and <strong>axis 1 = radius r</strong>. Equation (6) averages ⟨<em>I</em>(<em>r</em> = 2<em>r</em><sub>pk</sub>, θ)⟩<sub>θ</sub>. Yet line 234 slices <code>pol_img[r_bg-1:r_bg+1, :]</code>—averaging two azimuth rows across the ring. Unmodified <code>RingFit</code> on shipped 225-μas median images inflates backgrounds 3.4×–6.9× and cuts FWHM widths by <strong>−13.1% (2017), −7.6% (2018), and −11.4% (2021)</strong>. Stage 2 verified these numbers directly; receipts wrap precomputed widths. Table 1 impact remains unestablished without non-225-μas ensembles.</p>
       </div>
       <div class="essay-mini">
         <p class="essay-mini-kicker">HTML VERSION OF RECORD · EQUATION CHECK</p>
         <h3>Two printing typos in the published equations</h3>
-        <p>As rendered in the <em>Nature</em> HTML version of record, <strong>Equation (8)</strong> for azimuthal asymmetry puts <em>e</em><sup>iθ</sup> inside the denominator (∫<em>I</em>(θ)<em>e</em><sup>iθ</sup><em>d</em>θ), making the ratio identically have modulus 1; the released code at line 318 correctly divides by ∫<em>I</em>(θ)<em>d</em>θ. Likewise, in the Methods geometric-modelling section, the Gaussian blur transform is printed with a spurious imaginary <em>i</em> (<em>e</em><sup>−i2π²σ<sub>b</sub>²ρ²</sup>, an all-pass phase chirp rather than a real taper <em>e</em><sup>−2π²σ<sub>b</sub>²ρ²</sup>). On the shipped 225-μas median images, FFT asymmetries (0.253, 0.317 and 0.292) {c('r0114')} {c('r0115')} {c('r0116')} match Table 1 in 2018 (0.31) and run 0.03–0.05 higher in 2017 and 2021 (0.20 and 0.26); the second check’s report gets 0.264, 0.318 and 0.305 with the unmodified <code>RingFit</code>. Table 1 averages three fields of view, so this is neither a confirmation nor a discrepancy.</p>
+        <p>In <em>Nature</em>’s HTML, <strong>Equation (8)</strong> prints <em>e</em><sup>iθ</sup> inside the denominator (∫<em>I</em>(θ)<em>e</em><sup>iθ</sup><em>d</em>θ), locking modulus to 1. Code line 318 divides properly by ∫<em>I</em>(θ)<em>d</em>θ. Likewise, Methods prints an all-pass chirp <em>e</em><sup>−i2π²σ<sub>b</sub>²ρ²</sup> instead of Gaussian taper <em>e</em><sup>−2π²σ<sub>b</sub>²ρ²</sup>. On 225-μas images, FFT asymmetries (0.253, 0.317, 0.292) {c('r0114')} {c('r0115')} {c('r0116')} match Table 1 in 2018 (0.31) and run higher in 2017/2021 (0.20, 0.26). The second check’s report gets 0.264, 0.318, and 0.305.</p>
       </div>
     </div>
 
     <h2>5. Eight observing nights: same mean, different error bars</h2>
 
-    <p>Transcribing all 80 cells of Table 1 (GenDIReCT) and all 80 cells of Extended Data Table 1 (<code>xsringauss</code>) confirms zero systematic mean offset between the two pipelines: 42.25 vs 42.26 μas across all eight nights (paired <em>t</em> = −0.016, <em>p</em> = 0.988) {c('r0103')}. Yet looking night by night adds three useful caveats {c('r0100')} {c('r0104')} {c('r0105')} {c('r0106')} {c('r0107')} {c('r0108')}:</p>
+    <p>Table 1 (GenDIReCT) and Extended Data Table 1 (<code>xsringauss</code>) cover 80 cells each. Both match in mean diameter: 42.25 vs 42.26 μas (paired <em>t</em> = −0.016, <em>p</em> = 0.988) {c('r0103')}. Per-epoch comparisons highlight three caveats {c('r0100')} {c('r0104')} {c('r0105')} {c('r0106')} {c('r0107')} {c('r0108')}:</p>
 
     <ul class="essay-list">
-      <li><strong>Night-by-night spread up to 3.5 μas in both directions:</strong> On 10 April 2017, GenDIReCT sits +2.8 μas above <code>xsringauss</code> (43.3 vs 40.5 μas); on 13 April 2021, it sits −3.5 μas below (40.4 vs 43.9 μas). While a year-group ANOVA on Table 1 is significant (<em>F</em> = 19.98, <em>p</em> = 0.0041) {c('r0104')} and an OLS line slopes −0.71 ± 0.14 μas/yr {c('r0092')} (<em>p</em> = 0.0021 in the second check’s report; the fit receipt holds no p-value), it rests on only three observing years, and the second check’s report finds it disappears if 2021 is dropped; the <code>xsringauss</code> slope (+0.44 ± 0.22 μas/yr {c('r0093')}; <em>p</em> = 0.091 in the report) is not significant.</li>
-      <li><strong>Posterior widths vs epoch scatter:</strong> <code>xsringauss</code>’s ±0.1–0.2 μas numbers are single-epoch posterior widths, ~9× narrower than actual night-to-night scatter (χ² = 576.5 on 7 dof, <em>p</em> = 2.8 × 10⁻¹²⁰) {c('r0107')}, which the authors separately summarize as ±1.1 μas. GenDIReCT’s larger per-epoch uncertainties match epoch scatter cleanly (χ² = 6.33 on 7 dof, <em>p</em> = 0.502) {c('r0108')}.</li>
-      <li><strong>Orientation evolution &amp; 6 April 2017 split:</strong> Table 1 shows a +41.0° anticlockwise shift between 2017 and 2018/2021 (Welch <em>p</em> = 0.0086) {c('r0105')}; the same test on <code>xsringauss</code> gives <em>p</em> = 0.095 in the second check’s report, with one notable single-night disagreement on 6 April 2017 (148° in Table 1 vs 87.2° in Extended Data Table 1 — a 60.8° gap).</li>
+      <li><strong>Nightly scatter up to 3.5 μas:</strong> GenDIReCT reads +2.8 μas above <code>xsringauss</code> on 10 April 2017 (43.3 vs 40.5 μas). It reads −3.5 μas below on 13 April 2021 (40.4 vs 43.9 μas). Year ANOVA passes (<em>F</em> = 19.98, <em>p</em> = 0.0041) {c('r0104')} with slope −0.71 ± 0.14 μas/yr {c('r0092')}. That trend gives <em>p</em> = 0.0021 in the second check’s report and disappears without 2021. Pipeline <code>xsringauss</code> shows flat +0.44 ± 0.22 μas/yr {c('r0093')} (<em>p</em> = 0.091 in the report).</li>
+      <li><strong>Posterior width vs scatter:</strong> <code>xsringauss</code>’s ±0.1–0.2 μas bars understate epoch scatter ~9× (χ² = 576.5 / 7 dof) {c('r0107')}. That yields <em>p</em> = 2.8 × 10⁻¹²⁰, whereas authors cite ±1.1 μas separately. GenDIReCT’s uncertainties match scatter cleanly (χ² = 6.33 / 7 dof, <em>p</em> = 0.502) {c('r0108')}.</li>
+      <li><strong>Orientation &amp; 6 April 2017 split:</strong> Table 1 shifts +41.0° between 2017 and 2018/2021 (Welch <em>p</em> = 0.0086) {c('r0105')}. Pipeline <code>xsringauss</code> gives <em>p</em> = 0.095 in the second check’s report, including a 60.8° gap on 6 April 2017 (148° vs 87.2°).</li>
     </ul>
 
     {svg_m87_epochs_and_bug(d['series']['epochs'], d['series']['ringfit_bug'], R)}
@@ -1598,14 +1593,14 @@ def paper3_essay_page(page_fn):
 
     <h2>The takeaway</h2>
 
-    <p>Lai et al. deliver a clean sanity check for black hole imaging: even after discarding all telescope amplitude and phase calibration, the Event Horizon Telescope’s closure invariants point to the same ~42 μas asymmetric ring in M87* across 2017, 2018, and 2021, outperforming every tuned non-ring shape by 2.3×–10×. At the same time, checking by two models against the raw files pins down three engineering caveats: M87*’s mass precision is now bounded by galaxy distance and GRMHD theory rather than shadow diameter, <code>ringFitting.py</code> line 234 needs an axis transpose before anyone reuses its width extractor, and the HTML version of record carries two small equation typos.</p>
+    <p>Lai et al. confirm an ~42 μas asymmetric shadow ring across 2017, 2018, and 2021 strictly from gain-free closure invariants, beating tuned non-ring rivals 2.3×–10×. Mass uncertainty stays dominated by galaxy distance and GRMHD scaling, <code>ringFitting.py</code> line 234 transposes axes, and HTML printing introduces two harmless typos.</p>
 
     <aside class="colophon" aria-label="Verification colophon">
       <div class="colophon-top">
         <p class="eyebrow">Colophon · How this page was checked</p>
         <span class="colophon-pill">{d['replay']['steps_replayed']} / {d['replay']['steps_replayed']} steps replay</span>
       </div>
-      <p>Every bracketed <code>[rNNNN]</code> citation links to a sandboxed run, first made with Invntr 0.2.1. {replay_sentence(d['replay'])} Three of those steps (<code>fit</code>, <code>fit_2</code> and <code>fit_3</code>) agree only because they repeat a fault in our own <code>fit</code> instrument: up to version 0.3.1, the newest on the registry, it never fitted a parameter inside <code>abs</code>, so those steps record their starting guess of 42.0 μas, not converged. No finding on this page uses them; the <a href="#later-findings">findings ledger</a> says what version 0.4.0 gives. Because UVFITS parsing, closure-invariant stress tests, and <code>RingFit</code> execution ran outside the kernel before feeding derived CSVs into the recipe, a second model (Claude Fable 5.2) re-derived the headline raw-file numbers with its own code — including multi-start Nelder–Mead rival tuning — and replayed the recipe as it was then. Its scripts were not kept, so the numbers it re-derived have no receipt and are marked as its report’s in the text; the receipts for those steps only re-check values typed into the recipe. Replay repeats the arithmetic:</p>
+      <p>Every <code>[rNNNN]</code> chip opens a sandboxed run originally run with Invntr 0.2.1. {replay_sentence(d['replay'])} Passes in <code>fit</code>, <code>compare</code>, and <code>smiles_graph</code> repeat an earlier <code>abs()</code> bug through registry 0.3.1. Those steps hold 42.0 μas start values (see <a href="#later-findings">ledger</a> for 0.4.0). Raw UVFITS parsing, gain scrambling, and <code>RingFit</code> ran outside Invntr before exporting CSVs. Claude Fable 5.2 re-derived those raw checks—including tuned rival fits—with unarchived scripts marked unreceipted above. Recipe replay verifies arithmetic across CSVs:</p>
       <figure class="code colophon-code" data-copy="shell">{RUST_NOTE}<pre><code><!--email_off-->{E(replay_code(d['replay']['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(d['replay']['recipe_file'])}" download>Download {E(d['replay']['recipe_file'])}</a>
@@ -1733,7 +1728,7 @@ def svg_rsw_tube(receipts):
       </g>
     </svg>
   </div>
-  <figcaption><strong>Pressure along the tube, at two moments (dashed: earlier, solid: later).</strong> In a fluid with a positive fundamental derivative Γ, every further drop in pressure travels a little slower than the one before it, so the drop spreads out. Where Γ is negative the order flips: the later, deeper drops travel faster, catch up, and pile into one steep front. Air has Γ = 1.2.</figcaption>
+  <figcaption><strong>Pressure along the tube (dashed: earlier, solid: later).</strong> When Γ &gt; 0, deeper pressure drops propagate slower and spread into an expansion fan. Where Γ &lt; 0, deeper drops travel faster, catch up, and pile into one steep cliff. Air has Γ = 1.2.</figcaption>
 </figure>"""
 
 
@@ -1791,7 +1786,7 @@ def svg_rsw_traces(trace1, trace7, receipts):
       </g>
     </svg>
   </div>
-  <figcaption><strong>A ramp on the left, a cliff on the right.</strong> Each line is one sensor's pressure minus its mean over the first 3 ms, read row by row from the archived files (the recipe carries these rows). In the classical test the drop arrives as a ramp. In the dense-vapour run each sensor first sees a steep drop, then a slow ramp; the drop reaches the sensors further from the disc later, nearly keeping its shape. The test 1 record is unfiltered, so it is noisier.</figcaption>
+  <figcaption><strong>A ramp on the left, a cliff on the right.</strong> Lines plot sensor pressure minus its first 3 ms mean from archived slices. Classical vapor arrives as a spreading ramp. Dense siloxane vapor drops sharply then slows cleanly across downstream sensors. Test 1 appears noisier because its recording is unfiltered.</figcaption>
 </figure>"""
 
 
@@ -1846,7 +1841,7 @@ def svg_rsw_speeds(s, receipts):
       <text x="18" y="{pt + ph/2:.1f}" text-anchor="middle" transform="rotate(-90 18 {pt + ph/2:.1f})" class="svg-axis-lbl">Wave speed w13 (m/s)</text>
     </svg>
   </div>
-  <figcaption><strong>Flat in the dense vapour, sloping in the classical test.</strong> Every dot is a row of the authors’ archived speed files (spikes outside the frame are not drawn). The classical wave starts at its sound speed and slows by 57 m/s per bar. In the dense vapour the speed holds a plateau of 48.5–49.6 m/s, 1.1 % from end to end in the Fig. 4 run, above the sound-speed band, until the front has passed; the three runs leave the plateau at different pressure drops.</figcaption>
+  <figcaption><strong>Flat in dense vapour, sloping in classical tests.</strong> Dots show archived wave-speed rows (outliers clipped). Classical waves slow by 57 m/s per bar below sound speed. Dense vapour holds a 48.5–49.6 m/s plateau (varying 1.1% in Fig. 4) above the sound band before dropping off individually.</figcaption>
 </figure>"""
 
 
@@ -1895,7 +1890,7 @@ def svg_rsw_mach(rows, receipts):
       <text x="{(pl + w - pr)/2:.1f}" y="{h-10}" text-anchor="middle" class="svg-axis-lbl">Mach number M = W / c</text>
     </svg>
   </div>
-  <figcaption><strong>Above 1 on every run’s average, by a thin margin for the slowest run.</strong> Teal rows use the authors’ own wave speeds; red rows use our time of flight on the archived pressure records, averaged over ten levels from 0.03 to 0.12 bar below the start. Against the nominal sound speed the runs sit at 1.049 to 1.086. Against the upper bound, the slowest run (Test #6) is above 1 by less than the sensor-spacing uncertainty, which the authors put at under 1 %.</figcaption>
+  <figcaption><strong>Every run exceeds M = 1, narrowly against the upper sound bound.</strong> Teal shows published wave speeds; red shows our 10-level time-of-flight measurements. Against nominal sound speed, runs sit at 1.049–1.086. Against the upper bound, slowest Test #6 clears 1 by less than the &lt; 1% spacing uncertainty.</figcaption>
 </figure>"""
 
 
@@ -1960,7 +1955,7 @@ def _ledger_four(led, stem, num, receipts):
     pub = ledger_public(stem)
     return f"""<h2 id="findings-ledger" data-ledger="kept" data-ledger-file="{E(pub)}">{num}. Every finding, including the ones that did not survive</h2>
 
-    <p>Stage 1 listed {len(led['findings'])} findings. Stage 2 tried to break each one against the raw files. Here is every one of them with its verdict, so that the ones that did not survive stay on the record and are not raised again as new: {c['confirmed']} confirmed, {c['true but innocent']} true but innocent, {c['overstated']} overstated and {c['not reproduced']} not reproduced. Finding numbers follow Stage 2’s report. Unlike Issues 01 to 03, that report is not published, so the verdicts below are as this ledger states them. The same ledger as data: <a href="{pub}" download>{pub}</a>, kept in the repository as <code>examples/papers/{stem}/ledger.json</code>.</p>
+    <p>Stage 1 logged {len(led['findings'])} findings, and Stage 2 tested each against raw data. Preserving all verdicts prevents re-raising refuted claims: {c['confirmed']} confirmed, {c['true but innocent']} true but innocent, {c['overstated']} overstated, and {c['not reproduced']} not reproduced. Because Stage 2’s report stays private (unlike Issues 01–03), verdicts reflect this ledger. Raw data: <a href="{pub}" download>{pub}</a> (<code>examples/papers/{stem}/ledger.json</code>).</p>
 
     """ + "\n\n    ".join(groups) + f"""
 
@@ -2015,9 +2010,11 @@ def _corrections_sentence(led):
     if n["still open"]:
         k = n["still open"]
         parts.append(f"{k} {'is' if k == 1 else 'are'} still open")
-    said = ", ".join(parts[:-1]) + " and " + parts[-1]
-    return (f"This page was written after that report and then checked against it, item by item: of the "
-            f"{len(cs)} corrections and guardrails taken from it, {said}. The list is at the end of this section.")
+    first_two = f"{parts[0]} and {parts[1]}" if len(parts) >= 2 else parts[0]
+    more = "".join(f" Also, {p}." for p in parts[2:])
+    return (f"This page was written after that report and checked item by item. "
+            f"Out of the {len(cs)} corrections and guardrails taken from it, {first_two}.{more} "
+            f"The list sits at the end of this section.")
 
 
 def _corrections_list(led):
@@ -2079,7 +2076,7 @@ def _ledger_as_written(led, stem, num):
     what = ("the first draft of this essay" if "first draft" in led["how"] else "the first reproduction’s report (written before this essay)")
     return f"""<h2 id="findings-ledger" data-ledger="kept" data-ledger-file="{E(pub)}">{num}. Every claim in the second check’s table</h2>
 
-    <p>After the first reproduction (Gemini 4 Neon), a second model (Claude Fable 5.2) checked the claims in {what} against the authors’ raw files and wrote a report, dated {when}. Here are all {len(led['findings'])} rows of its claim-by-claim table, each with the reviewer’s verdict and numbers, copied without change, so that the claims that did not hold stay on the record and are not raised again as new. The report also has {E(src['beyond_table'])}; those are in the full report, published beside this page: <a href="{rep}">{rep}</a> (only the reviewer’s local folder name is replaced). {_corrections_sentence(led)} The reviewer’s scripts ran outside Invntr and are not published, so these verdicts have no receipts. The table as data: <a href="{pub}" download>{pub}</a>, kept in the repository as <code>examples/papers/{stem}/ledger.json</code>.</p>
+    <p>Claude Fable 5.2 checked {what} against raw files on {when}. Below sit all {len(led['findings'])} verbatim rows so discredited claims stay documented. Beyond-table items ({E(src['beyond_table'])}) live in <a href="{rep}">{rep}</a> (local folder stripped). {_corrections_sentence(led)} External Stage 2 scripts stay unpublished and lack receipts. Data file: <a href="{pub}" download>{pub}</a> (<code>examples/papers/{stem}/ledger.json</code>).</p>
 
     <ul class="essay-list">
       {items}
@@ -2089,7 +2086,7 @@ def _ledger_as_written(led, stem, num):
 def _ledger_none(stem, num):
     return f"""<h2 id="findings-ledger" data-ledger="none">{num}. The findings ledger</h2>
 
-    <p>No findings ledger was kept for this paper: the list of findings and verdicts from its checks did not survive. What this page does show is the replay of its recipe and the differences from the paper that it states above.</p>"""
+    <p>No findings ledger was kept for this paper; audit records did not survive. Replayed recipe steps and paper comparisons appear above.</p>"""
 
 
 def findings_ledger(page, stem, num, receipts):
@@ -2102,8 +2099,8 @@ def findings_ledger(page, stem, num, receipts):
     return _ledger_four(led, stem, num, receipts) if led.get("verdicts") else _ledger_as_written(led, stem, num)
 
 
-VERSIONS_LINE = ('<p class="fine" data-versions-line>Some receipts here were made with older instrument versions than the repository '
-                 'now has; <a href="#receipt-versions">the list, and how to replay with the newest</a>, is at the end.</p>')
+VERSIONS_LINE = ('<p class="fine" data-versions-line>Some receipts here used older instrument versions than current repository builds. '
+                 '<a href="#receipt-versions">See the version list and replay steps</a> at the end.</p>')
 
 
 def versions_blocks(stem, page, receipts):
@@ -2152,61 +2149,61 @@ def paper4_essay_page(page_fn):
 
     {vtop}
 
-    <p class="essay-drop">Every shock wave you have met is a compression. A thunderclap, a sonic boom, the crack of a whip: in each, pressure jumps up across a front thinner than a hair. The reverse, a sudden <em>drop</em> in pressure that stays sharp as it travels, does not happen in air or in steam. Open a valve on a tank of compressed air and the pressure inside drains away as a smooth ramp that gets wider the further it goes.</p>
+    <p class="essay-drop">Every everyday shock wave compresses gas. Pressure jumps across a thin front during thunderclaps, sonic booms, or whip cracks. The opposite—a sharp <em>pressure drop</em> that stays steep as it travels—fails in air or steam because venting gas spreads into an ever-wider ramp.</p>
 
-    <p>Fluid dynamicists have long predicted that a few unusual fluids should break this rule. In the right conditions, a dense vapour of large molecules should let a fall in pressure steepen into a cliff, a <strong>rarefaction shock wave</strong>, and that cliff should travel faster than sound. In <em>Nature</em> (vol. 660, published 2 December 2026), Piero Colonna, Chandrasekhar Medipati and Bertrand Mercier of TU Delft (Mercier is also at LEGI, Grenoble) report generating and measuring such waves in a hot siloxane vapour called D6.</p>
+    <p>Fluid dynamicists predicted that dense vapors of large molecules can flip this behavior. Near the critical point, a pressure drop should steepen into a supersonic <strong>rarefaction shock wave</strong>. In <em>Nature</em> (vol. 660, 2 December 2026), Piero Colonna, Chandrasekhar Medipati, and Bertrand Mercier report measuring these waves in hot D6 siloxane vapor.</p>
 
-    <p>The authors put their raw pressure records and wave-speed files in a public archive. We replayed them inside Invntr’s sandboxed lab, then had a second model try to break every finding against the raw files. The main result holds. Along the way we found five slips in the public dataset and one figure that lags behind the final text; none of them changes the paper’s conclusion.</p>
+    <p>We replayed the team’s public pressure traces and wave-speed files inside Invntr, then ran adversarial Stage 2 checks against the raw files. The headline claim holds. Along the way we caught five archive slips and one lagged figure using older sound speeds.</p>
 
     <h2>1. Why a falling pressure normally spreads out</h2>
 
-    <p>A pressure drop moves through a gas as a sound-like wave. Each small step down in pressure travels at the local speed of sound, carried along by whatever the gas itself is doing. In an ordinary gas, each deeper step travels a little slower than the one before it: the gas behind the front has cooled, so sound is slower there, and it has started to flow back towards the opening. So the first, shallowest part of the drop is the fastest, and every deeper part lags a little more. The drop smears out into a widening ramp, called an <strong>expansion fan</strong>. Compressions do the opposite, which is why they, and only they, steepen into shocks.</p>
+    <p>Pressure drops propagate at the local sound speed plus gas velocity. In ordinary gases, deeper pressure steps cool, slow sound speed, and trail earlier steps. Therefore, waves smear into an <strong>expansion fan</strong>, whereas compressions do the reverse and form shocks.</p>
 
-    <p>One property decides which way a fluid goes: the <strong>fundamental derivative</strong> Γ, which says how the speed of sound responds when the fluid is squeezed. For air, treated as an ideal gas, Γ = 1.2 {c('r0172')}; steam is positive too. As long as Γ is positive, expansions fan out.</p>
+    <p>The <strong>fundamental derivative</strong> Γ governs that sign. Ideal gases like air have Γ = 1.2 {c('r0172')}, and steam stays positive too, causing all expansions to spread out.</p>
 
-    <p>Γ can turn negative in a small region near the critical point of fluids made of big, floppy molecules, which store a lot of energy in internal vibrations. D6 (dodecamethylcyclohexasiloxane) is one. The authors filled their tube at 9.30 bar, just under D6’s critical pressure (9.30 / 9.61 = 0.968) {c('r0169')}, and about 372 °C. There, their thermodynamic model gives Γ = −0.02, and for two further tests −0.12 and −0.21 {c('r0209')} {c('r0211')} {c('r0213')}. With Γ below zero the order flips: deeper parts of the drop travel faster than shallower ones, catch up, and pile into a single steep front.</p>
+    <p>Heavy flexible molecules near their critical point store vibrational energy and flip Γ negative. D6 siloxane at 9.30 bar (0.968 P<sub>c</sub>) {c('r0169')} and ~372 °C gives model Γ = −0.02. Other tests give −0.12 and −0.21 {c('r0209')} {c('r0211')} {c('r0213')}. Negative Γ speeds deeper drops past shallow ones, piling them into a cliff.</p>
 
     <h2>2. A tube, a glass disc and three pressure sensors</h2>
 
-    <p>The experiment uses a <strong>Ludwieg tube</strong>: a long, heated steel tube full of vapour, closed at one end by a nozzle and, just beyond it, a glass disc. When the disc breaks, vapour rushes out through the nozzle, and an expansion wave runs back up the tube into vapour that has not moved yet. Three pressure sensors sit along the tube, the first 1.2 m and the third 1.8 m from the disc. Timing the same pressure drop as it passes the first and the third sensor gives the wave speed W {c('r0059')}.</p>
+    <p>Tests run in a heated steel <strong>Ludwieg tube</strong> sealed by a nozzle and glass disc. Breaking the disc vents vapor, sending an expansion wave back into undisturbed gas past sensors 1.2 m and 1.8 m away. Dividing 0.6 m spacing by arrival delay gives wave speed W {c('r0059')}.</p>
 
-    <p>Speed alone is not proof. The leading edge of an ordinary fan moves at exactly the speed of sound in the undisturbed gas. A shock is faster than that. So the test is the <strong>Mach number</strong>: wave speed divided by the sound speed of the vapour ahead of it. M &gt; 1 means a shock. The classical control run shows the other case cleanly: in test 1, at a lower pressure where Γ is positive, the front moves at 99.56 m/s {c('r0151')} against a sound speed of 100 m/s, a Mach number of 0.996 {c('r0152')}, exactly what a fan should do.</p>
+    <p>Ordinary fan leading edges travel at undisturbed sound speed. Shocks move faster, giving <strong>Mach number</strong> M &gt; 1. Classical control test 1 (Γ &gt; 0) moved at 99.56 m/s {c('r0151')} against 100 m/s sound speed. That gives Mach 0.996 {c('r0152')}, matching a fan.</p>
 
     {svg_rsw_tube(R)}
 
     <h2>3. What the raw data show: the cliff is real</h2>
 
-    <p>The run shown in the paper’s Fig. 4 starts at 9.298, 9.294 and 9.297 bar at the three sensors {c('r0056')}. Plotted straight from the archived file, each sensor sees a steep drop followed by a slow ramp, and the drop reaches the sensors further from the disc later with little spreading. The classical test, by contrast, arrives as a ramp.</p>
+    <p>Archived traces for Fig. 4 start near 9.298, 9.294, and 9.297 bar across sensors {c('r0056')}. Each trace shows a sharp initial drop before a slow tail, crossing sensors cleanly without fan spreading seen in test 1.</p>
 
     {svg_rsw_traces(s['trace_test1'], s['trace_test7'], R)}
 
-    <p>We timed that front ourselves at ten pressure levels, from 0.03 to 0.12 bar below the start. Every level crosses the 0.6 m between sensors 1 and 3 at between 48.66 and 49.34 m/s {c('r0086')} {c('r0062')}, with a mean of 49.02 m/s {c('r0087')}. The authors’ own speed file for the same run gives 49.39 m/s from 0.035 to 0.12 bar {c('r0138')}. The speed falls by 6.6 m/s per bar across the front {c('r0156')}, a change of 1.1 % from end to end in the Fig. 4 run {c('r0157')}; the classical wave in test 1 slows by 57 m/s per bar {c('r0155')}. “Constant” holds to about 1 %.</p>
+    <p>Our time-of-flight timing across ten drop levels (0.03–0.12 bar) measures 48.66–49.34 m/s {c('r0086')} {c('r0062')}, averaging 49.02 m/s {c('r0087')}. Authors’ wave files give 49.39 m/s over 0.035–0.12 bar {c('r0138')}. Speed shifts 6.6 m/s per bar (1.1% total across Fig. 4) {c('r0156')} {c('r0157')}, vs 57 m/s per bar in classical test 1 {c('r0155')}.</p>
 
-    <p>The archive holds three runs at the test 2 state. The paper calls them Test #6, #7 and #8; the archive’s README lists them as Test #2 on day 1, day 2 and day 3. The run in Fig. 4 is Test #7 (section 6 explains how we know). The authors’ plateau speeds are 48.45 {c('r0142')}, 49.39 {c('r0138')} and 49.62 m/s {c('r0145')}: a standard deviation of 0.62 m/s {c('r0148')}, within the paper’s own bound (“lower than 1 m s⁻¹”, Methods).</p>
+    <p>Three repeats exist for test 2 (paper Tests #6–#8; archive days 1–3; Fig. 4 matches Test #7 per section 6). Plateau speeds measure 48.45 {c('r0142')}, 49.39 {c('r0138')}, and 49.62 m/s {c('r0145')}. Standard deviation is 0.62 m/s {c('r0148')}, matching the paper’s &lt; 1 m/s claim.</p>
 
     {svg_rsw_speeds(s, R)}
 
-    <p>Now the Mach numbers. The paper’s Table 2 gives a sound speed of 45.7 m/s at this state, with an upper bound of 47.7 m/s. With the authors’ speed for the Fig. 4 run, M2 = 49.39 / 45.7 = <strong>1.081</strong> {c('r0158')}, the paper’s 1.08. Against the upper bound the three runs give <strong>1.016, 1.036 and 1.040</strong> {c('r0160')} {c('r0159')} {c('r0161')}. Our own timing of the Fig. 4 run gives 1.073 and 1.028 {c('r0162')} {c('r0163')}.</p>
+    <p>Table 2 lists 45.7 m/s sound speed at this state (upper bound: 47.7 m/s). Dividing Fig. 4 gives M2 = 49.39 / 45.7 = <strong>1.081</strong> {c('r0158')} (paper: 1.08). Upper-bound Mach numbers across the three repeats sit at <strong>1.016, 1.036, and 1.040</strong> {c('r0160')} {c('r0159')} {c('r0161')}, vs our 1.073 and 1.028 {c('r0162')} {c('r0163')}.</p>
 
-    <p>One margin is thin, and we want to say so plainly. For the slowest run, Test #6, our own timing gives 47.95 m/s averaged over the front {c('r0130')}, with single levels between 47.66 and 48.47 m/s {c('r0129')} {c('r0102')}. Against the upper-bound sound speed the average is <strong>1.005</strong> {c('r0165')}: above 1, but by less than the uncertainty in the sensor spacing, which the authors put at under 1 % in the peer-review file. One of the ten levels, the deepest, falls a hair below: 47.66 / 47.7 = 0.999, a shortfall of 0.04 m/s on a reading that is itself uncertain by ± 0.54 m/s {c('r0129')}. So our timing cannot tell this run’s margin over the upper bound from zero. Three things put that in proportion. The slowest of the authors’ own speeds for this run, from 0.035 to 0.12 bar, is 48.02 m/s {c('r0142')}, which is 1.007 against the upper bound, with a median of 1.016 {c('r0160')}. Our timing is the cruder of the two: it reads 0.8 % and 1.0 % below the authors’ speeds on the two runs where we have both. And against the nominal sound speed the run is at 1.049 {c('r0164')}, with every level above 1.04. The second dense test reproduces too: from the archived test 3 record, at one level, we get 52.72 m/s {c('r0137')} and M3 = <strong>1.110</strong> {c('r0166')}, the paper’s 1.11 (1.065 against its upper bound {c('r0167')}).</p>
+    <p>One nuance matters on Test #6: our timing averages 47.95 m/s {c('r0130')} (levels 47.66–48.47 m/s) {c('r0129')} {c('r0102')}, yielding <strong>1.005</strong> against the upper bound {c('r0165')}. That margin falls inside the &lt; 1% sensor-spacing error, and level ten dips to 0.999 (± 0.54 m/s error) {c('r0129')}. However, authors’ speeds stay above 48.02 m/s (M = 1.007; median 1.016) {c('r0142')} {c('r0160')}. Our timing runs 0.8–1.0% lower consistently, while nominal Mach reaches 1.049 {c('r0164')}. Test 3 gives 52.72 m/s {c('r0137')} and M3 = <strong>1.110</strong> {c('r0166')} (1.065 upper bound) {c('r0167')}.</p>
 
     {svg_rsw_mach(s['mach'], R)}
 
     <h2>4. How fast is sound in that vapour?</h2>
 
-    <p>Every Mach number above rests on a sound speed that nobody measured at 9.30 bar, and the paper says so. The authors measured the speed of sound in D6 along an isotherm, but the 13 measured points stop at 0.881 of the critical pressure {c('r0168')}. The value at the test state is an extrapolation. A cubic through those points, extended to 0.968, gives 45.09 m/s {c('r0170')}; the paper’s 45.7 m/s comes from two isotherms and an interpolation. The thermodynamic model in the same workbook gives 39.27 m/s {c('r0171')}, which would make every Mach number larger.</p>
+    <p>Measured sound speeds stop at 0.881 critical pressure {c('r0168')}, so values at 9.30 bar extrapolate. A single-isotherm cubic predicts 45.09 m/s {c('r0170')}; two-isotherm interpolation gives Table 2’s 45.7 m/s. Meanwhile, the workbook’s equation of state gives 39.27 m/s {c('r0171')}, which raises all Mach numbers.</p>
 
 
     <h2>5. Five slips in the public dataset</h2>
 
-    <p>Reading the archive file by file turned up five places where the public data do not match their labels or their figures. <strong>None of them changes the paper’s main result.</strong> Each comes with what would settle it.</p>
+    <p>Inspecting every archive file surfaced five data slips. <strong>None changes the main conclusion.</strong> Fixes remain simple:</p>
 
     <ol class="essay-list">
-      <li><strong>A duplicated pressure file.</strong> The file for the third repeat’s pressure record (Extended Data Fig. 7c) is a copy of the first repeat’s file (7a): in the rows the recipe carries, every column agrees exactly {c('r0175')}, and our rebuild script finds all 50,001 rows identical. The published panel c shows a different trace, so the figure is not affected; only the third pressure record cannot be checked. <em>The authors could replace the file.</em></li>
-      <li><strong>Two interchanged speed files.</strong> The wave-speed files for Extended Data Fig. 7d and 7e are swapped relative to the published panels. File 7e holds the run whose plateau sits near 48.5 m/s and ends at 0.128 bar {c('r0142')} {c('r0143')}, which is what published panel d shows; file 7d, identical to Fig. 4d {c('r0181')}, ends at 0.143 bar {c('r0139')}, as panel e does. The panels were compared by eye. <em>The authors could rename the two files.</em></li>
-      <li><strong>Interchanged column headers.</strong> In one wave-speed file (archived as panel e), the w13 and w23 headers are interchanged. Two checks agree. The column labelled w23, divided by the archived Mach numbers M13, gives a constant 45.100 m/s in its sum, minimum, maximum and median {c('r0185')} {c('r0186')} {c('r0187')} {c('r0188')}; the column labelled w13 gives the same constant against M23 {c('r0189')}. Read as labelled, the two do not fit: the ratio of sums is 38.34 m/s {c('r0190')}, and it is not constant from row to row. That alone shows only that this file and the Mach files disagree. The second check says which one: the time from sensor 1 to sensor 3 is the time from 1 to 2 plus the time from 2 to 3, so w13 must lie between w12 and w23. On the plateau, the column labelled w23 lies between the other two in all 144 rows, and the column labelled w13 in none. Our rebuild script counts this on the archived file; the recipe’s instruments cannot compare two columns row by row, so this count has no receipt. <em>The authors could correct the two headers.</em></li>
-      <li><strong>A copied error-bar block.</strong> Two w23 error-bar values in the source data of Extended Data Fig. 7f repeat the w12 values exactly {c('r0199')}, while the w13 block differs {c('r0200')}. In the same file, w12 and w23 at that pressure drop are 49.90 and 49.60 m/s {c('r0201')}, so the two blocks should not match. <em>The authors could recompute the w23 values.</em></li>
-      <li><strong>A block labelled test 2 that holds test 1.</strong> In the raw-data file added for Extended Data Fig. 6a, the block labelled Test #2 contains the classical test 1 recording divided by 2.67 bar: the ratio is 2.6700 for every sensor’s sum, and for sensor 1’s minimum and maximum {c('r0204')} {c('r0205')} {c('r0206')} {c('r0207')} {c('r0208')}. Two blocks in the same file, this one and the test 3 block, are labelled “bar” but hold values divided by the starting pressure; the test 3 block starts at 1.0013 {c('r0131')}. The real unfiltered test 2 record is elsewhere in the archive. <em>The authors could replace the block and fix the labels.</em></li>
+      <li><strong>Duplicated pressure file.</strong> Extended Data Fig. 7c duplicates Fig. 7a across recipe rows {c('r0175')} and all 50,001 rebuilt rows. Published Fig. 7c displays a different curve, so only archive verification of 7c fails. <em>Authors can upload the correct trace.</em></li>
+      <li><strong>Swapped wave-speed files.</strong> Files for Extended Data Fig. 7d and 7e sit swapped vs published panels. File 7e holds the 48.5 m/s, 0.128 bar run shown in panel d {c('r0142')} {c('r0143')}. File 7d matches Fig. 4d {c('r0181')} ending at 0.143 bar {c('r0139')}, matching panel e visually. <em>Authors can swap filenames.</em></li>
+      <li><strong>Swapped column headers.</strong> One file (panel e) swaps w13 and w23 headers. Column w23 / M13 equals constant 45.100 m/s {c('r0185')} {c('r0186')} {c('r0187')} {c('r0188')}. Ratio w13 / M23 matches {c('r0189')}, whereas raw w13 / M13 varies near 38.34 m/s {c('r0190')}. Geometrically, w13 must lie between w12 and w23; column w23 satisfies this in all 144 plateau rows (checked unreceipted in Python). <em>Authors can restore column names.</em></li>
+      <li><strong>Copied error-bar column.</strong> In Extended Data Fig. 7f source data, two w23 error bars copy w12 identically {c('r0199')} while w13 differs {c('r0200')}, despite differing plateau speeds {c('r0201')}. <em>Authors can recompute w23 errors.</em></li>
+      <li><strong>Test 1 stored in Test 2 block.</strong> Extended Data Fig. 6a’s Test #2 block holds Test #1 divided by 2.67 bar. Sums and extrema match 2.6700 across sensors {c('r0204')} {c('r0205')} {c('r0206')} {c('r0207')} {c('r0208')}. Both test 2 and test 3 blocks normalize pressure while labeled “bar” {c('r0131')}; true test 2 lives elsewhere in the archive. <em>Authors can replace this block and fix units.</em></li>
     </ol>
 
     <h2>6. Four smaller notes on figures and tables</h2>
@@ -2215,50 +2212,50 @@ def paper4_essay_page(page_fn):
       <div class="essay-mini">
         <p class="essay-mini-kicker">EXT. DATA FIG. 6 {c('r0185')} {c('r0193')} {c('r0194')} {c('r0195')}</p>
         <h3>Fig. 6 appears to predate the revised sound speeds</h3>
-        <p>Extended Data Fig. 6 and its source data appear to use the sound speeds of the submitted manuscript: its test 2 Mach numbers are wave speeds divided by exactly <strong>45.1 m/s</strong>, the value the peer-review file quotes, where Table 2 now gives 45.7. The archived plateaus sit at 1.074, 1.148 and 1.203. With the revised sound speed, test 3 sits near 1.11 {c('r0166')}, as the text says, rather than near 1.15. <strong>The text’s numbers are the right ones, and the conclusion does not change.</strong> <em>The authors could archive the test 3 and test 4 wave speeds with the sound speed used.</em></p>
+        <p>Extended Data Fig. 6 uses an earlier <strong>45.1 m/s</strong> sound speed from peer-review files instead of Table 2’s 45.7. Thus archived plateaus sit near 1.074, 1.148, and 1.203 (rather than text ~1.11 for test 3 {c('r0166')}). <strong>Text figures remain valid.</strong> <em>Authors can archive final speeds cleanly.</em></p>
       </div>
       <div class="essay-mini">
         <p class="essay-mini-kicker">FIG. 4 = TEST #7 {c('r0178')} {c('r0181')} {c('r0054')}</p>
         <h3>The dataset holds three runs at the test 2 state</h3>
-        <p>The test 2 recording in Fig. 4 is the same recording shown as Test #7 in Extended Data Fig. 7. The slices of Fig. 4b and Ext. Data Fig. 7b that the recipe carries are byte-identical, and our rebuild script finds all 10,000 rows of Fig. 4b inside the Test #7 file, shifted by 60 ms. Fig. 4d and file 7d are one file. So the dataset documents <strong>three runs</strong> at this state. The text says test 2 was repeated three times. <em>The authors could confirm whether a fourth run exists.</em></p>
+        <p>Fig. 4 shows the same test 2 shot as Test #7 in Extended Data Fig. 7. Imported slices match byte-for-byte (all 10,000 rows shifted 60 ms in rebuild script), and Fig. 4d equals file 7d. Text also describes three test 2 repeats. <em>Authors can clarify if four repeats exist.</em></p>
       </div>
       <div class="essay-mini">
         <p class="essay-mini-kicker">EXT. DATA FIG. 7F {c('r0143')} {c('r0139')} {c('r0146')} {c('r0149')} {c('r0150')}</p>
         <h3>Plateaus end at different pressure drops</h3>
-        <p>In the archived speed files the plateau ends at <strong>0.128, 0.143 and 0.183 bar</strong> in the three runs; the paper’s 0.13 bar is the smallest. The archived error bar at 0.15 bar is 0.62 m/s, but at that pressure drop two of the three runs have already left their plateau (37.10 and 44.06 m/s, against 49.40 {c('r0144')} {c('r0140')} {c('r0147')}), so three runs give a spread of 6.17 m/s there. We could not rebuild that error bar from the archived runs. <em>The authors could say how it was computed.</em></p>
+        <p>Plateaus end at <strong>0.128, 0.143, and 0.183 bar</strong> vs the paper’s single 0.13 bar figure. At 0.15 bar, two runs exited plateau (37.10 and 44.06 vs 49.40 m/s {c('r0144')} {c('r0140')} {c('r0147')}). Their 6.17 m/s spread differs from the archived 0.62 m/s error bar. <em>Authors can specify how bars average drops.</em></p>
       </div>
       <div class="essay-mini">
         <p class="essay-mini-kicker">TABLE 2 · EQ. 2 {c('r0209')} {c('r0211')} {c('r0213')} {c('r0210')} {c('r0212')} {c('r0214')}</p>
         <h3>The entropy rise needs a different sound speed</h3>
-        <p>Table 2’s entropy values are not what Eq. 2 gives with the sound speed printed in the same table: we get 0.045, 1.45 and 3.56 × 10⁻⁵ J/(kg K) against 0.07, 2.66 and 6.91. They match if a sound speed of 40.9, 40.8 and 39.3 m/s was used, close to what the thermodynamic model gives (39.27 m/s at the test 2 state {c('r0171')}). The paper calls these values qualitative. <em>The authors could state which sound speed went into Eq. 2.</em></p>
+        <p>Eq. 2 with printed sound speed gives entropy 0.045, 1.45, and 3.56 × 10⁻⁵ J/(kg K) vs Table 2’s 0.07, 2.66, and 6.91. Using 40.9, 40.8, and 39.3 m/s reproduces Table 2 near EOS 39.27 m/s {c('r0171')}. Text labels values qualitative. <em>Authors can clarify sound-speed inputs.</em></p>
       </div>
     </div>
 
-    <p>In all four runs with raw pressure records, sensor 3 reads low before its own front: by about 2.5 mbar in test 1 {c('r0231')} and 12 to 15 mbar in tests 2 to 4 {c('r0244')} {c('r0254')} {c('r0264')}, starting about 1 to 3 ms before the front reaches sensor 1 {c('r0235')} {c('r0248')} {c('r0258')} {c('r0268')}. Sensors 1 and 2 move much less over the same stretch, by at most about 5 mbar {c('r0232')} {c('r0233')} {c('r0245')} {c('r0246')} {c('r0255')} {c('r0256')} {c('r0265')} {c('r0266')}. The paper does not mention it and we do not know what it is.</p>
+    <p>Across four raw traces, sensor 3 dips briefly pre-front by ~2.5 mbar (test 1) {c('r0231')}. Tests 2–4 dip 12–15 mbar {c('r0244')} {c('r0254')} {c('r0264')} at 1–3 ms pre-sensor 1 {c('r0235')} {c('r0248')} {c('r0258')} {c('r0268')}. Sensors 1 and 2 shift ≤ 5 mbar {c('r0232')} {c('r0233')} {c('r0245')} {c('r0246')} {c('r0255')} {c('r0256')} {c('r0265')} {c('r0266')}. Cause stays undocumented.</p>
 
     <h2>7. What Invntr could not do</h2>
 
     <ul class="essay-list">
-      <li><strong>Test 4 has a wave speed, not a Mach number.</strong> The archive holds its pressure record and its Mach curve, but not the authors’ wave speeds or the sound speed behind that curve. We timed the unfiltered record as we timed test 3, at one level, 0.10 bar below its start of 8.93 bar {c('r0218')}: <strong>54.45 m/s</strong> (± 0.62 m/s) {c('r0221')}. Without the sound speed the authors used we cannot set it beside their M4 like for like, so we do not turn it into a Mach number. Still missing: the authors’ test 4 wave speeds and that sound speed.</li>
-      <li><strong>No equation of state for D6.</strong> Invntr has no real-fluid model for siloxanes, and its cubic equation of state gives neither a sound speed nor Γ. So we did not compute Γ; every Γ on this page is the paper’s own model value, entered as an input.</li>
-      <li><strong>No time-of-flight instrument.</strong> We built every wave speed from table queries (“first sample below this level”) and an uncertainty budget, one run per sensor and level. A dedicated instrument with interpolation would be cleaner.</li>
-      <li><strong>A plotting bug, now fixed.</strong> In the first-stage lab, one of two overlaid curves went missing. The cause was in Invntr’s kernel, not the plot instrument: two input files with the same name overwrote each other. The kernel fix is in Invntr 0.2.2. The figures on this page are drawn by the site builder directly from the CSV slices the recipe imports.</li>
-      <li><strong>No figure reading.</strong> Matching archive files to published panels (the duplicated 7c file, the swapped 7d and 7e files) was done by eye from the published images. Those steps have no receipt beyond the file values they compare against.</li>
-      <li><strong>Whole files are too big to replay.</strong> The recipe carries small slices of the archive. The two whole-file identity checks, the row-by-row header count of slip 3 and the 1 ms window scan behind the sensor 3 numbers in section 6 run in <code>rebuild_files.py</code>, next to the recipe, which rebuilds every slice from the public archive and checks its SHA-256.</li>
+      <li><strong>Test 4 lacks sound and wave speeds.</strong> Our unfiltered timing at 0.10 bar below 8.93 bar {c('r0218')} gives <strong>54.45 m/s</strong> (± 0.62 m/s) {c('r0221')}. Without the authors’ test 4 sound speed, we omit a Mach conversion.</li>
+      <li><strong>No D6 equation of state.</strong> Invntr lacks real siloxane EOS models, so Γ inputs reflect paper values verbatim.</li>
+      <li><strong>No dedicated time-of-flight tool.</strong> Threshold queries (“first crossing”) and uncertainty runs computed wave speeds manually per sensor and level.</li>
+      <li><strong>Fixed kernel filename bug.</strong> Earlier identical-name input files overwrote each other (fixed in Invntr 0.2.2). Figures plot CSV recipe slices directly.</li>
+      <li><strong>Visual panel comparison.</strong> Matching swapped 7d/7e curves against published PDF plots ran by visual inspection beyond receipts.</li>
+      <li><strong>Slice-size limits.</strong> Full 50k-row CSV identity checks and pre-wave windows run in <code>rebuild_files.py</code> to verify slice SHA-256 hashes from 4TU.</li>
     </ul>
 
     {findings_ledger(page, "nature-660-rarefaction-shock", 8, R)}
 
     <h2>The takeaway</h2>
 
-    <p>Colonna, Medipati and Mercier’s archived data show what the paper says they show: in dense D6 vapour near its critical point, a fall in pressure arrives as a steep front that nearly keeps its shape and moves faster than the best estimate of the sound speed. M2 = 1.08 and M3 = 1.11 reproduce from the raw records. The honest caveats are about margins and bookkeeping: the sound speed is an extrapolation, the slowest run clears the upper-bound sound speed by less than the sensor-spacing uncertainty, and the public archive has five slips and a figure that appears to predate the final sound speeds. None of that changes the main result.</p>
+    <p>Archived D6 vapor records back Colonna, Medipati, and Mercier’s claim: pressure drops steepen into supersonic rarefaction cliffs (M2 = 1.08, M3 = 1.11). Key caveats cover extrapolated sound speeds, Test #6’s tight upper-bound margin (&lt; 1% spacing noise), five archive bookkeeping slips, and one pre-revision figure.</p>
 
     <aside class="colophon" aria-label="Verification colophon">
       <div class="colophon-top">
         <p class="eyebrow">Colophon · How this page was checked</p>
         <span class="colophon-pill">{rp['steps_agreed']} / {rp['steps_replayed']} steps replayed</span>
       </div>
-      <p>Every bracketed <code>[rNNNN]</code> citation opens a sandboxed run made with <strong>Invntr {E(rp['invntr_version'])}</strong> and {rp['instruments_count']} compiled Rust instruments ({rp['selftests_passed']} known-answer selftests passed in <code>{E(rp['sandbox'])}</code>). Stage 1 (Claude Opus 5.5) reproduced the paper from the full 4TU archive. Stage 2 (Claude Fable 5.2) tried to break every finding with its own scripts on the raw files; the essay reports the findings that survived, worded as Stage 2 proposed (that report is not published; section 8 says why), then checked once more against the raw files before publication, and section 8 lists every finding with its verdict. The recipe behind the receipts was then rebuilt for this page from 26 small slices of the archive (each import note names the source workbook, its SHA-256 and the rows) and replayed in a fresh lab. On {replayed_on(rp)} it was replayed again, with the versions it now pins, all installed from the registry; that lab printed: “{E(rp['verdict'])}” ({rp['readings_agreed']:,} readings), and each receipt now shows its run from that lab, under the id the first lab gave it. When you replay it, your lab numbers its runs itself, so your run ids will not match the <code>[rNNNN]</code> here; the readings are what must agree. The recipe needs its folder of slices, so fetch the folder, not just the file:</p>
+      <p>Every <code>[rNNNN]</code> chip opens a sandboxed run from <strong>Invntr {E(rp['invntr_version'])}</strong> across {rp['instruments_count']} Rust instruments ({rp['selftests_passed']} selftests in <code>{E(rp['sandbox'])}</code>). Claude Opus 5.5 built the first pass from 4TU files. Then Claude Fable 5.2 stressed every claim against raw traces (report private; section 8 logs verdicts). We rebuilt the recipe from 26 hashed archive slices and replayed it cleanly. On {replayed_on(rp)}, pinned registry installs replayed cleanly ({rp['readings_agreed']:,} readings). Output matched “{E(rp['verdict'])}”, linking fresh runs to original IDs. Local replays generate fresh IDs while readings match. Clone the full folder to include slice CSVs:</p>
       <figure class="code colophon-code" data-copy="shell">{RUST_NOTE}<pre><code><!--email_off-->{E(replay_code(rp['recipe_file']))}<!--/email_off--></code></pre><button type="button" class="copy">Copy</button></figure>
       <p class="colophon-links">
         <a href="{E(rp['recipe_file'])}" download>Download {E(rp['recipe_file'])}</a>

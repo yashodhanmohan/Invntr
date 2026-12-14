@@ -35,10 +35,26 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            crates/registry-worker -> target
+            packs/draft -> target
+            packs/chem -> target
+            packs/bio -> target
+            packs/core -> target
+            packs/science -> target
+            packs/science2 -> target
+          save-if: false
       - name: Build release binary
         run: cargo build --release --locked --bin invntr --target ${{ matrix.target }}
       - name: Build compiled instrument packs (and check zero OS math symbols)
-        run: sh packs/install.sh
+        run: |
+          mkdir -p target/release
+          cp "target/${{ matrix.target }}/release/invntr" target/release/invntr
+          chmod +x target/release/invntr
+          sh packs/install.sh
       - name: Package binary and prebuilt instrument shelf tarballs + SHA-256
         run: |
           mkdir -p dist

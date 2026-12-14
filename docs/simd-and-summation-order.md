@@ -1,76 +1,46 @@
 # Code paths chosen at run time, summation order and signed zeros
 
-Invntr says two machines that run the same instrument get the same bits. Pinning the maths library
-(`crates/portable-math`) made `sin`, `exp`, `pow` and the rest the same everywhere. Issue #5 named
-three more ways two machines, or two runs, can still differ:
+Invntr checks whether two machines produce identical bits for the same instrument. Pinning `crates/portable-math` standardized `sin`, `exp`, and `pow` everywhere. Issue #5 raised three remaining sources of cross-machine differences:
 
-1. **The order of a sum.** A library can choose its vector code when the program starts (AVX2 on
-   one processor, NEON on another, plain code on a third), or split a sum across however many
-   threads the machine has. Each choice adds the same numbers in a different order, and floating
-   point addition is not associative.
-2. **Signed zeros.** $+0$ and $-0$ compare equal, but `atan2(+0, -1)` is $+\pi$ and
-   `atan2(-0, -1)` is $-\pi$: half a turn apart.
-3. **Degenerate geometry** in `ramachandran` and `kabsch_align` (collinear or coincident atoms).
-   Done in `ramachandran` 0.2.0 and 0.2.1 and `kabsch_align` 0.2.1; see their `NOTES.md`.
+1. **Summation order.** Libraries pick SIMD code at runtime (AVX2, NEON, or scalar) or split sums across CPU threads. Different addition orders change floating-point results.
+2. **Signed zeros.** $+0$ and $-0$ compare equal, yet `atan2(+0, -1)` is $+\pi$ while `atan2(-0, -1)` is $-\pi$.
+3. **Degenerate geometry** in `ramachandran` and `kabsch_align` (collinear or coincident atoms). Fixed in `ramachandran` 0.2.0 and 0.2.1 and `kabsch_align` 0.2.1 (`NOTES.md`).
 
-This page covers 1 and 2: what was found, what was pinned, what is declared, and the evidence.
-Everything here was measured on 11 December 2026 on a Mac (arm64, 12 cores) and a Linux machine
-(x86-64 with AVX2 and FMA, no AVX-512, 16 threads), both building with Rust 1.98.1.
+This document covers items 1 and 2 with measured evidence. Measurements ran on 11 December 2026 on macOS arm64 (12 cores) and Linux x86-64 (AVX2+FMA, no AVX-512, 16 threads) using Rust 1.98.1.
 
 ## 1. Dependencies that choose a code path at run time
 
-Found by reading every pack's `Cargo.lock` and the source of each candidate crate (looking for
-`is_x86_feature_detected`, `multiversion`, `pulp`, thread pools and BLAS-like kernels). The ten
-instruments built from their own source package (`steam_if97`, `xrd_powder`, ...) depend on
-`serde`, `serde_json`, `libm` and `memchr` only: none of them chooses a code path.
+We scanned every pack's `Cargo.lock` and candidate crate source for runtime CPU dispatch, `multiversion`, `pulp`, thread pools, and BLAS kernels. Standalone source packages (`steam_if97`, `xrd_powder`, …) depend only on `serde`, `serde_json`, `libm`, and `memchr`, with zero runtime dispatch.
 
-| Dependency | Where it chooses | Instruments | Pinned or declared | Evidence |
+| Dependency | Dispatch behavior | Instruments | Action taken | Evidence |
 |---|---|---|---|---|
-| `faer` 0.24.4, through `pulp` 0.22.3, `gemm` 0.19, `nano-gemm` 0.2, `private-gemm-x86` 0.1 | **Vector code**: `pulp::Arch::new()` picks AVX2 with FMA (`x86-v3`) or plain code on x86-64, NEON on arm64. AVX-512 is not compiled in (the `x86-v4` feature is off). **Threads**: faer's default splits each factorisation across every core (`Par::rayon(0)`) | `fea2d`, `draft` (its `fea.*` commands) | **Threads: pinned** to one (`one_thread` in `packs/draft/crates/fea/src/lib.rs`), `fea2d` 0.2.4, `draft` 0.1.3. **Vector code: declared**: pinning it would mean plain code everywhere, a decision left to the maintainers | Threads, before: 2 of 7 `fea2d` known answers changed bits between 1, 2, 4 and 12 threads (Mac) and between one core and 16 threads (Linux); after: 7 of 7 identical on both machines, and `draft` 4 of 4. Vector code: Mac against Linux, 0 of 7 `fea2d` runs bit-identical, every one agreeing by the manifest's rule. Probe stresses differ by up to $6 \times 10^{-12}$ relative and main summary readings by about $10^{-13}$ (floor $10^{-9}$). The declared readings: residual and equilibrium error (near zero, band $10^{-9}$), each peak's `change` (measured up to $6 \times 10^{-8}$ relative, abs $2 \times 10^{-9}$), and each point's `slope`, newly declared near zero (band $2 \times 10^{-9}$): a slope at or below $10^{-9}$ is written as 0 (`ROUNDING` in `convergence.rs`), so near that edge one machine can write 0 and the other just above $10^{-9}$. Away from zero the slope is held to the floor; the largest gap measured was $9.3 \times 10^{-10}$ relative, which the floor accepts. The files `nodes.csv` and `scene.glb` differ in their last digits |
-| `rustfft` 6.4.1 | `FftPlanner::new()` picks AVX with FMA, else SSE (x86-64), or NEON (arm64), and each plans and sums its own way | `potion` (NMR processing) | **Pinned**: `FftPlannerScalar`, the same plain code on every machine, `potion` 0.2.1 | Before and after, the five known answers give the same readings and files on both machines; the scalar planner changed no reading the known answers make |
-| `rayon` 1.12 in `draft-render` | Draws a drawing's entities in fixed chunks of a set size on a thread pool, then joins them in drawing order | `draft` | Nothing to pin: no floating-point sum runs across chunks, so the result does not depend on the thread count | `draft`'s known answers: 4 of 4 identical at 1 and 12 threads (Mac). One edge not tested: a shared primitive budget, counted by all threads at once, could cut a very large drawing at a different entity on a different run |
-| `multiversion` 0.8 (through `exr`, the OpenEXR codec in `image`) | Vector code for EXR images | packs `bio`, `chem`, `draft` | Not reached: no instrument reads or writes EXR | Reading only |
-| `moxcms` 0.8 with `pxfm` (colour profiles in `image`) | Floating-point colour conversion with AVX or NEON | every pack | Not reached: instruments write PNG files and never convert colour profiles | Reading only; every PNG the comparisons below produced was byte-identical on both machines |
-| `crc32fast`, `simd-adler32`, `memchr`, `zune-jpeg`, `sha2`/`cpufeatures`, `half` | Vector code for checksums, byte search, JPEG decoding, hashing, half-precision conversion | every pack (through `image`, `png`, `gltf`) | Nothing to pin: integer results, or conversions that IEEE 754 rounds exactly, are the same on every path | The final two-machine comparison, 92 runs of nine instruments (end of section 2): every PNG and CSV file byte-identical, except `fea2d`'s and `draft`'s, whose numbers differ (row 1) |
-| `zlib-rs` | Vector code for compression | none | In the lock files but compiled into no program (`cargo tree --target all -i zlib-rs` prints nothing) | — |
-| `tiny-skia` (`chem`, `draft`) | Vector code chosen **when the program is compiled**, not when it runs | `molecule`, `potion`, `draft` (pictures) | Not a run-time choice; arm64 and x86-64 builds can draw anti-aliased edges with different rounding | Not measured. It touches only image files, never a reading |
+| `faer` 0.24.4 (`pulp` 0.22.3, `gemm` 0.19) | Runtime AVX2+FMA / NEON / scalar dispatch (`x86-v4` off); default thread pool splits factorizations across cores. | `fea2d`, `draft` (`fea.*`) | **Threads pinned** to 1 (`one_thread` in `packs/draft/crates/fea/src/lib.rs`, `fea2d` 0.2.4, `draft` 0.1.3). **SIMD declared** via tolerances. | Single-threading made 7/7 `fea2d` and 4/4 `draft` cases bitwise stable per host. Across Mac vs Linux, 0/7 `fea2d` runs match bits, but all agree: probes differ up to $6 \times 10^{-12}$, summaries ~$10^{-13}$, `change` up to $6 \times 10^{-8}$, `slope` declared `near_zero` $2 \times 10^{-9}$ (`ROUNDING` floors $\le 10^{-9}$ to 0; max gap $9.3 \times 10^{-10}$). `nodes.csv` and `scene.glb` differ in last digits. |
+| `rustfft` 6.4.1 | Dispatches AVX+FMA, SSE, or NEON planners per host. | `potion` | **Pinned** to `FftPlannerScalar` (`potion` 0.2.1). | All 5 selftest cases pass with unchanged readings and outputs on both platforms. |
+| `rayon` 1.12 in `draft-render` | Renders entities in fixed chunks across worker threads, then joins in drawing order. | `draft` | Left unpinned (no cross-chunk float sum). | All 4 `draft` selftests produce identical bits at 1 and 12 threads (Mac). Shared primitive budgets on huge drawings remain untested. |
+| `multiversion` 0.8 (`exr` codec in `image`) | Runtime SIMD for EXR images. | `bio`, `chem`, `draft` | Unreached (no EXR I/O). | Source inspection only. |
+| `moxcms` 0.8 + `pxfm` | SIMD color-profile transforms in `image`. | all packs | Unreached (instruments write PNGs directly). | Every compared PNG across both hosts is byte-identical. |
+| `crc32fast`, `simd-adler32`, `memchr`, `zune-jpeg`, `sha2`, `half` | Integer SIMD or exact IEEE-754 conversions. | all packs | None needed (bitwise invariant outputs). | 92 compared runs across 9 instruments produced byte-identical PNGs and CSVs (`fea2d`/`draft` excluded). |
+| `zlib-rs` | SIMD compression crate. | none | Present in lockfiles, compiled into zero binaries. | `cargo tree` check. |
+| `tiny-skia` (`chem`, `draft`) | Compile-time SIMD selection only. | `molecule`, `potion`, `draft` | Affects raster pixels only, never readings. | Not measured separately. |
 
 ### Thread count, instrument by instrument
 
-- `fea2d`, `draft`: depended on the thread count until 11 December 2026; now one thread (above).
-- `core`, `science` and `science2` instruments: their lock files have no `rayon`, `crossbeam` or
-  `tokio`, so each runs on one thread.
-- `life` and `potion` link `tokio` through their automation crates. Measured on Linux, pinned to
-  one processor (`taskset -c 0`) against all 16 threads: `potion` 5 of 5 and `life` 2 of 2 known
-  answers give identical bits. `molecule` was not measured.
-- The instruments built from their own source package link no thread library.
+- `fea2d` and `draft` run single-threaded since 11 December 2026.
+- `core`, `science`, and `science2` lockfiles contain no `rayon`, `crossbeam`, or `tokio`, so they run single-threaded.
+- `life` and `potion` link `tokio`; comparing `taskset -c 0` against 16 threads on Linux gave identical bits (`potion` 5/5, `life` 2/2; `molecule` untested).
+- Standalone source packages link no threading library.
 
 ### Summation order inside the packs' own code
 
-Rust adds floating-point numbers in the order the code says. It never reorders a sum or vectorises
-a floating-point reduction, and it fuses a multiply and an add only where the code calls
-`mul_add`, with no fast-maths mode. So a hand-written Jacobi eigensolver, a Cholesky or a sum over
-a vector gives the same bits on every machine once the maths library is pinned. That is what the
-814-run comparison in the README measured. One more source of order was checked: a sum over a
-`HashMap`, whose order changes from run to run. The ten `core`, `science` and `science2` files that
-use `HashMap` were searched for loops over a map. None sums floating-point numbers in hash order:
-they look values up, remove them in an ordered list, or sort before use. This was a search, not a
-proof for every line, and the `bio`, `chem` and `draft` crates were not searched.
+Rust evaluates floating-point additions in source order without reassociation or automatic vector reduction. It emits fused multiply-add instructions only for explicit `mul_add` calls. Consequently, Jacobi solvers, Cholesky factorizations, and loops over slices match bit for bit once math functions are pinned.
+
+We searched all ten `core`, `science`, and `science2` files using `HashMap` for hash-order float reductions. None accumulate floats directly over arbitrary hash iteration; they index by key or sort first. `bio`, `chem`, and `draft` remain unsearched.
 
 ## 2. Signed zeros
 
 ### The maths bit test
 
-`crates/portable-math/tests/signed_zero.rs` checks the exact bits of every function with a branch
-cut or a sign-sensitive zero. The expected bits come from the C standard's Annex F (C11, committee
-draft N1570, clauses F.9.4 and F.10, opened for this test), each case naming its clause. Covered:
-`atan2` with all four signs of two zero arguments, and beside its cut; `sin`, `tan`, `asin`, `atan`,
-`sinh`, `tanh`, `asinh`, `atanh`, `expm1`, `log1p`, `cbrt`, `erf` and `fmod` of $\pm 0$;
-`floor`, `ceil`, `round`, `trunc` and `sqrt` of $\pm 0$ and of numbers between $-1$ and 0; `cos`,
-`cosh`, `exp`, the logarithms, `hypot` and `tgamma` at zero; the zero and minus-one cases of `pow`;
-`copysign`; the sign of an exact zero from a sum, a product and a quotient; the `f32` forms; and
-that each `std` method gives the same bits as the crate's own definition. IEEE 754 itself was not
-re-opened: where a case rests on it, the test says so.
+`crates/portable-math/tests/signed_zero.rs` checks exact output bits at branch cuts and signed zeros against C11 Annex F (N1570 F.9.4 and F.10). It tests `atan2`, trigonometric/hyperbolic functions, roots, rounding functions, logs, `hypot`, `tgamma`, `pow`, `copysign`, arithmetic zero signs, `f32` variants, and `std` parity.
 
 ```text
 cargo test --release (crates/portable-math)
@@ -79,111 +49,64 @@ Linux x86-64:  test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 fi
 (the same in a debug build on both)
 ```
 
-**One real difference between the machines**, found by this test. `max` and `min` of $+0$ and $-0$
-return a zero whose sign depends on the machine and on the argument order:
+This test surfaced **one cross-machine hardware difference**: `max` and `min` of $+0$ and $-0$ depend on architecture and argument order.
 
 ```text
 macos aarch64: max(0.0, -0.0) = 0.0,  min(0.0, -0.0) = -0.0; max(-0.0, 0.0) = 0.0, min(-0.0, 0.0) = -0.0
 linux x86_64:  max(0.0, -0.0) = -0.0, min(0.0, -0.0) = -0.0; max(-0.0, 0.0) = 0.0, min(-0.0, 0.0) = 0.0
 ```
 
-The standards allow this. Annex F (F.10.9.2, note 374) says `fmax` "ideally" returns $+0$, and
-Rust's `f64::max` and `f64::min` say "either input may be returned non-deterministically". So the
-test requires only "a zero", and the lab sets a convention.
+Both behaviors satisfy C11 Annex F and Rust `f64::max`/`min` rules. Therefore our unit test requires any zero, and Invntr instruments apply the convention below.
 
 ### The convention
 
-1. **A zero from `max`, `min` or `clamp` never decides a reading by its sign.** Where such a zero
-   could reach `atan2`, `copysign`, `signum`, a division or a reading, the instrument adds `+0.0`
-   first, which turns $-0$ into $+0$ and changes nothing else.
-2. **An angle lies in $(-180°, 180°]$ (or $(-\pi, \pi]$), and a zero angle is $+0$.** On the cut of
-   `atan2` the answer is $+\pi$ or $-\pi$ by the sign of a zero, or by rounding below the last digit
-   of $\pi$. Both are one direction, reported as $+180°$. Within about $10^{-13}$ degrees of the
-   cut either side can still come out ($-179.99999999999997°$); that is decided by rounding, which
-   is the same on every machine.
+1. **Zero outputs from `max`, `min`, or `clamp` never govern signs.** Instruments add `+0.0` before passing results to `atan2`, `copysign`, `signum`, division, or output readings. Adding `+0.0` turns `-0.0` into `+0.0`.
+2. **Angles wrap to $(-180°, 180°]$ (or $(-\pi, \pi]$), with zero at $+0$.** Along `atan2`'s branch cut, values become $+180°$. Within $10^{-13}$ degrees of the cut, identical machine rounding still picks either side consistently across hosts.
 
-A zero's sign can still reach a file or a reading where no function looks at it. `invntr agree`
-treats $+0$ and $-0$ as equal; a byte hash does not. Not audited: every `max` and `min` in every
-instrument.
+Zero signs can still persist in files where no code normalizes them. `invntr agree` equates $+0$ and $-0$, whereas SHA-256 file hashes distinguish them. Individual `max`/`min` calls outside audited files remain unaudited.
 
 ### Audit: `atan2` and other branch cuts, instrument by instrument
 
-The question for each call: can its argument be an exact $\pm 0$, or rounding that collapses onto
-the cut, for an input a user would plausibly give? An earlier agent's signed-zero table for
-`packs/science` was looked for in the instruments' `NOTES.md` and in `PROVENANCE.md` and not
-found, so this table was made fresh.
+We audited whether realistic inputs hit exact $\pm 0$ or branch-cut boundaries. Missing earlier `packs/science` audit tables were rebuilt fresh here.
 
-| Instrument | Where | Reached with plausible input? | Done |
+| Instrument | Code path | Plausible trigger | Resolution |
 |---|---|---|---|
-| `fit` (M87* ring fits) | complex log inside `sqrt`, `log` and powers: `atan2(im, re)` | **Yes.** `sqrt`, `log` or a non-whole power of a negative value answered (`sqrt(-1)` gave $6 \times 10^{-17}$). A whole power above 16 of a negative value read $\sin(n\pi)$ rounding as a slope of $10^{20}$. Also found: `abs` dropped the derivative, so a parameter inside `abs` was never fitted | **Fixed**, 0.4.0; known answers 5 to 7, one a refusal. With the fix, the M87* replay's steps 12 to 14 converge to 47.84, 43.45 and 42.67 μas (0.3.1 stopped at the starting value 42.0). An independent review then audited every function of the same evaluator and found three more: `arctan` lost its derivative (the step vanished in $1 + iz$), `tanh` overflowed past 354.9, and division overflowed through $|b|^2$. All fixed, known answers 8 to 10. A second independent reader found that a fit stopped on the edge of the model's domain was called converged (now not converged, with a warning; case 11), that a derivative with no real value was reported as "does not depend" (case 12), and that the derivatives hold only at ordinary scales: the step is $10^{-30} \max(|p|, 1)$, so parameters below about $10^{-14}$ must be rescaled. Every function, its awkward points and these limits are in `fit`'s `NOTES.md` |
-| `spectrum_fft` (M87* azimuthal harmonics) | phase `atan2(a, b)` | **Yes**: a pure negative sine read $-180°$ | **Fixed**, 0.1.3, known answer 13. The M87* phases ($-172°$ to $29°$) are not on the cut |
-| `uncertainty` (M87* mass and size) | `atan2` in a formula | **Yes**: `atan2(-v, w)` with $v = 0$ gave $-\pi$; draws straddling the cut gave a meaningless mean and spread | **Fixed**, 0.2.0: zero read as $+0$. When a call's draws cross its cut, the formula is evaluated with that angle at $+\pi$ and at $-\pi$; it is refused when the two results differ by more than $10^{-6}$ of the spread after 16 units in the last place for rounding (`atan2(v, w)`, `atan2(v, w)/2`, and jumps far below the result's size, as `t0 + atan2(v, w)/(2*pi*1000)`), and answered when they agree (`cos(atan2(v, w))`, `sin(2*atan2(v, w))`, `abs(atan2(v, w))`). The rule moves one call at a time, so some continuous formulas are refused: two calls that cross together (`atan2(v, w) - atan2(v, w2)`), or a factor that is 0 at the cut (`atan2(v, w)*v`); `uncertainty`'s `NOTES.md` lists them. Known answers 11 to 19, four refusals. The M87* formulas have no `atan2` |
-| `thin_film` | reflection phase | **Yes**: a half-wave layer read $-180°$, the bare substrate $+180°$ | **Fixed**, 0.1.3, known answer 12 |
-| `transmission_line` | phase of $\Gamma$ and $\Gamma_{in}$ | **Yes**: a short through a half-wave line read $-180°$ | **Fixed**, 0.1.3, known answers 10 and 11 |
-| `ramachandran` | dihedral angles | Yes (planar backbones) | Done in 0.2.0 (convention, known answer 2); the all-degenerate refusal is now known answers 8 and 9 (0.2.1) |
-| `bode_margins` | phase of $L(j\omega)$ | Reached, but `wrap180` already maps $-180°$ to $+180°$ | Immune |
-| `orbit_kepler` | node, argument of periapsis, anomalies | `wrap_tau` takes them modulo $2\pi$, so $\pm\pi$ give the same; inclination has $y \ge 0$ (a norm) | Immune |
-| `dynamics` | phase lags | one taken modulo 360; the others have $y \ge 0$ for non-negative damping | Immune |
-| `hertz_contact`, `backbone_build`, `drawing` | `atan2(1, ζ)`; $y \ge 0$ by construction; both arguments `abs` | No | Immune |
-| `circuit` | `phase_at` reading: unwrapped phase anchored on the first frequency's `atan2` | Possibly: an inverting stage is real and negative at the first frequency, and the anchor is then $\pm 180°$ by a zero's sign | **Not changed, not tested.** Next to check |
-| `filter_design` | phase column of its CSV file | Reachable at Nyquist or for a real negative response, but only in the file, never a reading | Not changed |
-| `measure` | `rel_phase_deg`, a reading (`values.steps.*`, and the CSV) | Near the cut below resonance: the phase of $-R/B$ is $180°$ minus a damping term. Measured with stepped sine at 2 Hz on $f_n = 13.3$ Hz: $179.753°$ at $\zeta = 0.014$ (by hand, $180° - 0.25°$), $179.982°$ at $\zeta = 0.001$, $179.99998°$ at $\zeta = 0$. Even undamped, the lock-in's leakage keeps it $2 \times 10^{-5}$ degrees from the cut, far above rounding | Not changed; a damping near 0 is where to look next |
-| `acoustics` | transducer phases `-h.arg()` | Internal: a phase of $\pm\pi$ drives the same field | Not changed |
-| `trajectory` | aim azimuth `atan2(dy, dx)` | Only if a user types $-0.0$ as a coordinate: $0 - 0$ is $+0$, which gives $+180°$ | Not changed |
-| `solid` | yaw of a face axis | Only for a vertical axis whose y-part is $-0$, where the yaw means nothing | Not changed |
-| `chem` (depiction, 3D geometry) and `draft` (the CAD crates, about 40 calls) | angles of 2D vectors and arcs | A reversed horizontal vector, $-(1, 0) = (-1, -0)$, has angle $-\pi$, not $\pi$. The arc and fillet code read takes sweeps modulo $2\pi$ | **Triage only**, not audited line by line |
-| `fit`, `uncertainty`, `measure`: `sqrt`, `ln`, `asin`/`acos` of values that may cross their domain | — | `fit`: fixed (above). `uncertainty` drops non-finite Monte Carlo draws with a warning and refuses when half or more are lost | Read; not changed |
+| `fit` (M87* ring fits) | Complex log (`atan2(im, re)`) in `sqrt`, `log`, powers | **Yes.** Real evaluators missed negative domains (`sqrt(-1)`), high integer powers ($\sin(n\pi)$ slopes), and `abs` derivatives. | **Fixed in 0.4.0** (cases 5–12): M87* steps 12–14 converge (`47.84`, `43.45`, `42.67` μas vs `42.0` on `0.3.1`). Review fixes added `arctan`, `tanh` overflow, complex division overflow, edge-convergence warnings, and scale limits ($10^{-14}$, see `NOTES.md`). |
+| `spectrum_fft` | Phase `atan2(a, b)` | **Yes:** pure negative sine returned $-180°$. | **Fixed in 0.1.3** (case 13). M87* phases ($-172°$ to $29°$) sit clear of the cut. |
+| `uncertainty` | User formula `atan2` | **Yes:** `-0` sign sensitivity and Monte Carlo draws straddling the $\pm\pi$ cut. | **Fixed in 0.2.0** (cases 11–19, 4 refusals): normalizes zero; checks cut jumps ($+\pi$ vs $-\pi$ exceeding $10^{-6}\sigma$ past $16\,\mathrm{ulp}$). Compound/factor crossings documented in `NOTES.md`. |
+| `thin_film` | Reflection phase | **Yes:** half-wave layer read $-180°$, bare substrate $+180°$. | **Fixed in 0.1.3** (case 12). |
+| `transmission_line` | Phase of $\Gamma$, $\Gamma_{in}$ | **Yes:** half-wave short read $-180°$. | **Fixed in 0.1.3** (cases 10–11). |
+| `ramachandran` | Dihedral angles | Yes (planar backbones). | Fixed in 0.2.0 (case 2); collinear/coincident refusals in 0.2.1 (cases 8–9). |
+| `bode_margins` | Phase of $L(j\omega)$ | Yes. | Safe (`wrap180` maps $-180°$ to $+180°$). |
+| `orbit_kepler` | Orbital angles | Yes. | Safe (`wrap_tau` wraps modulo $2\pi$; inclination $y \ge 0$). |
+| `dynamics` | Phase lags | Yes. | Safe (modulo $360°$ or $y \ge 0$). |
+| `hertz_contact`, `backbone_build`, `drawing` | `atan2` | No (`y >= 0` or `abs`). | Safe. |
+| `circuit` | `phase_at` anchor | Inverting stages at first frequency ($\pm 180°$). | **Unchanged, untested.** Next candidate. |
+| `filter_design` | CSV phase column | At Nyquist for negative response (CSV only). | Unchanged. |
+| `measure` | `rel_phase_deg` | Near $180°$ below resonance ($\zeta \to 0$: $179.99998°$ undamped at 2 Hz). | Unchanged (leakage keeps distance from cut unless $\zeta = 0$). |
+| `acoustics` | `-h.arg()` | Equivalent drive at $\pm\pi$. | Unchanged. |
+| `trajectory` | Aim azimuth `atan2(dy, dx)` | Only on explicit `-0.0` input. | Unchanged. |
+| `solid` | Vertical face yaw | Vertical axes (`-0` y-component; yaw degenerate). | Unchanged. |
+| `chem`, `draft` (CAD) | ~40 vector/arc angles | Horizontal reverse vector $-(1,0)$. Arc sweeps wrap modulo $2\pi$. | **Triage only**, not line-audited. |
+| `fit`, `uncertainty`, `measure` | Domain crossings (`sqrt`, `ln`, `asin`/`acos`) | Invalid domains. | `fit` refuses; `uncertainty` drops non-finite draws and refuses at $\ge 50\%$ loss. |
 
-`signum` and `copysign` (14 calls) were read too. Each feeds a root formula (`lqr`,
-`modal_chain`, `calibration_curve`: `signum(0)` is $+1$ or $-1$, and either root is valid there), a
-bisection (`gas_eos`), a mirror of a symmetric quantity (`diffraction`, `fea3d`, `compare`), or a
-ray-box intersection (`optics`). None reports the sign of a zero.
+Fourteen `signum` and `copysign` calls were inspected: all feed root selection, bisection, symmetric mirrors, or ray intersections without exposing signed zeros.
 
 ### Evidence for the five instruments changed for signed zeros (and `ramachandran`)
 
-- **Each new known answer fails on the old program.** Run with the new manifest and the old
-  program:
-  - `fit` 0.3.1: $a$ stayed 1.0 (cases 5 and 6), and `sqrt(-1)` was answered (case 7).
-  - `spectrum_fft` 0.1.2, `thin_film` 0.1.2 and `transmission_line` 0.1.2: $-180°$.
-  - `uncertainty` 0.1.2: $y = -\pi$, and the runs whose result jumps at the cut (cases 12 and
-    17) were answered. Cases 13 to 16 guard the other way: 0.2.0 as first written refused
-    every crossing, and a version before it kept one record for the whole formula; between them
-    they refused cases 13 to 16, whose results never jump.
-  - `fit` 0.4.0 as first written: `arctan` left $a$ at 1, and `tanh` and the large divisor
-    refused the start (cases 8 to 10). As of the first review: the edge fit was called converged
-    and `x^a` on negative $x$ said "does not depend" (cases 11 and 12).
-  - `uncertainty` 0.2.0 as of the first review: answered the two large results whose jump hid
-    under a rounding allowance of $10^{-12}$ of their size (cases 18 and 19).
-- **Two machines.** With the new programs, every known answer passes on both machines:
-  `fit` 12, `spectrum_fft` 13, `thin_film` 12, `transmission_line` 11, `uncertainty` 19 and
-  `ramachandran` 9 cases; with `fea2d` 7, `draft` 4 and `potion` 5, `invntr agree` between the two
-  labs compares 92 runs of nine instruments and finds no disagreement. A byte comparison of the
-  two journals finds no difference in any reading or output file, except `fea2d`'s and `draft`'s
-  (section 1).
-- **The released kernel.** `invntr` 0.2.3 admits `spectrum_fft`, `thin_film`,
-  `transmission_line`, `fea2d`, `draft` and `potion` as changed. It refuses `fit` 0.4.0,
-  `uncertainty` 0.2.0 and `ramachandran` 0.2.1 at their refusal cases ("has no expect"), so those
-  three wait for the next kernel release.
-- **The paper replays.** Every step of the four paper replays, the `hh70` claim check and the
-  `rf-lna` arena audit that uses `fit`, `uncertainty`, `spectrum_fft` or `transmission_line` was
-  run through the old and the new program (163 steps). The Nature 659 M87* steps 12 to 14 (the
-  `abs` models in `fit`) change as described. The Nature 659 H2 steps 16 and 17 fit a `tanh`
-  model and change in their last digits (at most $1.3 \times 10^{-14}$ relative, same iteration
-  count), from the new `tanh`. Every other step gives the same bytes.
-- **Maths taken from the operating system.** `floor`, `ceil`, `round`, `trunc`, `rint`, `fma`,
-  `fmin`, `fmax`, `copysign` and `sqrt` are not in `tools/check_maths.sh`'s list. None of the 107
-  pack programs imports any of them, on the Mac or on Linux (`nm`): the compiler emits each as an
-  instruction. They are exact, so they would give the same bits from any library anyway.
+- **Old binaries fail new known answers:**
+  - `fit 0.3.1` stalled at `a = 1.0` (cases 5–6) and returned values for `sqrt(-1)` (case 7).
+  - `spectrum_fft 0.1.2`, `thin_film 0.1.2`, and `transmission_line 0.1.2` returned $-180°$.
+  - `uncertainty 0.1.2` returned $-\pi$ and answered discontinuous cuts (cases 12, 17). Draft filters also falsely rejected continuous cases 13–16.
+  - Early `fit 0.4.0` failed `arctan`, overflowed `tanh`/division (cases 8–10), misreported boundary fits (case 11), and misclassified negative-base `x^a` derivatives (case 12).
+  - Early `uncertainty 0.2.0` missed large-offset jumps masked by relative rounding tolerance (cases 18–19).
+- **Two-machine check.** `invntr agree` across Mac and Linux compared 92 runs of 9 updated tools (`fit`, `spectrum_fft`, `thin_film`, `transmission_line`, `uncertainty`, `ramachandran`, `fea2d`, `draft`, `potion`). Zero disagreed; all readings and files matched bytes except `fea2d` and `draft`.
+- **Release `0.2.3` compatibility.** Kernel `0.2.3` admits the 6 non-refusal updates, while `fit 0.4.0`, `uncertainty 0.2.0`, and `ramachandran 0.2.1` wait for `0.2.4` `expect_refusal` support.
+- **Paper and arena replays.** Replaying all 163 affected steps changed M87* `fit` steps 12–14 as intended and shifted H2 `tanh` steps 16–17 by $\le 1.3 \times 10^{-14}$ relative. All other steps remained byte-identical.
+- **OS math instructions.** Ten operations (`floor`, `ceil`, `round`, `trunc`, `rint`, `fma`, `fmin`, `fmax`, `copysign`, `sqrt`) emit exact CPU instructions on Mac and Linux. Running `nm` across all 107 pack binaries confirmed this.
 
 ## What is not done
 
-- **Vector code in faer is declared, not pinned.** Making `fea2d` and `draft` bit-identical
-  across processors would mean plain (non-vector) code everywhere, and a slower solver. The
-  declared readings are measured, not guessed. Whether a third processor (AVX-512, or a machine
-  without AVX2) stays inside them is not tested.
-- `circuit`'s `phase_at` on the cut, the `draft` and `chem` CAD angles, and every `max`/`min` in
-  every instrument are not audited.
-- One thread in `fea2d` was not slower where it was timed (12-core Mac): on the Kirsch known
-  answer, 1.41 s against 1.54 s for 0.2.3 on all cores (an independent reader's timing); on the
-  same study with a mesh four times finer (399108 nodes), 16.5 s against 21.5 s, timed once while
-  the machine also ran a build. Larger studies were not timed.
+- **Faer SIMD stays host-native.** Forcing scalar faer cuts solver speed; declared probe and slope tolerances absorb AVX2 vs NEON differences. AVX-512 and non-AVX2 hosts remain untested.
+- `circuit`'s `phase_at`, `draft`/`chem` geometry angles, and arbitrary `max`/`min` calls remain unaudited.
+- **Single-thread `fea2d` timings (12-core Mac):** Kirsch case ran in 1.41 s vs 1.54 s in `0.2.3`. A 399,108-node fine mesh ran in 16.5 s vs 21.5 s (one run during concurrent build). Larger meshes remain untimed.

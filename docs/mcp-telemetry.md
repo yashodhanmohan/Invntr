@@ -1,32 +1,20 @@
 # What the MCP server records, and what its results carry
 
-This is about `invntr mcp` as built from `main`. The released 0.2.3 binary does not have the
-catalogue version, the next step or the counters below.
+These response fields and telemetry counters ship in 0.2.4. Earlier `0.2.3` releases omit catalogue versions, structured next steps, and detailed counters.
 
 ## In every result: the catalogue version
 
-Every reply's `result` has `_meta["invntr.dev/catalogue_version"]`: `tools/list`, every
-`tools/call` (refusals included), `initialize` and `ping`.
+Every MCP result carries `_meta["invntr.dev/catalogue_version"]`: `tools/list`, `tools/call` (errors included), `initialize`, and `ping`.
 
-It is 16 hex digits, made from the lab's instruments as a client sees them: each instrument's name,
-the hash of its files, and whether its admission matches those files; and each broken folder. So it
-**changes** when an instrument is added, removed or edited, when one is admitted, when an edit
-revokes an admission, and when a folder breaks or is fixed. It **does not change** for runs,
-studies, or a selftest that admits the same files again. A server started with an allowlist
-(`--allow`, [allowlist.md](allowlist.md)) folds the list into the value, so sessions with different
-lists on one lab see different versions; without a list the value is computed exactly as before.
+This 16-hex-digit hash covers each instrument's name, fingerprint, admission match, and broken folders. It changes when instruments are added, edited, admitted, revoked, or broken. It stays constant during runs, studies, or repeated selftests on unchanged files. With `--allow` ([allowlist.md](allowlist.md)), sessions with distinct allowlists receive distinct hashes.
 
-A client that keeps an old tool list can compare the value it had at `tools/list` with the value
-on any later result. A different value means its list may be behind: list again. The server also
-sends `notifications/tools/list_changed` whenever the value changes (before this, an admission
-alone did not send it).
+Clients can compare the latest catalogue version against `tools/list` to detect stale tool lists. The server also pushes `notifications/tools/list_changed` whenever the catalogue hash changes, including after admissions.
 
-`_meta` is where MCP lets a server add its own fields. A script reading raw results sees it.
-Whether an AI client shows `_meta` to its model is up to the client; we have not tested any.
+MCP defines `_meta` for custom protocol fields. Raw scripts see it; whether specific AI clients forward `_meta` to models is untested.
 
 ## In every error result: the next step
 
-When a tool call fails (`isError: true`), the result says what to call next, as data:
+Failed tool calls (`isError: true`) return structured recovery guidance:
 
 ```json
 "_meta": {
@@ -41,107 +29,63 @@ When a tool call fails (`isError: true`), the result says what to call next, as 
 }
 ```
 
-The text body (a JSON object) keeps every field it had (`error`, `hint`, `status`, and
-`next_tool` where it was before) and gains the same `next_step` and `catalogue_version`, for
-clients that only pass the text on to their model. `next_tool` is the older field; follow
-`next_step`.
+The JSON text payload keeps `error`, `hint`, `status`, and `next_tool`, and adds `next_step` and `catalogue_version` for text-only clients. Follow `next_step` rather than the legacy `next_tool`.
 
-A script follows it like this: call `next_step.tool` with `next_step.arguments`; if there is a
-`then`, make that call next (it is the original call). `tests/e2e.py` section 16 does exactly
-this and gets the answer each time.
+Call `next_step.tool` with `next_step.arguments`. If `next_step.then` exists, retry that call afterward. Section 16 of `tests/e2e.py` executes this loop and recovers automatically.
 
-| What went wrong | `error_class` | `next_step` |
+| Failure condition | `error_class` | `next_step` |
 |---|---|---|
-| No tool by that name | `unknown_target` | `invntr_instruments` `{}` |
-| No instrument by that name | `unknown_target` | `invntr_registry_install` `{"name": ..., "admit": true}` (in a blind review: `invntr_instruments`) |
-| Instrument never admitted | `not_allowed` | `invntr_selftest` `{"instrument": ...}`, then the original call |
-| Instrument edited since admission (revoked) | `not_allowed` | the same |
-| Inputs beside `instrument` in `invntr_run` | `invalid_input` | the same call with them moved inside `inputs` (when that is all that was wrong) |
-| `{"inputs": {...}}` sent to `run_<name>` | `invalid_input` | the same inputs through `invntr_run` |
-| Inputs that fail the instrument's schema | `invalid_input` | `invntr_instruments` `{"instrument": ...}`: that instrument's current schema only |
-| A required argument missing | `invalid_input` | the same tool and arguments, with `"needs": ["<argument>"]` |
-| A run id the journal does not have | `invalid_input` | `invntr_journal` `{}` |
-| A unit mismatch in a reference | `invalid_input` | `invntr_instruments` `{"instrument": ...}`; the error says what to write |
-| Outside a blind review's scope | `not_allowed` | `invntr_instruments` `{}` (the instruments the review may use) |
-| Past a blind review's budget | `not_allowed` | `invntr_budget` `{}` |
-| An instrument off the session's allowlist (`--allow`, [allowlist.md](allowlist.md)) | `not_allowed` | `invntr_instruments` `{}`: it marks each instrument `callable` |
-| `invntr_registry_search` with `full: true` and a name the registry does not have exactly | `unknown_target` | `invntr_registry_search` `{"query": ...}` without `full` |
-| The instrument ran and failed | `execution_error` | `invntr_show` `{"run": ...}` |
-| Anything else that failed | `execution_error` | `invntr_instruments` |
+| Unknown tool name | `unknown_target` | `invntr_instruments` `{}` |
+| Missing instrument | `unknown_target` | `invntr_registry_install` `{"name": ..., "admit": true}` (review mode: `invntr_instruments`) |
+| Instrument not admitted | `not_allowed` | `invntr_selftest` `{"instrument": ...}`, then original call |
+| Admitted files modified | `not_allowed` | `invntr_selftest` `{"instrument": ...}`, then original call |
+| Flat inputs on `invntr_run` | `invalid_input` | Retry with fields moved inside `inputs` |
+| Wrapped `inputs` on `run_<name>` | `invalid_input` | Retry via `invntr_run` |
+| Schema validation error | `invalid_input` | `invntr_instruments` `{"instrument": ...}` |
+| Missing required argument | `invalid_input` | Same tool and args with `"needs": [...]` |
+| Unknown run ID | `invalid_input` | `invntr_journal` `{}` |
+| Reference unit mismatch | `invalid_input` | `invntr_instruments` `{"instrument": ...}` |
+| Outside blind review scope | `not_allowed` | `invntr_instruments` `{}` |
+| Past blind review budget | `not_allowed` | `invntr_budget` `{}` |
+| Off session allowlist | `not_allowed` | `invntr_instruments` `{}` (shows `callable`) |
+| Exact `full: true` registry search miss | `unknown_target` | `invntr_registry_search` without `full` |
+| Instrument run failed | `execution_error` | `invntr_show` `{"run": ...}` |
+| Other runtime failure | `execution_error` | `invntr_instruments` |
 
-In a blind review every next step is a tool the reviewer has (a unit test checks this).
+Unit tests confirm that every blind-review `next_step` names a tool permitted in that review.
 
-An unknown tool is still an error *result* (`isError: true`), as it always was here, so a model
-sees it. The newest MCP specification (2026-07-28) calls an unknown tool a protocol error instead;
-we kept the result because clients and tests read it.
+Unknown tool names return `isError: true` tool results rather than JSON-RPC protocol errors (unlike MCP spec 2026-07-28) so models inspect and recover from them.
 
 ## The telemetry file
 
-The server appends one JSON line per request to `mcp_telemetry.jsonl` in the lab folder.
+The server appends one JSON line per MCP request to `mcp_telemetry.jsonl` inside the lab folder.
 
-**Sizes.** `reply_bytes` is exact: the length in bytes of the reply line the server wrote to
-stdout, without its newline. That is what the client reads. `est_tokens` is **an estimate, not a
-count**: `reply_bytes / 4`, rounded up. No tokenizer is run; real token counts depend on the model.
-Every row says so in `est_tokens_rule`.
+**Sizes.** `reply_bytes` records the exact newline-stripped UTF-8 byte length sent to stdout. `est_tokens` divides `reply_bytes` by 4, rounded up. No model tokenizer runs here; `est_tokens_rule` states this formula explicitly.
 
-**`tools_list` rows:** `reply_bytes`, `schema_bytes` (`{"tools": [...]}` alone, as 0.2.3 measured it),
-`tools_count`, `installed_instruments`, `inline_instruments`, `collapsed` (true when the list
-left out `run_<name>` tools because of `--max-inline-tools`), `max_inline_tools`, `schemas`,
-`catalogue_version`, `review_mode`, `pid`, `ts`. With an allowlist, also `allowlist` (how many
-names it has) and `allowlisted_installed` (how many of them are installed).
+**`tools_list` rows:** `reply_bytes`, `schema_bytes`, `tools_count`, `installed_instruments`, `inline_instruments`, `collapsed`, `max_inline_tools`, `schemas`, `catalogue_version`, `review_mode`, `pid`, and `ts`. Allowlisted sessions add `allowlist` and `allowlisted_installed` counts.
 
-**`tool_call` rows (success) and `tool_error` rows (failure):** `tool`, `instrument` (when the
-call was about one), `reply_bytes`, `est_tokens`, `schemas` (how many instruments' input schemas
-the reply carries: `invntr_instruments` one per instrument listed; `invntr_registry_search` one per
-whole record asked for with `full: true`, none for its short forms), `catalogue_version`,
-`review_mode`, `pid`, `ts`. A registry search also records `query` and `results` (how many records
-came back). A `tool_error` row adds `error_class`, `reason`, `category` (the older class names,
-kept), `error` and `next_step_tool` (the tool `next_step` names).
+**`tool_call` and `tool_error` rows:** `tool`, `instrument`, `reply_bytes`, `est_tokens`, `schemas`, `catalogue_version`, `review_mode`, `pid`, and `ts`. Registry searches add `query` and `results`. Error rows add `error_class`, `reason`, `category`, `error`, and `next_step_tool`.
 
-Rows written by 0.2.3 and earlier only have `tools_list` and `tool_error` events, without these
-fields.
+Rows from `0.2.3` and earlier log only basic `tools_list` and `tool_error` records without these fields.
 
 ## Four failure counts, kept apart
 
-An outside reviewer asked for these four to be counted separately (issue 9), because adding them up
-hides what went wrong:
+Following outside review feedback (issue #9), telemetry separates four distinct failure modes:
 
-1. **Discovery found no suitable candidate.** The server sees registry searches and how many
-   records each returned (`results`). It counts searches that returned nothing. Whether the
-   records returned were *suitable* only a harness that knows the task can judge.
-2. **The agent picked the wrong candidate.** The server cannot know this: a call to the wrong
-   instrument looks like any other call. Every row records the tool and the instrument, so a test
-   harness that knows which instrument a task needs can compare. **Not counted by the server.**
-3. **A well-formed call was refused because it is not allowed.** `error_class: "not_allowed"`:
-   the instrument was never admitted (`reason: not_admitted`), was edited since (`revoked`), a
-   blind review's limits (`review_scope`, `review_budget`), or it is off the session's allowlist
-   (`outside_allowlist`, on `main`; see [allowlist.md](allowlist.md)). The last one is the case the
-   reviewer described: a well-formed call to an instrument this task may not use. It is counted on
-   its own as well (`3_not_allowed_outside_allowlist`), so it is never mixed with "not admitted yet".
-4. **The inputs failed validation.** `error_class: "invalid_input"`: `invalid_inputs`,
-   `unit_mismatch`, `stray_arguments`, `missing_argument`, `unknown_run`.
+1. **Discovery found no candidate.** Counts `invntr_registry_search` calls returning zero results (`results == 0`). Suitability of non-empty hits requires task ground truth.
+2. **Agent picked the wrong candidate.** Every call logs `tool` and `instrument`. Test harnesses score wrong picks offline; the server **cannot judge task intent**.
+3. **Valid call refused by policy (`error_class: "not_allowed"`).** Separates `not_admitted`, `revoked`, `review_scope`, `review_budget`, and `outside_allowlist`. `outside_allowlist` counts separately under `3_not_allowed_outside_allowlist`.
+4. **Inputs failed validation (`error_class: "invalid_input"`).** Covers `invalid_inputs`, `unit_mismatch`, `stray_arguments`, `missing_argument`, and `unknown_run`.
 
-Two more classes sit outside the four: `unknown_target` (a tool or instrument the lab does not
-have) and `execution_error` (it ran and failed, or anything else).
-
-How a failure is sorted: the places that refuse a call return a typed refusal (`src/refusal.rs`),
-and run records are sorted by their `status` (`refused`, `invalid`, `failed`). A few argument
-checks inside sweep, calibration and publish specs are still sorted by their message (`pass "…"`);
-anything not recognised is `execution_error`, never guessed into one of the four.
+Remaining errors map to `unknown_target` or `execution_error`. Typed refusals in `src/refusal.rs` and run status codes classify errors deterministically without guessing.
 
 ## Counting them
 
 ```sh
-python3 tools/telemetry_summary.py lab/mcp_telemetry.jsonl          # plain text
-python3 tools/telemetry_summary.py lab/mcp_telemetry.jsonl --json   # for a harness
+python3 tools/telemetry_summary.py lab/mcp_telemetry.jsonl
+python3 tools/telemetry_summary.py lab/mcp_telemetry.jsonl --json
 ```
 
-It prints the four counts (2 as "not counted here"), the other two classes, each reason, the sizes
-of tool lists and of replies that carried schemas, and how many calls went to each tool and
-instrument. It reads files from older kernels too, and counts their errors as "unclassified".
+The summary script reports failure counts, tool-list sizes, schema payload sizes, and call counts per instrument. Legacy `0.2.3` errors appear under `"unclassified"`.
 
-The task set and the harness that compares the same tasks with every schema listed and with
-`--max-inline-tools` are in [bench/selection](../bench/selection/README.md). It counts "wrong
-candidate" (count 2) from the rows' tool and instrument, and "no suitable candidate" (count 1) from
-the search results it received. What is **not done yet**: a run with a real model, so there are no
-model results.
+The selection benchmark harness lives in [bench/selection](../bench/selection/README.md). Live LLM runs remain **not done yet**.
