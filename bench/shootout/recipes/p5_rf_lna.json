@@ -1,0 +1,527 @@
+{
+  "format": "invntr-recipe-1",
+  "instruments": {
+    "rf_sparam_network": "0.1.1"
+  },
+  "made": {
+    "date": "2026-12-13",
+    "kernel": "0.2.3",
+    "platform": "macos-aarch64"
+  },
+  "name": "p5_rf_lna",
+  "note": "",
+  "steps": [
+    {
+      "id": "rf_sparam_network",
+      "inputs": {
+        "blocks": [
+          {
+            "matrix": {
+              "s11": {
+                "deg": -55.0,
+                "mag": 0.38
+              },
+              "s12": {
+                "deg": 35.0,
+                "mag": 0.085
+              },
+              "s21": {
+                "deg": 115.0,
+                "mag": 3.2
+              },
+              "s22": {
+                "deg": -40.0,
+                "mag": 0.42
+              }
+            },
+            "type": "s_matrix"
+          },
+          {
+            "loss_db": 0.3,
+            "theta_deg": 65.0,
+            "type": "tline",
+            "zc_ohm": 50.0
+          },
+          {
+            "matrix": {
+              "s11": {
+                "deg": -55.0,
+                "mag": 0.38
+              },
+              "s12": {
+                "deg": 35.0,
+                "mag": 0.085
+              },
+              "s21": {
+                "deg": 115.0,
+                "mag": 3.2
+              },
+              "s22": {
+                "deg": -40.0,
+                "mag": 0.42
+              }
+            },
+            "type": "s_matrix"
+          }
+        ],
+        "mode": "cascade",
+        "z0_ohm": 50.0
+      },
+      "instrument": "rf_sparam_network",
+      "readings": {
+        "/s_matrix/s11/deg": {
+          "rel_tol": 1e-9,
+          "value": -50.34571564325301
+        },
+        "/s_matrix/s11/im": {
+          "rel_tol": 1e-9,
+          "value": -0.3541328264884436
+        },
+        "/s_matrix/s11/mag": {
+          "rel_tol": 1e-9,
+          "value": 0.45996713601617395
+        },
+        "/s_matrix/s11/re": {
+          "rel_tol": 1e-9,
+          "value": 0.2935297385585103
+        },
+        "/s_matrix/s12/deg": {
+          "rel_tol": 1e-9,
+          "value": 10.443053258702601
+        },
+        "/s_matrix/s12/im": {
+          "rel_tol": 1e-9,
+          "value": 0.001139420605671203
+        },
+        "/s_matrix/s12/mag": {
+          "rel_tol": 1e-9,
+          "value": 0.006286175138762332
+        },
+        "/s_matrix/s12/re": {
+          "rel_tol": 1e-9,
+          "value": 0.00618204808769436
+        },
+        "/s_matrix/s21/deg": {
+          "rel_tol": 1e-9,
+          "value": 170.4430532587026
+        },
+        "/s_matrix/s21/im": {
+          "rel_tol": 1e-9,
+          "value": 1.479208517630247
+        },
+        "/s_matrix/s21/mag": {
+          "rel_tol": 1e-9,
+          "value": 8.909402549609174
+        },
+        "/s_matrix/s21/re": {
+          "rel_tol": 1e-9,
+          "value": -8.7857495953591
+        },
+        "/s_matrix/s22/deg": {
+          "rel_tol": 1e-9,
+          "value": -35.345715643253016
+        },
+        "/s_matrix/s22/im": {
+          "rel_tol": 1e-9,
+          "value": -0.2941049518094507
+        },
+        "/s_matrix/s22/mag": {
+          "rel_tol": 1e-9,
+          "value": 0.5083847292810343
+        },
+        "/s_matrix/s22/re": {
+          "rel_tol": 1e-9,
+          "value": 0.41467735685386925
+        },
+        "block_count": {
+          "rel_tol": 1e-9,
+          "value": 3
+        },
+        "insertion_loss_db": {
+          "rel_tol": 1e-9,
+          "value": -18.996971638296294
+        },
+        "is_lossless": {
+          "equals": false
+        },
+        "is_passive": {
+          "equals": false
+        },
+        "is_reciprocal": {
+          "equals": false
+        },
+        "mode": {
+          "equals": "cascade"
+        },
+        "passivity_max_eig": {
+          "rel_tol": 1e-9,
+          "value": 0.9992563054704675
+        },
+        "passivity_min_eig": {
+          "rel_tol": 1e-9,
+          "value": -78.84677441163187
+        },
+        "return_loss_in_db": {
+          "rel_tol": 1e-9,
+          "value": 6.745463938398815
+        },
+        "return_loss_out_db": {
+          "rel_tol": 1e-9,
+          "value": 5.87615006277701
+        },
+        "s11_deg": {
+          "rel_tol": 1e-9,
+          "value": -50.34571564325301
+        },
+        "s11_mag": {
+          "rel_tol": 1e-9,
+          "value": 0.45996713601617395
+        },
+        "s12_deg": {
+          "rel_tol": 1e-9,
+          "value": 10.443053258702601
+        },
+        "s12_mag": {
+          "rel_tol": 1e-9,
+          "value": 0.006286175138762332
+        },
+        "s21_deg": {
+          "rel_tol": 1e-9,
+          "value": 170.4430532587026
+        },
+        "s21_mag": {
+          "rel_tol": 1e-9,
+          "value": 8.909402549609174
+        },
+        "s22_deg": {
+          "rel_tol": 1e-9,
+          "value": -35.345715643253016
+        },
+        "s22_mag": {
+          "rel_tol": 1e-9,
+          "value": 0.5083847292810343
+        },
+        "unitarity_error": {
+          "rel_tol": 1e-9,
+          "value": 78.8531061422617
+        },
+        "z0_ohm": {
+          "rel_tol": 1e-9,
+          "value": 50.0
+        }
+      }
+    },
+    {
+      "id": "rf_sparam_network_2",
+      "inputs": {
+        "gamma_load": {
+          "im": 0.20134228187919465,
+          "re": -0.14093959731543626
+        },
+        "gamma_source": 0.0,
+        "matrix": {
+          "s11": {
+            "im": "@rf_sparam_network:s_matrix.s11.im",
+            "re": "@rf_sparam_network:s_matrix.s11.re"
+          },
+          "s12": {
+            "im": "@rf_sparam_network:s_matrix.s12.im",
+            "re": "@rf_sparam_network:s_matrix.s12.re"
+          },
+          "s21": {
+            "im": "@rf_sparam_network:s_matrix.s21.im",
+            "re": "@rf_sparam_network:s_matrix.s21.re"
+          },
+          "s22": {
+            "im": "@rf_sparam_network:s_matrix.s22.im",
+            "re": "@rf_sparam_network:s_matrix.s22.re"
+          }
+        },
+        "mode": "stability_gain",
+        "z0_ohm": 50.0
+      },
+      "instrument": "rf_sparam_network",
+      "readings": {
+        "/delta/deg": {
+          "rel_tol": 1e-9,
+          "value": -72.42842497530532
+        },
+        "/delta/im": {
+          "rel_tol": 1e-9,
+          "value": -0.2323132881393067
+        },
+        "/delta/mag": {
+          "rel_tol": 1e-9,
+          "value": 0.24368342030366358
+        },
+        "/delta/re": {
+          "rel_tol": 1e-9,
+          "value": 0.07356728542494556
+        },
+        "/gamma_match_load/deg": {
+          "rel_tol": 1e-9,
+          "value": 39.030597786934855
+        },
+        "/gamma_match_load/im": {
+          "rel_tol": 1e-9,
+          "value": 0.32177225402712145
+        },
+        "/gamma_match_load/mag": {
+          "rel_tol": 1e-9,
+          "value": 0.5109642776619239
+        },
+        "/gamma_match_load/re": {
+          "rel_tol": 1e-9,
+          "value": 0.3969220447202161
+        },
+        "/gamma_match_source/deg": {
+          "rel_tol": 1e-9,
+          "value": 55.13276711795103
+        },
+        "/gamma_match_source/im": {
+          "rel_tol": 1e-9,
+          "value": 0.37957648827504475
+        },
+        "/gamma_match_source/mag": {
+          "rel_tol": 1e-9,
+          "value": 0.46262794302184646
+        },
+        "/gamma_match_source/re": {
+          "rel_tol": 1e-9,
+          "value": 0.264473634250013
+        },
+        "/load_stability_circle/center/deg": {
+          "rel_tol": 1e-9,
+          "value": 39.03059778693487
+        },
+        "/load_stability_circle/center/im": {
+          "rel_tol": 1e-9,
+          "value": 1.26569724477398
+        },
+        "/load_stability_circle/center/mag": {
+          "rel_tol": 1e-9,
+          "value": 2.0098876466835227
+        },
+        "/load_stability_circle/center/re": {
+          "rel_tol": 1e-9,
+          "value": 1.5613003672780537
+        },
+        "/load_stability_circle/d_parameter": {
+          "rel_tol": 1e-9,
+          "value": 0.19907342363525862
+        },
+        "/load_stability_circle/radius": {
+          "rel_tol": 1e-9,
+          "value": 0.2813337098737648
+        },
+        "/source_stability_circle/center/deg": {
+          "rel_tol": 1e-9,
+          "value": 55.13276711795103
+        },
+        "/source_stability_circle/center/im": {
+          "rel_tol": 1e-9,
+          "value": 1.8361104757211482
+        },
+        "/source_stability_circle/center/mag": {
+          "rel_tol": 1e-9,
+          "value": 2.23785202398582
+        },
+        "/source_stability_circle/center/re": {
+          "rel_tol": 1e-9,
+          "value": 1.279327949434581
+        },
+        "/source_stability_circle/d_parameter": {
+          "rel_tol": 1e-9,
+          "value": 0.15218815688402954
+        },
+        "/source_stability_circle/radius": {
+          "rel_tol": 1e-9,
+          "value": 0.3680054082740268
+        },
+        "/terminations/ga_db": {
+          "rel_tol": 1e-9,
+          "value": 20.29559672197471
+        },
+        "/terminations/ga_linear": {
+          "rel_tol": 1e-9,
+          "value": 107.04334506980626
+        },
+        "/terminations/gamma_in/deg": {
+          "rel_tol": 1e-9,
+          "value": -50.249056174132825
+        },
+        "/terminations/gamma_in/im": {
+          "rel_tol": 1e-9,
+          "value": -0.36412865836460284
+        },
+        "/terminations/gamma_in/mag": {
+          "rel_tol": 1e-9,
+          "value": 0.4736132088272805
+        },
+        "/terminations/gamma_in/re": {
+          "rel_tol": 1e-9,
+          "value": 0.3028527558620979
+        },
+        "/terminations/gamma_load/deg": {
+          "rel_tol": 1e-9,
+          "value": 124.99202019855868
+        },
+        "/terminations/gamma_load/im": {
+          "rel_tol": 1e-9,
+          "value": 0.20134228187919465
+        },
+        "/terminations/gamma_load/mag": {
+          "rel_tol": 1e-9,
+          "value": 0.24576957615571215
+        },
+        "/terminations/gamma_load/re": {
+          "rel_tol": 1e-9,
+          "value": -0.14093959731543626
+        },
+        "/terminations/gamma_out/deg": {
+          "rel_tol": 1e-9,
+          "value": -35.345715643253
+        },
+        "/terminations/gamma_out/im": {
+          "rel_tol": 1e-9,
+          "value": -0.2941049518094507
+        },
+        "/terminations/gamma_out/mag": {
+          "rel_tol": 1e-9,
+          "value": 0.5083847292810344
+        },
+        "/terminations/gamma_out/re": {
+          "rel_tol": 1e-9,
+          "value": 0.4146773568538693
+        },
+        "/terminations/gamma_source/deg": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "/terminations/gamma_source/im": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "/terminations/gamma_source/mag": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "/terminations/gamma_source/re": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "/terminations/gp_db": {
+          "rel_tol": 1e-9,
+          "value": 19.768830332204775
+        },
+        "/terminations/gp_linear": {
+          "rel_tol": 1e-9,
+          "value": 94.81630639794102
+        },
+        "/terminations/gt_db": {
+          "rel_tol": 1e-9,
+          "value": 18.665715217406415
+        },
+        "/terminations/gt_linear": {
+          "rel_tol": 1e-9,
+          "value": 73.54811081306175
+        },
+        "b1": {
+          "rel_tol": 1e-9,
+          "value": 0.8937331239178788
+        },
+        "b2": {
+          "rel_tol": 1e-9,
+          "value": 0.9875036574203372
+        },
+        "delta_mag": {
+          "rel_tol": 1e-9,
+          "value": 0.24368342030366358
+        },
+        "ga_db": {
+          "rel_tol": 1e-9,
+          "value": 20.29559672197471
+        },
+        "gp_db": {
+          "rel_tol": 1e-9,
+          "value": 19.768830332204775
+        },
+        "gt_db": {
+          "rel_tol": 1e-9,
+          "value": 18.665715217406415
+        },
+        "is_lossless": {
+          "equals": false
+        },
+        "is_passive": {
+          "equals": false
+        },
+        "is_unilateral": {
+          "equals": false
+        },
+        "mag_db": {
+          "rel_tol": 1e-9,
+          "value": 21.332949868108816
+        },
+        "mag_linear": {
+          "rel_tol": 1e-9,
+          "value": 135.92363702673634
+        },
+        "mode": {
+          "equals": "stability_gain"
+        },
+        "msg_db": {
+          "rel_tol": 1e-9,
+          "value": 31.514621052112265
+        },
+        "msg_linear": {
+          "rel_tol": 1e-9,
+          "value": 1417.3010380622839
+        },
+        "mu": {
+          "rel_tol": 1e-9,
+          "value": 1.7285539368097578
+        },
+        "mu_prime": {
+          "rel_tol": 1e-9,
+          "value": 1.8698466157117934
+        },
+        "passivity_max_eig": {
+          "rel_tol": 1e-9,
+          "value": 0.9992563054704675
+        },
+        "passivity_min_eig": {
+          "rel_tol": 1e-9,
+          "value": -78.84677441163187
+        },
+        "rollett_k": {
+          "rel_tol": 1e-9,
+          "value": 5.261544550256842
+        },
+        "unconditionally_stable": {
+          "equals": true
+        },
+        "unilateral_figure_of_merit": {
+          "rel_tol": 1e-9,
+          "value": 0.022400287747672262
+        },
+        "unilateral_max_gain_db": {
+          "rel_tol": 1e-9,
+          "value": 21.327964024623768
+        },
+        "unilateral_max_gain_linear": {
+          "rel_tol": 1e-9,
+          "value": 135.76768175912653
+        },
+        "unitarity_error": {
+          "rel_tol": 1e-9,
+          "value": 78.8531061422617
+        },
+        "z0_ohm": {
+          "rel_tol": 1e-9,
+          "value": 50.0
+        }
+      }
+    }
+  ]
+}

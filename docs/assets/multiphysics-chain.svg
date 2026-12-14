@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 430" width="980" height="430" role="img" aria-label="Invntr 5-Domain Multi-Physics Engineering Chain: Optics to Control, Mechanics, Fatigue, Electrochemistry, and Heat Transfer">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#8B3A2B"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1D4ED8"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#15803D"/>
+    </marker>
+    <style>
+      .bg { fill: #FAF7F2; stroke: #DFD8CC; stroke-width: 1.5; }
+      .title { font: 700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #18181B; }
+      .sub { font: 400 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #52525B; }
+      .card { fill: #FFFFFF; stroke: #D6CEC2; stroke-width: 1.25; }
+      .card-accent { stroke: #8B3A2B; stroke-width: 1.5; }
+      .domain { font: 700 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; fill: #8B3A2B; }
+      .domain-blue { fill: #1D4ED8; }
+      .domain-green { fill: #15803D; }
+      .domain-amber { fill: #B45309; }
+      .step { font: 700 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #18181B; }
+      .val { font: 600 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #27272A; }
+      .meta { font: 400 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #52525B; }
+      .wire { font: 600 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #7C2D12; }
+      .wire-bg { fill: #FEF3C7; stroke: #F59E0B; stroke-width: 0.8; }
+      .wire-blue { fill: #EFF6FF; stroke: #93C5FD; stroke-width: 0.8; }
+      .wire-green { fill: #F0FDF4; stroke: #86EFAC; stroke-width: 0.8; }
+      .footer { fill: #F3EFE7; stroke: #DFD8CC; stroke-width: 1; }
+      .cmd { font: 600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #18181B; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="978" height="428" rx="14" class="bg"/>
+
+  <!-- Header -->
+  <text x="26" y="34" class="title">5 Physical Domains · 8 Compiled Rust Instruments · 6 Unit-Checked Wires</text>
+  <text x="26" y="53" class="sub">1064 nm Fiber-Laser Beam-Steering Turret &amp; 48 V Pulse Pack — replayed end-to-end inside macOS Seatbelt / Linux Landlock</text>
+
+  <!-- ROW 1: Optics -> Control -> Mechanics -->
+  <!-- Step 1: diffraction -->
+  <rect x="24" y="76" width="184" height="92" rx="9" class="card"/>
+  <text x="36" y="95" class="domain">1 · Optics</text>
+  <text x="36" y="115" class="step">diffraction</text>
+  <text x="36" y="135" class="val">theta_1 = 45.0001 deg</text>
+  <text x="36" y="153" class="meta">1064 nm grating · RP = 2000</text>
+
+  <!-- Branch down to thin_film -->
+  <line x1="116" y1="168" x2="116" y2="210" stroke="#8B3A2B" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="44" y="177" width="144" height="19" rx="4" class="wire-bg"/>
+  <text x="116" y="190" text-anchor="middle" class="wire">@r1:order_angle_deg (deg)</text>
+
+  <!-- Step 2: thin_film -->
+  <rect x="24" y="214" width="184" height="92" rx="9" class="card"/>
+  <text x="36" y="233" class="domain">1b · Optics (TMM)</text>
+  <text x="36" y="253" class="step">thin_film</text>
+  <text x="36" y="273" class="val">R_avg = 98.34% @ 45.0 deg</text>
+  <text x="36" y="291" class="meta">16-layer TiO2/SiO2 · Rs=99.89%</text>
+
+  <!-- Wire 2: diffraction -> servo_control (deg as rad) -->
+  <line x1="208" y1="122" x2="294" y2="122" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arrowBlue)"/>
+  <rect x="215" y="96" width="74" height="18" rx="4" class="wire-blue"/>
+  <text x="252" y="109" text-anchor="middle" class="wire" style="fill:#1E3A8A">deg as rad</text>
+
+  <!-- Step 3: servo_control -->
+  <rect x="298" y="76" width="196" height="92" rx="9" class="card"/>
+  <text x="310" y="95" class="domain domain-blue">2 · Control &amp; Dynamics</text>
+  <text x="310" y="115" class="step">servo_control</text>
+  <text x="310" y="135" class="val">T_peak = 141.37 N m</text>
+  <text x="310" y="153" class="meta">t_settle = 56.0 ms · OS = 0.0%</text>
+
+  <!-- Branch down to bode_margins -->
+  <line x1="396" y1="168" x2="396" y2="210" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
+  <rect x="314" y="177" width="164" height="19" rx="4" class="wire-blue"/>
+  <text x="396" y="190" text-anchor="middle" class="wire" style="fill:#1E3A8A">@r3:closed_loop_wn_rad_s</text>
+
+  <!-- Step 4: bode_margins -->
+  <rect x="298" y="214" width="196" height="92" rx="9" class="card"/>
+  <text x="310" y="233" class="domain domain-blue">2b · Frequency Margins</text>
+  <text x="310" y="253" class="step">bode_margins</text>
+  <text x="310" y="273" class="val">PM = 55.28 deg · GM = 11.6 dB</text>
+  <text x="310" y="291" class="meta">1.5 ms delay · delay margin 3.54 ms</text>
+
+  <!-- Wire 4: servo_control -> torsion_shaft -->
+  <line x1="494" y1="122" x2="584" y2="122" stroke="#15803D" stroke-width="1.8" marker-end="url(#arrowGreen)"/>
+  <rect x="502" y="96" width="76" height="18" rx="4" class="wire-green"/>
+  <text x="540" y="109" text-anchor="middle" class="wire" style="fill:#14532D">N m -&gt; N m</text>
+
+  <!-- Step 5: torsion_shaft -->
+  <rect x="588" y="76" width="184" height="92" rx="9" class="card"/>
+  <text x="600" y="95" class="domain domain-green">3 · Structural Mechanics</text>
+  <text x="600" y="115" class="step">torsion_shaft</text>
+  <text x="600" y="135" class="val">tau_max = 144.00 MPa</text>
+  <text x="600" y="153" class="meta">twist = 1.24 deg · SF = 2.63 (ok)</text>
+
+  <!-- Wire 5: torsion_shaft -> fatigue -->
+  <line x1="680" y1="168" x2="680" y2="210" stroke="#15803D" stroke-width="1.6" marker-end="url(#arrowGreen)"/>
+  <rect x="598" y="177" width="164" height="19" rx="4" class="wire-green"/>
+  <text x="680" y="190" text-anchor="middle" class="wire" style="fill:#14532D">@r5:peak_shear_stress_MPa</text>
+
+  <!-- Step 6: fatigue -->
+  <rect x="588" y="214" width="184" height="92" rx="9" class="card"/>
+  <text x="600" y="233" class="domain domain-green">3b · Fatigue Life</text>
+  <text x="600" y="253" class="step">fatigue</text>
+  <text x="600" y="273" class="val">Goodman SF = 2.15</text>
+  <text x="600" y="291" class="meta">yield SF = 4.55 · infinite_life = true</text>
+
+  <!-- POWER / THERMAL COLUMN -->
+  <!-- Step 7: battery_ecm -->
+  <rect x="794" y="76" width="164" height="92" rx="9" class="card"/>
+  <text x="806" y="95" class="domain domain-amber">4 · Electrochemistry</text>
+  <text x="806" y="115" class="step">battery_ecm</text>
+  <text x="806" y="135" class="val">Q_peak = 286.43 W</text>
+  <text x="806" y="153" class="meta">48V 14s4p · 45A pulse · 49.13 Vmin</text>
+
+  <!-- Wire 6: battery_ecm -> heat_exchanger -->
+  <line x1="876" y1="168" x2="876" y2="210" stroke="#8B3A2B" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="808" y="177" width="136" height="19" rx="4" class="wire-bg"/>
+  <text x="876" y="190" text-anchor="middle" class="wire">@r7:heat_peak_W (W)</text>
+
+  <!-- Step 8: heat_exchanger -->
+  <rect x="794" y="214" width="164" height="92" rx="9" class="card"/>
+  <text x="806" y="233" class="domain">5 · Heat Transfer</text>
+  <text x="806" y="253" class="step">heat_exchanger</text>
+  <text x="806" y="273" class="val">A_req = 0.0130 m^2</text>
+  <text x="806" y="291" class="meta">NTU = 0.149 · T_h,out = 314.78 K</text>
+
+  <!-- Bottom summary & replay bar -->
+  <rect x="24" y="326" width="934" height="84" rx="10" class="footer"/>
+  <text x="40" y="351" class="cmd">invntr recipe run examples/showcase/laser-turret.json --admit</text>
+  <text x="40" y="372" class="sub">Replay result (Apple M3 Pro, prebuilt shelf cache, zero cargo builds): 8 / 8 steps agree · 0 differ · 0 failed · 4.64 s total</text>
+  <text x="40" y="392" class="sub">Every step admits its binary from 61 known answers inside OS sandbox first; every @run:reading checks &amp; converts units before execution.</text>
+</svg>

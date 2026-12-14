@@ -1,0 +1,410 @@
+{
+  "format": "invntr-recipe-1",
+  "instruments": {
+    "beam": "0.1.2",
+    "cad_export": "0.1.0",
+    "fea2d": "0.2.5"
+  },
+  "made": {
+    "date": "2026-12-14",
+    "kernel": "0.2.3",
+    "platform": "macos-aarch64"
+  },
+  "name": "bracket-to-cad",
+  "note": "",
+  "steps": [
+    {
+      "id": "beam",
+      "inputs": {
+        "E": 200000000000,
+        "I": 3.375e-9,
+        "P": 1200,
+        "elements": 40,
+        "length": 0.045,
+        "load": "point_end",
+        "support": "cantilever",
+        "w": 500.0
+      },
+      "instrument": "beam",
+      "readings": {
+        "max_deflection": {
+          "rel_tol": 1e-9,
+          "value": 0.000053999999996419203
+        },
+        "max_moment": {
+          "rel_tol": 1e-9,
+          "value": 53.999999968499665
+        }
+      }
+    },
+    {
+      "id": "fea2d",
+      "inputs": {
+        "convergence": true,
+        "probes": [
+          [
+            17.3431,
+            17.3431
+          ],
+          [
+            30.0,
+            7.5
+          ]
+        ],
+        "study": {
+          "analysis": "planeStress",
+          "loads": [
+            {
+              "at": {
+                "a": [
+                  60,
+                  0
+                ],
+                "b": [
+                  60,
+                  15
+                ],
+                "kind": "segment"
+              },
+              "kind": "traction",
+              "t": [
+                0,
+                -6.666666666666667
+              ]
+            }
+          ],
+          "loops": [
+            [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                60.0,
+                0.0
+              ],
+              [
+                60.0,
+                15.0
+              ],
+              [
+                23.0,
+                15.0
+              ],
+              [
+                21.95579,
+                15.068441
+              ],
+              [
+                20.929448,
+                15.272593
+              ],
+              [
+                19.938533,
+                15.608964
+              ],
+              [
+                19.0,
+                16.071797
+              ],
+              [
+                18.129909,
+                16.653173
+              ],
+              [
+                17.343146,
+                17.343146
+              ],
+              [
+                16.653173,
+                18.129909
+              ],
+              [
+                16.071797,
+                19.0
+              ],
+              [
+                15.608964,
+                19.938533
+              ],
+              [
+                15.272593,
+                20.929448
+              ],
+              [
+                15.068441,
+                21.95579
+              ],
+              [
+                15.0,
+                23.0
+              ],
+              [
+                15.0,
+                50.0
+              ],
+              [
+                0.0,
+                50.0
+              ]
+            ]
+          ],
+          "material": {
+            "e": 200000,
+            "name": "steel",
+            "nu": 0.3
+          },
+          "meshSize": 2.0,
+          "name": "l_bracket_fillet",
+          "supports": [
+            {
+              "at": {
+                "a": [
+                  0,
+                  0
+                ],
+                "b": [
+                  0,
+                  50
+                ],
+                "kind": "segment"
+              },
+              "x": true,
+              "y": false
+            },
+            {
+              "at": {
+                "a": [
+                  0,
+                  0
+                ],
+                "b": [
+                  15,
+                  0
+                ],
+                "kind": "segment"
+              },
+              "x": false,
+              "y": true
+            }
+          ],
+          "thickness": 12.0
+        }
+      },
+      "instrument": "fea2d",
+      "readings": {
+        "/inp/elements": {
+          "rel_tol": 1e-9,
+          "value": 1311
+        },
+        "/inp/nodes": {
+          "rel_tol": 1e-9,
+          "value": 2760
+        },
+        "/scene/legend_max": {
+          "rel_tol": 1e-9,
+          "value": 148.51656608836703
+        },
+        "/scene/legend_min": {
+          "rel_tol": 1e-9,
+          "value": 0.004332318833336852
+        },
+        "/scene/triangles": {
+          "rel_tol": 1e-9,
+          "value": 11036
+        },
+        "/summary/convergence/governing": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "/summary/dofs": {
+          "rel_tol": 1e-9,
+          "value": 5520
+        },
+        "/summary/elements": {
+          "rel_tol": 1e-9,
+          "value": 1311
+        },
+        "/summary/equilibriumError": {
+          "max": 1e-9,
+          "min": -1e-9
+        },
+        "/summary/freeDofs": {
+          "rel_tol": 1e-9,
+          "value": 5440
+        },
+        "/summary/maxDisplacement": {
+          "rel_tol": 1e-9,
+          "value": 0.07427534491607983
+        },
+        "/summary/maxPrincipal": {
+          "rel_tol": 1e-9,
+          "value": 150.38905814257504
+        },
+        "/summary/maxVonMises": {
+          "rel_tol": 1e-9,
+          "value": 148.51656608836703
+        },
+        "/summary/maxVonMisesFree": {
+          "rel_tol": 1e-9,
+          "value": 148.51656608836703
+        },
+        "/summary/minAngleDeg": {
+          "rel_tol": 1e-9,
+          "value": 25.26730433441961
+        },
+        "/summary/minPrincipal": {
+          "rel_tol": 1e-9,
+          "value": -140.30476212862362
+        },
+        "/summary/nodes": {
+          "rel_tol": 1e-9,
+          "value": 2760
+        },
+        "/summary/residual": {
+          "max": 1e-9,
+          "min": -1e-9
+        }
+      }
+    },
+    {
+      "id": "cad_export",
+      "inputs": {
+        "clamp_x0": true,
+        "clamp_z0": true,
+        "inner_radius_mm": 0,
+        "loop": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            60.0,
+            0.0
+          ],
+          [
+            60.0,
+            15.0
+          ],
+          [
+            23.0,
+            15.0
+          ],
+          [
+            21.95579,
+            15.068441
+          ],
+          [
+            20.929448,
+            15.272593
+          ],
+          [
+            19.938533,
+            15.608964
+          ],
+          [
+            19.0,
+            16.071797
+          ],
+          [
+            18.129909,
+            16.653173
+          ],
+          [
+            17.343146,
+            17.343146
+          ],
+          [
+            16.653173,
+            18.129909
+          ],
+          [
+            16.071797,
+            19.0
+          ],
+          [
+            15.608964,
+            19.938533
+          ],
+          [
+            15.272593,
+            20.929448
+          ],
+          [
+            15.068441,
+            21.95579
+          ],
+          [
+            15.0,
+            23.0
+          ],
+          [
+            15.0,
+            50.0
+          ],
+          [
+            0.0,
+            50.0
+          ]
+        ],
+        "material_E_MPa": 200000,
+        "material_nu": 0.3,
+        "mesh_divisions": 12,
+        "name": "l_bracket_mount",
+        "shape": "extrude",
+        "thickness_mm": 12.0,
+        "tip_force_z_N": 0,
+        "top_pressure_MPa": 6.666666666666667
+      },
+      "instrument": "cad_export",
+      "readings": {
+        "/inp/elements": {
+          "rel_tol": 1e-9,
+          "value": 96
+        },
+        "/inp/nodes": {
+          "rel_tol": 1e-9,
+          "value": 126
+        },
+        "/scene/triangles": {
+          "rel_tol": 1e-9,
+          "value": 68
+        },
+        "/step/edges": {
+          "rel_tol": 1e-9,
+          "value": 54
+        },
+        "/step/faces": {
+          "rel_tol": 1e-9,
+          "value": 20
+        },
+        "/stl/triangles": {
+          "rel_tol": 1e-9,
+          "value": 68
+        },
+        "area_2d_mm2": {
+          "rel_tol": 1e-9,
+          "value": 1438.877942987489
+        },
+        "mesh_volume_mm3": {
+          "rel_tol": 1e-9,
+          "value": 17266.535315849862
+        },
+        "shape": {
+          "equals": "extrude"
+        },
+        "surface_area_mm2": {
+          "rel_tol": 1e-9,
+          "value": 5476.444694518677
+        },
+        "volume_mm3": {
+          "rel_tol": 1e-9,
+          "value": 17266.53531584987
+        },
+        "watertight": {
+          "equals": true
+        }
+      }
+    }
+  ]
+}

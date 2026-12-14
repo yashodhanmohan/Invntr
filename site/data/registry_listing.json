@@ -62,6 +62,11 @@
    "listed_version": "0.1.3",
    "repository_version": "0.1.3"
   },
+  "cad_export": {
+   "listed_known_answers": null,
+   "listed_version": null,
+   "repository_version": "0.1.0"
+  },
   "calibration_curve": {
    "listed_known_answers": 7,
    "listed_version": "0.1.2",
@@ -155,7 +160,7 @@
   "fea2d": {
    "listed_known_answers": 7,
    "listed_version": "0.2.4",
-   "repository_version": "0.2.4"
+   "repository_version": "0.2.5"
   },
   "fea3d": {
    "listed_known_answers": null,

@@ -25,9 +25,11 @@ jobs:
           - os: macos-15
             target: aarch64-apple-darwin
             asset: invntr-macos-arm64.tar.gz
+            shelf_asset: invntr-shelf-macos-arm64.tar.gz
           - os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             asset: invntr-linux-x86_64.tar.gz
+            shelf_asset: invntr-shelf-linux-x86_64.tar.gz
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -35,18 +37,22 @@ jobs:
           targets: ${{ matrix.target }}
       - name: Build release binary
         run: cargo build --release --locked --bin invntr --target ${{ matrix.target }}
-      - name: Package tarball and SHA-256
+      - name: Build compiled instrument packs (and check zero OS math symbols)
+        run: sh packs/install.sh
+      - name: Package binary and prebuilt instrument shelf tarballs + SHA-256
         run: |
           mkdir -p dist
           cp "target/${{ matrix.target }}/release/invntr" dist/invntr
           chmod +x dist/invntr
           tar -C dist -czf "${{ matrix.asset }}" invntr
-          shasum -a 256 "${{ matrix.asset }}" > "${{ matrix.asset }}.sha256"
+          python3 tools/pack_shelf.py --invntr dist/invntr --out "${{ matrix.shelf_asset }}"
+          shasum -a 256 "${{ matrix.asset }}" "${{ matrix.shelf_asset }}" > "${{ matrix.asset }}.sha256"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.asset }}
           path: |
             ${{ matrix.asset }}
+            ${{ matrix.shelf_asset }}
             ${{ matrix.asset }}.sha256
 
   publish:

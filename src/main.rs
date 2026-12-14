@@ -67,6 +67,7 @@ mod run;
 mod sandbox;
 #[cfg(target_os = "linux")]
 mod landlock_sandbox;
+mod shelf;
 mod stale;
 mod sweep;
 mod twin;
@@ -157,6 +158,14 @@ fn real_main() -> Result<()> {
         println!("{}", serde_json::to_string_pretty(&init_lab(&args[1..])?).unwrap());
         return Ok(());
     }
+    // `invntr shelf list|fetch` needs no lab.
+    if args.first().map(String::as_str) == Some("shelf") {
+        let sub = args.get(1).map(String::as_str).unwrap_or("list");
+        if matches!(sub, "list" | "fetch" | "--help" | "-h" | "help") {
+            println!("{}", serde_json::to_string_pretty(&shelf::cli(&args[1..], None)?).unwrap());
+            return Ok(());
+        }
+    }
     let root = setting("LAB").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("lab"));
     let inst = setting("INSTRUMENTS").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("instruments"));
     let root = std::path::absolute(root)?;
@@ -213,14 +222,23 @@ fn real_main() -> Result<()> {
             let i = instrument::find(&lab.instruments, which)?;
             print(&build::build(&i)?);
         }
+        "shelf" => print(&shelf::cli(&args[1..], Some(&lab))?),
         "admit" => {
             if args[1..].iter().any(|a| a == "--help" || a == "-h") {
-                println!("usage: invntr admit <name>|--all [--summary]\n\nBuilds (if needed) and runs every known-answer selftest inside the sandbox. Streams progress to stderr; emits JSON to stdout.");
+                println!("usage: invntr admit <name>|--all [--summary] [--from-shelf]\n\nBuilds (if needed) or materializes from the local prebuilt shelf, and runs every known-answer selftest inside the sandbox. Streams progress to stderr; emits JSON to stdout.");
                 return Ok(());
             }
             // `--summary`: print the count and what was not admitted, not every case of every instrument.
             let summary_only = args[1..].iter().any(|a| a == "--summary");
-            let which = args[1..].iter().find(|a| *a != "--summary").context("invntr admit <name>|--all [--summary]")?;
+            let from_shelf = args[1..].iter().any(|a| a == "--from-shelf");
+            let which = args[1..].iter().find(|a| *a != "--summary" && *a != "--from-shelf").context("invntr admit <name>|--all [--summary] [--from-shelf]")?;
+            if which == "--all" && from_shelf {
+                for name in shelf::list_available() {
+                    let _ = shelf::materialize_if_missing(&lab, &name)?;
+                }
+            } else if which != "--all" {
+                let _ = shelf::materialize_if_missing(&lab, which)?;
+            }
             let (good, _) = instrument::scan(&lab.instruments);
             let targets: Vec<&instrument::Instrument> = good.iter().filter(|i| which == "--all" || i.name == *which).collect();
             if targets.is_empty() {
@@ -739,6 +757,7 @@ fn init_lab(args: &[String]) -> Result<Value> {
         "lab": lab_s,
         "instruments": inst_s,
         "preinstalled_instruments": 0,
+        "shelf_instruments_cached": shelf::list_available().len(),
         "mcp_json_path": mcp_path.to_string_lossy(),
         "wrote_mcp_json": wrote_mcp,
         "configs": Value::Object(configs),

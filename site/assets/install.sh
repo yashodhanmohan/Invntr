@@ -9,14 +9,32 @@ INSTALL_DIR="${INVNTR_INSTALL_DIR:-$HOME/.local/bin}"
 OS="$(uname -s)"
 ARCH="$(uname -m)"
 case "$OS:$ARCH" in
-  Darwin:arm64|Darwin:aarch64) ASSET="invntr-macos-arm64.tar.gz" ;;
-  Linux:x86_64|Linux:amd64)    ASSET="invntr-linux-x86_64.tar.gz" ;;
+  Darwin:arm64|Darwin:aarch64)
+    ASSET="invntr-macos-arm64.tar.gz"
+    SHELF_ASSET="invntr-shelf-macos-arm64.tar.gz"
+    ;;
+  Linux:x86_64|Linux:amd64)
+    ASSET="invntr-linux-x86_64.tar.gz"
+    SHELF_ASSET="invntr-shelf-linux-x86_64.tar.gz"
+    ;;
   *)
     echo "invntr install.sh: unsupported platform $OS/$ARCH (supported: macOS arm64, Linux x86_64)" >&2
     echo "Build from source instead: cargo build --release" >&2
     exit 1
     ;;
 esac
+
+INVNTR_HOME_DIR="${INVNTR_HOME:-$HOME/.invntr}"
+WITH_SHELF=1
+for arg in "$@"; do
+  case "$arg" in
+    --no-shelf) WITH_SHELF=0 ;;
+    --shelf)    WITH_SHELF=1 ;;
+  esac
+done
+if [ "${INVNTR_NO_SHELF:-0}" = "1" ]; then
+  WITH_SHELF=0
+fi
 
 TAG="${INVNTR_VERSION:-latest}"
 if [ "$TAG" = "latest" ]; then
@@ -32,20 +50,26 @@ echo "Downloading $ASSET from $BASE ..."
 curl -fsSL "$BASE/$ASSET" -o "$TMP/$ASSET"
 curl -fsSL "$BASE/SHA256SUMS.txt" -o "$TMP/SHA256SUMS.txt"
 
-EXPECTED="$(grep " $ASSET\$" "$TMP/SHA256SUMS.txt" | awk '{print $1}')"
-if [ -z "$EXPECTED" ]; then
-  echo "invntr install.sh: checksum entry missing for $ASSET" >&2
-  exit 1
-fi
-if command -v sha256sum >/dev/null 2>&1; then
-  ACTUAL="$(sha256sum "$TMP/$ASSET" | awk '{print $1}')"
-else
-  ACTUAL="$(shasum -a 256 "$TMP/$ASSET" | awk '{print $1}')"
-fi
-if [ "$EXPECTED" != "$ACTUAL" ]; then
-  echo "invntr install.sh: SHA-256 mismatch (expected $EXPECTED, got $ACTUAL)" >&2
-  exit 1
-fi
+check_sha256() {
+  _file=$1
+  _asset=$2
+  _expected="$(grep " $_asset\$" "$TMP/SHA256SUMS.txt" | awk '{print $1}')"
+  if [ -z "$_expected" ]; then
+    echo "invntr install.sh: checksum entry missing for $_asset" >&2
+    exit 1
+  fi
+  if command -v sha256sum >/dev/null 2>&1; then
+    _actual="$(sha256sum "$_file" | awk '{print $1}')"
+  else
+    _actual="$(shasum -a 256 "$_file" | awk '{print $1}')"
+  fi
+  if [ "$_expected" != "$_actual" ]; then
+    echo "invntr install.sh: SHA-256 mismatch for $_asset (expected $_expected, got $_actual)" >&2
+    exit 1
+  fi
+}
+
+check_sha256 "$TMP/$ASSET" "$ASSET"
 
 mkdir -p "$INSTALL_DIR"
 tar -C "$TMP" -xzf "$TMP/$ASSET" invntr
@@ -53,6 +77,31 @@ install -m 0755 "$TMP/invntr" "$INSTALL_DIR/invntr"
 
 VERSION="$("$INSTALL_DIR/invntr" --version 2>/dev/null || true)"
 echo "Installed ${VERSION:-invntr} to $INSTALL_DIR/invntr"
+
+if [ "$WITH_SHELF" = "1" ]; then
+  if grep -q " $SHELF_ASSET\$" "$TMP/SHA256SUMS.txt"; then
+    echo "Downloading prebuilt instrument shelf ($SHELF_ASSET) ..."
+    curl -fsSL "$BASE/$SHELF_ASSET" -o "$TMP/$SHELF_ASSET"
+    check_sha256 "$TMP/$SHELF_ASSET" "$SHELF_ASSET"
+    SHELF_BASE="$INVNTR_HOME_DIR/shelf"
+    SHELF_STAGE="$SHELF_BASE/.stage.$$"
+    rm -rf "$SHELF_STAGE"
+    mkdir -p "$SHELF_STAGE"
+    tar -C "$SHELF_STAGE" -xzf "$TMP/$SHELF_ASSET"
+    if [ -d "$SHELF_STAGE/instruments" ]; then
+      rm -rf "$SHELF_BASE/instruments"
+      mv "$SHELF_STAGE/instruments" "$SHELF_BASE/instruments"
+      rmdir "$SHELF_STAGE" 2>/dev/null || rm -rf "$SHELF_STAGE"
+      N_SHELF="$(find "$SHELF_BASE/instruments" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
+      echo "Installed prebuilt instrument shelf ($N_SHELF instruments, no Rust needed to admit) to $SHELF_BASE/instruments"
+    else
+      rm -rf "$SHELF_STAGE"
+      echo "Warning: $SHELF_ASSET did not contain an instruments/ folder; skipping shelf cache." >&2
+    fi
+  else
+    echo "Note: $TAG release does not include prebuilt shelf tarball $SHELF_ASSET; source admission uses cargo."
+  fi
+fi
 
 # This script runs in a child process, so it cannot change the PATH of the shell that started it. It says
 # exactly what to type instead, for the shell that ran it (its parent process; else the login shell), and

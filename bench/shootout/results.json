@@ -1,0 +1,562 @@
+{
+  "schema": "invntr-shootout-results-1",
+  "environment": {
+    "timestamp_utc": "2026-12-14T00:44:39Z",
+    "platform": "macOS-26.7.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "python_version": "3.13.6",
+    "numpy": "2.3.2",
+    "scipy": "1.16.1",
+    "skfem": "12.0.2",
+    "invntr_version": "invntr 0.2.3"
+  },
+  "problems": [
+    {
+      "id": "p1_lame",
+      "title": "Thick-Walled Pressurized Cylinder (Lam\u00e9 Axisymmetric Benchmark)",
+      "domain": "Axisymmetric Solid Mechanics",
+      "reference_source": "Lam\u00e9 thick-walled cylinder exact open-end plane-stress solution (Timoshenko & Goodier, Theory of Elasticity): k = P*r_i^2/(r_o^2 - r_i^2) = 100/3 MPa; sigma_r(r) = k*(1 - r_o^2/r^2), sigma_theta(r) = k*(1 + r_o^2/r^2), sigma_z = 0, sigma_vm = sqrt(sigma_theta^2 - sigma_theta*sigma_r + sigma_r^2), u_r(r) = (r/E)*(sigma_theta - nu*sigma_r).",
+      "headline_metric": "bore_von_mises_MPa",
+      "metrics": {
+        "bore_hoop_stress_MPa": {
+          "unit": "MPa",
+          "reference": 166.66666666666669,
+          "description": "Hoop stress sigma_theta at inner bore r = 50.0 mm"
+        },
+        "bore_radial_stress_MPa": {
+          "unit": "MPa",
+          "reference": -100.0,
+          "description": "Radial stress sigma_r at inner bore r = 50.0 mm"
+        },
+        "bore_von_mises_MPa": {
+          "unit": "MPa",
+          "reference": 233.33333333333334,
+          "description": "von Mises equivalent stress at inner bore r = 50.0 mm"
+        },
+        "mid_hoop_stress_MPa": {
+          "unit": "MPa",
+          "reference": 92.5925925925926,
+          "description": "Hoop stress sigma_theta at mid-wall r = 75.0 mm"
+        },
+        "bore_radial_disp_mm": {
+          "unit": "mm",
+          "reference": 0.04916666666666667,
+          "description": "Radial displacement u_r at inner bore r = 50.0 mm"
+        },
+        "outer_radial_disp_mm": {
+          "unit": "mm",
+          "reference": 0.03333333333333334,
+          "description": "Radial displacement u_r at outer wall r = 100.0 mm"
+        }
+      },
+      "arms": {
+        "raw_ai": {
+          "status": "ok",
+          "script": "bench/shootout/runs/raw_ai/p1.py",
+          "loc": 31,
+          "runtime_s": 0.0335,
+          "values": {
+            "bore_hoop_stress_MPa": 166.66666666666669,
+            "bore_radial_stress_MPa": -100.0,
+            "bore_von_mises_MPa": 233.33333333333334,
+            "mid_hoop_stress_MPa": 92.5925925925926,
+            "bore_radial_disp_mm": 0.04916666666666667,
+            "outer_radial_disp_mm": 0.03333333333333334
+          },
+          "errors_pct": {
+            "bore_hoop_stress_MPa": 0.0,
+            "bore_radial_stress_MPa": 0.0,
+            "bore_von_mises_MPa": 0.0,
+            "mid_hoop_stress_MPa": 0.0,
+            "bore_radial_disp_mm": 0.0,
+            "outer_radial_disp_mm": 0.0
+          },
+          "headline_error_pct": 0.0,
+          "max_error_pct": 0.0
+        },
+        "oss_fea": {
+          "status": "ok",
+          "script": "bench/shootout/runs/oss_fea/p1_skfem.py",
+          "loc": 111,
+          "runtime_s": 0.5045,
+          "values": {
+            "bore_hoop_stress_MPa": 166.69612277354065,
+            "bore_radial_stress_MPa": -99.92867619675718,
+            "bore_von_mises_MPa": 233.3004882444601,
+            "mid_hoop_stress_MPa": 92.59878333059586,
+            "bore_radial_disp_mm": 0.04916664382265076,
+            "outer_radial_disp_mm": 0.033333334636814836
+          },
+          "errors_pct": {
+            "bore_hoop_stress_MPa": 0.017673664124379228,
+            "bore_radial_stress_MPa": 0.0713238032428194,
+            "bore_von_mises_MPa": 0.014076466659962046,
+            "mid_hoop_stress_MPa": 0.006685997043530846,
+            "bore_radial_disp_mm": 4.646240523676169e-05,
+            "outer_radial_disp_mm": 3.910444489052533e-06
+          },
+          "headline_error_pct": 0.014076466659962046,
+          "max_error_pct": 0.0713238032428194
+        },
+        "invntr": {
+          "status": "ok",
+          "recipe": "bench/shootout/recipes/p1_lame.json",
+          "steps": 1,
+          "recipe_lines": 175,
+          "cold_runtime_s": 7.7566,
+          "warm_runtime_s": 0.3083,
+          "cold_output": "{\n  \"admitted_first\": [\n    {\n      \"admitted\": true,\n      \"error\": null,\n      \"instrument\": \"fea2d\"\n    }\n  ],\n  \"recipe\": \"p1_lame\",\n  \"steps\": [\n    {\n      \"id\": \"fea2d\",\n      \"readings_checked\": 18,\n      \"run\": \"r0009\",\n      \"status\": \"agrees\"\n    }\n  ],\n  \"study\": \"p1_lame\",\n  \"summary\": {\n    \"agree\": 1,\n    \"differ\": 0,\n    \"failed\": 0,\n    \"skipped\": 0,\n    \"steps\": 1\n  },\n  \"verdict\": \"every step ran here and every reading agrees with the recipe\"\n}",
+          "warm_output": "{\n  \"recipe\": \"p1_lame\",\n  \"steps\": [\n    {\n      \"id\": \"fea2d\",\n      \"readings_checked\": 18,\n      \"run\": \"r0010\",\n      \"status\": \"agrees\"\n    }\n  ],\n  \"study\": \"p1_lame\",\n  \"summary\": {\n    \"agree\": 1,\n    \"differ\": 0,\n    \"failed\": 0,\n    \"skipped\": 0,\n    \"steps\": 1\n  },\n  \"verdict\": \"every step ran here and every reading agrees with the recipe\"\n}",
+          "warm_returncode": 0,
+          "values": {
+            "bore_hoop_stress_MPa": 166.68306353636234,
+            "bore_radial_stress_MPa": -99.96086588434332,
+            "bore_von_mises_MPa": 233.3155687018959,
+            "mid_hoop_stress_MPa": 92.30126782395473,
+            "bore_radial_disp_mm": 0.04916665349733331,
+            "outer_radial_disp_mm": 0.03333333387156378
+          },
+          "errors_pct": {
+            "bore_hoop_stress_MPa": 0.009838121817392674,
+            "bore_radial_stress_MPa": 0.03913411565667957,
+            "bore_von_mises_MPa": 0.00761341347319038,
+            "mid_hoop_stress_MPa": 0.3146307501288931,
+            "bore_radial_disp_mm": 2.6785084799858262e-05,
+            "outer_radial_disp_mm": 1.6146913181525053e-06
+          },
+          "headline_error_pct": 0.00761341347319038,
+          "max_error_pct": 0.3146307501288931
+        }
+      }
+    },
+    {
+      "id": "p2_harvester",
+      "title": "Cantilever Unimorph Piezoelectric Harvester \u2014 Modal Reduction, Harmonic Response & Goodman Fatigue",
+      "domain": "Structural + Piezoelectric Electromechanics + Dynamics + Fatigue",
+      "reference_source": "Erturk & Inman (2008/2011) distributed piecewise Euler-Bernoulli modal electromechanical reduction (240 elements) + RK45 coupled electro-mechanical time-domain integration (bench/shootout/recipes/p2_harvester.json) + Goodman fatigue rule.",
+      "headline_metric": "power_uW",
+      "metrics": {
+        "sc_frequency_Hz": {
+          "unit": "Hz",
+          "reference": 24.584000000002465,
+          "description": "Short-circuit fundamental natural frequency"
+        },
+        "oc_frequency_Hz": {
+          "unit": "Hz",
+          "reference": 24.795975403374104,
+          "description": "Open-circuit fundamental natural frequency"
+        },
+        "power_uW": {
+          "unit": "uW",
+          "reference": 174.59603650399998,
+          "description": "Steady-state electrical power dissipated in R_L = 220 kOhm"
+        },
+        "swing_mm": {
+          "unit": "mm",
+          "reference": 0.9901311445119636,
+          "description": "Steady-state peak relative tip displacement amplitude"
+        },
+        "alternating_stress_MPa": {
+          "unit": "MPa",
+          "reference": 53.26746383697731,
+          "description": "Alternating outer-fiber bending stress in steel shim at peak location"
+        },
+        "goodman_factor": {
+          "unit": "-",
+          "reference": 4.130100893733183,
+          "description": "Goodman fatigue safety factor S_e / sigma_a"
+        }
+      },
+      "arms": {
+        "raw_ai": {
+          "status": "ok",
+          "script": "bench/shootout/runs/raw_ai/p2.py",
+          "loc": 158,
+          "runtime_s": 0.3009,
+          "values": {
+            "sc_frequency_Hz": 24.584004419236447,
+            "oc_frequency_Hz": 24.79127543289764,
+            "power_uW": 171.37478293729285,
+            "swing_mm": 0.7752516610162284,
+            "alternating_stress_MPa": 53.02897407528579,
+            "goodman_factor": 4.148675395599087
+          },
+          "errors_pct": {
+            "sc_frequency_Hz": 1.797605752287111e-05,
+            "oc_frequency_Hz": 0.018954569844533392,
+            "power_uW": 1.8449751960052856,
+            "swing_mm": 21.702123469881297,
+            "alternating_stress_MPa": 0.4477212626856285,
+            "goodman_factor": 0.44973482110540325
+          },
+          "headline_error_pct": 1.8449751960052856,
+          "max_error_pct": 21.702123469881297
+        },
+        "oss_fea": {
+          "status": "not_applicable",
+          "reason": "single-domain structural FEA library cannot solve coupled piezoelectric/RK45 dynamics/fatigue, IAPWS-IF97 steam EOS + HX, or microwave S-parameter cascades",
+          "values": {},
+          "errors_pct": {},
+          "headline_error_pct": null,
+          "max_error_pct": null
+        },
+        "invntr": {
+          "status": "ok",
+          "recipe": "bench/shootout/recipes/p2_harvester.json",
+          "steps": 3,
+          "recipe_lines": 612,
+          "cold_runtime_s": 1.8459,
+          "warm_runtime_s": 0.3747,
+          "cold_output": "{\n  \"admitted_first\": [\n    {\n      \"admitted\": true,\n      \"error\": null,\n      \"instrument\": \"transducer\"\n    },\n    {\n      \"admitted\": true,\n      \"error\": null,\n      \"instrument\": \"dynamics\"\n    },\n    {\n      \"admitted\": true,\n      \"error\": null,\n      \"instrument\": \"fatigue\"\n    }\n  ],\n  \"recipe\": \"p2_harvester\",\n  \"steps\": [\n    {\n      \"id\": \"transducer\",\n      \"readings_checked\": 61,\n      \"run\": \"r0027\",\n      \"status\": \"agrees\"\n    },\n    {\n      \"id\": \"dynamics\",\n      \"readings_checked\": 56,\n      \"run\": \"r0028\",\n      \"status\": \"agrees\"\n    },\n    {\n      \"id\": \"fatigue\",\n      \"readings_checked\": 11,\n      \"run\": \"r0029\",\n      \"status\": \"agrees\"\n    }\n  ],\n  \"study\": \"p2_harvester\",\n  \"summary\": {\n    \"agree\": 3,\n    \"differ\": 0,\n    \"failed\": 0,\n    \"skipped\": 0,\n    \"steps\": 3\n  },\n  \"verdict\": \"every step ran here and every reading agrees with the recipe\"\n}",
+          "warm_output": "{\n  \"recipe\": \"p2_harvester\",\n  \"steps\": [\n    {\n      \"id\": \"transducer\",\n      \"readings_checked\": 61,\n      \"run\": \"r0030\",\n      \"status\": \"agrees\"\n    },\n    {\n      \"id\": \"dynamics\",\n      \"readings_checked\": 56,\n      \"run\": \"r0031\",\n      \"status\": \"agrees\"\n    },\n    {\n      \"id\": \"fatigue\",\n      \"readings_checked\": 11,\n      \"run\": \"r0032\",\n      \"status\": \"agrees\"\n    }\n  ],\n  \"study\": \"p2_harvester\",\n  \"summary\": {\n    \"agree\": 3,\n    \"differ\": 0,\n    \"failed\": 0,\n    \"skipped\": 0,\n    \"steps\": 3\n  },\n  \"verdict\": \"every step ran here and every reading agrees with the recipe\"\n}",
+          "warm_returncode": 0,
+          "values": {
+            "sc_frequency_Hz": 24.584000000002465,
+            "oc_frequency_Hz": 24.795975403374104,
+            "power_uW": 174.59603650399998,
+            "swing_mm": 0.9901311445119636,
+            "alternating_stress_MPa": 53.26746383697731,
+            "goodman_factor": 4.130100893733183
+          },
+          "errors_pct": {
+            "sc_frequency_Hz": 0.0,
+            "oc_frequency_Hz": 0.0,
+            "power_uW": 0.0,
+            "swing_mm": 0.0,
+            "alternating_stress_MPa": 0.0,
+            "goodman_factor": 0.0
+          },
+          "headline_error_pct": 0.0,
+          "max_error_pct": 0.0
+        }
+      }
+    },
+    {
+      "id": "p3_steam_cycle",
+      "title": "IAPWS-IF97 Steam Turbine Isentropic Expansion + Surface Condenser Rating",
+      "domain": "Thermodynamics (Real Steam EOS) + Heat Exchanger \u03b5-NTU",
+      "reference_source": "IAPWS-IF97 Region 2 & Region 4 saturation equations (Wagner & Kretzschmar) + counterflow condensing epsilon-NTU method: epsilon = 1 - exp(-NTU), NTU = U*A/(m_dot_c*c_p), Q = epsilon * m_dot_c * c_p * (T_sat(0.01 MPa) - T_c_in).",
+      "headline_metric": "condenser_Q_MW",
+      "metrics": {
+        "inlet_enthalpy_kJ_per_kg": {
+          "unit": "kJ/kg",
+          "reference": 3375.0584418464073,
+          "description": "Turbine inlet specific enthalpy h_1 at 10 MPa, 773.15 K"
+        },
+        "inlet_entropy_kJ_per_kg_K": {
+          "unit": "kJ/(kg*K)",
+          "reference": 6.599322534689143,
+          "description": "Turbine inlet specific entropy s_1 at 10 MPa, 773.15 K"
+        },
+        "outlet_enthalpy_kJ_per_kg": {
+          "unit": "kJ/kg",
+          "reference": 2089.6403474337435,
+          "description": "Isentropic turbine exhaust specific enthalpy h_2s at 0.01 MPa"
+        },
+        "outlet_quality": {
+          "unit": "-",
+          "reference": 0.7933816190072465,
+          "description": "Isentropic exhaust vapor mass fraction x_2s at 0.01 MPa"
+        },
+        "condenser_Q_MW": {
+          "unit": "MW",
+          "reference": 18.39570849713467,
+          "description": "Surface condenser heat transfer rate Q"
+        },
+        "cooling_outlet_T_K": {
+          "unit": "K",
+          "reference": 302.9297493339365,
+          "description": "Cooling water outlet temperature T_c_out"
+        },
+        "condenser_effectiveness": {
+          "unit": "-",
+          "reference": 0.3789491839939685,
+          "description": "Heat exchanger thermal effectiveness epsilon"
+        }
+      },
+      "arms": {
+        "raw_ai": {
+          "status": "ok",
+          "script": "bench/shootout/runs/raw_ai/p3.py",
+          "loc": 48,
+          "runtime_s": 0.4593,
+          "values": {
+            "inlet_enthalpy_kJ_per_kg": 3375.1,
+            "inlet_entropy_kJ_per_kg_K": 6.5995,
+            "outlet_enthalpy_kJ_per_kg": 2089.7316394207696,
+            "outlet_quality": 0.7934156488346047,
+            "condenser_Q_MW": 18.394325370450805,
+            "cooling_outlet_T_K": 302.92901401937837,
+            "condenser_effectiveness": 0.3789491839939685
+          },
+          "errors_pct": {
+            "inlet_enthalpy_kJ_per_kg": 0.0012313313771804427,
+            "inlet_entropy_kJ_per_kg_K": 0.002689144376933102,
+            "outlet_enthalpy_kJ_per_kg": 0.004368789449258059,
+            "outlet_quality": 0.004289212976828197,
+            "condenser_Q_MW": 0.00751874647329398,
+            "cooling_outlet_T_K": 0.00024273435004606625,
+            "condenser_effectiveness": 0.0
+          },
+          "headline_error_pct": 0.00751874647329398,
+          "max_error_pct": 0.00751874647329398
+        },
+        "oss_fea": {
+          "status": "not_applicable",
+          "reason": "single-domain structural FEA library cannot solve coupled piezoelectric/RK45 dynamics/fatigue, IAPWS-IF97 steam EOS + HX, or microwave S-parameter cascades",
+          "values": {},
+          "errors_pct": {},
+          "headline_error_pct": null,
+          "max_error_pct": null
+        },
+        "invntr": {
+          "status": "ok",
+          "recipe": "bench/shootout/recipes/p3_steam_cycle.json",
+          "steps": 3,
+          "recipe_lines": 407,
+          "cold_runtime_s": 1.313,
+          "warm_runtime_s": 0.2982,
+          "cold_output": "{\n  \"admitted_first\": [\n    {\n      \"admitted\": true,\n      \"error\": null,\n      \"instrument\": \"steam_if97\"\n    },\n    {\n      \"admitted\": true,\n      \"error\": null,\n      \"instrument\": \"heat_exchanger\"\n    }\n  ],\n  \"recipe\": \"p3_steam_cycle\",\n  \"steps\": [\n    {\n      \"id\": \"steam_if97\",\n      \"readings_checked\": 23,\n      \"run\": \"r0027\",\n      \"status\": \"agrees\"\n    },\n    {\n      \"id\": \"steam_if97_2\",\n      \"readings_checked\": 30,\n      \"run\": \"r0028\",\n      \"status\": \"agrees\"\n    },\n    {\n      \"id\": \"heat_exchanger\",\n      \"readings_checked\": 31,\n      \"run\": \"r0029\",\n      \"status\": \"agrees\"\n    }\n  ],\n  \"study\": \"p3_steam_cycle\",\n  \"summary\": {\n    \"agree\": 3,\n    \"differ\": 0,\n    \"failed\": 0,\n    \"skipped\": 0,\n    \"steps\": 3\n  },\n  \"verdict\": \"every step ran here and every reading agrees with the recipe\"\n}",
+          "warm_output": "{\n  \"recipe\": \"p3_steam_cycle\",\n  \"steps\": [\n    {\n      \"id\": \"steam_if97\",\n      \"readings_checked\": 23,\n      \"run\": \"r0030\",\n      \"status\": \"agrees\"\n    },\n    {\n      \"id\": \"steam_if97_2\",\n      \"readings_checked\": 30,\n      \"run\": \"r0031\",\n      \"status\": \"agrees\"\n    },\n    {\n      \"id\": \"heat_exchanger\",\n      \"readings_checked\": 31,\n      \"run\": \"r0032\",\n      \"status\": \"agrees\"\n    }\n  ],\n  \"study\": \"p3_steam_cycle\",\n  \"summary\": {\n    \"agree\": 3,\n    \"differ\": 0,\n    \"failed\": 0,\n    \"skipped\": 0,\n    \"steps\": 3\n  },\n  \"verdict\": \"every step ran here and every reading agrees with the recipe\"\n}",
+          "warm_returncode": 0,
+          "values": {
+            "inlet_enthalpy_kJ_per_kg": 3375.0584418464073,
+            "inlet_entropy_kJ_per_kg_K": 6.599322534689143,
+            "outlet_enthalpy_kJ_per_kg": 2089.6403474337435,
+            "outlet_quality": 0.7933816190072465,
+            "condenser_Q_MW": 18.39570849713467,
+            "cooling_outlet_T_K": 302.9297493339365,
+            "condenser_effectiveness": 0.3789491839939685
+          },
+          "errors_pct": {
+            "inlet_enthalpy_kJ_per_kg": 0.0,
+            "inlet_entropy_kJ_per_kg_K": 0.0,
+            "outlet_enthalpy_kJ_per_kg": 0.0,
+            "outlet_quality": 0.0,
+            "condenser_Q_MW": 0.0,
+            "cooling_outlet_T_K": 0.0,
+            "condenser_effectiveness": 0.0
+          },
+          "headline_error_pct": 0.0,
+          "max_error_pct": 0.0
+        }
+      }
+    },
+    {
+      "id": "p4_plate_hole",
+      "title": "Finite-Width Strip with Central Circular Hole Under Tension (Plane Stress Concentration)",
+      "domain": "2D Plane Stress Elasticity / Stress Concentration",
+      "reference_source": "Howland (1930) Phil. Trans. R. Soc. A biharmonic series & converged quarter-plate quadratic P2 plane-stress continuum limit for W=60 mm, L_half=80 mm, R=6 mm (d/W=0.20 => K_tg = 3.1419, Peterson net-section polynomial formula 4.1 gives 156.65 MPa).",
+      "headline_metric": "max_sigma_x_MPa",
+      "metrics": {
+        "max_sigma_x_MPa": {
+          "unit": "MPa",
+          "reference": 157.095,
+          "description": "Peak axial tensile stress sigma_x at hole crown (0, +/-6 mm) for finite strip 160x60 mm, R=6 mm"
+        },
+        "stress_concentration_kt_gross": {
+          "unit": "-",
+          "reference": 3.1419,
+          "description": "Gross-section stress concentration factor sigma_max / sigma_0"
+        },
+        "net_section_nom_MPa": {
+          "unit": "MPa",
+          "reference": 62.5,
+          "description": "Nominal net-section stress sigma_0 / (1 - d/W)"
+        },
+        "outer_edge_sigma_x_MPa": {
+          "unit": "MPa",
+          "reference": 47.19,
+          "description": "Axial stress sigma_x at outer edge midline (0, +/-30 mm)"
+        }
+      },
+      "arms": {
+        "raw_ai": {
+          "status": "ok",
+          "script": "bench/shootout/runs/raw_ai/p4.py",
+          "loc": 183,
+          "runtime_s": 0.396,
+          "values": {
+            "max_sigma_x_MPa": 156.0549530690613,
+            "stress_concentration_kt_gross": 3.121099061381226,
+            "net_section_nom_MPa": 62.5,
+            "outer_edge_sigma_x_MPa": 47.120195722905045
+          },
+          "errors_pct": {
+            "max_sigma_x_MPa": 0.6620496711790322,
+            "stress_concentration_kt_gross": 0.6620496711790378,
+            "net_section_nom_MPa": 0.0,
+            "outer_edge_sigma_x_MPa": 0.14792175692933407
+          },
+          "headline_error_pct": 0.6620496711790322,
+          "max_error_pct": 0.6620496711790378
+        },
+        "oss_fea": {
+          "status": "ok",
+          "script": "bench/shootout/runs/oss_fea/p4_skfem.py",
+          "loc": 94,
+          "runtime_s": 0.6027,
+          "values": {
+            "max_sigma_x_MPa": 157.68237202527712,
+            "stress_concentration_kt_gross": 3.1536474405055426,
+            "net_section_nom_MPa": 62.5,
+            "outer_edge_sigma_x_MPa": 47.24437567503915
+          },
+          "errors_pct": {
+            "max_sigma_x_MPa": 0.3738960662510705,
+            "stress_concentration_kt_gross": 0.37389606625107225,
+            "net_section_nom_MPa": 0.0,
+            "outer_edge_sigma_x_MPa": 0.11522711387826606
+          },
+          "headline_error_pct": 0.3738960662510705,
+          "max_error_pct": 0.37389606625107225
+        },
+        "invntr": {
+          "status": "ok",
+          "recipe": "bench/shootout/recipes/p4_plate_hole.json",
+          "steps": 1,
+          "recipe_lines": 229,
+          "cold_runtime_s": 8.136,
+          "warm_runtime_s": 0.7436,
+          "cold_output": "{\n  \"admitted_first\": [\n    {\n      \"admitted\": true,\n      \"error\": null,\n      \"instrument\": \"fea2d\"\n    }\n  ],\n  \"recipe\": \"p4_plate_hole\",\n  \"steps\": [\n    {\n      \"id\": \"fea2d\",\n      \"readings_checked\": 18,\n      \"run\": \"r0009\",\n      \"status\": \"agrees\"\n    }\n  ],\n  \"study\": \"p4_plate_hole\",\n  \"summary\": {\n    \"agree\": 1,\n    \"differ\": 0,\n    \"failed\": 0,\n    \"skipped\": 0,\n    \"steps\": 1\n  },\n  \"verdict\": \"every step ran here and every reading agrees with the recipe\"\n}",
+          "warm_output": "{\n  \"recipe\": \"p4_plate_hole\",\n  \"steps\": [\n    {\n      \"id\": \"fea2d\",\n      \"readings_checked\": 18,\n      \"run\": \"r0010\",\n      \"status\": \"agrees\"\n    }\n  ],\n  \"study\": \"p4_plate_hole\",\n  \"summary\": {\n    \"agree\": 1,\n    \"differ\": 0,\n    \"failed\": 0,\n    \"skipped\": 0,\n    \"steps\": 1\n  },\n  \"verdict\": \"every step ran here and every reading agrees with the recipe\"\n}",
+          "warm_returncode": 0,
+          "values": {
+            "max_sigma_x_MPa": 157.0978481357956,
+            "stress_concentration_kt_gross": 3.141956962715912,
+            "net_section_nom_MPa": 62.5,
+            "outer_edge_sigma_x_MPa": 47.19129311924626
+          },
+          "errors_pct": {
+            "max_sigma_x_MPa": 0.0018130021933241045,
+            "stress_concentration_kt_gross": 0.0018130021933133625,
+            "net_section_nom_MPa": 0.0,
+            "outer_edge_sigma_x_MPa": 0.0027402399793665494
+          },
+          "headline_error_pct": 0.0018130021933241045,
+          "max_error_pct": 0.0027402399793665494
+        }
+      }
+    },
+    {
+      "id": "p5_rf_lna",
+      "title": "Two-Stage Lossy-Interstage Microwave LNA Cascade \u2014 S-Parameters, Rollett K & Transducer Gain",
+      "domain": "RF & Microwave Two-Port Network Analysis",
+      "reference_source": "Exact complex T-matrix / wave-cascade algebra & Pozar Ch. 11\u201312 two-port stability (Rollett K, |Delta|) and transducer gain G_T equations.",
+      "headline_metric": "gt_db",
+      "metrics": {
+        "cascade_s21_mag": {
+          "unit": "-",
+          "reference": 8.909402549609174,
+          "description": "Magnitude |S21| of the cascaded two-stage LNA"
+        },
+        "cascade_s21_deg": {
+          "unit": "deg",
+          "reference": 170.4430532587026,
+          "description": "Phase angle(S21) in (-180, 180] deg"
+        },
+        "cascade_s11_mag": {
+          "unit": "-",
+          "reference": 0.45996713601617395,
+          "description": "Magnitude |S11| of the cascaded two-stage LNA"
+        },
+        "rollett_k": {
+          "unit": "-",
+          "reference": 5.261544550256842,
+          "description": "Rollett unconditional stability factor K"
+        },
+        "delta_mag": {
+          "unit": "-",
+          "reference": 0.24368342030366358,
+          "description": "Determinant magnitude |S11*S22 - S12*S21|"
+        },
+        "gt_db": {
+          "unit": "dB",
+          "reference": 18.665715217406415,
+          "description": "Transducer power gain G_T (dB) with Z_S=50 Ohm and Z_L=35+j15 Ohm"
+        },
+        "gamma_in_mag": {
+          "unit": "-",
+          "reference": 0.4736132088272805,
+          "description": "Input reflection coefficient magnitude |Gamma_in| looking into loaded cascade"
+        },
+        "input_vswr": {
+          "unit": "-",
+          "reference": 2.7994874368793843,
+          "description": "Input VSWR = (1 + |Gamma_in|) / (1 - |Gamma_in|)"
+        }
+      },
+      "arms": {
+        "raw_ai": {
+          "status": "ok",
+          "script": "bench/shootout/runs/raw_ai/p5.py",
+          "loc": 78,
+          "runtime_s": 0.0979,
+          "values": {
+            "cascade_s21_mag": 8.909402549609174,
+            "cascade_s21_deg": 170.4430532587026,
+            "cascade_s11_mag": 0.4599671360161739,
+            "rollett_k": 5.261544550256846,
+            "delta_mag": 0.2436834203036635,
+            "gt_db": 18.665715217406415,
+            "gamma_in_mag": 0.4736132088272803,
+            "input_vswr": 2.7994874368793834
+          },
+          "errors_pct": {
+            "cascade_s21_mag": 0.0,
+            "cascade_s21_deg": 0.0,
+            "cascade_s11_mag": 1.2068503787476215e-14,
+            "rollett_k": 8.4402822328737e-14,
+            "delta_mag": 3.4170041910575927e-14,
+            "gt_db": 0.0,
+            "gamma_in_mag": 3.5162333015611836e-14,
+            "input_vswr": 3.1726465637945005e-14
+          },
+          "headline_error_pct": 0.0,
+          "max_error_pct": 8.4402822328737e-14
+        },
+        "oss_fea": {
+          "status": "not_applicable",
+          "reason": "single-domain structural FEA library cannot solve coupled piezoelectric/RK45 dynamics/fatigue, IAPWS-IF97 steam EOS + HX, or microwave S-parameter cascades",
+          "values": {},
+          "errors_pct": {},
+          "headline_error_pct": null,
+          "max_error_pct": null
+        },
+        "invntr": {
+          "status": "ok",
+          "recipe": "bench/shootout/recipes/p5_rf_lna.json",
+          "steps": 2,
+          "recipe_lines": 527,
+          "cold_runtime_s": 0.7491,
+          "warm_runtime_s": 0.2086,
+          "cold_output": "{\n  \"admitted_first\": [\n    {\n      \"admitted\": true,\n      \"error\": null,\n      \"instrument\": \"rf_sparam_network\"\n    }\n  ],\n  \"recipe\": \"p5_rf_lna\",\n  \"steps\": [\n    {\n      \"id\": \"rf_sparam_network\",\n      \"readings_checked\": 36,\n      \"run\": \"r0014\",\n      \"status\": \"agrees\"\n    },\n    {\n      \"id\": \"rf_sparam_network_2\",\n      \"readings_checked\": 71,\n      \"run\": \"r0015\",\n      \"status\": \"agrees\"\n    }\n  ],\n  \"study\": \"p5_rf_lna\",\n  \"summary\": {\n    \"agree\": 2,\n    \"differ\": 0,\n    \"failed\": 0,\n    \"skipped\": 0,\n    \"steps\": 2\n  },\n  \"verdict\": \"every step ran here and every reading agrees with the recipe\"\n}",
+          "warm_output": "{\n  \"recipe\": \"p5_rf_lna\",\n  \"steps\": [\n    {\n      \"id\": \"rf_sparam_network\",\n      \"readings_checked\": 36,\n      \"run\": \"r0016\",\n      \"status\": \"agrees\"\n    },\n    {\n      \"id\": \"rf_sparam_network_2\",\n      \"readings_checked\": 71,\n      \"run\": \"r0017\",\n      \"status\": \"agrees\"\n    }\n  ],\n  \"study\": \"p5_rf_lna\",\n  \"summary\": {\n    \"agree\": 2,\n    \"differ\": 0,\n    \"failed\": 0,\n    \"skipped\": 0,\n    \"steps\": 2\n  },\n  \"verdict\": \"every step ran here and every reading agrees with the recipe\"\n}",
+          "warm_returncode": 0,
+          "values": {
+            "cascade_s21_mag": 8.909402549609174,
+            "cascade_s21_deg": 170.4430532587026,
+            "cascade_s11_mag": 0.45996713601617395,
+            "rollett_k": 5.261544550256842,
+            "delta_mag": 0.24368342030366358,
+            "gt_db": 18.665715217406415,
+            "gamma_in_mag": 0.4736132088272805,
+            "input_vswr": 2.7994874368793843
+          },
+          "errors_pct": {
+            "cascade_s21_mag": 0.0,
+            "cascade_s21_deg": 0.0,
+            "cascade_s11_mag": 0.0,
+            "rollett_k": 0.0,
+            "delta_mag": 0.0,
+            "gt_db": 0.0,
+            "gamma_in_mag": 0.0,
+            "input_vswr": 0.0
+          },
+          "headline_error_pct": 0.0,
+          "max_error_pct": 0.0
+        }
+      }
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 //! solver summary and, at each probe point, the nearest node's displacement and stresses.
 //! File nodes.csv: every node with displacement, stresses and von Mises.
 
-use bench_fea::{Results, Study, solve, solve_nonlinear};
+use bench_fea::{Results, Study, calculix_element_type, solve, solve_nonlinear, to_calculix_inp};
 use bench_protocol::{Request, done, fail, out};
 use serde_json::{Value, json};
 use std::fmt::Write;
@@ -15,13 +15,13 @@ fn main() {
         Some(Err(e)) => fail(&format!("study: {e}"), Some("the study is ForgeCraft's JSON: name, loops, analysis, thickness, material {name, e, nu}, meshSize, supports [{at, x, y}], loads [{kind, at, ...}]; selectors are {kind: segment|window|circle, ...}")),
         None => fail("no study", None),
     };
-    // One view of either solve: nodes, per-node fields and a summary.
-    let (nodes, elements, disp, stress, vm, summary) = if study.nonlinear.is_some() {
+    // One view of either solve: mesh, per-node fields and a summary.
+    let (mesh, disp, stress, vm, summary) = if study.nonlinear.is_some() {
         let nl = solve_nonlinear(&study).unwrap_or_else(|e| fail(&format!("solve: {e}"), None));
         let last = nl.stages.last().cloned().unwrap_or_else(|| fail("the nonlinear study has no stages", None));
         let stages: Vec<Value> = nl.stages.iter().map(|st| json!({"name": st.name, "max_von_mises": st.max_von_mises, "max_plastic_strain": st.max_plastic_strain, "max_displacement": st.max_displacement, "reactions": st.reactions, "applied": st.applied, "equilibrium_error": st.equilibrium_error, "max_contact_pressure": st.max_contact_pressure})).collect();
         let summary = json!({"nodes": nl.mesh.nodes.len(), "increments": nl.increments, "cuts": nl.cuts, "warnings": nl.warnings, "stages": stages});
-        (nl.mesh.nodes.clone(), nl.mesh.elements.clone(), last.displacement, last.stress, last.von_mises, summary)
+        (nl.mesh, last.displacement, last.stress, last.von_mises, summary)
     } else {
         let mut r: Results = solve(&study).unwrap_or_else(|e| fail(&format!("solve: {e}"), Some("check the profile closes, the supports stop rigid motion, and the mesh size is sensible")));
         // The mesh check fea.solve runs: re-solves refined around each peak and says whether the
@@ -32,8 +32,10 @@ fn main() {
         let mut summary = serde_json::to_value(&r.summary).unwrap();
         summary["peaks"] = peaks(&r.summary);
         summary["arcs"] = arcs(&r.mesh.arcs);
-        (r.mesh.nodes.clone(), r.mesh.elements.clone(), r.displacement, r.stress, r.von_mises, summary)
+        (r.mesh, r.displacement, r.stress, r.von_mises, summary)
     };
+    let nodes = &mesh.nodes;
+    let elements = &mesh.elements;
     let nearest = |p: [f64; 2]| {
         (0..nodes.len()).min_by(|a, b| {
             let d = |i: usize| (nodes[i][0] - p[0]).hypot(nodes[i][1] - p[1]);
@@ -54,7 +56,15 @@ fn main() {
         let _ = writeln!(csv, "{},{},{:.9e},{:.9e},{:.6e},{:.6e},{:.6e},{:.6e},{:.6e}", n[0], n[1], u[0], u[1], s[0], s[1], s[2], s[3], vm[i]);
     }
     std::fs::write(out("nodes.csv"), csv).unwrap();
-    let mut scene = match scene3d(&study, &nodes, &elements, &vm) {
+    let inp_text = to_calculix_inp(&study, &mesh).unwrap_or_else(|e| fail(&format!("calculix export: {e}"), None));
+    std::fs::write(out("model.inp"), &inp_text).unwrap();
+    let inp_info = json!({
+        "file": "model.inp",
+        "element_type": calculix_element_type(study.analysis),
+        "nodes": nodes.len(),
+        "elements": elements.len()
+    });
+    let mut scene = match scene3d(&study, nodes, elements, &vm) {
         Ok(v) => v,
         Err(e) => fail(&format!("3D scene: {e}"), None),
     };
@@ -65,7 +75,7 @@ fn main() {
     }
     let mut summary = summary;
     without_timings(&mut summary);
-    done(json!({"summary": summary, "probes": probes, "scene": scene, "stress_components": "plane: [sx, sy, txy, sz]; axisymmetric: [sr, sz, trz, s_hoop]"}))
+    done(json!({"summary": summary, "probes": probes, "scene": scene, "inp": inp_info, "stress_components": "plane: [sx, sy, txy, sz]; axisymmetric: [sr, sz, trz, s_hoop]"}))
 }
 
 /// Flat readings of the convergence check for each peak (the overall one, and the one away

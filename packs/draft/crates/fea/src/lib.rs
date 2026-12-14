@@ -39,7 +39,7 @@ pub use mesh::{Mesh, element_centroid, mesh_profile};
 pub use nonlinear::{NlResults, Nonlinear, Stage, StageResult, solve_nonlinear, solve_nonlinear_with};
 pub use plastic::Hardening;
 pub use progress::{Progress, ProgressState};
-pub use solve::{Results, Summary, solve, solve_mesh};
+pub use solve::{Results, Summary, calculix_element_type, solve, solve_mesh, to_calculix_inp};
 pub use thermal::{Convection, FixedTemperature, HeatFlux, TempField, Thermal, temperatures};
 
 use serde::{Deserialize, Serialize};

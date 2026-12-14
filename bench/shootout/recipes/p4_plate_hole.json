@@ -1,0 +1,229 @@
+{
+  "format": "invntr-recipe-1",
+  "instruments": {
+    "fea2d": "0.2.5"
+  },
+  "made": {
+    "date": "2026-12-14",
+    "kernel": "0.2.3",
+    "platform": "macos-aarch64"
+  },
+  "name": "p4_plate_hole",
+  "note": "",
+  "steps": [
+    {
+      "id": "fea2d",
+      "inputs": {
+        "convergence": true,
+        "probes": [
+          [
+            0.0,
+            6.0
+          ],
+          [
+            0.0,
+            30.0
+          ]
+        ],
+        "study": {
+          "analysis": "planeStress",
+          "loads": [
+            {
+              "at": {
+                "a": [
+                  80.0,
+                  0.0
+                ],
+                "b": [
+                  80.0,
+                  30.0
+                ],
+                "kind": "segment"
+              },
+              "kind": "traction",
+              "t": [
+                50.0,
+                0.0
+              ]
+            }
+          ],
+          "loops": [
+            [
+              [
+                6.0,
+                0.0
+              ],
+              [
+                80.0,
+                0.0
+              ],
+              [
+                80.0,
+                30.0
+              ],
+              [
+                0.0,
+                30.0
+              ],
+              [
+                3.6739403974420594e-16,
+                6.0
+              ],
+              [
+                1.0418890660015825,
+                5.908846518073248
+              ],
+              [
+                2.052120859954013,
+                5.63815572471545
+              ],
+              [
+                3.000000000000001,
+                5.196152422706632
+              ],
+              [
+                3.8567256581192364,
+                4.596266658713868
+              ],
+              [
+                4.596266658713868,
+                3.8567256581192355
+              ],
+              [
+                5.196152422706632,
+                2.9999999999999996
+              ],
+              [
+                5.638155724715451,
+                2.0521208599540124
+              ],
+              [
+                5.908846518073248,
+                1.041889066001582
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ]
+          ],
+          "material": {
+            "e": 200000,
+            "name": "steel",
+            "nu": 0.3
+          },
+          "meshSize": 1.25,
+          "name": "p4_plate_hole",
+          "supports": [
+            {
+              "at": {
+                "a": [
+                  6.0,
+                  0.0
+                ],
+                "b": [
+                  80.0,
+                  0.0
+                ],
+                "kind": "segment"
+              },
+              "x": false,
+              "y": true
+            },
+            {
+              "at": {
+                "a": [
+                  0.0,
+                  6.0
+                ],
+                "b": [
+                  0.0,
+                  30.0
+                ],
+                "kind": "segment"
+              },
+              "x": true,
+              "y": false
+            }
+          ],
+          "thickness": 5.0
+        }
+      },
+      "instrument": "fea2d",
+      "readings": {
+        "/inp/elements": {
+          "rel_tol": 1e-9,
+          "value": 5403
+        },
+        "/inp/nodes": {
+          "rel_tol": 1e-9,
+          "value": 11030
+        },
+        "/scene/legend_max": {
+          "rel_tol": 1e-9,
+          "value": 156.83109319290597
+        },
+        "/scene/legend_min": {
+          "rel_tol": 1e-9,
+          "value": 1.9671362569937707
+        },
+        "/scene/triangles": {
+          "rel_tol": 1e-9,
+          "value": 44116
+        },
+        "/summary/convergence/governing": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "/summary/dofs": {
+          "rel_tol": 1e-9,
+          "value": 22060
+        },
+        "/summary/elements": {
+          "rel_tol": 1e-9,
+          "value": 5403
+        },
+        "/summary/equilibriumError": {
+          "max": 1e-9,
+          "min": -1e-9
+        },
+        "/summary/freeDofs": {
+          "rel_tol": 1e-9,
+          "value": 21864
+        },
+        "/summary/maxDisplacement": {
+          "rel_tol": 1e-9,
+          "value": 0.02086102890001933
+        },
+        "/summary/maxPrincipal": {
+          "rel_tol": 1e-9,
+          "value": 157.09850696187158
+        },
+        "/summary/maxVonMises": {
+          "rel_tol": 1e-9,
+          "value": 156.83109319290597
+        },
+        "/summary/maxVonMisesFree": {
+          "rel_tol": 1e-9,
+          "value": 132.39172468980564
+        },
+        "/summary/minAngleDeg": {
+          "rel_tol": 1e-9,
+          "value": 26.171658159289287
+        },
+        "/summary/minPrincipal": {
+          "rel_tol": 1e-9,
+          "value": -55.533604986643276
+        },
+        "/summary/nodes": {
+          "rel_tol": 1e-9,
+          "value": 11030
+        },
+        "/summary/residual": {
+          "max": 1e-9,
+          "min": -1e-9
+        }
+      }
+    }
+  ]
+}

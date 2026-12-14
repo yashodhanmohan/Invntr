@@ -741,7 +741,9 @@ pub fn dispatch(lab: &Lab, name: &str, args: &Value) -> Result<Reply> {
         }
         "invntr_instruments" => Ok((only_instrument(crate::list(lab)?, args)?, vec![], false)),
         "invntr_selftest" => {
-            let i = instrument::find(&lab.instruments, need_str(args, "instrument")?)?;
+            let inst_name = need_str(args, "instrument")?;
+            let _ = crate::shelf::materialize_if_missing(lab, inst_name)?;
+            let i = instrument::find(&lab.instruments, inst_name)?;
             let r = run::admit(lab, &i)?;
             let err = r["admitted"] != true;
             Ok((r, vec![], err))

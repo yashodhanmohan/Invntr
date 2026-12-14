@@ -838,7 +838,11 @@ pub fn admit(lab: &Lab, inst: &Instrument) -> Result<Value> {
     if let Err(e) = invntr_registry_core::cases::check(&cases, &|_, c| format!("selftest case {}", c["name"])) {
         bail!("{}: {}{}", inst.name, e.error, e.hint.map(|h| format!("; {h}")).unwrap_or_default());
     }
-    let build = if inst.is_source_package() && !inst.is_built() { Some(crate::build::build(inst)?) } else { None };
+    let build = if inst.is_source_package() && !inst.is_built() {
+        if crate::shelf::seed_prebuilt_if_no_cargo(inst)? { None } else { Some(crate::build::build(inst)?) }
+    } else {
+        None
+    };
     let hash = inst.hash()?;
     let mut reports = vec![];
     let mut all = true;

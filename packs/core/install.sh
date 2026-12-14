@@ -24,6 +24,7 @@ install_bin bench-acoustics acoustics
 install_bin bench-arm arm
 install_bin bench-beam beam
 install_bin bench-buckled-beam buckled_beam
+install_bin bench-cad-export cad_export
 install_bin bench-channel2d channel2d
 install_bin bench-circuit circuit
 install_bin bench-compare compare

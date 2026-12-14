@@ -1,0 +1,400 @@
+{
+ "name": "cad_export",
+ "version": "0.1.0",
+ "summary": "Pure-Rust cross-platform 3D CAD and finite-element exporter for parametric boxes, cantilever beams, solid/hollow cylinders, and arbitrary planar extrusions. Emits a manifold ISO-10303-21 AP214 STEP B-rep (`model.step`), a 3D CalculiX/Abaqus solid mesh deck (`model.inp` with `C3D8` hexes / `C3D6` wedges, restraints and nodal loads), a watertight surface triangle mesh (`model.stl`), and an interactive `scene.glb`.",
+ "command": [
+  "{dir}/bin/bench-cad-export"
+ ],
+ "hash_files": [
+  "{dir}/bin/bench-cad-export"
+ ],
+ "timeout_s": 60,
+ "estimate_s": 1,
+ "determinism_class": "cross-arch-exact",
+ "inputs": {
+  "type": "object",
+  "properties": {
+   "name": {
+    "type": "string",
+    "default": "invntr_part",
+    "description": "Part identifier embedded in STEP, STL and CalculiX headers."
+   },
+   "shape": {
+    "type": "string",
+    "enum": [
+     "box",
+     "beam",
+     "cylinder",
+     "extrude"
+    ],
+    "default": "box",
+    "description": "Parametric 3D solid family to build and export."
+   },
+   "lx_mm": {
+    "type": "number",
+    "minimum": 1e-06,
+    "unit": "mm",
+    "description": "Box extent along $x$ (`shape=\"box\"`)."
+   },
+   "ly_mm": {
+    "type": "number",
+    "minimum": 1e-06,
+    "unit": "mm",
+    "description": "Box extent along $y$ (`shape=\"box\"`)."
+   },
+   "lz_mm": {
+    "type": "number",
+    "minimum": 1e-06,
+    "unit": "mm",
+    "description": "Box extent along $z$ (`shape=\"box\"`)."
+   },
+   "length_mm": {
+    "type": "number",
+    "minimum": 1e-06,
+    "unit": "mm",
+    "description": "Beam span along $x$ (`shape=\"beam\"`)."
+   },
+   "width_mm": {
+    "type": "number",
+    "minimum": 1e-06,
+    "unit": "mm",
+    "description": "Beam width along $y$ (`shape=\"beam\"`)."
+   },
+   "height_mm": {
+    "type": "number",
+    "minimum": 1e-06,
+    "unit": "mm",
+    "description": "Beam depth along $z$ (`shape=\"beam\"`) or cylinder height along $z$ (`shape=\"cylinder\"`)."
+   },
+   "outer_radius_mm": {
+    "type": "number",
+    "minimum": 1e-06,
+    "unit": "mm",
+    "description": "Outer radius (`shape=\"cylinder\"`)."
+   },
+   "inner_radius_mm": {
+    "type": "number",
+    "minimum": 0,
+    "unit": "mm",
+    "default": 0,
+    "description": "Inner bore radius (`shape=\"cylinder\"`; $0$ for a solid cylinder)."
+   },
+   "loop": {
+    "type": "array",
+    "description": "Closed 2D polygon vertices `[[x, y], ...]` in mm for `shape=\"extrude\"`."
+   },
+   "thickness_mm": {
+    "type": "number",
+    "minimum": 1e-06,
+    "unit": "mm",
+    "description": "Extrusion thickness along $z$ (`shape=\"extrude\"`)."
+   },
+   "mesh_divisions": {
+    "type": "integer",
+    "minimum": 2,
+    "maximum": 64,
+    "default": 16,
+    "description": "Base subdivision count for the 3D CalculiX volume mesh and cylindrical tessellation."
+   },
+   "material_E_MPa": {
+    "type": "number",
+    "minimum": 1e-06,
+    "unit": "MPa",
+    "default": 200000,
+    "description": "Elastic modulus written to `*ELASTIC` in `model.inp`."
+   },
+   "material_nu": {
+    "type": "number",
+    "default": 0.3,
+    "description": "Poisson's ratio written to `*ELASTIC` in `model.inp`."
+   },
+   "clamp_z0": {
+    "type": "boolean",
+    "default": true,
+    "description": "Restrain $z=0$ base face nodes in `model.inp` for `box`, `cylinder`, and `extrude`."
+   },
+   "clamp_x0": {
+    "type": "boolean",
+    "default": true,
+    "description": "Restrain $x=0$ root face nodes in `model.inp` for `beam`."
+   },
+   "top_pressure_MPa": {
+    "type": "number",
+    "unit": "MPa",
+    "default": 0,
+    "description": "Compressive pressure applied as work-distributed `*CLOAD` on top $z$ face."
+   },
+   "tip_force_z_N": {
+    "type": "number",
+    "unit": "N",
+    "default": 0,
+    "description": "Tip force along $z$ applied via `*CLOAD` at $x = L$ for `shape=\"beam\"`."
+   }
+  },
+  "required": [
+   "shape"
+  ]
+ },
+ "outputs": {
+  "shape": {},
+  "volume_mm3": {
+   "unit": "mm^3"
+  },
+  "mesh_volume_mm3": {
+   "unit": "mm^3"
+  },
+  "surface_area_mm2": {
+   "unit": "mm^2"
+  },
+  "second_moment_Iy_mm4": {
+   "unit": "mm^4"
+  },
+  "area_2d_mm2": {
+   "unit": "mm^2"
+  },
+  "watertight": {},
+  "step": {},
+  "inp": {},
+  "stl": {},
+  "model.step": {
+   "note": "ISO-10303-21 AP214 manifold solid B-rep with balanced oriented edges"
+  },
+  "model.inp": {
+   "note": "3D Abaqus/CalculiX solid mesh deck (`C3D8` hexes / `C3D6` wedges) with boundary restraints and nodal loads"
+  },
+  "model.stl": {
+   "note": "Watertight ASCII STL surface mesh in mm"
+  },
+  "scene.glb": {
+   "note": "3D shaded CAD geometry in mm"
+  }
+ },
+ "selftest": [
+  {
+   "name": "Box $100 \\times 50 \\times 20$ mm: exact $V = 100000\\text{ mm}^3$, $A = 16000\\text{ mm}^2$, 6 STEP faces, balanced B-rep",
+   "inputs": {
+    "name": "box_check",
+    "shape": "box",
+    "lx_mm": 100,
+    "ly_mm": 50,
+    "lz_mm": 20,
+    "mesh_divisions": 8,
+    "top_pressure_MPa": 5
+   },
+   "expect": {
+    "volume_mm3": {
+     "value": 100000,
+     "rel_tol": 1e-09
+    },
+    "mesh_volume_mm3": {
+     "value": 100000,
+     "rel_tol": 1e-07
+    },
+    "surface_area_mm2": {
+     "value": 16000,
+     "rel_tol": 1e-09
+    },
+    "watertight": {
+     "equals": true
+    },
+    "step.faces": {
+     "equals": 6
+    },
+    "step.edges": {
+     "equals": 12
+    },
+    "step.edges_balanced": {
+     "equals": true
+    },
+    "inp.element_type": {
+     "equals": "C3D8"
+    }
+   }
+  },
+  {
+   "name": "Cantilever beam $200 \\times 20 \\times 10$ mm: $V = 40000\\text{ mm}^3$, $I_y = bh^3/12 = 1666.667\\text{ mm}^4$",
+   "inputs": {
+    "name": "beam_check",
+    "shape": "beam",
+    "length_mm": 200,
+    "width_mm": 20,
+    "height_mm": 10,
+    "mesh_divisions": 12,
+    "tip_force_z_N": -500
+   },
+   "expect": {
+    "volume_mm3": {
+     "value": 40000,
+     "rel_tol": 1e-09
+    },
+    "mesh_volume_mm3": {
+     "value": 40000,
+     "rel_tol": 1e-07
+    },
+    "second_moment_Iy_mm4": {
+     "value": 1666.6666666666667,
+     "rel_tol": 1e-09
+    },
+    "watertight": {
+     "equals": true
+    },
+    "step.edges_balanced": {
+     "equals": true
+    },
+    "inp.element_type": {
+     "equals": "C3D8"
+    }
+   }
+  },
+  {
+   "name": "Solid cylinder $R=25$ mm, $H=40$ mm: $V = \\pi R^2 H = 78539.816\\text{ mm}^3$, 4 split-seam STEP faces",
+   "inputs": {
+    "name": "cyl_solid",
+    "shape": "cylinder",
+    "outer_radius_mm": 25,
+    "height_mm": 40,
+    "mesh_divisions": 16
+   },
+   "expect": {
+    "volume_mm3": {
+     "value": 78539.81633974483,
+     "rel_tol": 1e-09
+    },
+    "surface_area_mm2": {
+     "value": 10210.176124166828,
+     "rel_tol": 1e-09
+    },
+    "mesh_volume_mm3": {
+     "value": 78539.81633974483,
+     "rel_tol": 0.005
+    },
+    "watertight": {
+     "equals": true
+    },
+    "step.faces": {
+     "equals": 4
+    },
+    "step.edges_balanced": {
+     "equals": true
+    },
+    "inp.element_type": {
+     "equals": "C3D8+C3D6"
+    }
+   }
+  },
+  {
+   "name": "Hollow tube $R_o=30$ mm, $R_i=20$ mm, $H=50$ mm: $V = \\pi(30^2-20^2)\\cdot 50 = 78539.816\\text{ mm}^3$, 6 STEP faces",
+   "inputs": {
+    "name": "cyl_hollow",
+    "shape": "cylinder",
+    "outer_radius_mm": 30,
+    "inner_radius_mm": 20,
+    "height_mm": 50,
+    "mesh_divisions": 16
+   },
+   "expect": {
+    "volume_mm3": {
+     "value": 78539.81633974483,
+     "rel_tol": 1e-09
+    },
+    "mesh_volume_mm3": {
+     "value": 78539.81633974483,
+     "rel_tol": 0.005
+    },
+    "watertight": {
+     "equals": true
+    },
+    "step.faces": {
+     "equals": 6
+    },
+    "step.edges_balanced": {
+     "equals": true
+    },
+    "inp.element_type": {
+     "equals": "C3D8"
+    }
+   }
+  },
+  {
+   "name": "L-bracket planar extrusion ($A=1425\\text{ mm}^2$, $t=12\\text{ mm}$): exact $V=17100\\text{ mm}^3$, 8 STEP faces, C3D6 wedges",
+   "inputs": {
+    "name": "l_bracket",
+    "shape": "extrude",
+    "loop": [
+     [0, 0],
+     [60, 0],
+     [60, 15],
+     [15, 15],
+     [15, 50],
+     [0, 50]
+    ],
+    "thickness_mm": 12,
+    "mesh_divisions": 8,
+    "top_pressure_MPa": 2
+   },
+   "expect": {
+    "area_2d_mm2": {
+     "value": 1425,
+     "rel_tol": 1e-09
+    },
+    "volume_mm3": {
+     "value": 17100,
+     "rel_tol": 1e-09
+    },
+    "mesh_volume_mm3": {
+     "value": 17100,
+     "rel_tol": 1e-07
+    },
+    "watertight": {
+     "equals": true
+    },
+    "step.faces": {
+     "equals": 8
+    },
+    "step.edges_balanced": {
+     "equals": true
+    },
+    "inp.element_type": {
+     "equals": "C3D6"
+    }
+   }
+  },
+  {
+   "name": "Refuses hollow cylinder with inner radius >= outer radius",
+   "inputs": {
+    "shape": "cylinder",
+    "outer_radius_mm": 20,
+    "inner_radius_mm": 25,
+    "height_mm": 40
+   },
+   "expect_refusal": "cylinder requires 0 <= inner_radius_mm < outer_radius_mm (got ri=25, ro=20)"
+  }
+ ],
+ "present": {
+  "title": "CAD & CalculiX export",
+  "key": [
+   {
+    "key": "volume_mm3",
+    "label": "Solid volume",
+    "unit": "mm^3",
+    "digits": 4
+   },
+   {
+    "key": "surface_area_mm2",
+    "label": "Surface area",
+    "unit": "mm^2",
+    "digits": 4
+   },
+   {
+    "key": "step.faces",
+    "label": "STEP faces",
+    "digits": 4
+   },
+   {
+    "key": "inp.elements",
+    "label": "CalculiX elements",
+    "digits": 6
+   }
+  ]
+ }
+}

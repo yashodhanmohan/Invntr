@@ -1,0 +1,1036 @@
+{
+  "format": "invntr-recipe-1",
+  "instruments": {
+    "battery_ecm": "0.1.2",
+    "bode_margins": "0.1.2",
+    "diffraction": "0.1.2",
+    "fatigue": "0.2.0",
+    "heat_exchanger": "0.1.0",
+    "servo_control": "0.2.0",
+    "thin_film": "0.1.3",
+    "torsion_shaft": "0.1.2"
+  },
+  "made": {
+    "date": "2026-12-13",
+    "kernel": "0.2.3",
+    "platform": "macos-aarch64"
+  },
+  "name": "laser-turret",
+  "note": "Autonomous 1064 nm fiber-laser beam-steering turret & 48 V pulse power pack across 5 physical domains (Optics -> Control/Dynamics -> Structural Mechanics & Fatigue -> Electrochemistry -> Heat Transfer)",
+  "steps": [
+    {
+      "id": "diffraction",
+      "inputs": {
+        "aperture": "grating",
+        "diameter_mm": 1,
+        "focused": true,
+        "order": 1,
+        "points": 2001,
+        "screen_distance_m": 0.25,
+        "slit_spacing_um": 1.50472,
+        "slit_width_um": 0.5,
+        "slits": 2000,
+        "wavelength_nm": 1064.0
+      },
+      "instrument": "diffraction",
+      "readings": {
+        "angle_max_deg": {
+          "rel_tol": 1e-9,
+          "value": 90.0
+        },
+        "aperture": {
+          "equals": "grating"
+        },
+        "dispersion_deg_per_nm": {
+          "rel_tol": 1e-9,
+          "value": 0.05384964804650028
+        },
+        "far_field_distance_m": {
+          "rel_tol": 1e-9,
+          "value": 17.012561717948643
+        },
+        "first_zero_deg": {
+          "rel_tol": 1e-9,
+          "value": 0.02025716102397176
+        },
+        "first_zero_mm": {
+          "rel_tol": 1e-9,
+          "value": 0.08838854292661524
+        },
+        "free_spectral_range_nm": {
+          "rel_tol": 1e-9,
+          "value": 1064.0
+        },
+        "fresnel_number": {
+          "rel_tol": 1e-9,
+          "value": 8.506280858974321
+        },
+        "fringe_spacing_mm": {
+          "rel_tol": 1e-9,
+          "value": 176.77707480461484
+        },
+        "fringes_in_central_peak": {
+          "rel_tol": 1e-9,
+          "value": 3.0
+        },
+        "max_order": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "min_resolvable_nm": {
+          "rel_tol": 1e-9,
+          "value": 0.532
+        },
+        "order": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "order_angle_deg": {
+          "rel_tol": 1e-9,
+          "value": 45.00012300393292
+        },
+        "order_halfwidth_deg": {
+          "rel_tol": 1e-9,
+          "value": 0.02865517960374575
+        },
+        "order_missing": {
+          "equals": false
+        },
+        "order_peak_rel": {
+          "rel_tol": 1e-9,
+          "value": 0.6856134924588019
+        },
+        "order_position_mm": {
+          "rel_tol": 1e-9,
+          "value": 250.00107341411558
+        },
+        "pattern_points": {
+          "rel_tol": 1e-9,
+          "value": 2075
+        },
+        "peak_gain_over_single_slit": {
+          "rel_tol": 1e-9,
+          "value": 4000000.0
+        },
+        "resolving_power": {
+          "rel_tol": 1e-9,
+          "value": 2000.0
+        },
+        "secondary_maxima_between_orders": {
+          "rel_tol": 1e-9,
+          "value": 1998.0
+        },
+        "slits": {
+          "rel_tol": 1e-9,
+          "value": 2000.0
+        }
+      }
+    },
+    {
+      "id": "thin_film",
+      "inputs": {
+        "angle_deg": "@diffraction:order_angle_deg",
+        "angle_max_deg": 89.0,
+        "angle_points": 90,
+        "design_wavelength_nm": 1064.0,
+        "layers": [
+          {
+            "n": 2.28,
+            "name": "TiO2",
+            "qwot": 1.0
+          },
+          {
+            "n": 1.45,
+            "name": "SiO2",
+            "qwot": 1.0
+          }
+        ],
+        "n_incident": 1.0,
+        "repeat": 8,
+        "substrate_k": 0.0,
+        "substrate_n": 1.45,
+        "wavelength_max_nm": 800.0,
+        "wavelength_min_nm": 400.0,
+        "wavelength_nm": 1064.0,
+        "wavelength_points": 201
+      },
+      "instrument": "thin_film",
+      "readings": {
+        "/layers/L01 TiO2/d_nm": {
+          "rel_tol": 1e-9,
+          "value": 116.66666666666667
+        },
+        "/layers/L01 TiO2/k": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "/layers/L01 TiO2/n": {
+          "rel_tol": 1e-9,
+          "value": 2.28
+        },
+        "/layers/L01 TiO2/qwot": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "/layers/L02 SiO2/d_nm": {
+          "rel_tol": 1e-9,
+          "value": 183.44827586206898
+        },
+        "/layers/L02 SiO2/k": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "/layers/L02 SiO2/n": {
+          "rel_tol": 1e-9,
+          "value": 1.45
+        },
+        "/layers/L02 SiO2/qwot": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "A_avg": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "Ap": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "As": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "R_avg": {
+          "rel_tol": 1e-9,
+          "value": 0.9833935374189242
+        },
+        "R_avg_band_mean": {
+          "rel_tol": 1e-9,
+          "value": 0.1483771670701092
+        },
+        "R_avg_max": {
+          "rel_tol": 1e-9,
+          "value": 0.4206352257386608
+        },
+        "R_avg_min": {
+          "rel_tol": 1e-9,
+          "value": 0.015945831161226286
+        },
+        "R_plus_Tp": {
+          "rel_tol": 1e-9,
+          "value": 0.9999999999999999
+        },
+        "R_plus_Ts": {
+          "rel_tol": 1e-9,
+          "value": 1.0000000000000002
+        },
+        "Rp": {
+          "rel_tol": 1e-9,
+          "value": 0.9678557348298806
+        },
+        "Rp_min": {
+          "rel_tol": 1e-9,
+          "value": 2.2542698769171334e-7
+        },
+        "Rs": {
+          "rel_tol": 1e-9,
+          "value": 0.9989313400079679
+        },
+        "T_avg": {
+          "rel_tol": 1e-9,
+          "value": 0.016606462581075815
+        },
+        "T_avg_band_mean": {
+          "rel_tol": 1e-9,
+          "value": 0.8516228329298906
+        },
+        "Tp": {
+          "rel_tol": 1e-9,
+          "value": 0.032144265170119264
+        },
+        "Ts": {
+          "rel_tol": 1e-9,
+          "value": 0.001068659992032365
+        },
+        "angle_at_Rp_min_deg": {
+          "rel_tol": 1e-9,
+          "value": 69.37514680415607
+        },
+        "brewster_bare_deg": {
+          "rel_tol": 1e-9,
+          "value": 55.40771131249006
+        },
+        "energy_ok": {
+          "equals": true
+        },
+        "layer_count": {
+          "rel_tol": 1e-9,
+          "value": 16
+        },
+        "lossless": {
+          "equals": true
+        },
+        "phase_r_p_deg": {
+          "rel_tol": 1e-9,
+          "value": 147.92960126223622
+        },
+        "phase_r_s_deg": {
+          "rel_tol": 1e-9,
+          "value": 168.12701150211504
+        },
+        "total_thickness_nm": {
+          "rel_tol": 1e-9,
+          "value": 2400.919540229885
+        },
+        "wavelength_at_R_max_nm": {
+          "rel_tol": 1e-9,
+          "value": 475.0975245102876
+        },
+        "wavelength_at_R_min_nm": {
+          "rel_tol": 1e-9,
+          "value": 498.67735848686135
+        }
+      }
+    },
+    {
+      "id": "servo_control",
+      "inputs": {
+        "dt_s": 0.0002,
+        "duration_s": 0.4,
+        "inertia_kg_m2": 0.012,
+        "kd": 3.2,
+        "ki": 0.0,
+        "kp": 180.0,
+        "load_torque_Nm": 0.0,
+        "max_torque_Nm": 160.0,
+        "target_rad": "@diffraction:order_angle_deg as rad",
+        "viscous_damping_Nm_s_per_rad": 0.02
+      },
+      "instrument": "servo_control",
+      "readings": {
+        "closed_loop_wn_rad_s": {
+          "rel_tol": 1e-9,
+          "value": 122.47448713915891
+        },
+        "closed_loop_zeta": {
+          "rel_tol": 1e-9,
+          "value": 1.0954662460780324
+        },
+        "final_position_rad": {
+          "rel_tol": 1e-9,
+          "value": 0.7854003102210487
+        },
+        "mechanical_energy_J": {
+          "rel_tol": 1e-9,
+          "value": 13.633635343829313
+        },
+        "overshoot_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "peak_torque_Nm": {
+          "rel_tol": 1e-9,
+          "value": 141.37205583979272
+        },
+        "rise_time_s": {
+          "rel_tol": 1e-9,
+          "value": 0.0312
+        },
+        "saturation_pct": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "settled": {
+          "equals": true
+        },
+        "settling_time_2pct_s": {
+          "rel_tol": 1e-9,
+          "value": 0.056
+        },
+        "steady_state_error_rad": {
+          "rel_tol": 1e-9,
+          "value": 2.19824158875781e-14
+        },
+        "target_rad": {
+          "rel_tol": 1e-9,
+          "value": 0.7854003102210707
+        }
+      }
+    },
+    {
+      "id": "bode_margins",
+      "inputs": {
+        "dead_time_s": 0.0015,
+        "den": [
+          0.012,
+          0.02,
+          0.0
+        ],
+        "eval_w_rad_s": "@servo_control:closed_loop_wn_rad_s",
+        "gain": 1.0,
+        "num": [
+          3.2,
+          180.0
+        ],
+        "points_per_decade": 100,
+        "w_max_rad_s": 2000.0,
+        "w_min_rad_s": 1.0
+      },
+      "instrument": "bode_margins",
+      "readings": {
+        "/crossovers/gain crossover 1/phase_margin_deg": {
+          "rel_tol": 1e-9,
+          "value": 55.27695717490246
+        },
+        "/crossovers/gain crossover 1/w_rad_s": {
+          "rel_tol": 1e-9,
+          "value": 272.29213942182275
+        },
+        "/crossovers/phase crossover 1/gain_margin": {
+          "rel_tol": 1e-9,
+          "value": 3.786346054239452
+        },
+        "/crossovers/phase crossover 1/gain_margin_dB": {
+          "rel_tol": 1e-9,
+          "value": 11.564406078337647
+        },
+        "/crossovers/phase crossover 1/phase_deg": {
+          "rel_tol": 1e-9,
+          "value": -180.0
+        },
+        "/crossovers/phase crossover 1/w_rad_s": {
+          "rel_tol": 1e-9,
+          "value": 1011.2517175818266
+        },
+        "closed_loop_bandwidth_rad_s": {
+          "rel_tol": 1e-9,
+          "value": 560.2677996022145
+        },
+        "closed_loop_peak": {
+          "rel_tol": 1e-9,
+          "value": 1.1936065211635987
+        },
+        "closed_loop_peak_rad_s": {
+          "rel_tol": 1e-9,
+          "value": 128.95730052580853
+        },
+        "closed_loop_rhp_poles_no_dead_time": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "closed_loop_stable": {
+          "equals": true
+        },
+        "delay_margin_s": {
+          "rel_tol": 1e-9,
+          "value": 0.0035431243268149604
+        },
+        "gain_at_w": {
+          "rel_tol": 1e-9,
+          "value": 2.3957624751710074
+        },
+        "gain_at_w_dB": {
+          "rel_tol": 1e-9,
+          "value": 7.5888751655307916
+        },
+        "gain_crossover_count": {
+          "rel_tol": 1e-9,
+          "value": 1
+        },
+        "gain_crossover_rad_s": {
+          "rel_tol": 1e-9,
+          "value": 272.29213942182275
+        },
+        "gain_margin": {
+          "rel_tol": 1e-9,
+          "value": 3.786346054239452
+        },
+        "gain_margin_dB": {
+          "rel_tol": 1e-9,
+          "value": 11.564406078337647
+        },
+        "open_loop_rhp_poles": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "phase_at_w_deg": {
+          "rel_tol": 1e-9,
+          "value": -124.4145988736274
+        },
+        "phase_crossover_count": {
+          "rel_tol": 1e-9,
+          "value": 1
+        },
+        "phase_crossover_rad_s": {
+          "rel_tol": 1e-9,
+          "value": 1011.2517175818266
+        },
+        "phase_margin_deg": {
+          "rel_tol": 1e-9,
+          "value": 55.27695717490246
+        },
+        "sensitivity_peak": {
+          "rel_tol": 1e-9,
+          "value": 1.4885145684133798
+        },
+        "sensitivity_peak_rad_s": {
+          "rel_tol": 1e-9,
+          "value": 633.0664711108068
+        },
+        "sweep_points": {
+          "rel_tol": 1e-9,
+          "value": 332
+        }
+      }
+    },
+    {
+      "id": "torsion_shaft",
+      "inputs": {
+        "criterion": "von_mises",
+        "load": "torque",
+        "power_kW": 100,
+        "required_safety_factor": 2.0,
+        "segments": [
+          {
+            "inner_diameter_mm": 14,
+            "kt": 1.35,
+            "length_mm": 180,
+            "name": "hollow_tube",
+            "outer_diameter_mm": 22
+          },
+          {
+            "inner_diameter_mm": 0,
+            "kt": 1.6,
+            "length_mm": 45,
+            "name": "output_journal",
+            "outer_diameter_mm": 20
+          }
+        ],
+        "shear_modulus_GPa": 80.0,
+        "speed_rpm": 1500,
+        "torque_Nm": "@servo_control:peak_torque_Nm",
+        "yield_strength_MPa": 655.0
+      },
+      "instrument": "torsion_shaft",
+      "readings": {
+        "all_ok": {
+          "equals": true
+        },
+        "criterion": {
+          "equals": "von_mises"
+        },
+        "critical_segment": {
+          "equals": "output_journal"
+        },
+        "load": {
+          "equals": "torque"
+        },
+        "min_safety_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.6261346711079683
+        },
+        "peak_shear_stress_MPa": {
+          "rel_tol": 1e-9,
+          "value": 144.00039361258536
+        },
+        "power_kW": {
+          "rel_tol": 1e-9,
+          "value": 22.206670602458946
+        },
+        "required_safety_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.0
+        },
+        "segment_count": {
+          "rel_tol": 1e-9,
+          "value": 2
+        },
+        "shear_modulus_GPa": {
+          "rel_tol": 1e-9,
+          "value": 80.0
+        },
+        "shear_yield_MPa": {
+          "rel_tol": 1e-9,
+          "value": 378.1644263192049
+        },
+        "speed_rpm": {
+          "rel_tol": 1e-9,
+          "value": 1500.0
+        },
+        "torque_Nm": {
+          "rel_tol": 1e-9,
+          "value": 141.37205583979272
+        },
+        "torsional_stiffness_Nm_per_rad": {
+          "rel_tol": 1e-9,
+          "value": 6542.980105485633
+        },
+        "total_length_mm": {
+          "rel_tol": 1e-9,
+          "value": 224.99999999999997
+        },
+        "total_twist_deg": {
+          "rel_tol": 1e-9,
+          "value": 1.2379713846167544
+        },
+        "total_twist_rad": {
+          "rel_tol": 1e-9,
+          "value": 0.021606676707035442
+        }
+      }
+    },
+    {
+      "id": "fatigue",
+      "inputs": {
+        "alternating_MPa": "@torsion_shaft:peak_shear_stress_MPa",
+        "endurance_MPa": 310.0,
+        "mean_MPa": 0.0,
+        "required_factor": 1.5,
+        "rule": "goodman",
+        "ultimate_MPa": 950.0,
+        "yield_MPa": 655.0
+      },
+      "instrument": "fatigue",
+      "readings": {
+        "alternating_MPa": {
+          "rel_tol": 1e-9,
+          "value": 144.00039361258536
+        },
+        "gerber_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.152771893346454
+        },
+        "goodman_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.1527718933464537
+        },
+        "governing_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.1527718933464537
+        },
+        "governing_rule": {
+          "equals": "goodman"
+        },
+        "infinite_life": {
+          "equals": true
+        },
+        "mean_MPa": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "peak_stress_MPa": {
+          "rel_tol": 1e-9,
+          "value": 144.00039361258536
+        },
+        "required_factor": {
+          "rel_tol": 1e-9,
+          "value": 1.5
+        },
+        "soderberg_factor": {
+          "rel_tol": 1e-9,
+          "value": 2.1527718933464537
+        },
+        "yield_factor": {
+          "rel_tol": 1e-9,
+          "value": 4.548598677877185
+        }
+      }
+    },
+    {
+      "id": "battery_ecm",
+      "inputs": {
+        "c1_F": 1200.0,
+        "c2_F": 0.0,
+        "capacity_Ah": 3.2,
+        "current_A": 45.0,
+        "n_parallel": 4,
+        "n_series": 14,
+        "ocv_V": [
+          3.1,
+          3.55,
+          3.95,
+          4.18
+        ],
+        "ocv_soc": [
+          0,
+          0.2,
+          0.8,
+          1.0
+        ],
+        "profile": "pulse",
+        "profile_csv": "",
+        "pulse_count": 6,
+        "pulse_on_s": 30.0,
+        "r0_ohm": 0.028,
+        "r1_ohm": 0.015,
+        "r2_ohm": 0.0,
+        "rest_s": 10.0,
+        "soc0": 1.0
+      },
+      "instrument": "battery_ecm",
+      "readings": {
+        "cell_current_peak_A": {
+          "rel_tol": 1e-9,
+          "value": 11.25
+        },
+        "cell_voltage_end_V": {
+          "rel_tol": 1e-9,
+          "value": 3.8897730046610817
+        },
+        "cell_voltage_max_V": {
+          "rel_tol": 1e-9,
+          "value": 4.18
+        },
+        "cell_voltage_min_V": {
+          "rel_tol": 1e-9,
+          "value": 3.509338651455892
+        },
+        "charge_in_Ah": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "charge_out_Ah": {
+          "rel_tol": 1e-9,
+          "value": 2.2499999999999365
+        },
+        "completed": {
+          "equals": true
+        },
+        "energy_balance_residual_J": {
+          "rel_tol": 1e-9,
+          "value": -1.944009397902846e-9
+        },
+        "energy_charged_Wh": {
+          "rel_tol": 1e-9,
+          "value": 0.0
+        },
+        "energy_chemical_Wh": {
+          "rel_tol": 1e-9,
+          "value": 128.48616210937493
+        },
+        "energy_delivered_Wh": {
+          "rel_tol": 1e-9,
+          "value": 114.7371444519094
+        },
+        "energy_discharged_Wh": {
+          "rel_tol": 1e-9,
+          "value": 114.7371444519094
+        },
+        "final_rest_s": {
+          "rel_tol": 1e-9,
+          "value": 10.0
+        },
+        "heat_J": {
+          "rel_tol": 1e-9,
+          "value": 49235.800399884705
+        },
+        "heat_Wh": {
+          "rel_tol": 1e-9,
+          "value": 13.676611222190196
+        },
+        "heat_mean_W": {
+          "rel_tol": 1e-9,
+          "value": 205.14916833285295
+        },
+        "heat_peak_W": {
+          "rel_tol": 1e-9,
+          "value": 286.4305317336821
+        },
+        "heat_r0_J": {
+          "rel_tol": 1e-9,
+          "value": 35721.00000000034
+        },
+        "heat_rc_J": {
+          "rel_tol": 1e-9,
+          "value": 13514.800399884361
+        },
+        "instant_drop_V": {
+          "rel_tol": 1e-9,
+          "value": 0.31499999999999995
+        },
+        "n_cells": {
+          "rel_tol": 1e-9,
+          "value": 56.0
+        },
+        "ocv_end_V": {
+          "rel_tol": 1e-9,
+          "value": 3.9778515625
+        },
+        "ocv_start_V": {
+          "rel_tol": 1e-9,
+          "value": 4.18
+        },
+        "pack_capacity_Ah": {
+          "rel_tol": 1e-9,
+          "value": 12.8
+        },
+        "pack_dc_resistance_ohm": {
+          "rel_tol": 1e-9,
+          "value": 0.1505
+        },
+        "pack_energy_full_Wh": {
+          "rel_tol": 1e-9,
+          "value": 668.0576000000001
+        },
+        "pack_r0_ohm": {
+          "rel_tol": 1e-9,
+          "value": 0.098
+        },
+        "pack_voltage_end_V": {
+          "rel_tol": 1e-9,
+          "value": 54.456822065255146
+        },
+        "pack_voltage_max_V": {
+          "rel_tol": 1e-9,
+          "value": 58.519999999999996
+        },
+        "pack_voltage_min_V": {
+          "rel_tol": 1e-9,
+          "value": 49.13074112038249
+        },
+        "pack_voltage_start_V": {
+          "rel_tol": 1e-9,
+          "value": 58.519999999999996
+        },
+        "profile": {
+          "equals": "pulse"
+        },
+        "rc1_rest_fraction": {
+          "rel_tol": 1e-9,
+          "value": 0.573753420737434
+        },
+        "rc1_voltage_end_V": {
+          "rel_tol": 1e-9,
+          "value": 0.08807855783891846
+        },
+        "rc1_voltage_rest_start_V": {
+          "rel_tol": 1e-9,
+          "value": 0.15351291104410816
+        },
+        "rc_stored_J": {
+          "rel_tol": 1e-9,
+          "value": 260.66316699305247
+        },
+        "runtime_h": {
+          "rel_tol": 1e-9,
+          "value": 0.06666666666666667
+        },
+        "runtime_s": {
+          "rel_tol": 1e-9,
+          "value": 240.0
+        },
+        "soc_end": {
+          "rel_tol": 1e-9,
+          "value": 0.82421875
+        },
+        "soc_min": {
+          "rel_tol": 1e-9,
+          "value": 0.82421875
+        },
+        "soc_start": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "steps": {
+          "rel_tol": 1e-9,
+          "value": 2004
+        },
+        "stop_reason": {
+          "equals": "profile_end"
+        },
+        "tau1_s": {
+          "rel_tol": 1e-9,
+          "value": 18.0
+        },
+        "trace_rows": {
+          "rel_tol": 1e-9,
+          "value": 2017
+        }
+      }
+    },
+    {
+      "id": "heat_exchanger",
+      "inputs": {
+        "R_total_fouling_m2_K_per_W": 0.0,
+        "area_basis": "planar",
+        "arrangement": "counterflow",
+        "cold_C_W_per_K": 210.0,
+        "cold_K_minor": 0.0,
+        "cold_T_in_K": 293.15,
+        "cold_annulus_heated_wall": "inner",
+        "cold_boundary_condition": "const_T",
+        "cold_channels": 1,
+        "cold_correlation": "auto",
+        "cold_entry_correction": false,
+        "cold_fouling_m2_K_per_W": 0.0,
+        "cold_h_W_per_m2_K": 3200.0,
+        "cold_isothermal": false,
+        "cold_passes": 1,
+        "cold_roughness_m": 0.0,
+        "friction_model": "auto",
+        "hot_C_W_per_K": 85.0,
+        "hot_K_minor": 0.0,
+        "hot_T_in_K": 318.15,
+        "hot_annulus_heated_wall": "inner",
+        "hot_boundary_condition": "const_T",
+        "hot_channels": 1,
+        "hot_correlation": "auto",
+        "hot_entry_correction": false,
+        "hot_fouling_m2_K_per_W": 0.0,
+        "hot_h_W_per_m2_K": 1400.0,
+        "hot_isothermal": false,
+        "hot_passes": 1,
+        "hot_roughness_m": 0.0,
+        "mode": "sizing",
+        "shell_passes": 1,
+        "target_Q_W": "@battery_ecm:heat_peak_W",
+        "tube_side": "auto",
+        "wall_thickness_m": 0.0
+      },
+      "instrument": "heat_exchanger",
+      "readings": {
+        "C_c_W_per_K": {
+          "rel_tol": 1e-9,
+          "value": 210.0
+        },
+        "C_h_W_per_K": {
+          "rel_tol": 1e-9,
+          "value": 85.0
+        },
+        "C_max_W_per_K": {
+          "rel_tol": 1e-9,
+          "value": 210.0
+        },
+        "C_min_W_per_K": {
+          "rel_tol": 1e-9,
+          "value": 85.0
+        },
+        "C_min_side": {
+          "equals": "hot"
+        },
+        "C_r": {
+          "rel_tol": 1e-9,
+          "value": 0.40476190476190477
+        },
+        "F_factor": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "LMTD_K": {
+          "rel_tol": 1e-9,
+          "value": 22.618315848767995
+        },
+        "LMTD_residual_rel": {
+          "max": 1e-9,
+          "min": -1e-9
+        },
+        "NTU": {
+          "rel_tol": 1e-9,
+          "value": 0.1489841677030203
+        },
+        "P_ratio": {
+          "rel_tol": 1e-9,
+          "value": 0.05455819652070204
+        },
+        "Q_W": {
+          "rel_tol": 1e-9,
+          "value": 286.4305317336821
+        },
+        "Q_max_W": {
+          "rel_tol": 1e-9,
+          "value": 2125.0
+        },
+        "R_ratio": {
+          "rel_tol": 1e-9,
+          "value": 2.470588235294083
+        },
+        "S_gen_W_per_K": {
+          "rel_tol": 1e-9,
+          "value": 0.06971027409278585
+        },
+        "T_c_in_K": {
+          "rel_tol": 1e-9,
+          "value": 293.15
+        },
+        "T_c_out_K": {
+          "rel_tol": 1e-9,
+          "value": 294.5139549130175
+        },
+        "T_h_in_K": {
+          "rel_tol": 1e-9,
+          "value": 318.15
+        },
+        "T_h_out_K": {
+          "rel_tol": 1e-9,
+          "value": 314.78022903842725
+        },
+        "UA_W_per_K": {
+          "rel_tol": 1e-9,
+          "value": 12.663654254756727
+        },
+        "U_W_per_m2_K": {
+          "rel_tol": 1e-9,
+          "value": 973.9130434782609
+        },
+        "U_clean_W_per_m2_K": {
+          "rel_tol": 1e-9,
+          "value": 973.9130434782609
+        },
+        "all_ok": {
+          "equals": true
+        },
+        "area_m2": {
+          "rel_tol": 1e-9,
+          "value": 0.013002859279437711
+        },
+        "arrangement": {
+          "equals": "counterflow"
+        },
+        "cold_correlation_used": {
+          "equals": "specified"
+        },
+        "cold_h_W_per_m2_K": {
+          "rel_tol": 1e-9,
+          "value": 3200.0
+        },
+        "delta_T_1_K": {
+          "rel_tol": 1e-9,
+          "value": 23.63604508698245
+        },
+        "delta_T_2_K": {
+          "rel_tol": 1e-9,
+          "value": 21.630229038427274
+        },
+        "delta_T_mean_K": {
+          "rel_tol": 1e-9,
+          "value": 22.618315848767995
+        },
+        "effectiveness": {
+          "rel_tol": 1e-9,
+          "value": 0.1347908384629092
+        },
+        "effectiveness_max": {
+          "rel_tol": 1e-9,
+          "value": 1.0
+        },
+        "hot_correlation_used": {
+          "equals": "specified"
+        },
+        "hot_h_W_per_m2_K": {
+          "rel_tol": 1e-9,
+          "value": 1400.0
+        },
+        "mode": {
+          "equals": "sizing"
+        },
+        "shell_passes": {
+          "rel_tol": 1e-9,
+          "value": 1
+        },
+        "within_correlation_limits": {
+          "equals": true
+        }
+      }
+    }
+  ]
+}

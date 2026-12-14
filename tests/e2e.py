@@ -2357,6 +2357,112 @@ fn main() {
        and any(w.startswith(f"{len(later25)} of its trials were refused because the instrument's files changed during the calibration (first: {later25[0]['id'] if later25 else '?'}): "
                             f"this calibration started on cv 1.0.0 ({c1[:12]}); its files are now 1.0.1 ({c2[:12]}). A calibration runs one version") for w in warns25),
        f"the calibration's record keeps the version and fingerprint it started on (1.0.0) and says how many trials were refused for another version ({full25.get('status')}, {len(warns25)} warnings)")
+
+    # 26. Prebuilt shelf: zero-cargo admission from $INVNTR_SHELF, allowlist enforcement, and
+    # SHA-256 verified HTTP `invntr shelf fetch`.
+    import functools
+    import hashlib
+    import http.server
+    import platform
+    import tarfile
+    import threading
+
+    a26 = os.path.join(tmp, "a26")
+    home26 = os.path.join(a26, "home")
+    shelf26 = os.path.join(home26, "shelf", "instruments")
+    proj26 = os.path.join(a26, "proj")
+    os.makedirs(shelf26)
+    os.makedirs(proj26)
+    shutil.copytree(os.path.join(ROOT, "instruments", "beam"), os.path.join(shelf26, "beam"),
+                    ignore=shutil.ignore_patterns("._*", ".DS_Store"))
+    shutil.copytree(os.path.join(ROOT, "instruments", "fatigue"), os.path.join(shelf26, "fatigue"),
+                    ignore=shutil.ignore_patterns("._*", ".DS_Store"))
+    no_cargo_path = os.pathsep.join(d for d in os.environ.get("PATH", "").split(os.pathsep) if not os.path.isfile(os.path.join(d, "cargo")))
+    env26 = {k: v for k, v in os.environ.items() if not k.startswith(("BENCH_", "INVNTR_"))}
+    env26.update({"INVNTR_HOME": home26, "PATH": no_cargo_path})
+
+    init26 = subprocess.run([os.path.abspath(BIN), "init", f"--dir={proj26}"], capture_output=True, text=True, env=env26, timeout=60)
+    init26_json = json.loads(init26.stdout) if init26.returncode == 0 else {}
+    ok(init26.returncode == 0 and init26_json.get("preinstalled_instruments") == 0 and init26_json.get("shelf_instruments_cached") == 2,
+       f"invntr init reports 0 preinstalled and 2 cached shelf instruments ({init26.stdout[:120]})")
+
+    lab26, inst26 = os.path.join(proj26, "lab"), os.path.join(proj26, "instruments")
+    env26_lab = {**env26, "INVNTR_LAB": lab26, "INVNTR_INSTRUMENTS": inst26}
+    mcp26 = subprocess.Popen([os.path.abspath(BIN), "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env26_lab)
+    others.append(mcp26)
+
+    def rpc26(p, mid, method, params=None):
+        p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": mid, "method": method, "params": params or {}}) + "\n")
+        p.stdin.flush()
+        while True:
+            msg = json.loads(p.stdout.readline())
+            if msg.get("id") == mid:
+                return msg["result"]
+
+    rpc26(mcp26, 1, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "shelf-test", "version": "1"}})
+    st26 = rpc26(mcp26, 2, "tools/call", {"name": "invntr_selftest", "arguments": {"instrument": "beam"}})
+    st26_body = json.loads(st26["content"][0]["text"])
+    ok(not st26["isError"] and st26_body.get("admitted") is True and os.path.isfile(os.path.join(inst26, "beam", "instrument.json")),
+       "invntr_selftest materializes beam from $INVNTR_HOME/shelf without cargo and admits it in sandbox")
+    mcp26.stdin.close()
+
+    rfile26 = os.path.join(a26, "shelf_recipe.json")
+    json.dump({
+        "format": "invntr-recipe-1",
+        "name": "shelf-check",
+        "instruments": {"beam": "0.1.2", "fatigue": "0.2.0"},
+        "steps": [
+            {"id": "arm", "instrument": "beam", "inputs": {"support": "cantilever", "load": "point_end", "P": 1000}},
+            {"id": "life", "instrument": "fatigue", "inputs": {"mean_MPa": 0, "alternating_MPa": 100, "ultimate_MPa": 1000, "yield_MPa": 800, "endurance_MPa": 400}}
+        ]
+    }, open(rfile26, "w"))
+    rr26 = subprocess.run([os.path.abspath(BIN), "recipe", "run", rfile26, "--admit"], capture_output=True, text=True, env=env26_lab, timeout=60)
+    rr26_json = json.loads(rr26.stdout) if rr26.stdout.strip().startswith("{") else {}
+    ok(rr26.returncode == 0 and rr26_json.get("summary", {}).get("skipped") == 0 and os.path.isfile(os.path.join(inst26, "fatigue", "instrument.json")),
+       f"invntr recipe run --admit materializes fatigue from shelf without cargo and runs both steps ({rr26.stdout[:120]})")
+
+    proj26_allow = os.path.join(a26, "proj_allow")
+    os.makedirs(os.path.join(proj26_allow, "instruments"))
+    env26_allow = {**env26, "INVNTR_LAB": os.path.join(proj26_allow, "lab"), "INVNTR_INSTRUMENTS": os.path.join(proj26_allow, "instruments")}
+    mcp26a = subprocess.Popen([os.path.abspath(BIN), "mcp", "--allow=beam"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env26_allow)
+    others.append(mcp26a)
+    rpc26(mcp26a, 1, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "shelf-allow", "version": "1"}})
+    denied26 = rpc26(mcp26a, 2, "tools/call", {"name": "invntr_selftest", "arguments": {"instrument": "fatigue"}})
+    ok(denied26["isError"] and denied26.get("_meta", {}).get("invntr.dev/error_class") == "not_allowed"
+       and not os.path.exists(os.path.join(proj26_allow, "instruments", "fatigue")),
+       "invntr mcp --allow=beam refuses invntr_selftest(fatigue) without copying fatigue from the shelf")
+    mcp26a.stdin.close()
+
+    # Fetch over local HTTP + SHA-256 verification + tampered checksum rejection
+    plat26 = "macos-arm64" if platform.system() == "Darwin" else "linux-x86_64"
+    asset26 = f"invntr-shelf-{plat26}.tar.gz"
+    srv26 = os.path.join(a26, "srv")
+    os.makedirs(srv26)
+    tgz26 = os.path.join(srv26, asset26)
+    with tarfile.open(tgz26, "w:gz") as tf:
+        tf.add(os.path.join(shelf26, "beam"), arcname="instruments/beam")
+    digest26 = hashlib.sha256(open(tgz26, "rb").read()).hexdigest()
+    sums26 = os.path.join(srv26, "SHA256SUMS.txt")
+    open(sums26, "w").write(f"{digest26}  {asset26}\n")
+    class QuietHandler26(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **kw):
+            super().__init__(*a, directory=srv26, **kw)
+        def log_message(self, *a):
+            pass
+    httpd26 = http.server.ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler26)
+    port26 = httpd26.server_address[1]
+    threading.Thread(target=httpd26.serve_forever, daemon=True).start()
+    home26_fetch = os.path.join(a26, "home_fetch")
+    env26_fetch = {**env26, "INVNTR_HOME": home26_fetch}
+    ok_fetch = subprocess.run([os.path.abspath(BIN), "shelf", "fetch", f"--base-url=http://127.0.0.1:{port26}"], capture_output=True, text=True, env=env26_fetch, timeout=60)
+    open(sums26, "w").write(f"{'0'*64}  {asset26}\n")
+    bad_fetch = subprocess.run([os.path.abspath(BIN), "shelf", "fetch", f"--base-url=http://127.0.0.1:{port26}"], capture_output=True, text=True, env=env26_fetch, timeout=60)
+    httpd26.shutdown()
+    httpd26.server_close()
+    ok(ok_fetch.returncode == 0 and os.path.isfile(os.path.join(home26_fetch, "shelf", "instruments", "beam", "bin", "bench-beam")),
+       f"invntr shelf fetch verifies SHA-256 and unpacks beam cleanly ({ok_fetch.stderr})")
+    ok(bad_fetch.returncode != 0 and "SHA-256 mismatch" in bad_fetch.stderr,
+       f"invntr shelf fetch refuses a tampered SHA256SUMS.txt ({bad_fetch.stderr.strip()})")
 finally:
     proc.stdin.close()
     proc.wait(timeout=10)

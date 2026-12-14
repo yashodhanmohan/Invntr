@@ -599,3 +599,173 @@ pub(crate) fn total_slave_area(study: &Study, mesh: &Mesh, dtol: f64) -> f64 {
     }
     a
 }
+
+/// CalculiX / Abaqus 6-node triangle element code corresponding to a 2D analysis mode.
+pub fn calculix_element_type(analysis: Analysis) -> &'static str {
+    match analysis {
+        Analysis::PlaneStress => "CPS6",
+        Analysis::PlaneStrain => "CPE6",
+        Analysis::Axisymmetric => "CAX6",
+    }
+}
+
+fn calculix_material_name(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len().min(64));
+    for ch in raw.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' {
+            out.push(ch.to_ascii_uppercase());
+        } else if !out.ends_with('_') {
+            out.push('_');
+        }
+        if out.len() >= 64 {
+            break;
+        }
+    }
+    let trimmed = out.trim_matches('_').to_string();
+    if trimmed.is_empty() {
+        "MAT1".to_string()
+    } else if trimmed.as_bytes()[0].is_ascii_digit() {
+        format!("MAT_{trimmed}")
+    } else {
+        trimmed
+    }
+}
+
+/// Exports the finite-element mesh, material, restraints and work-equivalent nodal loads as an
+/// Abaqus / CalculiX input deck (`CPS6`, `CPE6` or `CAX6`).
+pub fn to_calculix_inp(study: &Study, mesh: &Mesh) -> Result<String> {
+    use std::fmt::Write as _;
+
+    let elem_type = calculix_element_type(study.analysis);
+    let mat_name = calculix_material_name(&study.material.name);
+    let dtol = study.size().max(1e-12) * 1e-5;
+    let fixed = fixed_dofs(study, mesh, dtol)?;
+
+    let mut f = vec![0.0_f64; 2 * mesh.nodes.len()];
+    for l in &study.loads {
+        if !matches!(l, Load::Displacement { .. }) {
+            apply_load(study, mesh, l, dtol, &mut f)?;
+        }
+    }
+
+    let mut s = String::with_capacity(64 * (mesh.nodes.len() + mesh.elements.len()) + 512);
+    let heading = study.name.replace(['\r', '\n'], " ");
+    let _ = writeln!(s, "*HEADING");
+    let _ = writeln!(s, "{heading} ({elem_type}, exported by Invntr fea2d)");
+    let _ = writeln!(s, "*NODE, NSET=NALL");
+    for (i, p) in mesh.nodes.iter().enumerate() {
+        let _ = writeln!(s, "{}, {:.12e}, {:.12e}, 0.0", i + 1, p[0], p[1]);
+    }
+    let _ = writeln!(s, "*ELEMENT, TYPE={elem_type}, ELSET=EALL");
+    for (eid, e) in mesh.elements.iter().enumerate() {
+        let [p0, p1, p2] = [mesh.nodes[e[0]], mesh.nodes[e[1]], mesh.nodes[e[2]]];
+        let area2 = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]);
+        let ord = if area2 >= 0.0 {
+            *e
+        } else {
+            [e[0], e[2], e[1], e[5], e[4], e[3]]
+        };
+        let _ = writeln!(
+            s,
+            "{}, {}, {}, {}, {}, {}, {}",
+            eid + 1,
+            ord[0] + 1,
+            ord[1] + 1,
+            ord[2] + 1,
+            ord[3] + 1,
+            ord[4] + 1,
+            ord[5] + 1
+        );
+    }
+    let _ = writeln!(s, "*MATERIAL, NAME={mat_name}");
+    let _ = writeln!(s, "*ELASTIC");
+    let _ = writeln!(s, "{:.12e}, {:.12e}", study.material.e, study.material.nu);
+    let _ = writeln!(s, "*SOLID SECTION, ELSET=EALL, MATERIAL={mat_name}");
+    if matches!(study.analysis, Analysis::PlaneStress | Analysis::PlaneStrain) {
+        let _ = writeln!(s, "{:.12e}", study.thickness);
+    }
+    let _ = writeln!(s, "*STEP");
+    let _ = writeln!(s, "*STATIC");
+
+    let mut bc_lines = Vec::new();
+    let mut emitted_dof = vec![false; 2 * mesh.nodes.len()];
+    for k in 0..mesh.nodes.len() {
+        if fixed[2 * k] {
+            emitted_dof[2 * k] = true;
+            bc_lines.push(format!("{}, 1, 1, 0.0", k + 1));
+        }
+        if fixed[2 * k + 1] {
+            emitted_dof[2 * k + 1] = true;
+            bc_lines.push(format!("{}, 2, 2, 0.0", k + 1));
+        }
+    }
+    for l in &study.loads {
+        if matches!(l, Load::Displacement { .. }) {
+            for (dof_idx, val) in prescribed(mesh, l, dtol)? {
+                if !emitted_dof[dof_idx] {
+                    emitted_dof[dof_idx] = true;
+                    let node_id = dof_idx / 2 + 1;
+                    let comp = (dof_idx % 2) + 1;
+                    bc_lines.push(format!("{node_id}, {comp}, {comp}, {val:.12e}"));
+                }
+            }
+        }
+    }
+    if !bc_lines.is_empty() {
+        let _ = writeln!(s, "*BOUNDARY");
+        for line in bc_lines {
+            let _ = writeln!(s, "{line}");
+        }
+    }
+
+    let load_lines: Vec<String> = f
+        .iter()
+        .enumerate()
+        .filter(|(_, val)| val.abs() > 0.0)
+        .map(|(dof_idx, val)| {
+            let node_id = dof_idx / 2 + 1;
+            let comp = (dof_idx % 2) + 1;
+            format!("{node_id}, {comp}, {val:.12e}")
+        })
+        .collect();
+    if !load_lines.is_empty() {
+        let _ = writeln!(s, "*CLOAD");
+        for line in load_lines {
+            let _ = writeln!(s, "{line}");
+        }
+    }
+
+    let _ = writeln!(s, "*NODE FILE");
+    let _ = writeln!(s, "U, RF");
+    let _ = writeln!(s, "*EL FILE");
+    let _ = writeln!(s, "S, E");
+    let _ = writeln!(s, "*END STEP");
+    Ok(s)
+}
+
+#[cfg(test)]
+mod calculix_tests {
+    use super::*;
+
+    #[test]
+    fn calculix_inp_has_cax6_cards_and_valid_indices() {
+        let study: Study = serde_json::from_value(serde_json::json!({
+            "name": "test-lame",
+            "loops": [[[50.0, 0.0], [100.0, 0.0], [100.0, 10.0], [50.0, 10.0]]],
+            "analysis": "axisymmetric",
+            "thickness": 1.0,
+            "material": { "name": "304-SS (Annealed)", "e": 200000.0, "nu": 0.3 },
+            "meshSize": 5.0,
+            "supports": [{ "at": { "kind": "segment", "a": [50.0, 0.0], "b": [100.0, 0.0] }, "x": false, "y": true }],
+            "loads": [{ "kind": "pressure", "at": { "kind": "segment", "a": [50.0, 0.0], "b": [50.0, 10.0] }, "p": 100.0 }]
+        }))
+        .expect("valid study json");
+        let res = solve(&study).expect("axisymmetric solve succeeds");
+        let inp = to_calculix_inp(&study, &res.mesh).expect("inp export succeeds");
+        assert!(inp.contains("*ELEMENT, TYPE=CAX6, ELSET=EALL"));
+        assert!(inp.contains("*MATERIAL, NAME=304_SS_ANNEALED") || inp.contains("*MATERIAL, NAME=MAT_304_SS_ANNEALED"));
+        assert!(inp.contains("*BOUNDARY"));
+        assert!(inp.contains("*CLOAD"));
+        assert!(inp.contains("*END STEP"));
+    }
+}

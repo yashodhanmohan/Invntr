@@ -1,0 +1,175 @@
+{
+  "format": "invntr-recipe-1",
+  "instruments": {
+    "fea2d": "0.2.5"
+  },
+  "made": {
+    "date": "2026-12-14",
+    "kernel": "0.2.3",
+    "platform": "macos-aarch64"
+  },
+  "name": "p1_lame",
+  "note": "",
+  "steps": [
+    {
+      "id": "fea2d",
+      "inputs": {
+        "convergence": true,
+        "probes": [
+          [
+            50,
+            10
+          ],
+          [
+            75,
+            10
+          ],
+          [
+            100,
+            10
+          ]
+        ],
+        "study": {
+          "analysis": "axisymmetric",
+          "loads": [
+            {
+              "at": {
+                "a": [
+                  50,
+                  0
+                ],
+                "b": [
+                  50,
+                  20
+                ],
+                "kind": "segment"
+              },
+              "kind": "pressure",
+              "p": 100
+            }
+          ],
+          "loops": [
+            [
+              [
+                50,
+                0
+              ],
+              [
+                100,
+                0
+              ],
+              [
+                100,
+                20
+              ],
+              [
+                50,
+                20
+              ]
+            ]
+          ],
+          "material": {
+            "e": 200000,
+            "name": "steel",
+            "nu": 0.3
+          },
+          "meshSize": 1.25,
+          "name": "p1_lame",
+          "supports": [
+            {
+              "at": {
+                "a": [
+                  50,
+                  0
+                ],
+                "b": [
+                  100,
+                  0
+                ],
+                "kind": "segment"
+              },
+              "x": false,
+              "y": true
+            }
+          ],
+          "thickness": 1
+        }
+      },
+      "instrument": "fea2d",
+      "readings": {
+        "/inp/elements": {
+          "rel_tol": 1e-9,
+          "value": 2300
+        },
+        "/inp/nodes": {
+          "rel_tol": 1e-9,
+          "value": 4741
+        },
+        "/scene/legend_max": {
+          "rel_tol": 1e-9,
+          "value": 233.32429405731514
+        },
+        "/scene/legend_min": {
+          "rel_tol": 1e-9,
+          "value": 66.66506214262446
+        },
+        "/scene/triangles": {
+          "rel_tol": 1e-9,
+          "value": 38560
+        },
+        "/summary/convergence/governing": {
+          "rel_tol": 1e-9,
+          "value": 0
+        },
+        "/summary/dofs": {
+          "rel_tol": 1e-9,
+          "value": 9482
+        },
+        "/summary/elements": {
+          "rel_tol": 1e-9,
+          "value": 2300
+        },
+        "/summary/equilibriumError": {
+          "rel_tol": 1e-9,
+          "value": 16.426381865146887
+        },
+        "/summary/freeDofs": {
+          "rel_tol": 1e-9,
+          "value": 9381
+        },
+        "/summary/maxDisplacement": {
+          "rel_tol": 1e-9,
+          "value": 0.04920732720922497
+        },
+        "/summary/maxPrincipal": {
+          "rel_tol": 1e-9,
+          "value": 166.69685628348782
+        },
+        "/summary/maxVonMises": {
+          "rel_tol": 1e-9,
+          "value": 233.32429405731514
+        },
+        "/summary/maxVonMisesFree": {
+          "rel_tol": 1e-9,
+          "value": 233.32429405731514
+        },
+        "/summary/minAngleDeg": {
+          "rel_tol": 1e-9,
+          "value": 27.06783754713274
+        },
+        "/summary/minPrincipal": {
+          "rel_tol": 1e-9,
+          "value": -99.9792078522485
+        },
+        "/summary/nodes": {
+          "rel_tol": 1e-9,
+          "value": 4741
+        },
+        "/summary/residual": {
+          "max": 1e-9,
+          "min": -1e-9
+        }
+      }
+    }
+  ]
+}

@@ -390,6 +390,7 @@ pub fn run(lab: &Lab, recipe: &Value, files_dir: &Path, opt: &Options) -> Result
     let mut admitted_now = vec![];
     if opt.admit {
         for name in &needed {
+            let _ = crate::shelf::materialize_if_missing(lab, name)?;
             if let Ok(inst) = instrument::find(&lab.instruments, name) {
                 if usable(lab, &inst).is_err() {
                     let r = run::admit(lab, &inst).unwrap_or_else(|e| json!({"instrument": name, "admitted": false, "error": format!("{e:#}")}));

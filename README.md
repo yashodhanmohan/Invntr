@@ -10,7 +10,106 @@ It is reasonable to hope for big things again: new medicines, new materials, cle
   </a>
 </p>
 
-**What is true today, and how to check it:**
+---
+
+## Five physical domains, one unit-checked chain, one command to replay
+
+Instead of wrapping single-physics desktop GUI solvers or pasting fragile LLM Python scripts, Invntr chains deterministic, sandboxed instruments across domains and verifies every unit wire in the kernel before execution.
+
+<p align="center">
+  <img src="docs/assets/multiphysics-chain.svg" alt="5-domain multi-physics laser turret chain replayed in Invntr" width="100%" />
+</p>
+
+The study in [`examples/showcase/laser-turret.json`](examples/showcase/laser-turret.json) sizes an autonomous **1064 nm fiber-laser beam-steering turret & 48 V pulse power pack** across **5 physical domains** in one replayable recipe:
+
+| Step | Domain | Instrument | Unit wire checked by kernel | Verified reading |
+|---|---|---|---|---|
+| 1 | Optics (Fourier) | `diffraction` | — | `order_angle_deg = 45.0001 deg` (`RP = 2000`) |
+| 2 | Optics (Maxwell TMM) | `thin_film` | `@diffraction:order_angle_deg` (`deg → deg`) | `R_avg = 98.34%` (`Rs = 99.89%`, `lossless = true`) |
+| 3 | Dynamics & Control | `servo_control` | `@diffraction:order_angle_deg as rad` (`× 0.017453…`) | `settling_time = 56.0 ms`, `peak_torque = 141.37 N m` |
+| 4 | Frequency Margins | `bode_margins` | `@servo_control:closed_loop_wn_rad_s` (`rad/s → rad/s`) | `PM = 55.28 deg`, `GM = 11.56 dB`, `stable = true` |
+| 5 | Structural Mechanics | `torsion_shaft` | `@servo_control:peak_torque_Nm` (`N m → N m`) | `peak_shear = 144.00 MPa`, `min_SF = 2.63` (`≥ 2.0`) |
+| 6 | Fatigue Life | `fatigue` | `@torsion_shaft:peak_shear_stress_MPa` (`MPa → MPa`) | `goodman_factor = 2.15`, `infinite_life = true` |
+| 7 | Electrochemistry | `battery_ecm` | — | `V_min = 49.13 V`, `heat_peak_W = 286.43 W` |
+| 8 | Heat Transfer | `heat_exchanger` | `@battery_ecm:heat_peak_W` (`W → W`) | `area_m2 = 0.0130 m²`, `NTU = 0.149`, `T_h,out = 314.78 K` |
+
+Replay every known-answer selftest and all 8 steps in one command:
+
+```sh
+git clone --depth 1 https://github.com/yashodhanmohan/Invntr invntr-src
+cd my-lab
+invntr recipe run ../invntr-src/examples/showcase/laser-turret.json --admit
+```
+
+Measured on 14 Dec 2026 on an Apple M3 Pro using the prebuilt shelf cache (zero `cargo` compilations): **8 of 8 steps agreed, 0 differed, 0 failed, 0 skipped in 4.64 s total** (including running all 61 known-answer selftests across the 8 instruments inside macOS Seatbelt).
+
+---
+
+## Quickstart
+
+Prebuilt binaries for **macOS arm64** and **Linux x86-64**:
+
+```sh
+curl -fsSL https://invntr.dev/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+mkdir my-lab && cd my-lab && invntr init
+```
+
+`install.sh` puts `invntr` in `~/.local/bin`; the second line puts that folder on this terminal's PATH, and `install.sh` prints the line to add to your shell's start-up file.
+
+- **Zero Rust needed for prebuilt instruments (on `main`; ships starting next release):** Release builds publish `invntr-shelf-macos-arm64.tar.gz` and `invntr-shelf-linux-x86_64.tar.gz` alongside the binary. `install.sh` (or `invntr shelf fetch`) verifies the shelf's `SHA256SUMS.txt` digest and caches prebuilt closed instrument folders under `~/.invntr/shelf/instruments`. Any `invntr init` lab still starts with `0` active tools; calling `invntr admit <name>`, `invntr_selftest`, or `invntr recipe run ... --admit` materializes the cached instrument on demand and still runs every known-answer selftest inside your local sandbox before admission. *(The `v0.2.3` release tarball installs `invntr` alone and requires [Rust](https://rustup.rs) to build instruments from source.)*
+- **`invntr init`** scaffolds `./lab` + empty `./instruments`, writes `.mcp.json` with `--max-inline-tools=20`, and prints ready-to-paste MCP configs for **Claude Code**, **Codex**, **OpenClaw**, and **Antigravity**.
+
+Or connect your AI agent and ask: *"A 1.5 m steel cantilever takes 2 kN at its tip. Size the bracket (`examples/arena/mount-audit.json`), register claims for safety factor ≥ 1.5, and run a blind review."*
+
+Once connected, your agent is told when to reach for the lab: whenever you ask it to design, invent, size, simulate, calculate or check something, and before it calls such work finished. If no instrument fits, it says so and marks its estimate as unchecked.
+
+---
+
+## Five-problem engineering shootout
+
+We ran three workflows head-to-head on five benchmark problems with known closed-form, standard-table, or converged continuum answers ([full methodology & per-metric breakdown](bench/shootout/RESULTS.md)):
+
+- **Arm A (Raw AI + Python):** One blind isolated agent with zero filesystem/web access writing first-shot `numpy`/`scipy` scripts (`bench/shootout/runs/raw_ai/p1.py`–`p5.py`), saved unedited.
+- **Arm B (AI + Open-Source FEA):** Quadratic `ElementTriP2` scripts using `scikit-fem 12.0.2` where structural PDE FEA applies.
+- **Arm C (AI + Invntr):** Sandboxed, unit-checked JSON recipes (`bench/shootout/recipes/p1_lame.json`–`p5_rf_lna.json`) replayed identically from clean storage.
+
+| Problem | Domain | Raw AI + Python (Headline / Worst Err) | AI + `scikit-fem` (Headline / Worst Err) | AI + Invntr (Headline / Worst Err) | What happened |
+|---|---|---|---|---|---|
+| 1. **Lamé thick cylinder** (`bore_von_mises_MPa`) | Axisymmetric Solid Mechanics | **0.000%** / 0.000% (31 LoC, 0.03s) | **0.014%** / 0.071% (111 LoC, 0.50s) | **0.008%** / 0.31% (1 step, 0.31s warm) | Arm A uses closed-form Lamé; Invntr runs full 2D `CAX6` + convergence check |
+| 2. **Piezo harvester + fatigue** (`power_uW`) | Piezo + RK45 Dynamics + Fatigue | **1.84%** / **21.70%** (158 LoC, 0.28s) | N/A | **0.000%** / 0.000% (3 steps, 0.36s warm) | 158-line raw script drifted **21.7%** on tip swing (`0.775` vs `0.990 mm`) |
+| 3. **Steam turbine + condenser** (`condenser_Q_MW`) | IAPWS-IF97 + HX ε-NTU | **0.008%** *(table lookup)* (48 LoC) | N/A | **0.000%** / 0.000% (3 steps, 0.30s warm) | Raw AI **hardcoded 6 memorized steam-table literals** (`h_1=3375.1`, `s_1=6.5995`, etc.) |
+| 4. **Plate with central hole** (`max_sigma_x_MPa`) | 2D Plane Stress (`kt`) | **0.66%** / 0.66% (183 LoC, 0.39s) | **0.37%** / 0.37% (94 LoC, 0.61s) | **0.002%** / 0.003% (1 step, 0.73s warm) | Custom FEA requires ~100–185 LoC/problem; Invntr proves convergence (`converged`) |
+| 5. **Two-stage LNA cascade** (`gt_db`) | RF 2-Port S-Parameters | **0.000%** / 0.000% (78 LoC, 0.09s) | N/A | **0.000%** / 0.000% (2 steps, 0.20s warm) | Both hit exact complex T-matrix algebra; Invntr journals & unit-checks every run |
+
+Replay the entire 3-arm shootout yourself:
+
+```sh
+uv run --with numpy --with scipy --with scikit-fem python3 bench/shootout/evaluate.py
+```
+
+---
+
+## Export outward to CAD and CalculiX / Abaqus
+
+Invntr never traps your geometry inside a proprietary format: finish your sizing and convergence check here, then open the same design directly in CalculiX, Abaqus, FreeCAD, Onshape, SolidWorks, or Fusion.
+
+- **`fea2d` (`v0.2.5`) → 2D CalculiX / Abaqus decks (`model.inp`):** Every 2D plane stress (`CPS6`), plane strain (`CPE6`), and axisymmetric (`CAX6`) solve automatically writes a ready-to-run quadratic triangle input deck with boundary restraints (`*BOUNDARY`) and work-equivalent nodal loads (`*CLOAD`).
+- **`cad_export` (`v0.1.0`) → Pure-Rust STEP AP214 + 3D Solid Meshes:** Parametric `box`, `beam`, solid/hollow `cylinder` (split into balanced $180^\circ$ seam arcs), and ear-clipped planar `extrude` shapes export:
+  - `model.step` — ISO-10303-21 AP214 manifold solid B-rep (`CLOSED_SHELL` with verified 2-use oriented edges)
+  - `model.inp` — 3D CalculiX/Abaqus solid mesh (`C3D8` hexes / `C3D6` wedges with positive Jacobians, `*BOUNDARY`, and `*CLOAD`)
+  - `model.stl` — watertight surface triangle mesh
+  - `scene.glb` — interactive 3D glTF viewer scene
+
+Replay the end-to-end **Beam → 2D Fillet FEA → 3D STEP/CalculiX/STL Export** workflow (`examples/showcase/bracket-to-cad.json`):
+
+```sh
+invntr recipe run examples/showcase/bracket-to-cad.json --admit
+```
+
+---
+
+## What is true today, and how to check it
 
 - **A Nature paper, replayed from its raw data.** All 215 recipe steps replay to their recorded readings, and our analysis of the raw files found 5 slips in the public dataset (none changes the result). [Read it and replay it yourself](https://invntr.dev/papers/nature-660-rarefaction-shock) with one command. Four papers so far: <https://invntr.dev/papers/>.
 - **More than 100 instruments**, each made to pass known answers from a citable source before it may run: <https://instruments.invntr.dev>.
@@ -47,37 +146,7 @@ It is reasonable to hope for big things again: new medicines, new materials, cle
 
 ---
 
-## Quickstart (installing needs no Rust; admitting instruments does)
-
-Prebuilt binaries for **macOS arm64** and **Linux x86-64** (`v0.2.3`):
-
-```sh
-curl -fsSL https://invntr.dev/install.sh | sh
-export PATH="$HOME/.local/bin:$PATH"
-mkdir my-lab && cd my-lab && invntr init
-```
-
-`install.sh` puts `invntr` in `~/.local/bin`; the second line puts that folder on this terminal's PATH, and `install.sh` prints the line to add to your shell's start-up file. The block assumes that default folder (if you set `INVNTR_INSTALL_DIR`, use yours).
-
-Installing needs no Rust toolchain. Admitting an instrument builds it from source with Rust (`cargo`), so the study below, like most instruments, needs Rust ([rustup.rs](https://rustup.rs)).
-
-`invntr init` creates a zero-bloat lab (`0` preinstalled tools), writes `.mcp.json` with `--max-inline-tools=20`, and prints ready-to-paste MCP configs for **Claude Code**, **Codex**, and **OpenClaw**.
-
-### Reproduce the Mounting Bracket study locally (needs Rust; about a minute)
-
-```sh
-git clone --depth 1 https://github.com/yashodhanmohan/invntr
-invntr registry install beam --replace
-invntr registry install fatigue
-invntr registry install bolt_joint
-invntr recipe run invntr/examples/arena/mount-audit.json --admit
-```
-
-In `my-lab`, in the same terminal. The recipe is in this repository, so the first line fetches it. Measured on 12 Dec 2026 on an Apple M3 Pro, pasted into a fresh zsh with an empty home and an empty cargo folder: the install block took between 3 and 80 s over several runs (the release download's speed varied) and this block 58 s, most of it downloading crates and compiling the three instruments. A slower machine or network can take a few minutes.
-
-Or connect your AI agent and ask: *"A 1.5 m steel cantilever takes 2 kN at its tip. Size the bracket, register claims for safety factor ≥ 1.5, and run a blind review."*
-
-Once connected, your agent is told when to reach for the lab: whenever you ask it to design, invent, size, simulate, calculate or check something, and before it calls such work finished. If no instrument fits, it says so and marks its estimate as unchecked.
+## MCP protocol details and measured tool-list sizes
 
 ### When your AI client keeps an old tool list
 

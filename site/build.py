@@ -66,7 +66,7 @@ CONFIG = {
 
 CATEGORIES = {
     "Mechanics, CAD and finite elements": [
-        "beam", "bolt_joint", "buckled_beam", "channel2d", "draft", "drawing", "elastica", "fatigue", "fea2d", "fea3d",
+        "beam", "bolt_joint", "buckled_beam", "cad_export", "channel2d", "draft", "drawing", "elastica", "fatigue", "fea2d", "fea3d",
         "gear_train", "hertz_contact", "material", "plate_bending", "solid", "spring_design", "strip", "surface_finish",
         "torsion_shaft", "truss2d"],
     "Dynamics and control": ["arm", "bode_margins", "dynamics", "kalman_filter", "lqr", "modal_chain", "pendulum", "resonator",
