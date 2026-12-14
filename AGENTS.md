@@ -59,5 +59,6 @@ Read `README.md` first. Then:
   keys, reaction syntax, file names) stay as written.
 - **Never commit** secrets, labs (`lab/`), build output (`target/`, `instruments/*/bin`) or
   machine-specific paths.
+- **Write prose in ASD-STE100 (Simplified Technical English).** Use active voice and one topic for each sentence. Keep instruction sentences to 20 words or fewer, and descriptive sentences to 25 words or fewer. Use simple words and keep noun clusters to three words or fewer. Keep exact technical terms, CLI flags, `$…$` math, file names, and caveats unchanged. Do not claim a document passed a licensed STE checker unless one ran.
 - **Record what you used** from elsewhere in `PROVENANCE.md`: project, licence, what was read,
   ported or copied.

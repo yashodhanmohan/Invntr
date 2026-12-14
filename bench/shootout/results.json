@@ -15,7 +15,7 @@
       "id": "p1_lame",
       "title": "Thick-Walled Pressurized Cylinder (Lam\u00e9 Axisymmetric Benchmark)",
       "domain": "Axisymmetric Solid Mechanics",
-      "reference_source": "Lam\u00e9 thick-walled cylinder exact open-end plane-stress solution (Timoshenko & Goodier, Theory of Elasticity): k = P*r_i^2/(r_o^2 - r_i^2) = 100/3 MPa; sigma_r(r) = k*(1 - r_o^2/r^2), sigma_theta(r) = k*(1 + r_o^2/r^2), sigma_z = 0, sigma_vm = sqrt(sigma_theta^2 - sigma_theta*sigma_r + sigma_r^2), u_r(r) = (r/E)*(sigma_theta - nu*sigma_r).",
+      "reference_source": "Exact open-end Lam\u00e9 equations (`sigma_z = 0`): `k = P*r_i^2/(r_o^2 - r_i^2)`, `sigma_r = k*(1 - r_o^2/r^2)`, `sigma_theta = k*(1 + r_o^2/r^2)`, and `u_r = (r/E)*(sigma_theta - nu*sigma_r)`.",
       "headline_metric": "bore_von_mises_MPa",
       "metrics": {
         "bore_hoop_stress_MPa": {
@@ -133,7 +133,7 @@
       "id": "p2_harvester",
       "title": "Cantilever Unimorph Piezoelectric Harvester \u2014 Modal Reduction, Harmonic Response & Goodman Fatigue",
       "domain": "Structural + Piezoelectric Electromechanics + Dynamics + Fatigue",
-      "reference_source": "Erturk & Inman (2008/2011) distributed piecewise Euler-Bernoulli modal electromechanical reduction (240 elements) + RK45 coupled electro-mechanical time-domain integration (bench/shootout/recipes/p2_harvester.json) + Goodman fatigue rule.",
+      "reference_source": "Erturk & Inman (2008/2011) modal electromechanical beam model (240 elements), coupled RK45 integration (`bench/shootout/recipes/p2_harvester.json`), and Goodman fatigue rule.",
       "headline_metric": "power_uW",
       "metrics": {
         "sc_frequency_Hz": {
@@ -235,7 +235,7 @@
       "id": "p3_steam_cycle",
       "title": "IAPWS-IF97 Steam Turbine Isentropic Expansion + Surface Condenser Rating",
       "domain": "Thermodynamics (Real Steam EOS) + Heat Exchanger \u03b5-NTU",
-      "reference_source": "IAPWS-IF97 Region 2 & Region 4 saturation equations (Wagner & Kretzschmar) + counterflow condensing epsilon-NTU method: epsilon = 1 - exp(-NTU), NTU = U*A/(m_dot_c*c_p), Q = epsilon * m_dot_c * c_p * (T_sat(0.01 MPa) - T_c_in).",
+      "reference_source": "IAPWS-IF97 Region 2 and Region 4 steam tables (`Wagner & Kretzschmar`) with condensing epsilon-NTU equations (`epsilon = 1 - exp(-NTU)`).",
       "headline_metric": "condenser_Q_MW",
       "metrics": {
         "inlet_enthalpy_kJ_per_kg": {
@@ -346,7 +346,7 @@
       "id": "p4_plate_hole",
       "title": "Finite-Width Strip with Central Circular Hole Under Tension (Plane Stress Concentration)",
       "domain": "2D Plane Stress Elasticity / Stress Concentration",
-      "reference_source": "Howland (1930) Phil. Trans. R. Soc. A biharmonic series & converged quarter-plate quadratic P2 plane-stress continuum limit for W=60 mm, L_half=80 mm, R=6 mm (d/W=0.20 => K_tg = 3.1419, Peterson net-section polynomial formula 4.1 gives 156.65 MPa).",
+      "reference_source": "Howland (1930) biharmonic series and converged P2 plane-stress limit (`W=60 mm`, `R=6 mm`, `K_tg = 3.1419`). Peterson formula 4.1 gives `156.65 MPa`.",
       "headline_metric": "max_sigma_x_MPa",
       "metrics": {
         "max_sigma_x_MPa": {
@@ -442,7 +442,7 @@
       "id": "p5_rf_lna",
       "title": "Two-Stage Lossy-Interstage Microwave LNA Cascade \u2014 S-Parameters, Rollett K & Transducer Gain",
       "domain": "RF & Microwave Two-Port Network Analysis",
-      "reference_source": "Exact complex T-matrix / wave-cascade algebra & Pozar Ch. 11\u201312 two-port stability (Rollett K, |Delta|) and transducer gain G_T equations.",
+      "reference_source": "Exact complex T-matrix cascade algebra with Pozar Ch. 11\u201312 Rollett `K` and transducer gain `G_T` equations.",
       "headline_metric": "gt_db",
       "metrics": {
         "cascade_s21_mag": {

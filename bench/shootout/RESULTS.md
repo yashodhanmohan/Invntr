@@ -1,41 +1,41 @@
-# Five-Problem Engineering Shootout
+# Five-Problem Engineering Comparison
 
-Three arms evaluated head-to-head on five benchmark problems with known closed-form, standard-table, or converged continuum targets:
+We tested three workflows on five engineering problems with known answers:
 
-- **Arm A — Raw AI + Python:** One blind isolated subagent (`research` agent, zero file/search tool calls, single unedited first-shot run) writing standalone `math` / `cmath` / `numpy` / `scipy` scripts (`bench/shootout/runs/raw_ai/p1.py`–`p5.py`).
-- **Arm B — AI + Open-Source FEA (`scikit-fem`):** Clean quadratic `ElementTriP2` scripts (`bench/shootout/runs/oss_fea/p1_skfem.py`, `p4_skfem.py`) using `scikit-fem` where structural PDE FEA applies.
-- **Arm C — AI + Invntr:** Deterministic, cryptographically journaled JSON recipes (`bench/shootout/recipes/p1_lame.json`–`p5_rf_lna.json`) replayed via prebuilt verified instruments.
+- **Arm A — Raw AI + Python.** One blind subagent wrote five scripts (`bench/shootout/runs/raw_ai/p1.py`–`p5.py`) with zero tool calls. It used only `math`, `cmath`, `numpy`, and `scipy`. We kept those scripts unedited.
+- **Arm B — AI + Open-Source FEA (`scikit-fem`).** Quadratic `ElementTriP2` scripts (`bench/shootout/runs/oss_fea/p1_skfem.py`, `p4_skfem.py`) solved the two structural PDE problems.
+- **Arm C — AI + Invntr.** Five JSON recipes (`bench/shootout/recipes/p1_lame.json`–`p5_rf_lna.json`) ran checked shelf tools and saved hashes in `journal.jsonl`.
 
-## Environment & Methodology
+## Environment & Test Method
 
 - **Date (UTC):** `2026-12-14T00:44:39Z`
 - **Machine / OS:** `macOS-26.7.2-arm64-arm-64bit-Mach-O` (`arm64`)
 - **Invntr CLI:** `invntr 0.2.3`
 - **Python packages:** Python `3.13.6`, `numpy 2.3.2`, `scipy 1.16.1`, `scikit-fem 12.0.2`
-- **Arm A Blind Protocol:** Generated in a single pass with zero filesystem inspection and zero specialized thermodynamics/FEA/RF libraries (`CoolProp`, `iapws`, `scikit-fem`, `scikit-rf` disallowed); scripts saved verbatim without editing.
+- **Arm A Blind Rule:** One subagent wrote all five scripts in one pass with no file access. We disallowed `CoolProp`, `iapws`, `scikit-fem`, and `scikit-rf`.
 
-## Headline Scorecard
+## Scorecard
 
-| Problem | Domain | Arm A: Raw AI + Python (Headline / Worst Err) | Arm B: AI + `scikit-fem` (Headline / Worst Err) | Arm C: AI + Invntr (Headline / Worst Err) | Provenance & Domain Coverage |
+| Problem | Domain | Arm A: Raw AI + Python (Headline / Worst Err) | Arm B: AI + `scikit-fem` (Headline / Worst Err) | Arm C: AI + Invntr (Headline / Worst Err) | Notes |
 |---|---|---|---|---|---|
-| **Thick-Walled Pressurized Cylinder (Lamé Axisymmetric Benchmark)** (`bore_von_mises_MPa`) | Axisymmetric Solid Mechanics | **0.000000%** / 0.000000% (31 LoC, 0.03s) | **0.0141%** / 0.0713% (111 LoC, 0.50s) | **0.0076%** / 0.31% (1 step, 0.31s warm / 7.76s `--admit`) | Arm A uses closed-form Lamé; Arm C meshes true 2D `CAX6` w/ convergence check. |
-| **Cantilever Unimorph Piezoelectric Harvester — Modal Reduction, Harmonic Response & Goodman Fatigue** (`power_uW`) | Structural + Piezoelectric Electromechanics + Dynamics + Fatigue | **1.84%** / 21.70% (158 LoC, 0.30s) | N/A (structural PDE only) | **0.000000%** / 0.000000% (3 steps, 0.37s warm / 1.85s `--admit`) | Arm A differs from RK45 + modal dynamics model; Arm C chains 3 verified tools. |
-| **IAPWS-IF97 Steam Turbine Isentropic Expansion + Surface Condenser Rating** (`condenser_Q_MW`) | Thermodynamics (Real Steam EOS) + Heat Exchanger ε-NTU | **0.0075%** / 0.0075% (48 LoC, 0.46s) | N/A (structural PDE only) | **0.000000%** / 0.000000% (3 steps, 0.30s warm / 1.31s `--admit`) | Arm A **hardcoded memorized 4-digit steam table literals** instead of solving EOS! |
-| **Finite-Width Strip with Central Circular Hole Under Tension (Plane Stress Concentration)** (`max_sigma_x_MPa`) | 2D Plane Stress Elasticity / Stress Concentration | **0.66%** / 0.66% (183 LoC, 0.40s) | **0.37%** / 0.37% (94 LoC, 0.60s) | **0.0018%** / 0.0027% (1 step, 0.74s warm / 8.14s `--admit`) | Arm A wrote 187-line custom Q9 FEM; Arm C proves mesh convergence (`converged`). |
-| **Two-Stage Lossy-Interstage Microwave LNA Cascade — S-Parameters, Rollett K & Transducer Gain** (`gt_db`) | RF & Microwave Two-Port Network Analysis | **0.000000%** / 0.000000% (78 LoC, 0.10s) | N/A (structural PDE only) | **0.000000%** / 0.000000% (2 steps, 0.21s warm / 0.75s `--admit`) | Exact complex T-matrix algebra in both; Arm C receipts check & persist all values. |
+| **Thick-Walled Pressurized Cylinder (Lamé Axisymmetric Benchmark)** (`bore_von_mises_MPa`) | Axisymmetric Solid Mechanics | **0.000000%** / 0.000000% (31 LoC, 0.03s) | **0.0141%** / 0.0713% (111 LoC, 0.50s) | **0.0076%** / 0.31% (1 step, 0.31s warm / 7.76s `--admit`) | Arm A uses closed-form Lamé equations. Arm C solves a 2D `CAX6` mesh and checks convergence. |
+| **Cantilever Unimorph Piezoelectric Harvester — Modal Reduction, Harmonic Response & Goodman Fatigue** (`power_uW`) | Structural + Piezoelectric Electromechanics + Dynamics + Fatigue | **1.84%** / 21.70% (158 LoC, 0.30s) | N/A (structural PDE only) | **0.000000%** / 0.000000% (3 steps, 0.37s warm / 1.85s `--admit`) | Arm A misses tip swing by `21.70%`. Arm C chains three checked instruments. |
+| **IAPWS-IF97 Steam Turbine Isentropic Expansion + Surface Condenser Rating** (`condenser_Q_MW`) | Thermodynamics (Real Steam EOS) + Heat Exchanger ε-NTU | **0.0075%** / 0.0075% (48 LoC, 0.46s) | N/A (structural PDE only) | **0.000000%** / 0.000000% (3 steps, 0.30s warm / 1.31s `--admit`) | Arm A **typed six memorized steam-table numbers** directly into code instead of solving an EOS. |
+| **Finite-Width Strip with Central Circular Hole Under Tension (Plane Stress Concentration)** (`max_sigma_x_MPa`) | 2D Plane Stress Elasticity / Stress Concentration | **0.66%** / 0.66% (183 LoC, 0.40s) | **0.37%** / 0.37% (94 LoC, 0.60s) | **0.0018%** / 0.0027% (1 step, 0.74s warm / 8.14s `--admit`) | Arm A wrote a 183-line custom Q9 FEM script. Arm C proves mesh convergence (`converged`). |
+| **Two-Stage Lossy-Interstage Microwave LNA Cascade — S-Parameters, Rollett K & Transducer Gain** (`gt_db`) | RF & Microwave Two-Port Network Analysis | **0.000000%** / 0.000000% (78 LoC, 0.10s) | N/A (structural PDE only) | **0.000000%** / 0.000000% (2 steps, 0.21s warm / 0.75s `--admit`) | Both arms solve exact complex T-matrix algebra. Arm C records unit checks and receipts. |
 
-## Key Honest Findings
+## Key Findings
 
-1. **Where Raw AI nails physics vs. where it hides fragility:** On textbook closed-form problems (`p1_lame`, `p5_rf_lna`), a strong coding model derives the exact formulas in seconds (`0.000%` error). On real equation-of-state thermodynamics (`p3_steam_cycle`), without a verified EOS kernel it **hardcoded six memorized steam-table numbers** (`h_1 = 3375.1`, `s_1 = 6.5995`, `h_f`, `h_g`, `s_f`, `s_g`) in `p3.py` — accurate only because `(10 MPa, 500 C)` happens to be a standard textbook table entry, completely ungeneralizable off-grid and silently fragile.
-2. **Silent multiphysics model drift (`p2_harvester`):** On coupled cantilever piezoelectric harvesting, even 158 lines of hand-rolled Hermite + modal Python missed `swing_mm` by **21.70%** (`0.7753 mm` vs `0.9901 mm`) and `power_uW` by **1.84%** compared to `transducer` + `dynamics` RK45 + `fatigue`.
-3. **Code volume & silent bug surface (`p4_plate_hole`, Arm B):** Writing custom FEA per script requires 94–183 non-comment lines (`scikit-fem` / `p4.py`), covers only 2 of the 5 domains, and carries steep silent failure risk (for example, omitting quadratic edge midpoints in `scikit-fem` `.nodal` instead of `.all` silently doubles peak hole stress from `157.7 MPa` to `326.2 MPa` with exit code `0`).
-4. **Full coverage + replayable receipts (`5/5` Arm C):** Every Invntr recipe produces bit-exact deterministic receipts, runs across all 5 physics domains using one uniform recipe/MCP format, checks mesh convergence automatically where applicable (`fea2d`), and replays identically with zero toolchain dependencies via `--admit`.
+1. **Textbook formulas vs. real equations of state (`p1_lame`, `p3_steam_cycle`, `p5_rf_lna`).** On closed-form problems (`p1_lame`, `p5_rf_lna`), Raw AI derived exact formulas (`0.000%` error). On `p3_steam_cycle`, Raw AI lacked an IAPWS-IF97 solver. It typed six memorized table numbers (`h_1`, `s_1`, `h_f`, `h_g`, `s_f`, `s_g`) into `p3.py`. That trick works only at that textbook point `(10 MPa, 500 C)` and fails at other conditions.
+2. **Silent multiphysics drift (`p2_harvester`).** Raw AI wrote 158 lines of Hermite beam and modal Python code. That script missed `swing_mm` by `21.70%` (`0.7753 mm` vs `0.9901 mm`) and `power_uW` by `1.84%`. Invntr matched every reference value through checked `transducer`, `dynamics`, and `fatigue` runs.
+3. **Code size and silent FEA bugs (`p4_plate_hole`, Arm B).** Custom FEA scripts take 94 to 183 non-comment lines. They cover only 2 of the 5 problems. One bug uses `scikit-fem` `.nodal` instead of `.all` on midpoints. That bug doubles peak stress (`326.2 MPa` instead of `157.7 MPa`) with exit code `0`.
+4. **Full domain range and repeatable receipts (`5/5` Arm C).** Every Invntr recipe checks units and runs in the local sandbox. Each recipe replays identically with no Rust compiler through `--admit`. `fea2d` also checks mesh convergence on linear studies automatically.
 
 ## Per-Problem Metric Breakdown
 
 ### Thick-Walled Pressurized Cylinder (Lamé Axisymmetric Benchmark) (`p1_lame`)
 
-*Reference:* Lamé thick-walled cylinder exact open-end plane-stress solution (Timoshenko & Goodier, Theory of Elasticity): k = P*r_i^2/(r_o^2 - r_i^2) = 100/3 MPa; sigma_r(r) = k*(1 - r_o^2/r^2), sigma_theta(r) = k*(1 + r_o^2/r^2), sigma_z = 0, sigma_vm = sqrt(sigma_theta^2 - sigma_theta*sigma_r + sigma_r^2), u_r(r) = (r/E)*(sigma_theta - nu*sigma_r).
+*Reference:* Exact open-end Lamé equations (`sigma_z = 0`): `k = P*r_i^2/(r_o^2 - r_i^2)`, `sigma_r = k*(1 - r_o^2/r^2)`, `sigma_theta = k*(1 + r_o^2/r^2)`, and `u_r = (r/E)*(sigma_theta - nu*sigma_r)`.
 
 | Metric | Unit | Reference | Raw AI (`% err`) | `scikit-fem` (`% err`) | Invntr (`% err`) |
 |---|---|---|---|---|---|
@@ -48,7 +48,7 @@ Three arms evaluated head-to-head on five benchmark problems with known closed-f
 
 ### Cantilever Unimorph Piezoelectric Harvester — Modal Reduction, Harmonic Response & Goodman Fatigue (`p2_harvester`)
 
-*Reference:* Erturk & Inman (2008/2011) distributed piecewise Euler-Bernoulli modal electromechanical reduction (240 elements) + RK45 coupled electro-mechanical time-domain integration (bench/shootout/recipes/p2_harvester.json) + Goodman fatigue rule.
+*Reference:* Erturk & Inman (2008/2011) modal electromechanical beam model (240 elements), coupled RK45 integration (`bench/shootout/recipes/p2_harvester.json`), and Goodman fatigue rule.
 
 | Metric | Unit | Reference | Raw AI (`% err`) | `scikit-fem` (`% err`) | Invntr (`% err`) |
 |---|---|---|---|---|---|
@@ -61,7 +61,7 @@ Three arms evaluated head-to-head on five benchmark problems with known closed-f
 
 ### IAPWS-IF97 Steam Turbine Isentropic Expansion + Surface Condenser Rating (`p3_steam_cycle`)
 
-*Reference:* IAPWS-IF97 Region 2 & Region 4 saturation equations (Wagner & Kretzschmar) + counterflow condensing epsilon-NTU method: epsilon = 1 - exp(-NTU), NTU = U*A/(m_dot_c*c_p), Q = epsilon * m_dot_c * c_p * (T_sat(0.01 MPa) - T_c_in).
+*Reference:* IAPWS-IF97 Region 2 and Region 4 steam tables (`Wagner & Kretzschmar`) with condensing epsilon-NTU equations (`epsilon = 1 - exp(-NTU)`).
 
 | Metric | Unit | Reference | Raw AI (`% err`) | `scikit-fem` (`% err`) | Invntr (`% err`) |
 |---|---|---|---|---|---|
@@ -75,7 +75,7 @@ Three arms evaluated head-to-head on five benchmark problems with known closed-f
 
 ### Finite-Width Strip with Central Circular Hole Under Tension (Plane Stress Concentration) (`p4_plate_hole`)
 
-*Reference:* Howland (1930) Phil. Trans. R. Soc. A biharmonic series & converged quarter-plate quadratic P2 plane-stress continuum limit for W=60 mm, L_half=80 mm, R=6 mm (d/W=0.20 => K_tg = 3.1419, Peterson net-section polynomial formula 4.1 gives 156.65 MPa).
+*Reference:* Howland (1930) biharmonic series and converged P2 plane-stress limit (`W=60 mm`, `R=6 mm`, `K_tg = 3.1419`). Peterson formula 4.1 gives `156.65 MPa`.
 
 | Metric | Unit | Reference | Raw AI (`% err`) | `scikit-fem` (`% err`) | Invntr (`% err`) |
 |---|---|---|---|---|---|
@@ -86,7 +86,7 @@ Three arms evaluated head-to-head on five benchmark problems with known closed-f
 
 ### Two-Stage Lossy-Interstage Microwave LNA Cascade — S-Parameters, Rollett K & Transducer Gain (`p5_rf_lna`)
 
-*Reference:* Exact complex T-matrix / wave-cascade algebra & Pozar Ch. 11–12 two-port stability (Rollett K, |Delta|) and transducer gain G_T equations.
+*Reference:* Exact complex T-matrix cascade algebra with Pozar Ch. 11–12 Rollett `K` and transducer gain `G_T` equations.
 
 | Metric | Unit | Reference | Raw AI (`% err`) | `scikit-fem` (`% err`) | Invntr (`% err`) |
 |---|---|---|---|---|---|
@@ -99,7 +99,9 @@ Three arms evaluated head-to-head on five benchmark problems with known closed-f
 | `gamma_in_mag` | - | 0.4736 | 0.4736 (0.000000%) | N/A | 0.4736 (0.000000%) |
 | `input_vswr` | - | 2.7995 | 2.7995 (0.000000%) | N/A | 2.7995 (0.000000%) |
 
-## Replay Everything in One Command
+## Replay All Checks
+
+Run this command to reproduce all three arms and regenerate this report:
 
 ```sh
 uv run --with numpy --with scipy --with scikit-fem python3 bench/shootout/evaluate.py

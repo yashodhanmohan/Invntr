@@ -7,7 +7,7 @@
       "title": "Thick-Walled Pressurized Cylinder (Lamé Axisymmetric Benchmark)",
       "domain": "Axisymmetric Solid Mechanics",
       "statement": "An open-ended steel thick-walled cylinder (E = 200000 MPa, nu = 0.30, inner radius r_i = 50.0 mm, outer radius r_o = 100.0 mm, axial height H = 20.0 mm, free axial ends with rigid-body z=0 axial support u_z(z=0)=0 only so sigma_z = 0 everywhere) is loaded by internal pressure P = 100.0 MPa on r = r_i = 50.0 mm.",
-      "reference_source": "Lamé thick-walled cylinder exact open-end plane-stress solution (Timoshenko & Goodier, Theory of Elasticity): k = P*r_i^2/(r_o^2 - r_i^2) = 100/3 MPa; sigma_r(r) = k*(1 - r_o^2/r^2), sigma_theta(r) = k*(1 + r_o^2/r^2), sigma_z = 0, sigma_vm = sqrt(sigma_theta^2 - sigma_theta*sigma_r + sigma_r^2), u_r(r) = (r/E)*(sigma_theta - nu*sigma_r).",
+      "reference_source": "Exact open-end Lamé equations (`sigma_z = 0`): `k = P*r_i^2/(r_o^2 - r_i^2)`, `sigma_r = k*(1 - r_o^2/r^2)`, `sigma_theta = k*(1 + r_o^2/r^2)`, and `u_r = (r/E)*(sigma_theta - nu*sigma_r)`.",
       "applicable_arms": ["raw_ai", "oss_fea", "invntr"],
       "metrics": {
         "bore_hoop_stress_MPa": {
@@ -48,7 +48,7 @@
       "title": "Cantilever Unimorph Piezoelectric Harvester — Modal Reduction, Harmonic Response & Goodman Fatigue",
       "domain": "Structural + Piezoelectric Electromechanics + Dynamics + Fatigue",
       "statement": "Cantilever unimorph vibration energy harvester clamped at x = 0, free at x = L = 38.14087751997931 mm, width b = 10.0 mm. Substrate: spring steel thickness t_s = 0.40 mm, E_s = 185.0 GPa, rho_s = 7900 kg/m^3. Active patch (perfectly zero-thickness bonded on top from x = 0 to x = 10.0 mm, width 10.0 mm): PZT-5A thickness t_p = 0.127 mm, s_11^E = 16.4e-12 m^2/N (E_p = 1/s_11^E = 60.97561 GPa), d_31 = -171.0e-12 C/N, eps_33^T = 1.50e-8 F/m (blocked eps_33^S = eps_33^T - d_31^2/s_11^E), rho_p = 7750 kg/m^3, electroded top/bottom across t_p (parallel wiring = single patch across t_p). Rigid tip proof mass at x = L: M_t = 0.017174 kg, centroid offset c_t = 0.006 m beyond x = L, rotary inertia about centroid I_t = 2.494e-7 kg*m^2. Harmonic base excitation at f = 24.667 Hz with RMS base velocity v_rms = 2.8 mm/s (displacement amplitude Y = sqrt(2)*v_rms/(2*pi*f), forcing ~ omega^2*Y with modal distributed+tip forcing factor), mechanical damping ratio zeta_mech = 0.01 (at short-circuit fundamental natural frequency), resistive electrical load R_L = 220000 Ohm. Fatigue limit check on outer steel fiber at peak bending location (step transition x = 10.0 mm for bonded section) with fully reversed alternating stress (sigma_m = 0), S_e = 220.0 MPa, S_ut = 620.0 MPa, S_y = 500.0 MPa (Goodman rule).",
-      "reference_source": "Erturk & Inman (2008/2011) distributed piecewise Euler-Bernoulli modal electromechanical reduction (240 elements) + RK45 coupled electro-mechanical time-domain integration (bench/shootout/recipes/p2_harvester.json) + Goodman fatigue rule.",
+      "reference_source": "Erturk & Inman (2008/2011) modal electromechanical beam model (240 elements), coupled RK45 integration (`bench/shootout/recipes/p2_harvester.json`), and Goodman fatigue rule.",
       "applicable_arms": ["raw_ai", "invntr"],
       "metrics": {
         "sc_frequency_Hz": {
@@ -89,7 +89,7 @@
       "title": "IAPWS-IF97 Steam Turbine Isentropic Expansion + Surface Condenser Rating",
       "domain": "Thermodynamics (Real Steam EOS) + Heat Exchanger ε-NTU",
       "statement": "Superheated water vapor enters a steam turbine at p_1 = 10.0 MPa and T_1 = 773.15 K (500.0 C) and expands isentropically (s_2 = s_1) to condenser pressure p_2 = 0.01 MPa (10.0 kPa). The exhaust enters a 1-shell-pass, 1-tube-pass counterflow surface condenser as an isothermal condensing vapor at T_h = T_sat(0.01 MPa) (C_r = 0) with heat transfer surface area A = 320.0 m^2, overall heat transfer coefficient U = 2800.0 W/(m^2*K), cooling water mass flow rate m_dot_c = 450.0 kg/s, cooling water inlet temperature T_c_in = 293.15 K (20.0 C), and cooling water specific heat c_p = 4180.0 J/(kg*K).",
-      "reference_source": "IAPWS-IF97 Region 2 & Region 4 saturation equations (Wagner & Kretzschmar) + counterflow condensing epsilon-NTU method: epsilon = 1 - exp(-NTU), NTU = U*A/(m_dot_c*c_p), Q = epsilon * m_dot_c * c_p * (T_sat(0.01 MPa) - T_c_in).",
+      "reference_source": "IAPWS-IF97 Region 2 and Region 4 steam tables (`Wagner & Kretzschmar`) with condensing epsilon-NTU equations (`epsilon = 1 - exp(-NTU)`).",
       "applicable_arms": ["raw_ai", "invntr"],
       "metrics": {
         "inlet_enthalpy_kJ_per_kg": {
@@ -135,7 +135,7 @@
       "title": "Finite-Width Strip with Central Circular Hole Under Tension (Plane Stress Concentration)",
       "domain": "2D Plane Stress Elasticity / Stress Concentration",
       "statement": "A steel flat rectangular strip (E = 200000 MPa, nu = 0.30, uniform thickness t = 5.0 mm) has total length 2L = 160.0 mm (x in [-80, 80] mm), total width W = 60.0 mm (y in [-30, 30] mm), and a central circular through-hole of radius R = 6.0 mm (diameter d = 12.0 mm, ratio d/W = 0.20). Uniform remote axial tensile traction sigma_0 = 50.0 MPa (in +x at x=+80 mm, -x at x=-80 mm) is applied on the ends, while top/bottom edges y = +/-30 mm and hole rim r = 6.0 mm are traction-free.",
-      "reference_source": "Howland (1930) Phil. Trans. R. Soc. A biharmonic series & converged quarter-plate quadratic P2 plane-stress continuum limit for W=60 mm, L_half=80 mm, R=6 mm (d/W=0.20 => K_tg = 3.1419, Peterson net-section polynomial formula 4.1 gives 156.65 MPa).",
+      "reference_source": "Howland (1930) biharmonic series and converged P2 plane-stress limit (`W=60 mm`, `R=6 mm`, `K_tg = 3.1419`). Peterson formula 4.1 gives `156.65 MPa`.",
       "applicable_arms": ["raw_ai", "oss_fea", "invntr"],
       "metrics": {
         "max_sigma_x_MPa": {
@@ -166,7 +166,7 @@
       "title": "Two-Stage Lossy-Interstage Microwave LNA Cascade — S-Parameters, Rollett K & Transducer Gain",
       "domain": "RF & Microwave Two-Port Network Analysis",
       "statement": "In a Z_0 = 50.0 Ohm reference impedance system, cascade three 2-port blocks in order (Stage1 -> Tline -> Stage2): Stage1 and Stage2 are identical active amplifier blocks with 50-Ohm S-parameters S11 = 0.38 angle(-55 deg), S12 = 0.085 angle(35 deg), S21 = 3.20 angle(115 deg), S22 = 0.42 angle(-40 deg). The interstage Tline is a matched Z_c = 50.0 Ohm transmission line of electrical length theta = 65.0 deg and total forward/reverse loss 0.30 dB (S21 = S12 = 10^(-0.3/20)*exp(-j*65 deg), S11 = S22 = 0). Evaluate the cascaded 2-port and its performance with source Z_S = 50.0 + j0 Ohm and load Z_L = 35.0 + j15.0 Ohm.",
-      "reference_source": "Exact complex T-matrix / wave-cascade algebra & Pozar Ch. 11–12 two-port stability (Rollett K, |Delta|) and transducer gain G_T equations.",
+      "reference_source": "Exact complex T-matrix cascade algebra with Pozar Ch. 11–12 Rollett `K` and transducer gain `G_T` equations.",
       "applicable_arms": ["raw_ai", "invntr"],
       "metrics": {
         "cascade_s21_mag": {

@@ -282,25 +282,25 @@ def fmt_val(v: float | None) -> str:
 def write_results_markdown(report: dict[str, Any], out_md: Path) -> None:
     env_info = report["environment"]
     lines: list[str] = [
-        "# Five-Problem Engineering Shootout",
+        "# Five-Problem Engineering Comparison",
         "",
-        "Three arms evaluated head-to-head on five benchmark problems with known closed-form, standard-table, or converged continuum targets:",
+        "We tested three workflows on five engineering problems with known answers:",
         "",
-        "- **Arm A — Raw AI + Python:** One blind isolated subagent (`research` agent, zero file/search tool calls, single unedited first-shot run) writing standalone `math` / `cmath` / `numpy` / `scipy` scripts (`bench/shootout/runs/raw_ai/p1.py`–`p5.py`).",
-        "- **Arm B — AI + Open-Source FEA (`scikit-fem`):** Clean quadratic `ElementTriP2` scripts (`bench/shootout/runs/oss_fea/p1_skfem.py`, `p4_skfem.py`) using `scikit-fem` where structural PDE FEA applies.",
-        "- **Arm C — AI + Invntr:** Deterministic, cryptographically journaled JSON recipes (`bench/shootout/recipes/p1_lame.json`–`p5_rf_lna.json`) replayed via prebuilt verified instruments.",
+        "- **Arm A — Raw AI + Python.** One blind subagent wrote five scripts (`bench/shootout/runs/raw_ai/p1.py`–`p5.py`) with zero tool calls. It used only `math`, `cmath`, `numpy`, and `scipy`. We kept those scripts unedited.",
+        "- **Arm B — AI + Open-Source FEA (`scikit-fem`).** Quadratic `ElementTriP2` scripts (`bench/shootout/runs/oss_fea/p1_skfem.py`, `p4_skfem.py`) solved the two structural PDE problems.",
+        "- **Arm C — AI + Invntr.** Five JSON recipes (`bench/shootout/recipes/p1_lame.json`–`p5_rf_lna.json`) ran checked shelf tools and saved hashes in `journal.jsonl`.",
         "",
-        "## Environment & Methodology",
+        "## Environment & Test Method",
         "",
         f"- **Date (UTC):** `{env_info['timestamp_utc']}`",
         f"- **Machine / OS:** `{env_info['platform']}` (`{env_info['machine']}`)",
         f"- **Invntr CLI:** `{env_info['invntr_version']}`",
         f"- **Python packages:** Python `{env_info['python_version']}`, `numpy {env_info['numpy']}`, `scipy {env_info['scipy']}`, `scikit-fem {env_info['skfem']}`",
-        "- **Arm A Blind Protocol:** Generated in a single pass with zero filesystem inspection and zero specialized thermodynamics/FEA/RF libraries (`CoolProp`, `iapws`, `scikit-fem`, `scikit-rf` disallowed); scripts saved verbatim without editing.",
+        "- **Arm A Blind Rule:** One subagent wrote all five scripts in one pass with no file access. We disallowed `CoolProp`, `iapws`, `scikit-fem`, and `scikit-rf`.",
         "",
-        "## Headline Scorecard",
+        "## Scorecard",
         "",
-        "| Problem | Domain | Arm A: Raw AI + Python (Headline / Worst Err) | Arm B: AI + `scikit-fem` (Headline / Worst Err) | Arm C: AI + Invntr (Headline / Worst Err) | Provenance & Domain Coverage |",
+        "| Problem | Domain | Arm A: Raw AI + Python (Headline / Worst Err) | Arm B: AI + `scikit-fem` (Headline / Worst Err) | Arm C: AI + Invntr (Headline / Worst Err) | Notes |",
         "|---|---|---|---|---|---|",
     ]
 
@@ -328,11 +328,11 @@ def write_results_markdown(report: dict[str, Any], out_md: Path) -> None:
         )
 
         notes = {
-            "p1_lame": "Arm A uses closed-form Lamé; Arm C meshes true 2D `CAX6` w/ convergence check.",
-            "p2_harvester": "Arm A differs from RK45 + modal dynamics model; Arm C chains 3 verified tools.",
-            "p3_steam_cycle": "Arm A **hardcoded memorized 4-digit steam table literals** instead of solving EOS!",
-            "p4_plate_hole": "Arm A wrote 187-line custom Q9 FEM; Arm C proves mesh convergence (`converged`).",
-            "p5_rf_lna": "Exact complex T-matrix algebra in both; Arm C receipts check & persist all values.",
+            "p1_lame": "Arm A uses closed-form Lamé equations. Arm C solves a 2D `CAX6` mesh and checks convergence.",
+            "p2_harvester": "Arm A misses tip swing by `21.70%`. Arm C chains three checked instruments.",
+            "p3_steam_cycle": "Arm A **typed six memorized steam-table numbers** directly into code instead of solving an EOS.",
+            "p4_plate_hole": "Arm A wrote a 183-line custom Q9 FEM script. Arm C proves mesh convergence (`converged`).",
+            "p5_rf_lna": "Both arms solve exact complex T-matrix algebra. Arm C records unit checks and receipts.",
         }[pid]
 
         lines.append(f"| **{prob['title']}** (`{hk}`) | {prob['domain']} | {a_cell} | {b_cell} | {c_cell} | {notes} |")
@@ -340,12 +340,12 @@ def write_results_markdown(report: dict[str, Any], out_md: Path) -> None:
     lines.extend(
         [
             "",
-            "## Key Honest Findings",
+            "## Key Findings",
             "",
-            "1. **Where Raw AI nails physics vs. where it hides fragility:** On textbook closed-form problems (`p1_lame`, `p5_rf_lna`), a strong coding model derives the exact formulas in seconds (`0.000%` error). On real equation-of-state thermodynamics (`p3_steam_cycle`), without a verified EOS kernel it **hardcoded six memorized steam-table numbers** (`h_1 = 3375.1`, `s_1 = 6.5995`, `h_f`, `h_g`, `s_f`, `s_g`) in `p3.py` — accurate only because `(10 MPa, 500 C)` happens to be a standard textbook table entry, completely ungeneralizable off-grid and silently fragile.",
-            "2. **Silent multiphysics model drift (`p2_harvester`):** On coupled cantilever piezoelectric harvesting, even 158 lines of hand-rolled Hermite + modal Python missed `swing_mm` by **21.70%** (`0.7753 mm` vs `0.9901 mm`) and `power_uW` by **1.84%** compared to `transducer` + `dynamics` RK45 + `fatigue`.",
-            "3. **Code volume & silent bug surface (`p4_plate_hole`, Arm B):** Writing custom FEA per script requires 94–183 non-comment lines (`scikit-fem` / `p4.py`), covers only 2 of the 5 domains, and carries steep silent failure risk (for example, omitting quadratic edge midpoints in `scikit-fem` `.nodal` instead of `.all` silently doubles peak hole stress from `157.7 MPa` to `326.2 MPa` with exit code `0`).",
-            "4. **Full coverage + replayable receipts (`5/5` Arm C):** Every Invntr recipe produces bit-exact deterministic receipts, runs across all 5 physics domains using one uniform recipe/MCP format, checks mesh convergence automatically where applicable (`fea2d`), and replays identically with zero toolchain dependencies via `--admit`.",
+            "1. **Textbook formulas vs. real equations of state (`p1_lame`, `p3_steam_cycle`, `p5_rf_lna`).** On closed-form problems (`p1_lame`, `p5_rf_lna`), Raw AI derived exact formulas (`0.000%` error). On `p3_steam_cycle`, Raw AI lacked an IAPWS-IF97 solver. It typed six memorized table numbers (`h_1`, `s_1`, `h_f`, `h_g`, `s_f`, `s_g`) into `p3.py`. That trick works only at that textbook point `(10 MPa, 500 C)` and fails at other conditions.",
+            "2. **Silent multiphysics drift (`p2_harvester`).** Raw AI wrote 158 lines of Hermite beam and modal Python code. That script missed `swing_mm` by `21.70%` (`0.7753 mm` vs `0.9901 mm`) and `power_uW` by `1.84%`. Invntr matched every reference value through checked `transducer`, `dynamics`, and `fatigue` runs.",
+            "3. **Code size and silent FEA bugs (`p4_plate_hole`, Arm B).** Custom FEA scripts take 94 to 183 non-comment lines. They cover only 2 of the 5 problems. One bug uses `scikit-fem` `.nodal` instead of `.all` on midpoints. That bug doubles peak stress (`326.2 MPa` instead of `157.7 MPa`) with exit code `0`.",
+            "4. **Full domain range and repeatable receipts (`5/5` Arm C).** Every Invntr recipe checks units and runs in the local sandbox. Each recipe replays identically with no Rust compiler through `--admit`. `fea2d` also checks mesh convergence on linear studies automatically.",
             "",
             "## Per-Problem Metric Breakdown",
             "",
@@ -383,7 +383,9 @@ def write_results_markdown(report: dict[str, Any], out_md: Path) -> None:
 
     lines.extend(
         [
-            "## Replay Everything in One Command",
+            "## Replay All Checks",
+            "",
+            "Run this command to reproduce all three arms and regenerate this report:",
             "",
             "```sh",
             "uv run --with numpy --with scipy --with scikit-fem python3 bench/shootout/evaluate.py",
@@ -397,7 +399,23 @@ def write_results_markdown(report: dict[str, Any], out_md: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--invntr", default=str(ROOT / "target" / "release" / "invntr"))
+    parser.add_argument("--render-only", action="store_true", help="Regenerate RESULTS.md from existing results.json")
     args = parser.parse_args()
+
+    out_json = SHOOTOUT_DIR / "results.json"
+    out_md = SHOOTOUT_DIR / "RESULTS.md"
+    if args.render_only:
+        report = json.loads(out_json.read_text(encoding="utf-8"))
+        problems_doc = json.loads((SHOOTOUT_DIR / "problems.json").read_text(encoding="utf-8"))
+        ref_map = {p["id"]: p["reference_source"] for p in problems_doc["problems"]}
+        for prob in report["problems"]:
+            if prob["id"] in ref_map:
+                prob["reference_source"] = ref_map[prob["id"]]
+        out_json.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        write_results_markdown(report, out_md)
+        print(f"Rendered {out_md} and synced {out_json}")
+        return
+
     invntr_bin = Path(args.invntr).resolve()
 
     import numpy
