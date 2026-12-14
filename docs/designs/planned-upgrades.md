@@ -98,9 +98,7 @@ place was built in [pull request #53](https://github.com/yashodhanmohan/Invntr/p
 after three independent reviews. Each round found a way to swap the admitted files in during the
 selftest and back out before it ended: inside the folder, through a link or a renamed folder on the
 path to it, and through a disk image mounted over it. A check of the files before and after the
-selftest cannot see what ran in between, so a failed admit in place still removes the entry. Case
-D is solved by step 8 instead: a next version is tested in a staged mirror, so its failure never
-touches the live admission.
+selftest cannot see what ran in between, so a failed admit in place still removes the entry. Case D is solved by step 8 instead (built, 12 December 2026). Staging tests the next version inside a private mirror so a failure never touches the live admission. It leaves `admissions.json` untouched; acceptance test section 27 verifies that byte for byte.
 
 **F. Loosened known answers are admitted, and the registry would not flag them.** Program `y = 3x`,
 known answer `x = 3` gives `6`:
@@ -195,10 +193,7 @@ invntr upgrade status [<name>]
      group switches together. Without `--with` and with a dependent that fails, staging refuses and
      names it.
    - **The sandbox.** The grading runs with the mirror as the instruments folder.
-     `sandbox::prepare` (`sandbox.rs:338`) takes one readable folder; it gains a second, the live
-     shelf, so links into it can be followed on Linux, where the home folder is hidden except for
-     the instruments folder (`sandbox.rs:326-335`). Not tested yet; plan step 8 tests it on both
-     machines.
+     *As built (step 8):* the mirror holds no symbolic links. The sandbox therefore reads the mirror **in place of** the live shelf, leaving `sandbox::prepare` unchanged. Both `{dir}` and `hash_files` paths resolve inside the mirror. Where the sandbox hides `$HOME`, a shelf inside `$HOME` stays hidden from staged runs. Shelves outside `$HOME` remain readable by full path. On macOS with `HOME` pointing to the shelf parent, staging passes, while passing the live shelf fails (`base 1.1.0 failed 1 of 1 known answers in staging`). Linux CI runs this same acceptance test.
    - **A private copy.** The selftest of a staged version must run from a private copy in the
      mirror that nothing else writes while it runs, not from the live folder or through a link
      into it. That is what keeps files swapped in and back out during the selftest from answering
@@ -207,9 +202,9 @@ invntr upgrade status [<name>]
      a staged instrument reads through a link into the live shelf (`hash_files` such as
      `drawing`'s `{dir}/../solid/bin/bench-solid`) is outside that copy, so step 8 copies it too
      or says it is not covered.
-   - Not checked: building a source package inside the mirror. `build.rs:57` reads the folder and
-     builds in its own work folder; where the programs land and how its cache behaves there was not
-     read. Plan step 8 finds out.
+     *As built (step 8):* the mirror holds `<id>/from/` and `<id>/next/`. Staging copies admitted files from the shelf into `from/` and checks each fingerprint before using its cases. It copies next versions from `--from` into `next/`, and copies unchanged dependents from `from/`. Every copy reads regular files only and stops on links or pipes. External `hash_files` entries are copied into relative shelf paths inside the mirror; paths outside `instruments/` are refused. Staging records the copy's fingerprint in `next`. Edits, renames, or re-pointed links in `--from` or the live shelf never reach staged runs (acceptance test section 27).
+     **Not covered:** processes writing inside the mirror and restoring files before grading ends (docs/upgrades.md documents this limit).
+   - Building a source package inside the mirror: *checked in step 8.* The mirror copy excludes `bin/` and `target/`, and `build::build` builds the package in its work folder into `next/<name>/bin/`. Any prebuilt binary planted in `--from` never runs.
    - `_lib` cannot be staged. No manifest on the shelf names it (0 of 116), so this is not known
      to be needed.
 3. **The next version passes its own known answers and the current ones.** Staging grades the
@@ -288,9 +283,9 @@ passed its selftest`. That is plan step 9.
 | Case | Where | Message |
 |---|---|---|
 | Any edit not made by `switch` | gate | `scale changed since it passed its selftest` (as today) |
-| Next version fails a known answer, its own or the current version's | `stage` | `scale 1.0.1 failed 1 of 2 known answers in staging (its own: 1 of 1 passed; 1.0.0's: 0 of 1); nothing was registered and 1.0.0 stays admitted` |
-| Loosens the checks | `stage` | `scale 1.0.1 loosens its known answers: case "two times three": y gained abs_tol. Nothing was registered. Pass --accept-loosened to register it anyway; the loosening is then kept in every run it makes` |
-| A dependent fails | `stage` | `drawing's fingerprint includes solid's program; drawing failed 2 of 9 known answers against solid 1.4.0. Stage both: --with=drawing and drawing's next version` |
+| Next version fails a known answer, its own or the current version's | `stage` | `scale 1.0.1 failed 1 of 2 known answers in staging (its own: 1 of 1 passed; 1.0.0's: 0 of 1 passed); nothing was registered and 1.0.0 stays admitted` (as built in step 8) |
+| Loosens the checks | `stage` | `scale 1.0.1 loosens its known answers: <the diff's reasons>. Nothing was registered and 1.0.0 stays admitted`, with the hint `pass --accept-loosened to register it anyway (...); the reasons are then kept in its registration` (as built: kept in `next.loosens` and the `registered` record; in run records once step 11 is built) |
+| A dependent fails | `stage` | `drawing's fingerprint includes solid's files; drawing failed 2 of 9 known answers against solid 1.4.0. Stage both: --with=drawing and drawing's next version` (as built) |
 | Not admitted, or drifted | `stage` | `scale is not admitted for the files on disk; there is nothing to upgrade from. Run invntr admit scale first` |
 | Downgrade or same version | `stage` | `scale 1.0.0 is not newer than the admitted 1.0.1; a planned upgrade only goes up. To go back, put the old files in place and run invntr admit scale` |
 | A second registration | `stage` | `scale already has a registered upgrade to 1.0.1 (r0041); run invntr upgrade withdraw scale first` |
@@ -397,7 +392,7 @@ release. Every other step ships in a kernel release.
 | 5 | **`source_hash` in every run record** | `run.rs` | e2e: a script's `source_hash` equals its `instrument_hash`; a source package's equals `invntr admit`'s `source_hash` |
 | 6 | **Dropped.** Keeping the admission after a failed in-place admit was tried ([#53](https://github.com/yashodhanmohan/Invntr/pull/53)) and dropped after three reviews: a check before and after the selftest cannot see files swapped in and back out during it (section 2, case D). Case D is solved by step 8. What stays from #53: an error during the selftest (a case that cannot run or be recorded, or files that cannot be fingerprinted at the end) no longer returns before the register is updated; the entry is removed first, as for any failed admit, then the error is returned | `run.rs` | `run::tests::a_selftest_stopped_by_an_error_removes_the_admission`; `tests/e2e.py` unchanged |
 | 7 | **Sweeps and calibrations on one version** (`Plan.pin`, rule 10). **Done:** one check in `run::execute`, before the gate; the sweep's and calibration's records already kept the fingerprint (`swept_instrument_hash`, `calibrated_instrument_hash`), so no field was added | `run.rs`, `sweep.rs`, `calibrate.rs`, `tests/e2e.py`, `docs/run-records.md` | `run::tests::a_pinned_run_refuses_files_other_than_the_ones_it_started_on`, `a_calibration_or_sweep_with_no_trial_on_its_first_files_says_to_run_it_again`; e2e section 21: case A again, with the new files admitted and with them never admitted, the members after the edit refused with the one-version message and counted in the sweep's warning; section 25: the same for a calibration's trials. 333 checks; the kernel at `36b049b` fails 10 |
-| 8 | **`stage`, `status`, `withdraw`** writing a `next` the gate ignores: the mirror (a private copy the selftest runs from, rule 2; this is what solves case D and closes issue #54), its order, dependents, both case sets, the loosening check, the second readable folder in the sandbox, journal records, `.gitignore` for `.invntr-staged/`. Folder sources only | new `src/upgrade.rs`, `lab.rs`, `sandbox.rs`, `main.rs` | a failing next leaves 1.0.0 admitted; finding F's shapes refused without `--accept-loosened`; staging `solid` lists `drawing`; staged hash equals the live hash after a hand copy, for a script, a source package and `drawing`; an older kernel's `invntr list` during staging still lists the live instrument; grading reads through the links on Mac and Linux |
+| 8 | **`stage`, `status`, `withdraw`** (issue #54, case D). **Done:** `src/upgrade.rs`, `Plan.upgrade` (`staged_selftest` with `"upgrade": "<id>"`), CLI in `main.rs`, sandbox reads `.invntr-staged/` mirror without links. Users: [docs/upgrades.md](../upgrades.md) | `src/upgrade.rs`, `run.rs`, `main.rs`, `tests/e2e.py`, `docs/upgrades.md` | e2e section 27 (`admissions.json` unchanged, loosening check, dependents via `{dir}/..`, source build, 5 swap routes, mirror control, killed stage, MCP); Mac & Linux CI |
 | 9 | **`switch` with leases.** `flock` leases (rule 5), compare-and-swap (rule 6), journal first then rename | `upgrade.rs`, `run.rs`, `sweep.rs`, `calibrate.rs`, `lab.rs`, `tests/e2e.py` | **the issue's test** (section 3). Also: two `switch`es at once give one `switched` record; `withdraw` racing `switch` leaves one outcome, never both records; a lease taken by a call that then fails at `run.rs:161` does not block the switch; a killed sweep's lease does not block; a `next` with no journal record is refused; MCP `invntr_registry_install` of a third version makes the registration stale and `switch` refuses it; both machines |
 | 10 | **Registry sources** (`stage name@version`): exact version, pinned key (rule 8), signature and fingerprint checks reused from `install` (`registry.rs:480-499`, `check_package`) | `registry.rs`, `upgrade.rs`, `tests/registry_client.rs` | bad signature, another registry, no pinned key, an older version each refused; case C added to `crates/registry-worker/tests/e2e.py` against a local Worker |
 | 11 | **The readers** of section 6 | `recipe.rs`, `twin.rs`, `stale.rs`, `publish.rs`, `mcp.rs`, `docs/allowlist.md`, `docs/known-answers.md` | case E again: the recipe says `same version, different files`, `agree` says `this lab ran two codes under scale 1.0.0` and no disagreement; the page line; the MCP description |

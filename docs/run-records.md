@@ -442,7 +442,9 @@ unless the copy is made once per sweep and the bytes are hashed while they are c
 would also write the instrument's size to disk again (263 MB for `solid`), where a clone or a
 shared snapshot does not.
 
-**Recommendation: not as the next step.** The gap it closes needs the files to be put back before
+**Built for staged versions only (plan step 8).** `invntr upgrade stage` grades a next version from a copy in `.invntr-staged/<id>/next/`. It copies sibling files such as `drawing`'s `solid/bin/...` too, and runs the sandbox on that mirror ([upgrades.md](upgrades.md)). Ordinary runs and `invntr admit` still use the live folder. Staged runs record `"kind": "staged_selftest"` and `"upgrade": "<id>"` and never admit anything. Staging also writes `"kind": "upgrade"` records with `"step": "registered"` or `"withdrawn"`. Those records omit `status` and `readings` and keep `from_hash`, `to_hash`, `from_version`, `to_version`, `group`, `members`, and `staged`. Registered records also keep the staged run IDs and any accepted loosening reasons.
+
+**Recommendation for ordinary runs: not as the next step.** The gap it closes needs the files to be put back before
 the program ends, which a tool replacing files does not do by accident. The plan's own steps come
 first and cover the common cases: one version per sweep and calibration ([plan step 7](#one-version-per-sweep-and-calibration)), and a
 switch that waits for running work (plan step 9). If a private copy is wanted later, the staged

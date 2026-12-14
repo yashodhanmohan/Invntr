@@ -39,6 +39,10 @@
 //!         [--instruments=a,b|all] [--max-usd=X]   a blind second AI attacks the claims through MCP; its report checked
 //!   invntr units name <name>... | parse <unit> [<unit>] | check [<instrument>|--all]
 //!                                      the unit convention: what a name or unit means, what a manifest declares
+//!   invntr upgrade stage <name> --from=<folder> [--with=<name>,...] [--accept-loosened]
+//!                                      stage an admitted instrument's next version in a mirror; the admitted one keeps running
+//!   invntr upgrade status [<name>] | upgrade withdraw <name>
+//!                                      what is staged; withdraw a staged version (docs/upgrades.md)
 //!   invntr view                         write lab/view.html
 //!   invntr mcp [--review=SESSION] [--max-inline-tools=20] [--allow=a,b] [--allow-file=PATH]
 //!                                       serve MCP on stdio (a review's session: only a blind reviewer's tools, its budget enforced;
@@ -72,6 +76,7 @@ mod stale;
 mod sweep;
 mod twin;
 mod units;
+mod upgrade;
 mod view;
 
 use anyhow::{bail, Context, Result};
@@ -98,7 +103,7 @@ fn real_main() -> Result<()> {
         return Ok(());
     }
     if matches!(args.first().map(String::as_str), None | Some("--help" | "-h" | "help")) {
-        println!("usage: invntr init [--dir=PATH] | list | schema <name> | registry join|search|install|submit|verify ... | build <name> | build-record <cargo folder> [--instruments=DIR] [--by=TEXT] | admit <name>|--all [--summary] | run <name> [k=v ...] | sweep <name> ... | calibrate SPEC.json ... | stale [run ...] | report <study> <folder> | publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]] | claim <study> ... | claims <study> | review <study> ... | import <files> [--note=..] | journal [n] | show <run> | replay <run>|--all | file <run> <name> [out] | export <folder> | runlog [file] | view | mcp [--max-inline-tools=N] [--allow=a,b] [--allow-file=PATH]\n  {}\n  {}\n  {}\n  {}", sweep::USAGE, calibrate::USAGE, claim::USAGE, review::USAGE);
+        println!("usage: invntr init [--dir=PATH] | list | schema <name> | registry join|search|install|submit|verify ... | build <name> | build-record <cargo folder> [--instruments=DIR] [--by=TEXT] | admit <name>|--all [--summary] | run <name> [k=v ...] | sweep <name> ... | calibrate SPEC.json ... | stale [run ...] | report <study> <folder> | publish <study> <out.html> [--narrative=FILE.md] [--hero=rNNNN] [--max-mb=15] [--replay[=all]] | claim <study> ... | claims <study> | review <study> ... | import <files> [--note=..] | journal [n] | show <run> | replay <run>|--all | file <run> <name> [out] | export <folder> | runlog [file] | upgrade stage|status|withdraw ... | view | mcp [--max-inline-tools=N] [--allow=a,b] [--allow-file=PATH]\n  {}\n  {}\n  {}\n  {}", sweep::USAGE, calibrate::USAGE, claim::USAGE, review::USAGE);
         return Ok(());
     }
     // The registry needs no lab: answer it before one is opened (and created).
@@ -217,6 +222,17 @@ fn real_main() -> Result<()> {
             }
         }
         "list" => print(&list(&lab)?),
+        "upgrade" => {
+            if matches!(args.get(1).map(String::as_str), None | Some("--help" | "-h" | "help")) {
+                println!("usage: {}\n\nStages the next version of an admitted instrument: copies it into a mirror beside the instruments folder, grades it there on its own known answers and the admitted version's, checks it does not loosen them, and writes \"next\" into its admission. The gate never reads \"next\": the admitted files keep running. invntr upgrade switch is not built yet. See docs/upgrades.md.", upgrade::USAGE);
+                return Ok(());
+            }
+            let (v, ok) = upgrade::main(&lab, &args[1..])?;
+            print(&v);
+            if !ok {
+                std::process::exit(2);
+            }
+        }
         "build" => {
             let which = args.get(1).context("invntr build <name>")?;
             let i = instrument::find(&lab.instruments, which)?;

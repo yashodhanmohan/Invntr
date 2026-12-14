@@ -59,6 +59,16 @@ One `bench mcp` process stays open for the whole test. The test proves:
  25. a calibration runs one version (issue #11, rule 10): its files replaced by a new, admitted
      version while a trial runs; that trial is failed, every later trial is refused with a message
      naming both versions, none runs the new files, and the fit and its record keep the first.
+ 26. prebuilt shelf: zero-cargo admission from $INVNTR_HOME/shelf, --allow enforcement, and
+     SHA-256 verified HTTP `invntr shelf fetch`.
+ 27. planned upgrades, step 8 (issue #11): `invntr upgrade stage` grades a next version in a
+     mirror beside the shelf and writes `next`, which the gate ignores; a failing next version
+     leaves admissions.json byte for byte as it was (case D); finding F's loosened shapes are
+     refused without --accept-loosened; files swapped in the source folder, on the live shelf, or
+     in the paths to them (a rename, a link) while the staged selftest holds never reach what runs,
+     and next's fingerprint is a hand copy's; dependents are staged with what they read; a source
+     package is built in the mirror; status, withdraw, a killed stage, a hand-written next; no MCP
+     tool can stage. INVNTR_E2E_OLD_KERNEL=<path> also checks an older kernel's list during staging.
 
 Usage: python3 tests/e2e.py [path/to/bench]   (default: ../target/debug/bench)
 Skips channel2d (slow) unless BENCH_E2E_FLOW=1.
@@ -2463,6 +2473,435 @@ fn main() {
        f"invntr shelf fetch verifies SHA-256 and unpacks beam cleanly ({ok_fetch.stderr})")
     ok(bad_fetch.returncode != 0 and "SHA-256 mismatch" in bad_fetch.stderr,
        f"invntr shelf fetch refuses a tampered SHA256SUMS.txt ({bad_fetch.stderr.strip()})")
+
+    # 27. Planned upgrades, step 8 (issue #11): `invntr upgrade stage`, `status` and `withdraw`.
+    # The kernel copies the next version into a mirror beside the instruments folder
+    # (`.invntr-staged/<id>/next/`), grades it there on its own known answers and the admitted
+    # version's, runs the loosening check, and writes `next` into the admission entry; the gate
+    # never reads `next`. A next version that fails leaves admissions.json byte for byte as it was
+    # (case D). What runs is the kernel's private copy: files replaced, folders renamed and links
+    # re-pointed in the source folder or on the live shelf while the staged selftest holds never
+    # reach it, and the fingerprint recorded for `next` is always the files that ran. A dependent
+    # (an instrument whose hash_files reach into the staged folder) is staged with it. Until step 8
+    # there was no `invntr upgrade`.
+    a27 = os.path.join(tmp, "a27")
+    lab27, inst27, src27, keep27 = [os.path.join(a27, d) for d in ("lab", "instruments", "src", "staging")]
+    env27 = {**os.environ, "INVNTR_LAB": lab27, "INVNTR_INSTRUMENTS": inst27}
+    for d in (inst27, src27, keep27):
+        os.makedirs(d, exist_ok=True)
+    mirrors27 = os.path.join(a27, ".invntr-staged")
+    LAUNCH27 = ("import json, os, sys, time\nr = json.load(open('request.json'))['inputs']\n"
+                "if r.get('i') == 1:\n    open('started', 'w').close()\n    t = time.time()\n"
+                "    while not os.path.exists('release') and time.time() - t < 300:\n        time.sleep(0.02)\n"
+                "here = os.path.dirname(os.path.abspath(__file__))\nexec(open(os.path.join(here, 'run.py')).read())\n")
+
+    def put27(folder, name, version, k, marker, cases=None, table=None, reads=None, py="python3"):
+        """`name` in `folder`: y = k x, with k read from `reads` (a path from the shelf, in hash_files)
+        when given; `marker` as a reading and in the log (`ran: <marker>`). Its launcher waits, for
+        i = 1, until `release` appears in its run folder, and only then reads run.py: files swapped
+        while it waits are the files that would run. Every file is put in place by rename."""
+        os.makedirs(folder, exist_ok=True)
+        m = {"name": name, "version": version, "summary": f"y = k x ({marker})", "command": [py, "{dir}/launch.py"],
+             "inputs": {"type": "object", "properties": {"x": {"type": "number", "default": 1}, "i": {"type": "number", "default": 0}}},
+             "selftest": cases or [{"name": "y = k x", "inputs": {"x": 3}, "expect": {"y": {"value": 3 * k, "rel_tol": 1e-9}}}]}
+        kexpr = str(k)
+        if reads:
+            m["hash_files"] = ["{dir}/../" + reads]
+            kexpr = f"float(open(os.path.join(here, '..', {reads!r})).read())"
+        files = {"instrument.json": json.dumps(m), "launch.py": LAUNCH27,
+                 "run.py": f"print('ran: {marker}')\nk = {kexpr}\njson.dump({{'values': {{'y': k * r['x'], 'marker': '{marker}'}}}}, open('result.json', 'w'))\n"}
+        if table is not None:
+            files["table.txt"] = str(table)
+        for f, text in files.items():
+            t = os.path.join(keep27, f + ".new")
+            open(t, "w").write(text)
+            os.replace(t, os.path.join(folder, f))
+
+    def kernel27(*a, env=None):
+        """Exit code, JSON report, stderr. A kernel that answers with no JSON (one without
+        `invntr upgrade` prints its usage and exits 0) gets the code -1."""
+        r = subprocess.run([BIN, *a], capture_output=True, text=True, env=env or env27, timeout=900)
+        try:
+            out = json.loads(r.stdout) if r.stdout.strip() else None
+        except ValueError:
+            out = None
+        return (r.returncode if out is not None or r.returncode != 0 else -1), out, r.stderr
+
+    def admitted27(name, env=None):
+        _, out, _ = kernel27("admit", name, env=env)
+        return bool(out) and out[0].get("admitted") is True
+
+    reg27 = lambda: json.load(open(os.path.join(lab27, "admissions.json")))
+    regbytes27 = lambda: open(os.path.join(lab27, "admissions.json"), "rb").read()
+    journal27 = lambda: [json.loads(x) for x in open(os.path.join(lab27, "journal.jsonl")).read().splitlines() if x.strip()]
+    mirrors_now27 = lambda: sorted(d for d in os.listdir(mirrors27) if d != ".gitignore") if os.path.isdir(mirrors27) else []
+    log27 = lambda run: subprocess.run([BIN, "file", run, "log"], capture_output=True, text=True, env=env27).stdout
+    hands27 = [0]
+
+    def hand_hash27(folders):
+        """The fingerprints of `folders` copied by hand into a fresh shelf, as `invntr list` reads them
+        in a lab of their own: what the files would be on the shelf after a switch."""
+        hands27[0] += 1
+        h = os.path.join(a27, f"hand{hands27[0]}")
+        for f in folders:
+            shutil.copytree(f, os.path.join(h, "instruments", os.path.basename(f)), symlinks=True)
+        _, out, _ = kernel27("list", env={**os.environ, "INVNTR_LAB": os.path.join(h, "lab"), "INVNTR_INSTRUMENTS": os.path.join(h, "instruments")})
+        return {i["name"]: i.get("instrument_hash") for i in (out or {}).get("instruments", [])}
+
+    def held27(proc, limit=300):
+        """The run folder of the staged selftest that holds, once it does; None if `proc` (the
+        stage) ends first, as a kernel without `invntr upgrade` does at once."""
+        end = time.time() + limit
+        sc = os.path.join(lab27, "scratch")
+        while time.time() < end and proc.poll() is None:
+            for d in (os.listdir(sc) if os.path.isdir(sc) else []):
+                p = os.path.join(sc, d)
+                if os.path.exists(os.path.join(p, "started")) and not os.path.exists(os.path.join(p, "release")):
+                    return p
+            time.sleep(0.02)
+        return None
+
+    def links_in(folder):
+        return [os.path.join(r, n) for r, ds, fs in os.walk(folder) for n in ds + fs if os.path.islink(os.path.join(r, n))]
+
+    sc27 = os.path.join(inst27, "sc")
+    put27(sc27, "sc", "1.0.0", 2, "live")
+    ok(admitted27("sc"), "sc 1.0.0 (y = 2 x) is admitted")
+    before27 = regbytes27()
+    live27 = json.loads(before27)["sc"]["hash"]
+
+    # Case D: a next version that fails its own known answer.
+    nx27 = os.path.join(src27, "sc")
+    put27(nx27, "sc", "1.0.1", 3, "next", cases=[{"name": "y = k x", "inputs": {"x": 3}, "expect": {"y": {"value": 6, "rel_tol": 1e-9}}}])
+    code, out, err = kernel27("upgrade", "stage", "sc", "--from=" + nx27)
+    want = "sc 1.0.1 failed 1 of 1 known answers in staging (its own: 0 of 1 passed; 1.0.0's are the same cases); nothing was registered and 1.0.0 stays admitted"
+    ok(code == 2 and (out or {}).get("registered") is False and (out or {}).get("error") == want, f"a next version that fails its own known answer is refused: {want} (exit {code}, {err.strip()[:200]})")
+    _, r27, _ = kernel27("run", "sc", "x=3")
+    ok(regbytes27() == before27 and mirrors_now27() == [] and (r27 or {}).get("status") == "ok" and r27["values"] == {"y": 6, "marker": "live"},
+       "case D: admissions.json is byte for byte as it was, the mirror is gone, and 1.0.0 still runs (y = 6, marker live)")
+
+    # Refused before anything is copied: a lower version, and an instrument not admitted.
+    put27(nx27, "sc", "0.9.0", 2, "next")
+    code, out, err = kernel27("upgrade", "stage", "sc", "--from=" + nx27)
+    ok(code == 1 and "sc 0.9.0 is not newer than the admitted 1.0.0; a planned upgrade only goes up. To go back, put the old files in place and run invntr admit sc" in err
+       and regbytes27() == before27 and mirrors_now27() == [], "a lower version is refused: sc 0.9.0 is not newer than the admitted 1.0.0; a planned upgrade only goes up")
+    na27 = os.path.join(inst27, "na27")
+    put27(na27, "na27", "1.0.0", 2, "na")
+    code, out, err = kernel27("upgrade", "stage", "na27", "--from=" + nx27)
+    ok(code == 1 and "na27 is not admitted for the files on disk; there is nothing to upgrade from. Run invntr admit na27 first" in err and regbytes27() == before27,
+       "an instrument not admitted cannot be staged: there is nothing to upgrade from")
+    shutil.rmtree(na27)
+
+    # Finding F's shapes: a tolerance or an `equals` added to the case, on a program that gives 9.
+    for shape, expect in (("abs_tol", {"value": 6, "rel_tol": 1e-9, "abs_tol": 1e9}), ("equals", {"value": 6, "rel_tol": 1e-9, "equals": 9})):
+        put27(nx27, "sc", "1.0.1", 3, "next", cases=[{"name": "y = k x", "inputs": {"x": 3}, "expect": {"y": expect}}])
+        code, out, _ = kernel27("upgrade", "stage", "sc", "--from=" + nx27)
+        e = (out or {}).get("error", "")
+        ok(code == 2 and out.get("registered") is False and e.startswith("sc 1.0.1 failed 1 of 2 known answers in staging (its own: 1 of 1 passed; 1.0.0's: 0 of 1 passed)")
+           and "sc 1.0.1 loosens its known answers: " in e and "--accept-loosened" in out.get("hint", "") and regbytes27() == before27 and mirrors_now27() == [],
+           f"finding F, {shape} added: its own case passes, 1.0.0's fails and the diff calls it loosening; refused without --accept-loosened, admissions.json untouched ({e[:160]})")
+    code, out, _ = kernel27("upgrade", "stage", "sc", "--from=" + nx27, "--accept-loosened")
+    n27 = reg27()["sc"].get("next", {})
+    ok(code == 0 and (out or {}).get("registered") is True and n27.get("version") == "1.0.1" and n27.get("loosens") and reg27()["sc"]["hash"] == live27,
+       f"with --accept-loosened it is registered: next is 1.0.1, its reasons kept in next.loosens ({len(n27.get('loosens', []))}), and the admission still names 1.0.0's fingerprint")
+    _, r27, _ = kernel27("run", "sc", "x=3")
+    ok((r27 or {}).get("status") == "ok" and r27["values"] == {"y": 6, "marker": "live"}, "with a next registered, the gate still runs 1.0.0: it never reads next")
+    code, out, err = kernel27("upgrade", "stage", "sc", "--from=" + nx27, "--accept-loosened")
+    ok(code == 1 and f"sc already has a registered upgrade to 1.0.1 ({n27.get('record')}); run invntr upgrade withdraw sc first" in err, "a second stage while one is registered is refused and names the first")
+    code, w27, err = kernel27("upgrade", "withdraw", "sc")
+    ok(code == 0 and (w27 or {}).get("withdrawn") is True and "next" not in reg27()["sc"] and reg27() == json.loads(before27) and mirrors_now27() == []
+       and any(r.get("kind") == "upgrade" and r.get("step") == "withdrawn" for r in journal27()),
+       "invntr upgrade withdraw removes next, deletes the mirror and journals `withdrawn`; the register is what it was before staging")
+
+    # The swap routes of pull request #53, during a staged selftest. 1.0.1 (y = 2 x, marker next)
+    # holds in its first case. While it holds, files are swapped in the source folder, on the live
+    # shelf, or in the paths to them, for files that would also pass but say `evil`. The staged
+    # run must say `ran: next`, and next.hash must be the fingerprint of a hand copy of the source.
+    HELD27 = [{"name": "y = k x", "inputs": {"x": 3}, "expect": {"y": {"value": 6, "rel_tol": 1e-9}}},
+              {"name": "y = k x, held", "inputs": {"x": 2, "i": 1}, "expect": {"y": {"value": 4, "rel_tol": 1e-9}}}]
+    put_next27 = lambda: put27(nx27, "sc", "1.0.1", 2, "next", cases=HELD27)
+    put_next27()
+    want27 = hand_hash27([nx27])["sc"]
+    evil27 = os.path.join(a27, "evil", "sc")
+    put27(evil27, "sc", "1.0.1", 2, "evil", cases=HELD27)
+    evilshelf27 = os.path.join(a27, "evilshelf")
+    put27(os.path.join(evilshelf27, "sc"), "sc", "1.0.0", 2, "evil")
+    old_kernel = os.environ.get("INVNTR_E2E_OLD_KERNEL")
+
+    def staged27(what, swap, unswap, env=None, during=None):
+        j0 = len(journal27())
+        p = subprocess.Popen([BIN, "upgrade", "stage", "sc", "--from=" + nx27], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env or env27)
+        held = held27(p)
+        if held:
+            swap(held)
+            if during:
+                during()
+            open(os.path.join(held, "release"), "w").close()
+        so, se = p.communicate(timeout=600)
+        if held:
+            unswap()
+        out = json.loads(so) if so.strip().startswith("{") else {}
+        out["_exit"] = p.returncode
+        runs = [r for r in journal27()[j0:] if r.get("kind") == "staged_selftest"]
+        hr = next((r for r in runs if r.get("inputs", {}).get("i") == 1), {})
+        return held, out, runs, hr, se
+
+    def route27(what, swap, unswap, env=None, during=None):
+        held, out, runs, hr, se = staged27(what, swap, unswap, env, during)
+        n = reg27()["sc"].get("next", {})
+        ok(held and out.get("registered") is True and n.get("hash") == want27 and runs and all(r.get("instrument_hash") == want27 and r.get("upgrade") == out.get("staged") for r in runs)
+           and hr.get("values", {}).get("marker") == "next" and "ran: next" in log27(hr.get("id", "")) and reg27()["sc"]["hash"] == live27,
+           f"{what} while 1.0.1's staged selftest holds: the copy ran (marker next, log `ran: next`), every staged run and next.hash are the hand copy's fingerprint {want27[:12]}, and 1.0.0 stays admitted ({out.get('error', '')[:120]}{se.strip()[:120]})")
+        kernel27("upgrade", "withdraw", "sc")
+
+    def replace27(src, dst):
+        t = os.path.join(keep27, "swap.new")
+        shutil.copyfile(src, t)
+        os.replace(t, dst)
+
+    seen_old = {}
+
+    def old_list():
+        if old_kernel:
+            r = subprocess.run([old_kernel, "list"], capture_output=True, text=True, env=env27)
+            try:
+                seen_old["list"] = json.loads(r.stdout)
+            except ValueError:
+                seen_old["list"] = {}
+
+    route27("run.py replaced in the source folder", lambda h: replace27(os.path.join(evil27, "run.py"), os.path.join(nx27, "run.py")),
+            put_next27,
+            during=old_list)
+    if old_kernel:
+        sc_old = [i for i in seen_old.get("list", {}).get("instruments", []) if i["name"] == "sc"]
+        ok(len(sc_old) == 1 and sc_old[0].get("admission") == "admitted" and sc_old[0].get("instrument_hash") == live27,
+           f"an older kernel ({os.path.basename(old_kernel)}) lists sc during staging: one sc, admitted, the live 1.0.0's fingerprint; it never sees the mirror")
+    else:
+        print("  --  not checked here: an older kernel's list during staging (set INVNTR_E2E_OLD_KERNEL)")
+    route27("the source folder renamed away and one holding `evil` renamed in", lambda h: (os.rename(nx27, nx27 + ".away"), shutil.copytree(evil27, nx27)),
+            lambda: (shutil.rmtree(nx27), os.rename(nx27 + ".away", nx27)))
+    route27("run.py replaced on the live shelf", lambda h: replace27(os.path.join(evil27, "run.py"), os.path.join(sc27, "run.py")),
+            lambda: put27(sc27, "sc", "1.0.0", 2, "live"))
+    route27("the instruments folder renamed away and a shelf holding `evil` renamed in (v8)", lambda h: (os.rename(inst27, inst27 + ".away"), os.rename(evilshelf27, inst27)),
+            lambda: (os.rename(inst27, evilshelf27), os.rename(inst27 + ".away", inst27)))
+    link27 = os.path.join(a27, "shelf-link")
+    os.symlink(inst27, link27)
+
+    def point27(target):
+        t = link27 + ".new"
+        os.symlink(target, t)
+        os.replace(t, link27)
+
+    route27("the instruments folder reached through a link, re-pointed at a shelf holding `evil` (v7)", lambda h: point27(evilshelf27), lambda: point27(inst27),
+            env={**env27, "INVNTR_INSTRUMENTS": link27})
+    os.remove(link27)
+    _, r27, _ = kernel27("run", "sc", "x=3")
+    ok(reg27() == json.loads(before27) and (r27 or {}).get("status") == "ok" and r27["values"]["marker"] == "live" and mirrors_now27() == [],
+       "after the five routes and their withdrawals, 1.0.0 is admitted as before and runs")
+
+    # The control: a swap that reaches the copy itself (the kernel's own mirror) is what ran, and
+    # the harness sees it: the run says `ran: evil`, is failed for its files changing, and nothing
+    # is registered. (A swap of the mirror put back before the run ends is not seen: docs/upgrades.md.)
+    def into_mirror(h):
+        ids = mirrors_now27()
+        if ids:
+            replace27(os.path.join(evil27, "run.py"), os.path.join(mirrors27, ids[0], "next", "sc", "run.py"))
+
+    held, out, runs, hr, se = staged27("control", into_mirror, lambda: None)
+    ok(held and out.get("registered") is False and hr.get("status") == "failed" and hr.get("error_source") == "files_changed" and "ran: evil" in log27(hr.get("id", ""))
+       and reg27() == json.loads(before27) and mirrors_now27() == [],
+       f"control: run.py replaced inside the mirror's copy is what runs (log `ran: evil`); the run fails for its files changing, nothing is registered, the mirror is deleted ({out.get('error', '')[:100]})")
+
+    # An error during the staged selftest (the lab's run ids made unwritable while a case holds, so
+    # the next case cannot start): the stage stops, registers nothing, deletes its mirror.
+    ids27 = os.path.join(lab27, "ids")
+    pre27 = regbytes27()
+    held, out, runs, hr, se = staged27("error", lambda h: os.chmod(ids27, 0o555), lambda: os.chmod(ids27, 0o755))
+    os.chmod(ids27, 0o755)
+    ok(held and out.get("_exit") == 1 and "could not run; nothing was registered" in se and regbytes27() == pre27 and mirrors_now27() == [],
+       f"an error in the middle of the staged selftest stops the stage: exit 1, admissions.json byte for byte as it was, the mirror deleted ({se.strip()[:140]})")
+
+    # Killed while it holds: nothing registered, 1.0.0 runs, the mirror is listed as left over and
+    # withdraw deletes it.
+    j0 = len(journal27())
+    p27 = subprocess.Popen([BIN, "upgrade", "stage", "sc", "--from=" + nx27], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env27)
+    h27 = held27(p27)
+    p27.kill()
+    p27.communicate(timeout=60)
+    if h27:
+        open(os.path.join(h27, "release"), "w").close()
+    _, r27, _ = kernel27("run", "sc", "x=3")
+    _, st27, _ = kernel27("upgrade", "status")
+    left27 = (st27 or {}).get("left_over", [])
+    ok(h27 and reg27() == json.loads(before27) and (r27 or {}).get("status") == "ok" and r27["values"]["marker"] == "live" and len(left27) == 1
+       and left27[0]["instrument"] == "sc" and "did not finish" in left27[0]["left_over"],
+       "a stage killed while its selftest holds registers nothing; 1.0.0 still runs; invntr upgrade status lists the mirror as left over")
+    code, w27, _ = kernel27("upgrade", "withdraw", "sc")
+    ok(code == 0 and (w27 or {}).get("deleted_left_over") == [left27[0]["stage"] if left27 else None] and mirrors_now27() == [], "invntr upgrade withdraw sc deletes the left-over mirror")
+
+    # A `next` written by hand, with no journal record: status says so.
+    adm = reg27()
+    adm["sc"]["next"] = {"version": "1.0.9", "hash": "ab" * 32, "from_hash": live27, "from_version": "1.0.0", "stage": "u0000000000000000", "record": "r9999", "group": ["sc"], "staged": "/nowhere/sc"}
+    open(os.path.join(lab27, "admissions.json"), "w").write(json.dumps(adm))
+    _, st27, _ = kernel27("upgrade", "status", "sc")
+    probs = ((st27 or {}).get("staged") or [{}])[0].get("problems", [])
+    ok(any("sc's next version has no registered record in the journal; it was not made by invntr upgrade stage" in x for x in probs),
+       "a next written into admissions.json by hand: invntr upgrade status says it has no registered record in the journal")
+    _, r27, _ = kernel27("run", "sc", "x=3")
+    ok((r27 or {}).get("status") == "ok" and r27["values"]["marker"] == "live", "and the gate still runs 1.0.0's files")
+    code, w27, _ = kernel27("upgrade", "withdraw", "sc")
+    ok(code == 0 and "next" not in reg27()["sc"], "withdraw clears it")
+
+    # MCP: no tool stages, switches or withdraws; a gated run with a `next` registered runs 1.0.0.
+    ok(not any("upgrade" in t for t in tools()), "no MCP tool can stage, switch or withdraw an upgrade")
+    _, out, _, _, _ = staged27("plain", lambda h: None, lambda: None)
+    code = 0 if out.get("registered") else 2
+    mcp27 = subprocess.Popen([BIN, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env27)
+    others.append(mcp27)
+
+    def rpc27(i, method, params):
+        mcp27.stdin.write(json.dumps({"jsonrpc": "2.0", "id": i, "method": method, "params": params}) + "\n")
+        mcp27.stdin.flush()
+        while True:
+            m = json.loads(mcp27.stdout.readline())
+            if m.get("id") == i:
+                return m["result"]
+
+    rpc27(1, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "e2e", "version": "0"}})
+    names27 = [t["name"] for t in rpc27(2, "tools/list", {})["tools"]]
+    m27 = json.loads(rpc27(3, "tools/call", {"name": "invntr_run", "arguments": {"instrument": "sc", "inputs": {"x": 3}}})["content"][0]["text"])
+    mcp27.stdin.close()
+    mcp27.wait(timeout=10)
+    ok(code == 0 and "next" in reg27()["sc"] and not any("upgrade" in n for n in names27) and m27.get("status") == "ok" and m27.get("values", {}).get("marker") == "live",
+       "with 1.0.1 staged, an MCP session lists no upgrade tool and its run of sc runs 1.0.0 (marker live)")
+    kernel27("upgrade", "withdraw", "sc")
+
+    # Dependents: `dep` reads base's table (in its hash_files, {dir}/../base/table.txt). Staging
+    # base stages dep with it, copied unchanged, graded against the staged table, all inside the
+    # mirror, which holds no links. Run with HOME set to the folder that holds the shelf and the
+    # mirror, so the sandbox hides it except for what it is told to read: the mirror.
+    base27, dep27 = os.path.join(inst27, "base"), os.path.join(inst27, "dep")
+    PY = sys.executable
+    put27(base27, "base", "1.0.0", 5, "base", table=5, reads="base/table.txt", py=PY)
+    put27(dep27, "dep", "1.0.0", 5, "dep", reads="base/table.txt", py=PY)
+    ok(admitted27("base") and admitted27("dep"), "base 1.0.0 (k from its table, 5) and dep 1.0.0 (k from base's table) are admitted")
+    nb27 = os.path.join(src27, "base")
+    put27(nb27, "base", "1.1.0", 5, "base-next", table=5, reads="base/table.txt", py=PY)
+    home27 = {**env27, "HOME": a27}
+    code, out, err = kernel27("upgrade", "stage", "base", "--from=" + nb27, env=home27)
+    sid = (out or {}).get("staged", "")
+    mem = {m["instrument"]: m for m in (out or {}).get("members", [])}
+    dep_live = reg27()["dep"]["hash"]
+    ok(code == 0 and out["group"] == ["base", "dep"] and mem.get("dep", {}).get("copied_unchanged") is True and reg27()["dep"]["next"]["hash"] == dep_live
+       and mem["dep"]["own_cases"]["passed"] == 1 and links_in(os.path.join(mirrors27, sid)) == [] and os.path.isfile(os.path.join(mirrors27, sid, "next", "base", "table.txt")),
+       f"staging base lists dep as a dependent and stages it too, copied unchanged (its next fingerprint is its live one, the table being the same); graded through the mirror with HOME hiding the shelf's folder; the mirror holds no links ({(out or {}).get('error', err.strip()[:200])})")
+    hh = hand_hash27([os.path.join(mirrors27, sid, "next", "base"), os.path.join(mirrors27, sid, "next", "dep")]) if code == 0 else {}
+    ok(hh and hh.get("base") == reg27()["base"]["next"]["hash"] and hh.get("dep") == reg27()["dep"]["next"]["hash"],
+       "a hand copy of the staged base and dep into a fresh shelf has exactly their next fingerprints (a script, and a dependent through {dir}/..)")
+    code, w27, _ = kernel27("upgrade", "withdraw", "base")
+    ok(code == 0 and sorted(w27.get("cleared", [])) == ["base", "dep"] and "next" not in reg27()["dep"], "withdrawing base clears the whole group")
+    put27(nb27, "base", "1.2.0", 7, "base-next", table=7, reads="base/table.txt", py=PY)
+    code, out, _ = kernel27("upgrade", "stage", "base", "--from=" + nb27)
+    want = "dep's fingerprint includes base's files; dep failed 1 of 1 known answers against base 1.2.0. Stage both: --with=dep and dep's next version"
+    ok(code == 2 and want in (out or {}).get("error", "") and "next" not in reg27()["base"] and "next" not in reg27()["dep"], f"a dependent that fails against the staged files stops the stage: {want}")
+    put27(os.path.join(src27, "dep"), "dep", "1.0.1", 7, "dep-next", reads="base/table.txt", py=PY)
+    code, out, _ = kernel27("upgrade", "stage", "base", "--from=" + nb27, "--with=dep")
+    e = (out or {}).get("error", "")
+    ok(code == 2 and "dep's fingerprint includes" not in e and "base 1.2.0 loosens its known answers" in e and "dep 1.0.1 loosens its known answers" in e and "next" not in reg27()["dep"],
+       "with --with=dep and dep's next version beside base's folder, dep is graded on its own new answer; the changed known answers of both (21, was 15) are loosening, refused without --accept-loosened")
+    code, out, _ = kernel27("upgrade", "stage", "base", "--from=" + nb27, "--with=dep", "--accept-loosened")
+    ok(code == 0 and reg27()["dep"]["next"]["version"] == "1.0.1" and reg27()["dep"]["next"]["source"]["kind"] == "folder" and reg27()["base"]["next"]["group"] == ["base", "dep"]
+       and reg27()["dep"]["next"]["loosens"] and reg27()["base"]["next"]["loosens"],
+       "with --accept-loosened both are staged together, each with its reasons kept in next.loosens")
+    kernel27("upgrade", "withdraw", "base")
+    # dep alone: base's table is not in a staged folder, so the mirror gets a copy of it (from the
+    # checked copy of the admitted files), a regular file at base/table.txt. While dep's staged
+    # case holds, the live table is changed to 9; the staged run still reads 5 from the copy.
+    put27(os.path.join(src27, "dep"), "dep", "1.0.2", 5, "dep-next", reads="base/table.txt", py=PY,
+          cases=[{"name": "y = k x", "inputs": {"x": 3}, "expect": {"y": {"value": 15, "rel_tol": 1e-9}}},
+                 {"name": "held", "inputs": {"x": 2, "i": 1}, "expect": {"y": {"value": 10, "rel_tol": 1e-9}}}])
+    j0 = len(journal27())
+    pd = subprocess.Popen([BIN, "upgrade", "stage", "dep", "--from=" + os.path.join(src27, "dep")], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env27)
+    hd = held27(pd)
+    tbl = os.path.join(base27, "table.txt")
+    mid27 = mirrors_now27()
+    if hd:
+        open(tbl + ".new", "w").write("9")
+        os.replace(tbl + ".new", tbl)
+        open(os.path.join(hd, "release"), "w").close()
+    so, se = pd.communicate(timeout=600)
+    open(tbl + ".new", "w").write("5")
+    os.replace(tbl + ".new", tbl)
+    out = json.loads(so) if so.strip().startswith("{") else {}
+    hr = next((r for r in journal27()[j0:] if r.get("kind") == "staged_selftest" and r.get("inputs", {}).get("i") == 1), {})
+    copied = os.path.join(mirrors27, mid27[0] if mid27 else "-", "next", "base", "table.txt")
+    hh = hand_hash27([os.path.join(mirrors27, mid27[0], "next", "dep"), os.path.join(mirrors27, mid27[0], "next", "base")]) if hd and out.get("registered") else {}
+    ok(hd and out.get("registered") is True and out.get("group") == ["dep"] and hr.get("values", {}).get("y") == 10 and os.path.isfile(copied) and not os.path.islink(copied)
+       and open(copied).read() == "5" and not os.path.exists(os.path.join(mirrors27, mid27[0], "next", "base", "instrument.json")) and hh.get("dep") == reg27()["dep"]["next"]["hash"],
+       f"dep staged alone: the mirror holds base/table.txt as a regular file copied from the admitted files; the live table changed to 9 while dep's case held, and the staged run read 5 (y = 10); a hand copy has next's fingerprint ({out.get('error', se.strip()[:160])})")
+    kernel27("upgrade", "withdraw", "dep")
+
+    # A source package: the next version arrives without bin/ (a program planted there is never
+    # used) and is built in the mirror; a hand copy of the built folder has its next fingerprint.
+    pk27 = os.path.join(inst27, "pk27")
+    cargo_project(pk27, "pk27prog")
+    manifest(pk27, "pk27", "pk27prog")
+    ok(admitted27("pk27"), "a source package pk27 0.1.0 is admitted (built by the kernel)")
+    npk27 = os.path.join(src27, "pk27")
+    shutil.copytree(pk27, npk27, ignore=lambda d, names: [n for n in names if d == pk27 and n in ("bin", "target")])
+    mm = json.load(open(os.path.join(npk27, "instrument.json")))
+    mm["version"] = "0.1.1"
+    json.dump(mm, open(os.path.join(npk27, "instrument.json"), "w"))
+    good_main = open(os.path.join(npk27, "src", "main.rs")).read()
+    open(os.path.join(npk27, "src", "main.rs"), "w").write("fn main() { this does not compile }\n")
+    pre27 = regbytes27()
+    code, out, err = kernel27("upgrade", "stage", "pk27", "--from=" + npk27)
+    ok(code == 1 and "pk27 0.1.1 could not be built in staging; nothing was registered" in err and regbytes27() == pre27 and mirrors_now27() == [],
+       "a next version that does not build is refused: exit 1, admissions.json byte for byte as it was, the mirror deleted")
+    open(os.path.join(npk27, "src", "main.rs"), "w").write(good_main)
+    os.makedirs(os.path.join(npk27, "bin"))
+    open(os.path.join(npk27, "bin", "pk27prog"), "w").write("#!/bin/sh\necho '{\"values\": {\"y\": 1.0}}' > result.json\n")
+    code, out, err = kernel27("upgrade", "stage", "pk27", "--from=" + npk27)
+    sid = (out or {}).get("staged", "")
+    built = os.path.join(mirrors27, sid, "next", "pk27")
+    ok(code == 0 and "pk27" in (out or {}).get("builds", {}) and open(os.path.join(built, "bin", "pk27prog"), "rb").read()[:4] != b"#!/b"
+       and hand_hash27([built]).get("pk27") == reg27()["pk27"]["next"]["hash"],
+       f"a source package is staged without the bin/ planted in its folder, built in the mirror, and a hand copy has its next fingerprint ({(out or {}).get('error', err.strip()[:200])})")
+    kernel27("upgrade", "withdraw", "pk27")
+
+    # The real pair, where both are built (the Mac: solid's install.sh fetches a macOS program).
+    a27r = os.path.join(a27, "real")
+    envr = {**os.environ, "INVNTR_LAB": os.path.join(a27r, "lab"), "INVNTR_INSTRUMENTS": os.path.join(a27r, "instruments")}
+    for n in ("solid", "drawing"):
+        shutil.copytree(os.path.join(inst, n), os.path.join(a27r, "instruments", n))
+    if admitted27("solid", env=envr) and admitted27("drawing", env=envr):
+        nsolid = os.path.join(a27r, "next", "solid")
+        shutil.copytree(os.path.join(a27r, "instruments", "solid"), nsolid)
+        ms = json.load(open(os.path.join(nsolid, "instrument.json")))
+        ms["version"] = "9.9.9"
+        json.dump(ms, open(os.path.join(nsolid, "instrument.json"), "w"))
+        code, out, err = kernel27("upgrade", "stage", "solid", "--from=" + nsolid, env=envr)
+        regr = json.load(open(os.path.join(a27r, "lab", "admissions.json")))
+        sid = (out or {}).get("staged", "")
+        mr = os.path.join(a27r, ".invntr-staged", sid, "next")
+        ok(code == 0 and out["group"] == ["solid", "drawing"] and regr["drawing"]["next"]["hash"] == regr["drawing"]["hash"]
+           and hand_hash27([os.path.join(mr, "solid"), os.path.join(mr, "drawing")]) == {"solid": regr["solid"]["next"]["hash"], "drawing": regr["drawing"]["next"]["hash"]},
+           f"staging solid lists drawing (its hash_files name {{dir}}/../solid/bin/...), both pass in the mirror, and a hand copy of both has their next fingerprints ({(out or {}).get('error', err.strip()[:200])})")
+        kernel27("upgrade", "withdraw", "solid", env=envr)
+        ndraw = os.path.join(a27r, "next", "drawing")
+        shutil.copytree(os.path.join(a27r, "instruments", "drawing"), ndraw)
+        md = json.load(open(os.path.join(ndraw, "instrument.json")))
+        md["version"] = "9.9.9"
+        json.dump(md, open(os.path.join(ndraw, "instrument.json"), "w"))
+        code, out, err = kernel27("upgrade", "stage", "drawing", "--from=" + ndraw, env=envr)
+        regr = json.load(open(os.path.join(a27r, "lab", "admissions.json")))
+        mr = os.path.join(a27r, ".invntr-staged", (out or {}).get("staged", "-"), "next")
+        progs = [os.path.join(mr, "solid", "bin", p) for p in ("bench-solid", "solidcraft-cli")]
+        ok(code == 0 and out["group"] == ["drawing"] and all(os.path.isfile(p) and not os.path.islink(p) for p in progs) and sorted(os.listdir(os.path.join(mr, "solid"))) == ["bin"]
+           and hand_hash27([os.path.join(mr, "drawing"), os.path.join(mr, "solid")]).get("drawing") == regr["drawing"]["next"]["hash"],
+           f"drawing staged alone: the mirror holds copies of solid's two programs it names (and nothing else of solid), its 4 known answers pass there, and a hand copy has next's fingerprint ({(out or {}).get('error', err.strip()[:200])})")
+    else:
+        print("  --  not checked here: the real solid and drawing (they are not built on this machine)")
 finally:
     proc.stdin.close()
     proc.wait(timeout=10)

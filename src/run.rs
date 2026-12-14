@@ -37,11 +37,15 @@ pub struct Plan<'a> {
     /// For sweep members and calibration trials: the files the sweep or calibration started on.
     /// A member whose files are other ones now is refused, even when those are admitted too.
     pub pin: Option<&'a Pin>,
+    /// For the known answers of a staged next version (`invntr upgrade stage`, issue #11 step 8):
+    /// the mirror's id, kept in the record as `"upgrade"`. The run is gated off and its kind is
+    /// `staged_selftest`; the register is never touched by it.
+    pub upgrade: Option<String>,
 }
 
 impl Default for Plan<'_> {
     fn default() -> Self {
-        Plan { kind: "run", gate: true, parent: None, pinned_files: None, sweep: None, sweep_plan: None, calibration: None, calibration_plan: None, pin: None }
+        Plan { kind: "run", gate: true, parent: None, pinned_files: None, sweep: None, sweep_plan: None, calibration: None, calibration_plan: None, pin: None, upgrade: None }
     }
 }
 
@@ -120,6 +124,9 @@ pub fn execute(lab: &Lab, inst: &Instrument, raw: &Value, plan: Plan) -> Result<
     }
     if let Some(cp) = &plan.calibration_plan {
         rec["calibration_plan"] = cp.clone();
+    }
+    if let Some(u) = &plan.upgrade {
+        rec["upgrade"] = json!(u);
     }
     // The references as written (`@r0012:key`, `@r0012/file`), before they are resolved: the
     // journal keeps resolved inputs, and this is what `invntr stale` follows.
