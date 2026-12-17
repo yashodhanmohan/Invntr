@@ -1,0 +1,58 @@
+name: Desktop Release (macOS & Linux)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "desktop-v*"
+
+jobs:
+  build-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            targets: "dmg,app"
+          - os: ubuntu-24.04
+            targets: "appimage,deb"
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build invntr kernel & stage sidecar
+        run: |
+          cargo build --release --bin invntr
+          sh apps/desktop/scripts/prepare-sidecar.sh
+
+      - name: Install frontend dependencies & build desktop bundles
+        working-directory: apps/desktop
+        run: |
+          pnpm install
+          pnpm tauri build --bundles ${{ matrix.targets }}
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: invntr-desktop-${{ matrix.os }}
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+            apps/desktop/src-tauri/target/release/bundle/deb/*.deb

@@ -1,0 +1,94 @@
+/* Invntr Desktop — Shrine Gate Design Tokens (Square corners everywhere) */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: 0;
+}
+
+:root,
+:root[data-theme="light"] {
+  --paper: #E2D3CE;
+  --band: #EBE0DC;
+  --raise: #F3ECE9;
+  --scope: #10121E;
+  --code-bg: #10121E;
+
+  --ink: #10121E;
+  --muted: #55424C;
+  --scope-ink: #E2D3CE;
+  --scope-dim: #A6929A;
+
+  --line: rgba(45, 24, 39, 0.20);
+  --line-strong: rgba(45, 24, 39, 0.42);
+
+  --act: #7C2D32;
+  --act-ink: #F6EEEB;
+
+  --ok: #175938;
+  --ok-bg: #D5E6DC;
+  --warn: #6E4714;
+  --warn-bg: #EDE0CE;
+  --bad: #9E2A2B;
+  --bad-bg: #EED6D4;
+
+  --sans: "Familjen Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mono: "Spline Sans Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --paper: #10121E;
+  --band: #171523;
+  --raise: #1F1724;
+  --scope: #0B0C15;
+  --code-bg: #2D1827;
+
+  --ink: #E2D3CE;
+  --muted: #B49EA2;
+  --scope-ink: #E2D3CE;
+  --scope-dim: #B49EA2;
+
+  --line: rgba(226, 211, 206, 0.14);
+  --line-strong: rgba(226, 211, 206, 0.32);
+
+  --act: #C57B71;
+  --act-ink: #10121E;
+
+  --ok: #66C792;
+  --ok-bg: #162B22;
+  --warn: #E5B36E;
+  --warn-bg: #2E2216;
+  --bad: #E87A7A;
+  --bad-bg: #30181C;
+
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.mono {
+  font-family: var(--mono);
+}
