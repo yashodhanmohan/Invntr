@@ -1,5 +1,7 @@
 # Invntr
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-yashodhanmohan-invntr-de8d7e4a/badge.svg)](https://www.tensorblock.co/mcp/servers/github-yashodhanmohan-invntr-de8d7e4a)
+
 **Invent boldly. Prove everything.** The open lab for AI inventors (Rust · MIT / Apache-2.0).
 
 This document uses the writing rules of ASD-STE100 (Simplified Technical English). A licensed STE checker did not examine this file.
